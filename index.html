@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>چرخ‌واژه | پازل کلمات فارسی</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vazirmatn Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --turq-deep: #07363d;
+      --turq-mid: #0e5a66;
+      --turq-bright: #1ba0b2;
+      --gold-light: #fff3c4;
+      --gold-mid: #f5b942;
+      --gold-dark: #b87711;
+      --sand-ivory: #fffaf0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #167a8a 0%, #0a454f 58%, #05262c 100%);
+      color: #fffaf0;
+      touch-action: none;
+    }
+
+    /* Subtle Persian Girih Geometric Overlay */
+    .girih-bg {
+      background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.9' stroke-opacity='0.055'%3E%3Cpath d='M40 0L55 15L80 15L65 40L80 65L55 65L40 80L25 65L0 65L15 40L0 15L25 15Z'/%3E%3Ccircle cx='40' cy='40' r='16'/%3E%3Cpath d='M40 15L65 40L40 65L15 40Z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .app-shell {
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-left: 12px;
+      padding-right: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* Glass & Wood Panels */
+    .persian-card {
+      background: linear-gradient(180deg, rgba(16, 98, 110, 0.88) 0%, rgba(8, 57, 65, 0.94) 100%);
+      border: 1.5px solid rgba(255, 224, 150, 0.32);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+    }
+
+    .board-frame {
+      width: min(92vw, 436px);
+      height: min(92vw, 436px);
+      margin: 0 auto;
+      padding: 8px;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #7c4a1e 0%, #522d0d 50%, #3a1e06 100%);
+      border: 3px solid #eab651;
+      box-shadow:
+        0 16px 34px rgba(0, 0, 0, 0.55),
+        inset 0 2px 3px rgba(255, 236, 179, 0.45),
+        inset 0 -4px 8px rgba(20, 8, 0, 0.75);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 17px;
+      background: #281506;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas#boardCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas#boardCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Tactile 3D Power-up Button */
+    .power-btn {
+      background: linear-gradient(180deg, #167e8d 0%, #0b4f5a 100%);
+      border: 1.5px solid rgba(250, 211, 125, 0.45);
+      box-shadow: 0 5px 0 #062b32, 0 8px 15px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.28);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .power-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #062b32, 0 3px 6px rgba(0,0,0,0.3);
+    }
+    .power-btn.active-mode {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fef08a;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.75), 0 4px 0 #78350f;
+      animation: pulseGlow 1.2s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      0% { filter: brightness(1); }
+      100% { filter: brightness(1.16); }
+    }
+
+    .gold-btn {
+      background: linear-gradient(180deg, #ffd86b 0%, #f3a826 55%, #cf7e0c 100%);
+      color: #3b1e02;
+      border: 2px solid #fff3c4;
+      box-shadow: 0 5px 0 #8a4f04, 0 10px 20px rgba(0,0,0,0.4), inset 0 2px 1px rgba(255,255,255,0.65);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .gold-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #8a4f04, 0 4px 10px rgba(0,0,0,0.35);
+    }
+
+    /* Word Pill Ticker */
+    .word-ticker::-webkit-scrollbar {
+      display: none;
+    }
+    .word-pill {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(3, 22, 26, 0.78);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="girih-bg">
+  <div class="app-shell">
+
+    <!-- TOP HUD: Brand, Level, Coins, Piggy Bank, Controls -->
+    <header class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand & Level Badge -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex items-center gap-2 persian-card px-3 py-1.5 rounded-2xl">
+            <!-- Custom SVG Star/Medallion Icon -->
+            <svg class="w-7 h-7 shrink-0" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="medalGrad" x1="0" y1="0" x2="36" y2="36">
+                  <stop offset="0%" stop-color="#FFE484"/>
+                  <stop offset="55%" stop-color="#F5A623"/>
+                  <stop offset="100%" stop-color="#B86B09"/>
+                </linearGradient>
+              </defs>
+              <polygon points="18,2 23,11 33,12.5 25.5,20 27.5,30 18,25 8.5,30 10.5,20 3,12.5 13,11" fill="url(#medalGrad)" stroke="#FFF7D6" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="18" cy="17" r="5" fill="#FFF7D6" fill-opacity="0.35"/>
+            </svg>
+            <div>
+              <div class="text-[11px] text-amber-200/90 font-semibold leading-none">چرخ‌واژه</div>
+              <div class="text-sm font-black text-white leading-tight mt-0.5">
+                مرحله <span id="hudLevelNum">۱</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Piggy Bank (قلک کلمات) & Milestone Chest Button -->
+          <button id="piggyBtn" class="persian-card px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 active:scale-95 transition-transform" title="قلک کلمات (هر ۸ کلمه = ۵۰ سکه)">
+            <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="rubyGrad" x1="0" y1="0" x2="36" y2="36">
+                  <stop offset="0%" stop-color="#FF85A1"/>
+                  <stop offset="50%" stop-color="#E11D48"/>
+                  <stop offset="100%" stop-color="#881337"/>
+                </linearGradient>
+              </defs>
+              <rect x="5" y="11" width="26" height="19" rx="9" fill="url(#rubyGrad)" stroke="#FFE4E6" stroke-width="1.4"/>
+              <rect x="13" y="14" width="10" height="2.6" rx="1.3" fill="#4C0519"/>
+              <circle cx="18" cy="8" r="4.5" fill="#FBBF24" stroke="#FEF08A" stroke-width="1.2"/>
+              <path d="M10 17C10 15 12 14 14 14" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
+            </svg>
+            <div class="text-right">
+              <div class="text-[10px] text-rose-200 font-bold leading-none">قلک</div>
+              <div id="hudPiggyText" class="text-xs font-extrabold text-amber-300 leading-tight mt-0.5">۰/۸</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Coins & Utility Buttons -->
+        <div class="flex items-center gap-1.5">
+          <!-- Coin Pill -->
+          <div id="coinBox" class="persian-card px-3 py-1.5 rounded-2xl flex items-center gap-1.5">
+            <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="coinG" x1="0" y1="0" x2="36" y2="36">
+                  <stop offset="0%" stop-color="#FFF3B0"/>
+                  <stop offset="45%" stop-color="#F7B731"/>
+                  <stop offset="100%" stop-color="#B36A07"/>
+                </linearGradient>
+              </defs>
+              <circle cx="18" cy="18" r="14" fill="url(#coinG)" stroke="#FFF9DB" stroke-width="1.6"/>
+              <circle cx="18" cy="18" r="10.2" stroke="#9C5704" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <path d="M18 11L22 18L18 25L14 18Z" fill="#FFF9DB" fill-opacity="0.85"/>
+            </svg>
+            <span id="hudCoins" class="text-sm font-black text-amber-300 tracking-wide">۱۵۰</span>
+          </div>
+
+          <!-- Sound Toggle Button -->
+          <button id="soundToggleBtn" aria-label="صدا" class="persian-card w-10 h-10 rounded-2xl flex items-center justify-center active:scale-90 transition-transform">
+            <svg id="soundOnIcon" class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="soundOffIcon" class="w-5 h-5 text-rose-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+
+          <!-- Help / Guide Button -->
+          <button id="helpBtn" aria-label="راهنما" class="persian-card w-10 h-10 rounded-2xl flex items-center justify-center active:scale-90 transition-transform">
+            <svg class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.15"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- LEVEL OBJECTIVE & PROGRESS CARD -->
+      <div class="persian-card rounded-2xl px-3.5 py-2 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center gap-1.5">
+            <!-- Target Vector Icon -->
+            <svg class="w-4 h-4 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="5"/>
+              <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+            </svg>
+            <span id="hudGoalTitle" class="font-bold text-amber-100">هدف: ساخت ۵ کلمه</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] text-cyan-200">امتیاز: <strong id="hudScore" class="text-white font-black">۰</strong></span>
+            <span id="hudGoalProgressText" class="font-black text-amber-300 text-xs">۰ / ۵</span>
+          </div>
+        </div>
+
+        <!-- Dual or Single Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-950/60 rounded-full overflow-hidden p-0.5 border border-amber-200/20">
+          <div id="hudGoalBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, #f59e0b 0%, #fde047 100%);"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- RECENT DISCOVERED WORDS TICKER & STATUS BANNER -->
+    <div class="flex items-center justify-between gap-2 my-0.5 min-h-[30px]">
+      <div id="bombPromptBanner" class="hidden w-full py-1 px-3 rounded-xl bg-amber-500/90 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg">
+        <span>یک خانه روی صفحه را برای انفجار ۳×۳ لمس کنید!</span>
+        <button id="cancelBombBtn" class="underline font-bold text-[11px] mr-2">لغو</button>
+      </div>
+
+      <div id="wordTickerWrap" class="w-full flex items-center gap-1.5 overflow-x-auto word-ticker py-0.5">
+        <span class="text-[11px] text-cyan-200/80 shrink-0 font-semibold">واژه‌ها:</span>
+        <div id="wordTickerList" class="flex items-center gap-1.5">
+          <span class="text-[11px] text-cyan-100/50 italic">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER 5x5 CONVEYOR BOARD -->
+    <main class="flex-1 flex items-center justify-center my-0.5">
+      <div class="board-frame">
+        <div class="board-inner">
+          <canvas id="boardCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM POWER-UPS BAR -->
+    <footer class="grid grid-cols-3 gap-2.5 pt-1">
+      <!-- 1. Bomb Power-up (25 Coins) -->
+      <button id="btnBomb" class="power-btn rounded-2xl py-2 px-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <!-- Glossy Bomb SVG -->
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none">
+            <defs>
+              <radialGradient id="bombBody" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#64748B"/>
+                <stop offset="55%" stop-color="#1E293B"/>
+                <stop offset="100%" stop-color="#020617"/>
+              </radialGradient>
+            </defs>
+            <circle cx="19" cy="23" r="12.5" fill="url(#bombBody)" stroke="#94A3B8" stroke-width="1.2"/>
+            <rect x="16" y="8" width="6" height="4" rx="1.5" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+            <path d="M19 8C19 4 24 3 28 6" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="29" cy="6" r="3.2" fill="#F59E0B"/>
+            <circle cx="29" cy="6" r="1.6" fill="#FEF08A"/>
+            <ellipse cx="14.5" cy="18.5" rx="3" ry="1.8" transform="rotate(-30 14.5 18.5)" fill="#FFFFFF" fill-opacity="0.35"/>
+          </svg>
+          <div class="text-right">
+            <div class="text-xs font-black text-white leading-tight">بمب حرف</div>
+            <div class="text-[10px] text-cyan-200/90 leading-tight">انفجار ۳×۳</div>
+          </div>
+        </div>
+        <div class="bg-slate-950/50 px-2 py-0.5 rounded-lg border border-amber-300/30 flex items-center gap-1">
+          <span class="text-[11px] font-black text-amber-300">۲۵</span>
+        </div>
+      </button>
+
+      <!-- 2. Hint Power-up (20 Coins) -->
+      <button id="btnHint" class="power-btn rounded-2xl py-2 px-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <!-- Glossy Lantern/Spark Hint SVG -->
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none">
+            <defs>
+              <radialGradient id="bulbGrad" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#FEF9C3"/>
+                <stop offset="55%" stop-color="#FACC15"/>
+                <stop offset="100%" stop-color="#CA8A04"/>
+              </radialGradient>
+            </defs>
+            <circle cx="20" cy="18" r="10.5" fill="url(#bulbGrad)" stroke="#FEF08A" stroke-width="1.4"/>
+            <rect x="16" y="28" width="8" height="4.5" rx="2" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1"/>
+            <path d="M20 3V5.5M32 18H34.5M5.5 18H8M29 9L31 7M11 9L9 7" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="17" cy="15" r="2.5" fill="#FFFFFF" fill-opacity="0.6"/>
+          </svg>
+          <div class="text-right">
+            <div class="text-xs font-black text-white leading-tight">راهنما</div>
+            <div class="text-[10px] text-cyan-200/90 leading-tight">اشاره حرکت</div>
+          </div>
+        </div>
+        <div class="bg-slate-950/50 px-2 py-0.5 rounded-lg border border-amber-300/30 flex items-center gap-1">
+          <span class="text-[11px] font-black text-amber-300">۲۰</span>
+        </div>
+      </button>
+
+      <!-- 3. Shuffle Power-up (15 Coins) -->
+      <button id="btnShuffle" class="power-btn rounded-2xl py-2 px-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <!-- Glossy Shuffle Arrows SVG -->
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none">
+            <defs>
+              <linearGradient id="shufGrad" x1="0" y1="0" x2="40" y2="40">
+                <stop offset="0%" stop-color="#5EEAD4"/>
+                <stop offset="100%" stop-color="#0284C7"/>
+              </linearGradient>
+            </defs>
+            <circle cx="20" cy="20" r="13.5" fill="url(#shufGrad)" stroke="#CCFBF1" stroke-width="1.3"/>
+            <path d="M13 15H24L21.5 12.5M27 25H16L18.5 27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24 15L21.5 17.5M16 25L18.5 22.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="text-right">
+            <div class="text-xs font-black text-white leading-tight">بُر زدن</div>
+            <div class="text-[10px] text-cyan-200/90 leading-tight">چیدمان نو</div>
+          </div>
+        </div>
+        <div class="bg-slate-950/50 px-2 py-0.5 rounded-lg border border-amber-300/30 flex items-center gap-1">
+          <span class="text-[11px] font-black text-amber-300">۱۵</span>
+        </div>
+      </button>
+    </footer>
+
+    <!-- LEVEL VICTORY MODAL -->
+    <div id="victoryModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+      <div class="persian-card w-full max-w-sm rounded-3xl p-6 text-center border-2 border-amber-300/60 shadow-2xl animate-[popIn_0.3s_ease]">
+        <!-- Custom Trophy/Crown SVG -->
+        <div class="w-20 h-20 mx-auto mb-3 flex items-center justify-center rounded-full bg-amber-400/15 border border-amber-300/40">
+          <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="trophyG" x1="0" y1="0" x2="64" y2="64">
+                <stop offset="0%" stop-color="#FFF3B0"/>
+                <stop offset="50%" stop-color="#F59E0B"/>
+                <stop offset="100%" stop-color="#B45309"/>
+              </linearGradient>
+            </defs>
+            <path d="M18 12H46V26C46 34.8 39.7 42 32 42C24.3 42 18 34.8 18 26V12Z" fill="url(#trophyG)" stroke="#FEF08A" stroke-width="2"/>
+            <path d="M18 16H10V22C10 26.4 13.6 30 18 30" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+            <path d="M46 16H54V22C54 26.4 50.4 30 46 30" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+            <rect x="28" y="42" width="8" height="10" fill="url(#trophyG)"/>
+            <rect x="20" y="52" width="24" height="6" rx="3" fill="url(#trophyG)" stroke="#FEF08A" stroke-width="1.5"/>
+            <polygon points="32,18 34.5,23 40,23.8 36,27.6 37,33 32,30.4 27,33 28,27.6 24,23.8 29.5,23" fill="#FFFBEB"/>
+          </svg>
+        </div>
+
+        <h2 id="victoryTitle" class="text-2xl font-black text-amber-300 mb-1">مرحله ۱ تکمیل شد!</h2>
+        <p class="text-xs text-cyan-100 mb-4">آفرین! چرخش‌های هوشمندانه‌ای انجام دادی.</p>
+
+        <div class="bg-slate-950/45 rounded-2xl p-3.5 mb-4 border border-amber-200/20 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-cyan-200">امتیاز این مرحله:</span>
+            <span id="victoryScore" class="font-black text-white text-sm">۴۵۰</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-cyan-200">پاداش مرحله:</span>
+            <span id="victoryCoins" class="font-black text-amber-300 text-sm">+۳۵ سکه</span>
+          </div>
+          <div id="milestoneChestRow" class="hidden items-center justify-between text-xs pt-2 border-t border-amber-200/15">
+            <span class="text-amber-200 font-bold">صندوقچه ۵ مرحله‌ای:</span>
+            <span class="font-black text-amber-300 text-sm">+۱۰۰ سکه</span>
+          </div>
+        </div>
+
+        <button id="nextLevelBtn" class="gold-btn w-full py-3 rounded-2xl font-black text-base">
+          مرحله بعدی
+        </button>
+      </div>
+    </div>
+
+    <!-- HELP / HOW TO PLAY MODAL -->
+    <div id="helpModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+      <div class="persian-card w-full max-w-sm rounded-3xl p-5 border-2 border-amber-300/50 shadow-2xl">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-black text-amber-300">راهنمای چرخ‌واژه</h3>
+          <button id="closeHelpBtn" class="w-8 h-8 rounded-xl bg-slate-900/60 flex items-center justify-center text-amber-200">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs text-cyan-50 leading-relaxed">
+          <div class="bg-slate-950/40 p-3 rounded-2xl border border-amber-200/15">
+            <div class="font-black text-amber-300 mb-1">۱. لغزش نواری (افقی و عمودی)</div>
+            هر ردیف را به چپ/راست یا هر ستون را به بالا/پایین بکشید. کاشی‌ها مانند نوار نقاله از یک طرف خارج و از طرف دیگر وارد می‌شوند!
+          </div>
+          <div class="bg-slate-950/40 p-3 rounded-2xl border border-amber-200/15">
+            <div class="font-black text-amber-300 mb-1">۲. ساخت واژه‌های ۳، ۴ و ۵ حرفی</div>
+            کلمات فارسی در <strong class="text-white">ردیف‌ها (از راست به چپ)</strong> و در <strong class="text-white">ستون‌ها (از بالا به پایین)</strong> شناسایی شده و می‌ترکند و حروف جدید از بالا می‌افتند.
+          </div>
+          <div class="bg-slate-950/40 p-3 rounded-2xl border border-amber-200/15">
+            <div class="font-black text-amber-300 mb-1">۳. قلک کلمات و صندوقچه</div>
+            با هر ۸ کلمه، قلک شما پر شده و <strong class="text-amber-300">۵۰ سکه</strong> هدیه می‌گیرید. همچنین هر ۵ مرحله یک صندوقچه <strong class="text-amber-300">۱۰۰ سکه‌ای</strong> باز می‌شود!
+          </div>
+        </div>
+
+        <button id="gotItHelpBtn" class="gold-btn w-full py-2.5 rounded-2xl font-black text-sm mt-4">
+          بزن بریم!
+        </button>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION OVERLAY -->
+    <div id="toastOverlay" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2"></div>
+
+  </div>
+
+  <script>
+    /********************************************************************
+     * ۱. ابزار ارقام فارسی و نرمال‌سازی حروف
+     ********************************************************************/
+    const PERSIAN_DIGITS = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+    function toPersianNum(n) {
+      return String(Math.floor(n)).replace(/\d/g, d => PERSIAN_DIGITS[d]);
+    }
+
+    function normalizeWord(str) {
+      return str
+        .trim()
+        .replace(/آ/g, 'ا')
+        .replace(/ي/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/ة/g, 'ه')
+        .replace(/\u200c/g, '');
+    }
+
+    /********************************************************************
+     * ۲. بانک جامع واژگان فارسی (۶۸۰+ واژه ۳، ۴ و ۵ حرفی روزمره)
+     ********************************************************************/
+    const RAW_DICTIONARY = [
+      // ۳ حرفی (طبیعت، اشیا، اعضا، افعال، صفات، حیوانات، خوراکی‌ها)
+      "آب","باد","برف","برق","برگ","ببر","بام","باغ","بند","بوس","بوی","بوم","بید","بیل","بین",
+      "پدر","پسر","پلک","پله","پنبه","پنج","پند","پهن","پوست","پول","پیر","پیش","پیک","پیل",
+      "تاج","تار","تاس","تاک","تاب","تبر","تخت","تخم","ترس","ترش","ترک","تند","تنگ","توپ","تور","توت","تیر","تیغ","تیم","تین",
+      "ثبت","ثمر",
+      "جام","جان","جسم","جشن","جفت","جلب","جمع","جنگ","جوش","جوي","جهت","جیب","جیر",
+      "چاپ","چتر","چرب","چرخ","چرم","چسب","چشم","چوب","چمن","چند","چنگ","چاه","چای","چهل","چین",
+      "حال","حبه","حجم","حرف","حرم","حسرت","حفظ","حلق","حمل","حنا","حوض","حوص",
+      "خار","خاك","خاک","خال","خام","خان","خرس","خرم","خزر","خشم","خشک","خطر","خفه","خلق","خمر","خند","خواب","خوب","خود","خور","خوش","خون","خوک","خیس","خیم",
+      "داغ","دام","دان","داس","درد","درس","درز","درك","درک","دشت","دفع","دقت","دلق","دلو","دما","دمه","دند","دور","دوش","دوغ","دود","دوز","دوست","دوم","دهن","دیر","دیگ","دین","دیو",
+      "ذات","ذرت","ذکر","ذوق","ذهن",
+      "راز","راست","رام","ران","راه","ربط","رحم","رخت","رخش","رزم","رسم","رشد","رشت","رعد","رغبت","رفت","رقص","رقم","رگب","رمق","رنج","رند","رنگ","روز","روح","رود","روغ","روی","رهن","ريگ","ریگ","ریش","ریل",
+      "زار","زاغ","زال","زخم","زرد","زرگ","زشت","زلف","زمان","زمین","زنگ","زور","زود","زیر","زین","زیب",
+      "ساز","ساق","سال","سای","سبز","سبد","سبک","سپر","ستون","سحر","سخت","سخن","سرد","سرخ","سرو","سره","سطح","سطل","سفر","سقف","سکه","سگک","سلب","سلك","سنگ","سند","سهم","سود","سور","سوز","سوت","سوق","سوم","سهو","سیب","سیر","سیم","سین","سیل",
+      "شاد","شال","شام","شان","شاخ","شبك","شبه","شتر","شخص","شرط","شرق","شرم","شروع","شست","شصت","شعر","شغل","شفا","شفق","شكر","شکر","شكل","شکل","شكم","شکم","شاخ","شمع","شنب","شور","شوق","شوم","شاخ","شهر","شهد","شیر","شیب","شیخ","شيك","شیک",
+      "صبر","صبح","صحن","صدف","صدا","صدم","صرف","صفا","صلح","صمغ","صنف","صوت","صور","صید",
+      "ضبط","ضرب","ضرر","ضعف","ضلع",
+      "طاق","طاس","طبل","طبع","طبق","طرح","طرف","طرز","طعم","طلا","طلب","طنز","طول","طوط","طيب",
+      "ظرف","ظلم","ظهر",
+      "عاج","عام","عبد","عطر","عقب","عقد","عقل","عکس","علم","عمق","عمل","عمر","عمو","عود","عوض","عهد","عید","عین",
+      "غار","غاز","غبار","غرب","غرق","غزل","غصه","غضب","غلط","غلو","غمد","غني","غور","غوک","غول",
+      "فال","فان","فتح","فخر","فرد","فرش","فرص","فرض","فرع","فرق","فرم","فرو","فصل","فضا","فقط","فقر","فكر","فکر","فلك","فلک","فلز","فند","فوج","فوت","فوق","فول","فهم","فیل",
+      "قاب","قار","قاض","قاف","قال","قام","قبر","قبل","قدر","قدم","قرص","قرض","قرن","قصر","قصد","قند","قلم","قلب","قفل","قله","قمر","قوچ","قول","قوم","قير","قیر","قید","قیف",
+      "كاخ","کاخ","كار","کار","كاس","کاس","كاش","کاش","كال","کال","كام","کام","كان","کان","كاه","کاه","كبد","کبد","كبر","کبر","كتف","کتف","كفش","کفش","كفن","کفن","كلام","کفك","کفک","كلک","کلک","كلي","کلی","كمد","کمد","كمر","کمر","كمك","کمک","كند","کند","كنج","کنج","كوه","کوه","كوچ","کوچ","كور","کور","كوز","کوز","كوش","کوش","كيس","کیس","كيف","کیف","كيش","کیش","كين","کین",
+      "گاز","گام","گاو","گچي","گدا","گرد","گرم","گرگ","گره","گزك","گسل","گشت","گفت","گلاب","گلش","گلو","گله","گليم","گند","گنج","گنه","گود","گور","گوش","گوشت","گوي","گوی","گير","گیر","گيس","گیس",
+      "لاب","لات","لاش","لاف","لال","لام","لبه","لجن","لحن","لرز","لطف","لعل","لغت","لغز","لقب","لقم","لكه","لکه","لمس","لنگ","لوح","لول","لون","لهو","ليف","لیف","ليم","لیم",
+      "مات","مار","ماست","ماس","ماش","مال","ماه","مبل","متن","متر","مثل","مجد","محل","محو","مخك","مدد","مدل","مرد","مرز","مرغ","مرگ","مزه","مسجد","مست","مسك","مشق","مشك","مشک","مشت","مصر","مغز","مفت","مگس","ملخ","ملك","ملک","ملي","ملی","منع","موج","مور","موز","موش","موم","موي","موی","مهد","مهر","مهل","ميخ","میخ","ميز","میز","ميل","میل","مين","مین","ميه","میه",
+      "ناب","ناز","ناس","ناف","نام","نان","ناي","نای","نبرد","نبض","نخل","نخست","نرم","نرخ","نرد","نذر","نسل","نسيم","نشر","نصب","نصف","نطق","نظر","نظم","نعل","نعم","نغز","نفت","نفر","نفس","نفع","نقش","نقد","نقل","نقص","نمك","نمک","نمد","نمو","نور","نوع","نوك","نوک","نيم","نیم","نيك","نیک","نيه",
+      "وام","واي","وای","وجد","وجه","وحش","وحي","ورق","ورم","وزن","وصل","وصف","وضع","وطن","وعد","وقت","وقف","وهم",
+      "هاج","هال","هدي","هدف","هدر","هرم","هزار","هضم","هفت","هلو","همت","همه","هند","هنر","هوا","هوس","هوش","هول","هيچ","هیچ","هيم",
+      "ياد","یاد","يار","یار","ياس","یاس","ياف","یاف","يخچ","یخچ","يزد","یزد","يشم","یشم","يقه","یقه","يكه","یکه","يمين","یوز","یوغ",
+
+      // ۴ حرفی
+      "ابرو","ابري","ابری","اتاق","اتش","آتش","اثار","آثار","اجاق","اجرت","احمد","اختر","اخذ","اخر","آخر","اخلا","ادب","ادام","ارام","آرام","ارزن","ارزو","آرزو","ارزش","ارشد","ارث","اردک","ارزان","ازاد","آزاد","ازار","آزار","ازمون","اسان","آسان","اسب","اسباب","استا","اسمان","اسير","اسیر","اشنا","آشنا","اشپز","آشپز","اشك","اشک","اصلي","اصلی","اطلس","اظهار","اغاز","آغاز","اغوش","آغوش","افتاب","افق","افسر","افسون","اقليم","الما","اميد","امید","امين","امین","انار","انبار","انبه","اندك","اندک","انسان","انگور","اهنگ","آهنگ","اهن","آهن","اهو","آهو","اواز","آواز","اوج","ايوان","ایوان","ايمن","ایمن","اينه","آینه",
+      "بابا","باجك","بادام","باده","باران","بارش","باريك","بازی","بازو","بازار","باشگاه","باطل","باعث","باغچه","بافت","بالا","بالش","بامداد","بانك","بانک","بانو","باور","ببرک","بچه","بحران","بخار","بخت","بخشش","بدنه","بذر","برادر","براق","برتر","برجك","برنج","برند","برهم","برهنه","بزرگ","بسته","بسيار","بشقاب","بصير","بطري","بطری","بعدي","بعدی","بغض","بلند","بلوط","بلور","بليط","بلیط","بندري","بنفش","بنياد","بهار","بهتر","بهشت","بهانه","بيدار","بیدار","بيمار","بیمار","بينش","بینش",
+      "پايان","پایان","پاييز","پاییز","پاكت","پاکت","پاكيز","پالتو","پانصد","پايه","پایه","پختن","پدرم","پذيرا","پرتاب","پرتو","پرچم","پرده","پرستو","پرسش","پرنده","پروان","پرواز","پروين","پزشک","پسته","پسرک","پشتو","پشمك","پشمک","پلنگ","پنجره","پنير","پنیر","پناه","پوستر","پوشش","پوشك","پولك","پولک","پياده","پیاده","پياز","پیاز","پيام","پیام","پيچك","پیچک","پيروز","پیروز","پيشه","پیشه","پيكان","پیکان","پيمان","پیمان","پيوند","پیوند",
+      "تابش","تاجر","تاريك","تاریخ","تازه","تلاش","ماهي","ماهی","تبرك","تپش","تجرب","تحفه","تخته","تخمه","تدارك","تذكر","تذکر","ترازو","ترانه","تربت","ترتيب","ترسناك","ترشي","ترشی","تركيب","ترمیم","تزئين","تسبيح","تشنه","تصوير","تعمير","تغزل","تفاوت","تفريح","تقدير","تقويم","تكيه","تکیه","تگرگ","تلفن","تماشا","تمشك","تمشک","تميز","تمیز","تنبل","تندر","تنها","تنهي","تواب","توانا","توجه","توده","توزين","توشه","توفان","توليد","تومان","تيرگي","تیشه",
+      "ثابت","ثانيه","ثروت","ثمره",
+      "جادو","جاري","جاری","جالب","جامع","جامه","جانور","جايزه","جایزه","جبين","جدول","جديد","جدید","جذاب","جرات","جرعه","جريان","جزيره","جستجو","جسور","جعبه","جغدك","جفتك","جگرك","جلال","جلسه","جلوه","جمعه","جمله","جنوب","جنگل","جواب","جوان","جوجه","جوشش","جوهر","جهان","جهش","جيبك",
+      "چابك","چابک","چادر","چاره","چاقو","چالش","چانه","چاووش","چايي","چایی","چپق","چترك","چربش","چرخش","چركين","چرمي","چشمه","چشمك","چشمک","چكش","چکش","چكمه","چکمه","چليپا","چمدان","چمنزار","چنار","چنگال","چوبين","چوبي","چوبی","چوپان","چهار","چهره","چيدن","چیدن",
+      "حاجت","حادثه","حاشيه","حاصل","حاضر","حافظ","حاكم","حاکم","حالت","حامله","حبس","حباب","حبيب","حركت","حرکت","حرارت","حرص","حريف","حریف","حساب","حسرت","حسود","حشره","حصار","حصير","حصیر","حضور","حفاظ","حفره","حقوق","حكايت","حكمت","حکمت","حلال","حلقه","حلوا","حماسه","حمايت","حمام","حمله","حنايي","حنجره","حواس","حوصله","حومه","حياط","حیاط","حيوان","حیوان",
+      "خاتم","خادم","خارج","خارپشت","خاشاك","خاطر","خالص","خاله","خاموش","خامه","خانم","خانه","خاور","خاكي","خاکی","خبره","خبيث","ختنه","خجالت","خداي","خدای","خدمت","خراب","خراش","خردل","خرسند","خرگوش","خرما","خرمن","خروس","خريد","خرید","خزانه","خزيدن","خسته","خشونت","خشكبار","خشکی","خصلت","خطاط","خطبه","خطرناك","خفه","خلوت","خليج","خلیج","خمير","خمیر","خنجر","خندان","خنده","خواب","خواهر","خوان","خوبان","خوراك","خورش","خوشه","خوشحال","خونين","خويش","خویش","خيابان","خیال","خيار","خیار","خيمه","خیمه",
+      "داخل","دارو","داسك","داستان","داماد","دامن","دامنه","دانش","دانه","داور","دايره","دایره","دبير","دبیر","دختر","دخمه","درخت","درخشش","درمان","درهم","دريا","دریا","دريچه","دزدك","دستك","دستک","دسته","دستور","دشمن","دعوت","دفتر","دقايق","دكمه","دکمه","دكتر","دکتر","دلبر","دلتنگ","دلربا","دلقك","دلقک","دلير","دلیر","دماغ","دمپاي","دمش","دندان","دنيا","دنیا","دوازده","دوبي","دوخت","دوده","دوران","دوربين","دوره","دوزخ","دوست","دوشيزه","دولت","دويدن","دهقان","دهليز","ديبا","دیبا","ديدار","دیدار","ديدن","دیدن","ديروز","دیروز","ديوار","دیوار","ديوان","دیوان",
+      "ذخيره","ذخیره","ذغال","ذهني","ذهنی",
+      "رابطه","راحت","رادار","رازق","راست","راسو","راضي","راضی","رانش","راهب","راهنما","رايحه","رایحه","رباط","رتبه","رحمت","رخسار","رخصت","رديف","ردیف","رزمنده","رساله","رستم","رسمي","رسمی","رسول","رشته","رشيد","رشید","رضايت","رطوبت","رعايت","رعد","رفتار","رفيق","رفیق","رقابت","ركاب","رکاب","رگبار","رمان","رمضان","رنجش","رنده","رنگين","رنگین","روان","روبان","روباه","روستا","روشن","روغن","رويا","رویا","ريشه","ریشه","ريواس","ریواس",
+      "زاهد","زبان","زبرجد","زحمت","زخمي","زخمی","زردآلو","زرشك","زرشک","زرنگ","زرين","زرین","زعفران","زغال","زلال","زلزله","زمان","زمرد","زمستان","زمين","زمین","زنبق","زنبور","زنجير","زندان","زندگي","زنده","زنگوله","زورق","زيبا","زیبا","زيتون","زیتون","زيرك","زیرک","زينت","زینت",
+      "ساحل","ساخت","ساده","سارق","سازش","ساعت","ساعد","ساغر","ساقه","ساكت","ساکت","ساكن","ساکن","سالار","سالم","سايه","سایه","سبزي","سبزی","سبكبار","سبو","سپاه","سپر","سپيد","سپید","ستاره","ستون","سجاد","سحري","سحری","سخاوت","سخنور","سراب","سراي","سرای","سرباز","سرپرست","سرطان","سرعت","سرما","سرمه","سرود","سرور","سروش","سريع","سریع","سزوار","سطل","سعادت","سفره","سفيد","سفید","سفال","سقف","سكوت","سکوت","سلاح","سلام","سلطان","سماور","سمند","سنبل","سنجاب","سنجاق","سنگين","سنگین","سواد","سوار","سوال","سوهان","سويي","سویی","سياه","سیاه","سيب","سیب","سيلي","سیلی","سينه","سینه",
+      "شاخه","شاداب","شادي","شادی","شاعر","شاگرد","شالوده","شامگاه","شانه","شاهين","شاهین","شايان","شایان","شبانه","شبكه","شبکه","شبنم","شتاب","شجاع","شربت","شرقي","شرقی","شركت","شرکت","شروع","شريف","شریف","شستن","شطرنج","شعله","شغل","شفا","شفاف","شقايق","شكر","شکر","شكار","شکار","شكاف","شکاف","شكوفه","شكيبا","شکیبا","شلغم","شلوار","شماره","شمال","شمشير","شمعدان","شنزار","شنيدن","شوفر","شوق","شورا","شوهر","شهاب","شهرت","شهري","شهری","شيرين","شیرین","شيشه","شیشه","شيوه","شیوه",
+      "صابون","صاحب","صادق","صاف","صالح","صبر","صحبت","صحرا","صحنه","صداقت","صدف","صندوق","صنعت","صندلي","صورت","صياد","صیاد",
+      "ضامن","ضخيم","ضخیم","ضربان","ضربه","ضعيف","ضعیف",
+      "طاقت","طاووس","طبيب","طبیب","طبيعت","طراح","طراوت","طرفدار","طريق","طریق","طعمه","طوفان","طوطي","طوطی","طومار",
+      "ظاهر","ظريف","ظریف","ظفر",
+      "عابر","عادت","عادل","عارف","عاشق","عاقل","عالم","عالي","عالی","عبور","عجيب","عجیب","عدالت","عدسي","عدسی","عذاب","عروس","عزيز","عزیز","عسل","عشق","عصا","عصر","عضله","عطش","عظيم","عظیم","عقاب","عقرب","عكس","علاقه","علف","علمي","علمی","عمارت","عمدي","عمدی","عمومي","عمومی","عناب","عنكبوت","عنوان","عوض","عيادت","عينك","عینک",
+      "غارت","غارنشين","غافل","غبار","غذا","غربت","غروب","غريب","غریب","غزال","غصه","غلام","غنچه","غنيمت","غوغا",
+      "فاتح","فانوس","فايده","فایده","فداكار","فردا","فرزند","فرشته","فرصت","فرمان","فرنگ","فروش","فرهنگ","فرياد","فریاد","فضاي","فضای","فصل","فعال","فقير","فقیر","فكر","فکر","فلفل","فلك","فلک","فنجان","فندك","فندک","فواره","فوري","فوری","فولاد","فهرست","فيروزه",
+      "قالي","قالی","قانون","قايق","قایق","قبله","قبول","قدرت","قديم","قدیم","قرار","قربان","قرمز","قرض","قرن","قريب","قریب","قشنگ","قصاب","قصر","قصه","قضاوت","قطار","قطب","قطره","قفسه","قفل","قلعه","قلمرو","قله","قناري","قناری","قنداق","قندان","قوچ","قوري","قوری","قوغاز","قهرمان","قهوه","قيامت","قيمت","قیمت",
+      "كابل","کابل","كاتب","کاتب","كاج","کاج","كاروان","كاسه","کاسه","كاشي","کاشی","كاغذ","کاغذ","كافي","کافی","كالا","کالا","كامل","کامل","كانون","کانون","كاهو","کاهو","كبوتر","کبوتر","كباب","کباب","كتاب","کتاب","كتان","کتان","كتف","کتف","كشتي","کشتی","كشور","کشور","كشمش","کشمش","كفاش","کفاش","كفتر","کفتر","كفش","کفش","كلام","کلام","كلاه","کلاه","كلبه","کلبه","كليد","کلید","كمان","کمان","كمند","کمند","كمين","کمین","كنار","کنار","كنجد","کنجد","كندو","کندو","كوزه","کوزه","كوشش","کوشش","كوچه","کوچه","كودك","کودک","كوهپايه","كوير","کویر","كيسه","کیسه","كيهان","کیهان",
+      "گاري","گاری","گام","گاو","گدا","گذر","گراز","گران","گردش","گردن","گردو","گرسنه","گرفتن","گرما","گروه","گريه","گریه","گزند","گسترش","گفتار","گفتگو","گلبرگ","گلدان","گلزار","گلشن","گلوله","گليم","گلیم","گمان","گمرك","گمرک","گناه","گنبد","گنجشك","گندم","گوارا","گوسفند","گوشه","گوگرد","گوهر","گياه","گیاه","گيتي","گیتی","گيلاس","گیلاس",
+      "لاله","لانه","لاغر","لباس","لبخند","لذت","لرزش","لشكر","لشکر","لطيف","لطیف","لغزش","لقمه","لكلك","لکلک","لنگر","لوازم","لوبيا","لوبیا","لوله","ليوان","لیوان","ليمو","لیمو",
+      "مادر","مارال","ماست","ماشين","ماشین","ماهر","ماهي","ماهی","مبارك","مبارک","مبل","متحد","متين","متین","مثال","مجلس","مجسمه","محبت","محفل","محكم","محکم","محله","محصول","محيط","محیط","مخمل","مداد","مدرسه","مدير","مدیر","مذهب","مراد","مراقب","مربا","مرتب","مردم","مرجان","مرغاب","مركز","مرکز","مرمر","مرواريد","مزرعه","مژده","مسافر","مسجد","مسير","مسیر","مشعل","مشكات","مشتري","مشترک","مشرق","مشغول","مشهور","مصرف","مصلحت","مطلب","معلم","معدن","معروف","معنا","مغرب","مغازه","مفهوم","مفيد","مفید","مقصد","مكتب","مکتب","ملايم","ملكه","ملکه","ملت","ملوان","مليح","ملیح","ممتاز","منزل","منطق","منظره","منبع","موج","موزه","موسم","موشك","موشک","موفق","موقع","موميا","مهمان","مهربان","مهتاب","ميدان","میدان","ميراث","میراث","ميزان","میزان","ميوه","میوه","ميهن","میهن",
+      "نازك","نازک","ناشر","ناظر","نافه","نامه","نانوا","ناودان","ناهار","نبات","نتيجه","نجات","نجار","نخست","نرمش","نردبان","نرگس","نزديك","نسيم","نسیم","نشاط","نشانه","نصف","نصيحت","نظير","نظیر","نعمت","نغمه","نقاش","نقره","نقطه","نقشه","نكته","نکته","نگاه","نگين","نگین","نماز","نمايش","نمكدان","نمونه","نواخت","نوزاد","نوشابه","نويسنده","نهال","نهنگ","نياز","نیاز","نيرو","نیرو","نيزه","نیزه","نيكي","نیکی",
+      "واحد","وارث","واژه","واضح","واقع","واكنش","والد","واهمه","وجود","وحدت","وجدان","ورزش","ورود","وزير","وزیر","وسيله","وسیله","وطن","وظيفه","وعده","وفادار","وقار","وكيل","وکیل",
+      "هادي","هادی","هاله","هدايت","هديه","هدیه","هرگز","هزار","هستي","هستی","هشدار","هفته","هلوي","همدل","همراه","همسايه","هميشه","همیشه","هنرمند","هندوانه","هنگام","هواپيما","هوشيار","هيجان","هیجان","هيزم","هیزم",
+      "يادگار","ياران","یاران","ياسمن","یاسمن","ياقوت","یاقوت","يتيم","یتیم","يخچال","یخچال","يدك","یدک","يغما","یغما","يقين","یقین","يگان","یگان","يلدا","یلدا","يواش","یواش","يورش","یورش","پلنگ","تلاش",
+
+      // ۵ حرفی
+      "ابشار","آبشار","ابريشم","آفتاب","افتاب","اسمان","آسمان","آرامش","ارامش","آزادي","ازادي","ازادی","آينه","اينه","آزمون","ازمون","آوازه","اوازه","انسان","انگور","انجير","انجیر","المپيك","الماس","اميدوار","ايستگاه","ایوان",
+      "باران","بازار","باغبان","بالشت","بامداد","بيدار","بیدار","بيمار","بیمار","بهشتي","بهشتی","بنفشه","بلبلک","بزرگان","بستني","بستنی","بخشنده","برادر",
+      "پاييز","پاییز","پروانه","پرنده","پنجره","پيروز","پیروز","پهلوان","پرتقال","پرستار","پيشرو","پیشرو","پوشاك","پوشاک","پيراهن","پیمانه","پيوند","پیوند",
+      "تاريك","تاریک","تاريخ","تاریخ","تابستان","ترازو","ترانه","تصوير","تصویر","تعمير","تعمیر","تفريح","تفریح","تقويم","تقویم","تماشا","تنديس","تندیس","توفان","توليد","تولید",
+      "جادوگر","جايزه","جایزه","تلاشگر","جزيره","جزیره","جنگلي","جنگلی","جوانه","جواهر","جهاني","جهانی",
+      "چمدان","چنارک","چوپان","چهارم","چشمه","چرخان","چابكي","چابکی",
+      "حادثه","حافظه","حركت","حرکت","حرارت","حسابي","حسابی","حماسه","حمايت","حمایت","حوصله","حيوان","حیوان",
+      "خاطره","خانواده","خاموش","خاوران","خردمند","خرگوش","خريدن","خریدن","خزانه","خستگي","خستگی","خورشيد","خوشحال","خيابان","خیابان",
+      "داستان","دانشجو","دانشمند","دايره","دایره","دبستان","درختان","درخشش","درمان","درياچه","دریاچه","دستگاه","دستور","دقايق","دقایق","دلتنگ","دلربا","دندان","دوربين","دوربین","دوستي","دوستی","دهقان","ديوار","دیوار",
+      "رابطه","راهنما","رايحه","رایحه","رخسار","رزمنده","رستگار","روشنا","روستا","روزانه","ريحان","ریحان",
+      "زبانزد","زردآلو","زرين","زعفران","زلزله","زمستان","زميني","زمینی","زنبور","زنجير","زنجیر","زندان","زندگي","زندگی","زيتون","زیتون","زيبايي","زیبایی",
+      "ساحلي","ساحلی","ساختمان","سازنده","ساعتچي","سالار","سايه","سبزوار","سپيده","سپیده","ستاره","سخاوت","سرباز","سرانجام","سرمايه","سرودن","سفره","سفيد","سفید","سكوت","سلطان","سماور","سنجاب","سنجاق","سنگين","سنگین","سوهان",
+      "شاداب","شاعرانه","شاگرد","شاهين","شاهین","شايان","شایان","شبانه","شجاعت","شربت","شركت","شرکت","شطرنج","شكارچي","شكوفه","شکوفه","شكيبا","شکیبا","شلوار","شماره","شمشير","شمشیر","شمعدان","شنزار","شيرين","شیرین",
+      "صابون","صادقانه","صحرايي","صداقت","صندوق","صندلي","صندلی","طبيعت","طبیعت","طراوت","طوفان","طوطي",
+      "عاشقانه","عدالت","عروسي","عروسی","عظمت","علاقه","عمارت","عمومي","عمومی","عنكبوت",
+      "فانوس","فايده","فایده","فداكار","فداکار","فرزند","فرشته","فرمان","فرهنگ","فرياد","فریاد","فنجان","فواره","فولاد","فهرست","فيروزه","فیروزه",
+      "قاليچه","قالیچه","قانون","قدرتمند","قربان","قشنگي","قشنگی","قضاوت","قناري","قناری","قهرمان","قيامت","قیامت",
+      "كاروان","کاروان","كاشانه","کاشانه","كبوتر","کبوتر","كشتي","کشتی","كشمش","کشمش","كليد","کلید","كماندار","كودكان","کودکان","كوهستان","كويري","کویری","كيهان","کیهان",
+      "گردنبند","گرسنه","گرمايش","گسترش","گفتگو","گلبرگ","گلدان","گلزار","گنجشك","گنجشک","گندمزار","گوسفند","گوهرشاد","گيلاس","گیلاس",
+      "لبخند","لشكر","لشکر","لطافت","لقمان","لوبيا","لوبیا","ليوان","لیوان",
+      "ماشين","ماشین","مبارك","مبارک","مجسمه","محبت","محصول","مدرسه","مرواريد","مزرعه","مسافر","مشترک","مشهور","مطالعه","معلم","مغازه","ملايم","ملایم","ملوان","ممتاز","منظره","مهماني","مهمانی","مهربان","مهتاب","ميدان","میدان","ميوه","میوه",
+      "نانوا","ناودان","نردبان","نزديك","نزدیک","نشانه","نصيحت","نصیحت","نعمت","نقاشي","نقاشی","نمايش","نمایش","نمكدان","نمکدان","نوزاد","نوشابه","نويسنده","نهنگ","نيازمند",
+      "واژگان","ورزشكار","ورزشکار","وسيله","وسیله","وظيفه","وظیفه","وفادار",
+      "هدايت","هدایت","همسايه","همسایه","هميشه","همیشه","هنرمند","هندوانه","هوشيار","هوشیار","هيجان","هیجان",
+      "يادگار","یادگار","ياسمن","یاسمن","ياقوت","یاقوت","يخچال","یخچال"
+    ];
+
+    // ساخت مجموعه واژگان نرمال‌شده (فقط ۳ تا ۵ حرفی)
+    const DICT_SET = new Set();
+    const DICT_BY_LEN = { 3: [], 4: [], 5: [] };
+
+    RAW_DICTIONARY.forEach(w => {
+      const nw = normalizeWord(w);
+      if (nw.length >= 3 && nw.length <= 5 && !DICT_SET.has(nw)) {
+        DICT_SET.add(nw);
+        DICT_BY_LEN[nw.length].push(nw);
+      }
+    });
+
+    // وزن حروف فارسی برای تولید هوشمند و بدون بن‌بست
+    const LETTER_WEIGHTS = [
+      { char: 'ا', weight: 16 },
+      { char: 'ر', weight: 13 },
+      { char: 'ن', weight: 12 },
+      { char: 'و', weight: 12 },
+      { char: 'ی', weight: 12 },
+      { char: 'م', weight: 11 },
+      { char: 'د', weight: 11 },
+      { char: 'س', weight: 10 },
+      { char: 'ب', weight: 10 },
+      { char: 'ت', weight: 10 },
+      { char: 'ه', weight: 10 },
+      { char: 'ک', weight: 9 },
+      { char: 'ل', weight: 9 },
+      { char: 'ش', weight: 8 },
+      { char: 'پ', weight: 7 },
+      { char: 'گ', weight: 7 },
+      { char: 'ز', weight: 7 },
+      { char: 'خ', weight: 6 },
+      { char: 'ف', weight: 6 },
+      { char: 'ق', weight: 6 },
+      { char: 'ع', weight: 5 },
+      { char: 'ج', weight: 5 },
+      { char: 'چ', weight: 5 },
+      { char: 'ح', weight: 5 },
+      { char: 'ط', weight: 3 },
+      { char: 'ص', weight: 3 },
+      { char: 'غ', weight: 2 },
+      { char: 'ض', weight: 1.5 },
+      { char: 'ظ', weight: 1.2 },
+      { char: 'ذ', weight: 1.2 },
+      { char: 'ث', weight: 1.0 },
+      { char: 'ژ', weight: 1.0 }
+    ];
+    const VOWEL_CONNECTORS = new Set(['ا', 'و', 'ی', 'ه', 'ر', 'ن']);
+
+    /********************************************************************
+     * ۳. موتور صوتی سنتز شده با Web Audio API
+     ********************************************************************/
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // صدای تیک چوبی ملایم هنگام عبور کاشی از خطوط شبکه در حین کشیدن
+      playWoodTick(pitchFactor = 1) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        const baseFreq = 260 * pitchFactor;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+
+      // صدای قفل شدن کاشی در شبکه پس از رها کردن
+      playSnap() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.055);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      // آرپژ سنتور/زنگوله هنگام پیدا شدن کلمه
+      playWordMatch(combo = 1, wordLen = 3) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        const semitoneShift = Math.min(combo - 1, 6);
+        const mult = Math.pow(1.059463, semitoneShift);
+        const notesCount = Math.min(wordLen + 1, 6);
+
+        for (let i = 0; i < notesCount; i++) {
+          const now = this.ctx.currentTime + i * 0.065;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(scale[i % scale.length] * mult, now);
+
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        }
+      }
+
+      // صدای انفجار بمب
+      playBombBlast() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.38);
+
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.42);
+      }
+
+      // صدای سکه و جایزه
+      playCoin() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        [987.77, 1318.51].forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.08;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        });
+      }
+
+      // فنفار پیروزی مرحله
+      playVictory() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const melody = [523.25, 659.25, 783.99, 1046.5];
+        melody.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /********************************************************************
+     * ۴. تعریف مراحل و ذخیره‌سازی (LocalStorage)
+     ********************************************************************/
+    const STORAGE_KEY = 'charkh_vazheh_save_v1';
+
+    function getLevelConfig(levelNum) {
+      // چرخش هدف‌ها برای تنوع جذاب در طول ۳۰+ مرحله
+      const mod = (levelNum - 1) % 3;
+      if (mod === 0) {
+        const targetWords = 4 + Math.floor(levelNum * 1.1);
+        return {
+          type: 'WORDS',
+          target: targetWords,
+          title: `مرحله ${toPersianNum(levelNum)}: ساخت ${toPersianNum(targetWords)} کلمه`,
+          reward: 30 + Math.min(levelNum * 2, 40)
+        };
+      } else if (mod === 1) {
+        const targetScore = 600 + levelNum * 220;
+        return {
+          type: 'SCORE',
+          target: targetScore,
+          title: `مرحله ${toPersianNum(levelNum)}: کسب ${toPersianNum(targetScore)} امتیاز`,
+          reward: 35 + Math.min(levelNum * 2, 45)
+        };
+      } else {
+        const targetLong = Math.min(2 + Math.floor(levelNum / 3), 7);
+        return {
+          type: 'LONG_WORDS',
+          target: targetLong,
+          title: `مرحله ${toPersianNum(levelNum)}: ساخت ${toPersianNum(targetLong)} کلمه ۴ یا ۵ حرفی`,
+          reward: 40 + Math.min(levelNum * 2, 50)
+        };
+      }
+    }
+
+    /********************************************************************
+     * ۵. وضعیت بازی، بوم (Canvas) و الگوریتم نوار نقاله ۵×۵
+     ********************************************************************/
+    const GRID_SIZE = 5;
+    const canvas = document.getElementById('boardCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = {
+      level: 1,
+      coins: 150,
+      piggyWords: 0,
+      soundOn: true,
+      // آمار مرحله جاری
+      levelScore: 0,
+      levelWords: 0,
+      levelLongWords: 0,
+      recentWords: [],
+      // وضعیت تعاملی صفحه
+      grid: [], // آرایه ۵ در ۵ از آبجکت‌های کاشی
+      mode: 'IDLE', // 'IDLE' | 'DRAGGING' | 'SNAPPING' | 'POPPING' | 'FALLING' | 'BOMB_TARGET'
+      drag: {
+        active: false,
+        startX: 0,
+        startY: 0,
+        axis: null, // 'ROW' | 'COL'
+        index: -1,
+        offsetPx: 0,
+        lastTickStep: 0,
+        targetOffsetPx: 0,
+        shiftSteps: 0
+      },
+      hint: null, // { axis: 'ROW'|'COL', index, dir, word, timer, cells: [] }
+      particles: [],
+      floatingTexts: []
+    };
+
+    // بارگذاری از حافظه مرورگر
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.level === 'number' && parsed.level >= 1) state.level = parsed.level;
+          if (typeof parsed.coins === 'number' && parsed.coins >= 0) state.coins = parsed.coins;
+          if (typeof parsed.piggyWords === 'number') state.piggyWords = parsed.piggyWords % 8;
+          if (typeof parsed.soundOn === 'boolean') {
+            state.soundOn = parsed.soundOn;
+            sound.enabled = parsed.soundOn;
+          }
+        }
+      } catch (e) {
+        // نادیده گرفتن خطای حافظه
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          level: state.level,
+          coins: state.coins,
+          piggyWords: state.piggyWords,
+          soundOn: state.soundOn
+        }));
+      } catch (e) {}
+    }
+
+    // انتخاب هوشمند حرف با توجه به توازن مصوت‌ها/صامت‌ها در صفحه
+    let seedBag = [];
+    function pickSmartLetter(currentGridLetters = []) {
+      if (seedBag.length === 0 && Math.random() < 0.45) {
+        // تزریق حروف یک کلمه تصادفی ۴ یا ۳ حرفی برای تضمین ساخت راحت کلمات
+        const pool = Math.random() < 0.55 ? DICT_BY_LEN[4] : DICT_BY_LEN[3];
+        const randomWord = pool[Math.floor(Math.random() * pool.length)];
+        seedBag = randomWord.split('');
+      }
+      if (seedBag.length > 0 && Math.random() < 0.65) {
+        return seedBag.pop();
+      }
+
+      // بررسی نسبت حروف رابط و مصوت در صفحه فعلی
+      let connectorCount = 0;
+      for (const ch of currentGridLetters) {
+        if (VOWEL_CONNECTORS.has(ch)) connectorCount++;
+      }
+      const needConnectors = currentGridLetters.length > 0 && (connectorCount / currentGridLetters.length) < 0.36;
+
+      let totalWeight = 0;
+      const adjusted = LETTER_WEIGHTS.map(item => {
+        let w = item.weight;
+        if (needConnectors && VOWEL_CONNECTORS.has(item.char)) w *= 1.9;
+        totalWeight += w;
+        return { char: item.char, weight: w };
+      });
+
+      let r = Math.random() * totalWeight;
+      for (const item of adjusted) {
+        if (r < item.weight) return item.char;
+        r -= item.weight;
+      }
+      return 'ا';
+    }
+
+    function createTile(letter, r, c) {
+      return {
+        letter,
+        r,
+        c,
+        yOffset: 0, // برای انیمیشن سقوط گرانشی
+        vy: 0,
+        scale: 1,
+        glow: 0,
+        matched: false
+      };
+    }
+
+    // ساخت صفحه ۵×۵ اولیه بدون هیچ کلمه از پیش ساخته شده
+    function generateCleanBoard() {
+      const lettersList = [];
+      state.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const ch = pickSmartLetter(lettersList);
+          lettersList.push(ch);
+          state.grid[r][c] = createTile(ch, r, c);
+        }
+      }
+
+      // اطمینان از اینکه در شروع هیچ کلمه‌ای به صورت آماده روی صفحه نیست
+      let guard = 0;
+      while (guard < 35) {
+        const matches = findAllBoardMatches();
+        if (matches.length === 0) break;
+        for (const m of matches) {
+          const midCell = m.cells[Math.floor(m.cells.length / 2)];
+          const replacement = pickSmartLetter(lettersList);
+          state.grid[midCell.r][midCell.c].letter = replacement;
+        }
+        guard++;
+      }
+
+      // تزریق یک کلمه در یک ردیف با یک واحد جابجایی تا بازیکن همیشه حرکت اول آسانی داشته باشد
+      plantOneMoveOpportunity();
+    }
+
+    // کاشتن یک کلمه ۳ یا ۴ حرفی که با ۱ حرکت نوار نقاله کامل می‌شود
+    function plantOneMoveOpportunity() {
+      const wordPool = DICT_BY_LEN[3];
+      const word = wordPool[Math.floor(Math.random() * wordPool.length)];
+      const row = Math.floor(Math.random() * GRID_SIZE);
+      // در فارسی از راست به چپ: ستون ۳، ۲، ۱ -> اما حرف آخر را یک ردیف بالاتر یا یک خانه جابجا می‌گذاریم
+      const chars = word.split('');
+      // قرار دادن ۳ حرف در یک ردیف با ۱ خانه فاصله چرخشی
+      // مثلاً ستون 4, 3, و به جای ستون 2 در ستون 1 قرار می‌گیرد تا با لغزش افقی یا عمودی جور شود
+      const targetRow = row;
+      const otherRow = (row + 1) % GRID_SIZE;
+      state.grid[targetRow][3].letter = chars[0];
+      state.grid[targetRow][2].letter = chars[1];
+      state.grid[otherRow][1].letter = chars[2];
+
+      // اگر تصادفاً کلمه آماده‌ای ایجاد شد، اصلاحش کن
+      const immediate = findAllBoardMatches();
+      if (immediate.length > 0) {
+        for (const m of immediate) {
+          const cell = m.cells[0];
+          state.grid[cell.r][cell.c].letter = 'م';
+        }
+      }
+    }
+
+    /********************************************************************
+     * ۶. الگوریتم تشخیص کلمات فارسی (افقی راست‌به‌چپ + عمودی بالابه‌پایین)
+     ********************************************************************/
+    function findMatchesInGridMatrix(letterMatrix) {
+      const foundWords = [];
+
+      // ۱. اسکن افقی هر ۵ ردیف از راست به چپ (در Canvas ستون ۴ سمت راست و ستون ۰ سمت چپ است)
+      for (let r = 0; r < GRID_SIZE; r++) {
+        // ساخت رشته ردیف از راست (c = 4) به چپ (c = 0)
+        const rowCells = [];
+        for (let c = GRID_SIZE - 1; c >= 0; c--) {
+          rowCells.push({ r, c, letter: letterMatrix[r][c] });
+        }
+        const match = findBestWordInLine(rowCells);
+        if (match) foundWords.push(match);
+      }
+
+      // ۲. اسکن عمودی هر ۵ ستون از بالا به پایین (r = 0 تا r = 4)
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const colCells = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          colCells.push({ r, c, letter: letterMatrix[r][c] });
+        }
+        const match = findBestWordInLine(colCells);
+        if (match) foundWords.push(match);
+      }
+
+      return foundWords;
+    }
+
+    // اولویت‌بندی کلمات ۵ حرفی > ۴ حرفی > ۳ حرفی در هر خط
+    function findBestWordInLine(lineCells) {
+      for (let len = 5; len >= 3; len--) {
+        for (let start = 0; start <= GRID_SIZE - len; start++) {
+          let candidate = '';
+          const subset = [];
+          for (let k = 0; k < len; k++) {
+            const cell = lineCells[start + k];
+            if (!cell.letter) {
+              candidate = '';
+              break;
+            }
+            candidate += cell.letter;
+            subset.push({ r: cell.r, c: cell.c });
+          }
+          if (candidate.length === len && DICT_SET.has(candidate)) {
+            return { word: candidate, cells: subset, length: len };
+          }
+        }
+      }
+      return null;
+    }
+
+    function findAllBoardMatches() {
+      const matrix = state.grid.map(row => row.map(tile => (tile ? tile.letter : '')));
+      return findMatchesInGridMatrix(matrix);
+    }
+
+    /********************************************************************
+     * ۷. منطق انفجار کلمات، کمبو، گرانش و پر شدن مجدد
+     ********************************************************************/
+    let currentCombo = 0;
+
+    function checkAndResolveMatches(isChain = false) {
+      const matches = findAllBoardMatches();
+      if (matches.length === 0) {
+        currentCombo = 0;
+        state.mode = 'IDLE';
+        checkLevelCompletion();
+        return;
+      }
+
+      state.mode = 'POPPING';
+      currentCombo = isChain ? currentCombo + 1 : 1;
+
+      // علامت‌گذاری کاشی‌های منطبق شده
+      const uniqueCellsKey = new Set();
+      let totalMovePoints = 0;
+
+      matches.forEach((m, idx) => {
+        const baseScore = m.length === 5 ? 260 : m.length === 4 ? 160 : 90;
+        const gained = baseScore * currentCombo;
+        totalMovePoints += gained;
+
+        // آمار مرحله
+        state.levelWords += 1;
+        if (m.length >= 4) state.levelLongWords += 1;
+
+        // افزودن به نوار واژه‌های کشف‌شده
+        addDiscoveredWordPill(m.word, gained);
+
+        // قلک کلمات (هر ۸ کلمه ۵۰ سکه)
+        state.piggyWords += 1;
+        if (state.piggyWords >= 8) {
+          state.piggyWords -= 8;
+          state.coins += 50;
+          sound.playCoin();
+          showToast('قلک کلمات پر شد! +۵۰ سکه طلا', 'gold');
+        }
+
+        // متن شناور روی مرکز کلمه
+        const centerCell = m.cells[Math.floor(m.cells.length / 2)];
+        const tileSize = getTileSize();
+        const cx = (centerCell.c + 0.5) * tileSize;
+        const cy = (centerCell.r + 0.5) * tileSize;
+
+        const praise = m.length === 5 ? 'شاهکار!' : m.length === 4 ? 'فوق‌العاده!' : currentCombo > 1 ? `کمبو ×${toPersianNum(currentCombo)}` : 'عالی!';
+        spawnFloatingText(`${m.word} +${toPersianNum(gained)}`, cx, cy - idx * 18, '#fde047');
+        if (currentCombo > 1 || m.length >= 4) {
+          spawnFloatingText(praise, cx, cy - 24 - idx * 18, '#67e8f9');
+        }
+
+        m.cells.forEach(cell => {
+          const key = `${cell.r},${cell.c}`;
+          uniqueCellsKey.add(key);
+          const tile = state.grid[cell.r][cell.c];
+          if (tile) {
+            tile.matched = true;
+            tile.glow = 1;
+          }
+        });
+      });
+
+      state.levelScore += totalMovePoints;
+      const maxLen = Math.max(...matches.map(m => m.length));
+      sound.playWordMatch(currentCombo, maxLen);
+
+      updateHUD();
+      saveProgress();
+
+      // انیمیشن درخشش طلایی و ترکیدن کاشی‌ها
+      const popStart = performance.now();
+      const popDuration = 340;
+
+      function animatePop(now) {
+        const t = Math.min(1, (now - popStart) / popDuration);
+        uniqueCellsKey.forEach(key => {
+          const [r, c] = key.split(',').map(Number);
+          const tile = state.grid[r][c];
+          if (tile) {
+            // ابتدا کمی بزرگ شده سپس جمع می‌شود
+            tile.scale = t < 0.35 ? 1 + t * 0.45 : Math.max(0, 1.16 - (t - 0.35) * 1.75);
+          }
+        });
+
+        if (t < 1) {
+          requestAnimationFrame(animatePop);
+        } else {
+          // تولید ذرات طلایی انفجار و اعمال گرانش
+          const tileSize = getTileSize();
+          uniqueCellsKey.forEach(key => {
+            const [r, c] = key.split(',').map(Number);
+            spawnBurstParticles((c + 0.5) * tileSize, (r + 0.5) * tileSize, '#fbbf24');
+            state.grid[r][c] = null;
+          });
+          applyGravityAndRefill();
+        }
+      }
+
+      requestAnimationFrame(animatePop);
+    }
+
+    // سقوط کاشی‌های بالایی و ورود کاشی‌های جدید از بالا با فیزیک فنری
+    function applyGravityAndRefill() {
+      state.mode = 'FALLING';
+      const tileSize = getTileSize();
+
+      // جمع‌آوری حروف فعلی برای تولید متوازن
+      const remainingLetters = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (state.grid[r][c]) remainingLetters.push(state.grid[r][c].letter);
+        }
+      }
+
+      for (let c = 0; c < GRID_SIZE; c++) {
+        let writeRow = GRID_SIZE - 1;
+        for (let r = GRID_SIZE - 1; r >= 0; r--) {
+          if (state.grid[r][c] !== null) {
+            const tile = state.grid[r][c];
+            if (writeRow !== r) {
+              const fallCells = writeRow - r;
+              state.grid[writeRow][c] = tile;
+              state.grid[r][c] = null;
+              tile.r = writeRow;
+              tile.yOffset = -fallCells * tileSize;
+              tile.vy = 0;
+            }
+            writeRow--;
+          }
+        }
+
+        // پر کردن خانه‌های خالی بالای ستون
+        let spawnOrder = 1;
+        for (let r = writeRow; r >= 0; r--) {
+          const newChar = pickSmartLetter(remainingLetters);
+          remainingLetters.push(newChar);
+          const newTile = createTile(newChar, r, c);
+          newTile.yOffset = -(writeRow + 1 + spawnOrder * 0.45) * tileSize;
+          newTile.vy = 0;
+          state.grid[r][c] = newTile;
+          spawnOrder++;
+        }
+      }
+
+      // حلقه فیزیک سقوط کاشی‌ها
+      function stepGravity() {
+        let stillFalling = false;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const tile = state.grid[r][c];
+            if (tile && tile.yOffset < 0) {
+              tile.vy += 2.25; // شتاب جاذبه
+              tile.yOffset += tile.vy;
+              if (tile.yOffset >= 0) {
+                tile.yOffset = 0;
+                tile.vy = 0;
+              } else {
+                stillFalling = true;
+              }
+            }
+          }
+        }
+
+        if (stillFalling) {
+          requestAnimationFrame(stepGravity);
+        } else {
+          sound.playSnap();
+          // بررسی زنجیره کمبوی خودکار پس از فرود کاشی‌ها
+          setTimeout(() => checkAndResolveMatches(true), 70);
+        }
+      }
+
+      requestAnimationFrame(stepGravity);
+    }
+
+    /********************************************************************
+     * ۸. سیستم کشیدن نوار نقاله (Live Pixel-by-Pixel Conveyor Drag)
+     ********************************************************************/
+    function getTileSize() {
+      return canvas.clientWidth / GRID_SIZE;
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function onPointerDown(e) {
+      if (state.mode === 'BOMB_TARGET') {
+        const pos = getPointerPos(e);
+        const tileSize = getTileSize();
+        const c = Math.floor(pos.x / tileSize);
+        const r = Math.floor(pos.y / tileSize);
+        if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+          executeBombAt(r, c);
+        }
+        return;
+      }
+
+      if (state.mode !== 'IDLE') return;
+      sound.init();
+
+      const pos = getPointerPos(e);
+      const tileSize = getTileSize();
+      const c = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pos.x / tileSize)));
+      const r = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pos.y / tileSize)));
+
+      state.drag.active = true;
+      state.drag.startX = pos.x;
+      state.drag.startY = pos.y;
+      state.drag.axis = null;
+      state.drag.row = r;
+      state.drag.col = c;
+      state.drag.index = -1;
+      state.drag.offsetPx = 0;
+      state.drag.lastTickStep = 0;
+    }
+
+    function onPointerMove(e) {
+      if (!state.drag.active) return;
+      if (e.cancelable) e.preventDefault();
+
+      const pos = getPointerPos(e);
+      const dx = pos.x - state.drag.startX;
+      const dy = pos.y - state.drag.startY;
+
+      // قفل کردن محور حرکت پس از عبور از آستانه ۸ پیکسل
+      if (!state.drag.axis) {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          state.drag.axis = 'ROW';
+          state.drag.index = state.drag.row;
+        } else {
+          state.drag.axis = 'COL';
+          state.drag.index = state.drag.col;
+        }
+        state.mode = 'DRAGGING';
+        state.hint = null; // پاک کردن راهنما به محض حرکت بازیکن
+      }
+
+      const tileSize = getTileSize();
+      state.drag.offsetPx = state.drag.axis === 'ROW' ? dx : dy;
+
+      // پخش صدای تیک چوبی هر بار که کاشی از مرز شبکه عبور می‌کند
+      const currentStep = Math.round(state.drag.offsetPx / tileSize);
+      if (currentStep !== state.drag.lastTickStep) {
+        state.drag.lastTickStep = currentStep;
+        sound.playWoodTick(1 + Math.min(Math.abs(currentStep) * 0.06, 0.35));
+      }
+    }
+
+    function onPointerUp() {
+      if (!state.drag.active) return;
+      state.drag.active = false;
+
+      if (!state.drag.axis) {
+        state.mode = 'IDLE';
+        return;
+      }
+
+      // محاسبه تعداد خانه‌های جابجایی و انیمیشن Ease-Out Snap
+      const tileSize = getTileSize();
+      const shiftSteps = Math.round(state.drag.offsetPx / tileSize);
+      const targetPx = shiftSteps * tileSize;
+      const startPx = state.drag.offsetPx;
+
+      state.mode = 'SNAPPING';
+      const snapStart = performance.now();
+      const snapDuration = 150;
+
+      function animateSnap(now) {
+        const t = Math.min(1, (now - snapStart) / snapDuration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        state.drag.offsetPx = startPx + (targetPx - startPx) * ease;
+
+        if (t < 1) {
+          requestAnimationFrame(animateSnap);
+        } else {
+          // اعمال چرخش حلقوی روی آرایه ۵×۵
+          if (shiftSteps !== 0) {
+            applyCyclicShift(state.drag.axis, state.drag.index, shiftSteps);
+            sound.playSnap();
+          }
+          state.drag.axis = null;
+          state.drag.offsetPx = 0;
+
+          if (shiftSteps !== 0) {
+            checkAndResolveMatches(false);
+          } else {
+            state.mode = 'IDLE';
+          }
+        }
+      }
+
+      requestAnimationFrame(animateSnap);
+    }
+
+    // اعمال جابجایی حلقوی (Wrap-around) روی ردیف یا ستون
+    function applyCyclicShift(axis, index, steps) {
+      const modSteps = ((steps % GRID_SIZE) + GRID_SIZE) % GRID_SIZE;
+      if (modSteps === 0) return;
+
+      if (axis === 'ROW') {
+        const oldRow = state.grid[index].slice();
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const newCol = (c + modSteps) % GRID_SIZE;
+          state.grid[index][newCol] = oldRow[c];
+          state.grid[index][newCol].r = index;
+          state.grid[index][newCol].c = newCol;
+        }
+      } else {
+        const oldCol = [];
+        for (let r = 0; r < GRID_SIZE; r++) oldCol.push(state.grid[r][index]);
+        for (let r = 0; r < GRID_SIZE; r++) {
+          const newRow = (r + modSteps) % GRID_SIZE;
+          state.grid[newRow][index] = oldCol[r];
+          state.grid[newRow][index].r = newRow;
+          state.grid[newRow][index].c = index;
+        }
+      }
+    }
+
+    /********************************************************************
+     * ۹. قدرت‌های کمکی (بمب حرف، راهنمای هوشمند، بُر زدن)
+     ********************************************************************/
+    // ۱. بمب حرف (۲۵ سکه): انفجار ناحیه ۳×۳
+    function toggleBombMode() {
+      if (state.mode === 'BOMB_TARGET') {
+        cancelBombMode();
+        return;
+      }
+      if (state.mode !== 'IDLE') return;
+
+      if (state.coins < 25) {
+        showToast('سکه کافی نیست! (۲۵ سکه نیاز است)', 'warn');
+        return;
+      }
+
+      state.mode = 'BOMB_TARGET';
+      document.getElementById('btnBomb').classList.add('active-mode');
+      document.getElementById('bombPromptBanner').classList.remove('hidden');
+      document.getElementById('wordTickerWrap').classList.add('hidden');
+    }
+
+    function cancelBombMode() {
+      if (state.mode === 'BOMB_TARGET') state.mode = 'IDLE';
+      document.getElementById('btnBomb').classList.remove('active-mode');
+      document.getElementById('bombPromptBanner').classList.add('hidden');
+      document.getElementById('wordTickerWrap').classList.remove('hidden');
+    }
+
+    function executeBombAt(centerR, centerC) {
+      state.coins -= 25;
+      cancelBombMode();
+      state.mode = 'POPPING';
+      sound.playBombBlast();
+
+      const tileSize = getTileSize();
+      let blastedCount = 0;
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = centerR + dr;
+          const nc = centerC + dc;
+          if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && state.grid[nr][nc]) {
+            spawnBurstParticles((nc + 0.5) * tileSize, (nr + 0.5) * tileSize, '#f97316');
+            state.grid[nr][nc] = null;
+            blastedCount++;
+          }
+        }
+      }
+
+      const bonusScore = blastedCount * 25;
+      state.levelScore += bonusScore;
+      spawnFloatingText(`انفجار! +${toPersianNum(bonusScore)}`, (centerC + 0.5) * tileSize, (centerR + 0.5) * tileSize, '#fb923c');
+
+      updateHUD();
+      saveProgress();
+      applyGravityAndRefill();
+    }
+
+    // ۲. راهنمای هوشمند (۲۰ سکه): جستجوی ۱ حرکت که کلمه می‌سازد
+    function triggerHint() {
+      if (state.mode !== 'IDLE') return;
+      if (state.coins < 20) {
+        showToast('سکه کافی نیست! (۲۰ سکه نیاز است)', 'warn');
+        return;
+      }
+
+      const bestMove = findSingleSwipeMove();
+      if (!bestMove) {
+        // اگر هیچ حرکت تک‌لغزشی موجود نبود، یک کلمه ۱ حرکته در صفحه بکار و نشان بده
+        plantOneMoveOpportunity();
+      }
+
+      const move = bestMove || findSingleSwipeMove();
+      state.coins -= 20;
+      sound.playCoin();
+      updateHUD();
+      saveProgress();
+
+      if (move) {
+        state.hint = {
+          axis: move.axis,
+          index: move.index,
+          shift: move.shift,
+          word: move.word,
+          cells: move.cells,
+          createdAt: performance.now()
+        };
+        const dirText = move.axis === 'ROW'
+          ? (move.shift > 0 ? 'به راست' : 'به چپ')
+          : (move.shift > 0 ? 'به پایین' : 'به بالا');
+        const lineName = move.axis === 'ROW' ? `ردیف ${toPersianNum(move.index + 1)}` : `ستون ${toPersianNum(GRID_SIZE - move.index)}`;
+        showToast(`راهنما: ${lineName} را ${dirText} بلغزانید (واژه «${move.word}»)`, 'info');
+      } else {
+        showToast('صفحه بهینه‌سازی شد! ردیف‌های طلایی را بلغزانید', 'info');
+      }
+    }
+
+    // شبیه‌سازی تمام لغزش‌های تک‌حرکتی افقی و عمودی برای یافتن بهترین کلمه
+    function findSingleSwipeMove() {
+      const baseMatrix = state.grid.map(row => row.map(t => t.letter));
+
+      // بررسی لغزش هر ردیف (۱ تا ۴ خانه)
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let shift = 1; shift < GRID_SIZE; shift++) {
+          const testMat = baseMatrix.map(row => row.slice());
+          for (let c = 0; c < GRID_SIZE; c++) {
+            testMat[r][(c + shift) % GRID_SIZE] = baseMatrix[r][c];
+          }
+          const matches = findMatchesInGridMatrix(testMat);
+          if (matches.length > 0) {
+            const normShift = shift > 2 ? shift - GRID_SIZE : shift;
+            return {
+              axis: 'ROW',
+              index: r,
+              shift: normShift,
+              word: matches[0].word,
+              cells: matches[0].cells
+            };
+          }
+        }
+      }
+
+      // بررسی لغزش هر ستون (۱ تا ۴ خانه)
+      for (let c = 0; c < GRID_SIZE; c++) {
+        for (let shift = 1; shift < GRID_SIZE; shift++) {
+          const testMat = baseMatrix.map(row => row.slice());
+          for (let r = 0; r < GRID_SIZE; r++) {
+            testMat[(r + shift) % GRID_SIZE][c] = baseMatrix[r][c];
+          }
+          const matches = findMatchesInGridMatrix(testMat);
+          if (matches.length > 0) {
+            const normShift = shift > 2 ? shift - GRID_SIZE : shift;
+            return {
+              axis: 'COL',
+              index: c,
+              shift: normShift,
+              word: matches[0].word,
+              cells: matches[0].cells
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    // ۳. بُر زدن صفحه (۱۵ سکه)
+    function triggerShuffle() {
+      if (state.mode !== 'IDLE') return;
+      if (state.coins < 15) {
+        showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');
+        return;
+      }
+
+      state.coins -= 15;
+      state.hint = null;
+      sound.playSnap();
+      updateHUD();
+      saveProgress();
+
+      // جمع‌آوری و بُر زدن تمام کاشی‌ها
+      const flatLetters = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          flatLetters.push(state.grid[r][c].letter);
+        }
+      }
+
+      for (let i = flatLetters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [flatLetters[i], flatLetters[j]] = [flatLetters[j], flatLetters[i]];
+      }
+
+      let idx = 0;
+      const tileSize = getTileSize();
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          state.grid[r][c].letter = flatLetters[idx++];
+          state.grid[r][c].yOffset = -tileSize * (0.6 + Math.random() * 0.8);
+          state.grid[r][c].vy = 0;
+        }
+      }
+
+      // جلوگیری از تطابق خودکار فوری و کاشتن فرصت حرکت
+      const immediate = findAllBoardMatches();
+      immediate.forEach(m => {
+        const cell = m.cells[0];
+        state.grid[cell.r][cell.c].letter = 'ن';
+      });
+      plantOneMoveOpportunity();
+
+      applyGravityAndRefill();
+      showToast('کاشی‌ها بُر زده شدند!', 'info');
+    }
+
+    /********************************************************************
+     * ۱۰. بررسی تکمیل هدف مرحله و مدیریت رابط کاربری (HUD)
+     ********************************************************************/
+    function updateHUD() {
+      const cfg = getLevelConfig(state.level);
+      document.getElementById('hudLevelNum').textContent = toPersianNum(state.level);
+      document.getElementById('hudCoins').textContent = toPersianNum(state.coins);
+      document.getElementById('hudScore').textContent = toPersianNum(state.levelScore);
+      document.getElementById('hudPiggyText').textContent = `${toPersianNum(state.piggyWords)}/۸`;
+      document.getElementById('hudGoalTitle').textContent = cfg.title;
+
+      let currentVal = 0;
+      if (cfg.type === 'WORDS') currentVal = state.levelWords;
+      else if (cfg.type === 'SCORE') currentVal = state.levelScore;
+      else if (cfg.type === 'LONG_WORDS') currentVal = state.levelLongWords;
+
+      const pct = Math.min(100, Math.round((currentVal / cfg.target) * 100));
+      document.getElementById('hudGoalProgressText').textContent = `${toPersianNum(Math.min(currentVal, cfg.target))} / ${toPersianNum(cfg.target)}`;
+      document.getElementById('hudGoalBar').style.width = `${pct}%`;
+    }
+
+    function checkLevelCompletion() {
+      const cfg = getLevelConfig(state.level);
+      let currentVal = 0;
+      if (cfg.type === 'WORDS') currentVal = state.levelWords;
+      else if (cfg.type === 'SCORE') currentVal = state.levelScore;
+      else if (cfg.type === 'LONG_WORDS') currentVal = state.levelLongWords;
+
+      if (currentVal >= cfg.target) {
+        // مرحله با موفقیت تمام شد!
+        state.mode = 'VICTORY';
+        const isMilestone = state.level % 5 === 0;
+        const milestoneBonus = isMilestone ? 100 : 0;
+        const totalReward = cfg.reward + milestoneBonus;
+
+        state.coins += totalReward;
+        sound.playVictory();
+
+        document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(state.level)} تکمیل شد!`;
+        document.getElementById('victoryScore').textContent = toPersianNum(state.levelScore);
+        document.getElementById('victoryCoins').textContent = `+${toPersianNum(cfg.reward)} سکه`;
+
+        const chestRow = document.getElementById('milestoneChestRow');
+        if (isMilestone) {
+          chestRow.classList.remove('hidden');
+          chestRow.classList.add('flex');
+        } else {
+          chestRow.classList.add('hidden');
+          chestRow.classList.remove('flex');
+        }
+
+        document.getElementById('victoryModal').classList.remove('hidden');
+        document.getElementById('victoryModal').classList.add('flex');
+
+        state.level += 1;
+        saveProgress();
+        updateHUD();
+      }
+    }
+
+    function startNextLevel() {
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('victoryModal').classList.remove('flex');
+
+      state.levelScore = 0;
+      state.levelWords = 0;
+      state.levelLongWords = 0;
+      state.recentWords = [];
+      state.hint = null;
+      state.mode = 'IDLE';
+
+      const tickerList = document.getElementById('wordTickerList');
+      tickerList.innerHTML = `<span class="text-[11px] text-cyan-100/50 italic">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>`;
+
+      generateCleanBoard();
+      updateHUD();
+    }
+
+    function addDiscoveredWordPill(word, score) {
+      state.recentWords.unshift({ word, score });
+      if (state.recentWords.length > 10) state.recentWords.pop();
+
+      const tickerList = document.getElementById('wordTickerList');
+      tickerList.innerHTML = '';
+      state.recentWords.forEach(item => {
+        const pill = document.createElement('span');
+        pill.className = 'word-pill shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/20 border border-amber-300/45 text-amber-200 flex items-center gap-1';
+        pill.innerHTML = `<span>${item.word}</span><span class="text-[10px] text-cyan-200">+${toPersianNum(item.score)}</span>`;
+        tickerList.appendChild(pill);
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastOverlay');
+      const el = document.createElement('div');
+      const bgClass = type === 'gold'
+        ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border-white'
+        : type === 'warn'
+        ? 'bg-rose-600/95 text-white border-rose-300'
+        : 'bg-teal-900/95 text-amber-200 border-amber-300/50';
+
+      el.className = `${bgClass} border px-4 py-2 rounded-2xl shadow-xl text-xs font-black tracking-wide animate-[popIn_0.22s_ease]`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    /********************************************************************
+     * ۱۱. ذرات انفجار و متن‌های شناور روی بوم (Particles & Floating Banners)
+     ********************************************************************/
+    function spawnBurstParticles(x, y, color = '#fbbf24') {
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+        const speed = 1.8 + Math.random() * 3.5;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          r: 3 + Math.random() * 3.5,
+          alpha: 1,
+          color
+        });
+      }
+    }
+
+    function spawnFloatingText(text, x, y, color = '#fde047') {
+      state.floatingTexts.push({
+        text,
+        x,
+        y,
+        vy: -1.15,
+        alpha: 1,
+        scale: 1,
+        color
+      });
+    }
+
+    /********************************************************************
+     * ۱۲. رندرینگ گرافیکی ۶۰ فریم بر ثانیه با پشتیبانی از High-DPI و Wrap-Around
+     ********************************************************************/
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawRoundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // رسم یک کاشی سه‌بعدی عاجی/چوبی با حروف درشت فارسی
+    function drawSingleTile(tile, drawX, drawY, tileSize, isHinted = false) {
+      const pad = Math.max(3.5, tileSize * 0.065);
+      const size = tileSize - pad * 2;
+      const cx = drawX + tileSize / 2;
+      const cy = drawY + tileSize / 2 + (tile.yOffset || 0);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (tile.scale !== 1) ctx.scale(tile.scale, tile.scale);
+
+      const x = -size / 2;
+      const y = -size / 2;
+      const radius = Math.max(10, size * 0.22);
+
+      // ۱. سایه زیرین کاشی
+      ctx.fillStyle = 'rgba(15, 6, 0, 0.55)';
+      drawRoundedRect(x, y + 4, size, size, radius);
+      ctx.fill();
+
+      // ۲. لبه سه‌بعدی چوب/طلایی پایین کاشی
+      ctx.fillStyle = tile.matched ? '#d97706' : isHinted ? '#0284c7' : '#c69249';
+      drawRoundedRect(x, y + 2.5, size, size, radius);
+      ctx.fill();
+
+      // ۳. رویه اصلی کاشی عاجی/طلایی
+      const grad = ctx.createLinearGradient(x, y, x, y + size);
+      if (tile.matched) {
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, '#facc15');
+        grad.addColorStop(1, '#eab308');
+      } else if (isHinted) {
+        grad.addColorStop(0, '#e0f2fe');
+        grad.addColorStop(1, '#7dd3fc');
+      } else {
+        grad.addColorStop(0, '#fffdf7');
+        grad.addColorStop(0.65, '#fdf3d7');
+        grad.addColorStop(1, '#f3dba5');
+      }
+
+      ctx.fillStyle = grad;
+      drawRoundedRect(x, y, size, size - 2.5, radius);
+      ctx.fill();
+
+      // ۴. کادر ظریف داخلی و هایلایت بالای کاشی
+      ctx.strokeStyle = tile.matched ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(217, 155, 67, 0.55)';
+      ctx.lineWidth = isHinted ? 2.4 : 1.2;
+      ctx.stroke();
+
+      // هایلایت براق بالای کاشی
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      drawRoundedRect(x + 4, y + 2.5, size - 8, (size - 4) * 0.22, radius * 0.6);
+      ctx.fill();
+
+      // ۵. رسم حرف فارسی در مرکز کاشی
+      ctx.fillStyle = tile.matched ? '#78350f' : '#2c1604';
+      const fontSize = Math.round(size * 0.54);
+      ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tile.letter, 0, 2);
+
+      ctx.restore();
+    }
+
+    function renderBoard(now) {
+      const boardPx = canvas.clientWidth;
+      const tileSize = boardPx / GRID_SIZE;
+
+      ctx.clearRect(0, 0, boardPx, boardPx);
+
+      // ۱. رسم خانه‌های پس‌زمینه تخته ۵×۵
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const x = c * tileSize + 3;
+          const y = r * tileSize + 3;
+          const s = tileSize - 6;
+          ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255, 235, 190, 0.055)' : 'rgba(0, 0, 0, 0.22)';
+          drawRoundedRect(x, y, s, s, 11);
+          ctx.fill();
+        }
+      }
+
+      // هایلایت ردیف یا ستون در حال کشیدن
+      if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+        if (state.drag.axis === 'ROW') {
+          ctx.fillRect(0, state.drag.index * tileSize, boardPx, tileSize);
+        } else {
+          ctx.fillRect(state.drag.index * tileSize, 0, tileSize, boardPx);
+        }
+      }
+
+      // بررسی کاشی‌های راهنما (Hint)
+      const hintLineAxis = state.hint ? state.hint.axis : null;
+      const hintLineIndex = state.hint ? state.hint.index : -1;
+
+      // ۲. رسم کاشی‌ها (همراه با Wrap-Around دوطرفه هنگام کشیدن نوار نقاله)
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const tile = state.grid[r] && state.grid[r][c];
+          if (!tile) continue;
+
+          const isDraggingRow = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'ROW' && state.drag.index === r;
+          const isDraggingCol = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'COL' && state.drag.index === c;
+
+          const isHinted = (hintLineAxis === 'ROW' && hintLineIndex === r) || (hintLineAxis === 'COL' && hintLineIndex === c);
+
+          let baseX = c * tileSize;
+          let baseY = r * tileSize;
+
+          if (isDraggingRow) {
+            // پیچش افقی بی‌نهایت در محدوده [0, boardPx)
+            const wrappedX = (((baseX + state.drag.offsetPx) % boardPx) + boardPx) % boardPx;
+            drawSingleTile(tile, wrappedX, baseY, tileSize, isHinted);
+            // رسم همزاد کاشی در لبه مقابل هنگام عبور از مرز چپ/راست
+            if (wrappedX + tileSize > boardPx) {
+              drawSingleTile(tile, wrappedX - boardPx, baseY, tileSize, isHinted);
+            }
+            if (wrappedX < tileSize) {
+              drawSingleTile(tile, wrappedX + boardPx, baseY, tileSize, isHinted);
+            }
+          } else if (isDraggingCol) {
+            // پیچش عمودی بی‌نهایت در محدوده [0, boardPx)
+            const wrappedY = (((baseY + state.drag.offsetPx) % boardPx) + boardPx) % boardPx;
+            drawSingleTile(tile, baseX, wrappedY, tileSize, isHinted);
+            // رسم همزاد کاشی در لبه بالا/پایین هنگام عبور از مرز
+            if (wrappedY + tileSize > boardPx) {
+              drawSingleTile(tile, baseX, wrappedY - boardPx, tileSize, isHinted);
+            }
+            if (wrappedY < tileSize) {
+              drawSingleTile(tile, baseX, wrappedY + boardPx, tileSize, isHinted);
+            }
+          } else {
+            drawSingleTile(tile, baseX, baseY, tileSize, isHinted);
+          }
+        }
+      }
+
+      // ۳. رسم فلش راهنما روی ردیف یا ستون پیشنهاد شده
+      if (state.hint) {
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulse * 0.45})`;
+        ctx.lineWidth = 3.5;
+        if (state.hint.axis === 'ROW') {
+          const y = state.hint.index * tileSize + 3;
+          drawRoundedRect(3, y, boardPx - 6, tileSize - 6, 14);
+          ctx.stroke();
+        } else {
+          const x = state.hint.index * tileSize + 3;
+          drawRoundedRect(x, 3, tileSize - 6, boardPx - 6, 14);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // ۴. بروزرسانی و رسم ذرات انفجار (Particles)
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.alpha -= 0.028;
+
+        if (p.alpha <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ۵. بروزرسانی و رسم بنرهای امتیاز شناور (Floating Word Banners)
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy;
+        ft.alpha -= 0.018;
+
+        if (ft.alpha <= 0) {
+          state.floatingTexts.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.font = `900 18px 'Vazirmatn', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const clampedX = Math.max(62, Math.min(boardPx - 62, ft.x));
+        const clampedY = Math.max(22, Math.min(boardPx - 22, ft.y));
+
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(5, 25, 32, 0.9)';
+        ctx.strokeText(ft.text, clampedX, clampedY);
+
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, clampedX, clampedY);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderBoard);
+    }
+
+    /********************************************************************
+     * ۱۳. راه‌اندازی رویدادها و شروع بازی
+     ********************************************************************/
+    function bindEvents() {
+      window.addEventListener('resize', resizeCanvas);
+
+      // رویدادهای لمسی و ماوس روی بوم ۵×۵
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+      window.addEventListener('touchcancel', onPointerUp);
+
+      // دکمه‌های قدرت کمکی
+      document.getElementById('btnBomb').addEventListener('click', toggleBombMode);
+      document.getElementById('cancelBombBtn').addEventListener('click', cancelBombMode);
+      document.getElementById('btnHint').addEventListener('click', triggerHint);
+      document.getElementById('btnShuffle').addEventListener('click', triggerShuffle);
+
+      // دکمه قلک کلمات
+      document.getElementById('piggyBtn').addEventListener('click', () => {
+        const rem = 8 - state.piggyWords;
+        showToast(`قلک کلمات: با ساخت ${toPersianNum(rem)} واژه دیگر، ۵۰ سکه طلا می‌گیرید!`, 'gold');
+      });
+
+      // دکمه صدا
+      const soundBtn = document.getElementById('soundToggleBtn');
+      const updateSoundIcons = () => {
+        document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundOn);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', state.soundOn);
+      };
+      updateSoundIcons();
+
+      soundBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        sound.enabled = state.soundOn;
+        updateSoundIcons();
+        saveProgress();
+        if (state.soundOn) sound.playSnap();
+      });
+
+      // مودال راهنما
+      const helpModal = document.getElementById('helpModal');
+      const openHelp = () => {
+        helpModal.classList.remove('hidden');
+        helpModal.classList.add('flex');
+      };
+      const closeHelp = () => {
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
+      };
+      document.getElementById('helpBtn').addEventListener('click', openHelp);
+      document.getElementById('closeHelpBtn').addEventListener('click', closeHelp);
+      document.getElementById('gotItHelpBtn').addEventListener('click', closeHelp);
+
+      // دکمه مرحله بعد
+      document.getElementById('nextLevelBtn').addEventListener('click', startNextLevel);
+    }
+
+    window.onload = function () {
+      loadSave();
+      resizeCanvas();
+      generateCleanBoard();
+      updateHUD();
+      bindEvents();
+      requestAnimationFrame(renderBoard);
+    };
+  </script>
+</body>
+</html>
