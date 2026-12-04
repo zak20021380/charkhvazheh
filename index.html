@@ -2742,9 +2742,9 @@
 
         // متن شناور روی مرکز کلمه
         const centerCell = m.cells[Math.floor(m.cells.length / 2)];
-        const tileSize = getTileSize();
-        const cx = (centerCell.c + 0.5) * tileSize;
-        const cy = (centerCell.r + 0.5) * tileSize;
+        const L = getBoardLayout();
+        const cx = L.x + centerCell.c * L.pitch + L.tile / 2;
+        const cy = L.y + centerCell.r * L.pitch + L.tile / 2;
 
         const praise = m.length === 5 ? 'شاهکار!' : m.length === 4 ? 'فوق‌العاده!' : currentCombo > 1 ? `کمبو ×${toPersianNum(currentCombo)}` : 'عالی!';
         spawnFloatingText(`${m.word} +${toPersianNum(gained)}`, cx, cy - idx * 18, '#fde047');
@@ -2789,10 +2789,10 @@
           requestAnimationFrame(animatePop);
         } else {
           // تولید ذرات طلایی انفجار و اعمال گرانش
-          const tileSize = getTileSize();
+          const L = getBoardLayout();
           uniqueCellsKey.forEach(key => {
             const [r, c] = key.split(',').map(Number);
-            spawnBurstParticles((c + 0.5) * tileSize, (r + 0.5) * tileSize, '#fbbf24');
+            spawnBurstParticles(L.x + c * L.pitch + L.tile / 2, L.y + r * L.pitch + L.tile / 2, '#fbbf24');
             state.grid[r][c] = null;
           });
           applyGravityAndRefill();
@@ -2805,7 +2805,7 @@
     // سقوط کاشی‌های بالایی و ورود کاشی‌های جدید از بالا با فیزیک فنری
     function applyGravityAndRefill() {
       state.mode = 'FALLING';
-      const tileSize = getTileSize();
+      const pitch = getBoardLayout().pitch;
 
       // جمع‌آوری حروف فعلی برای تولید متوازن
       const remainingLetters = [];
@@ -2825,7 +2825,7 @@
               state.grid[writeRow][c] = tile;
               state.grid[r][c] = null;
               tile.r = writeRow;
-              tile.yOffset = -fallCells * tileSize;
+              tile.yOffset = -fallCells * pitch;
               tile.vy = 0;
             }
             writeRow--;
@@ -2838,7 +2838,7 @@
           const newChar = pickSmartLetter(remainingLetters);
           remainingLetters.push(newChar);
           const newTile = createTile(newChar, r, c);
-          newTile.yOffset = -(writeRow + 1 + spawnOrder * 0.45) * tileSize;
+          newTile.yOffset = -(writeRow + 1 + spawnOrder * 0.45) * pitch;
           newTile.vy = 0;
           state.grid[r][c] = newTile;
           spawnOrder++;
@@ -2879,29 +2879,35 @@
     /********************************************************************
      * ۸. سیستم کشیدن نوار نقاله (Live Pixel-by-Pixel Conveyor Drag)
      ********************************************************************/
-    function getTileSize() {
-      return canvas.clientWidth / GRID_SIZE;
-    }
-
     function getPointerPos(e) {
       const rect = canvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      // تبدیل مختصات بصری به مختصات چیدمان بوم (مستقل از transform والدین)
+      const sx = rect.width ? canvas.clientWidth / rect.width : 1;
+      const sy = rect.height ? canvas.clientHeight / rect.height : 1;
       return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+        x: (clientX - rect.left) * sx,
+        y: (clientY - rect.top) * sy
+      };
+    }
+
+    // نگاشت نقطه‌ی لمس به خانه‌ی شبکه با همان چیدمان متقارن رندر
+    function getCellAtPoint(pos) {
+      const L = getBoardLayout();
+      const c = Math.floor((pos.x - L.x) / L.pitch);
+      const r = Math.floor((pos.y - L.y) / L.pitch);
+      return {
+        c: Math.max(0, Math.min(GRID_SIZE - 1, c)),
+        r: Math.max(0, Math.min(GRID_SIZE - 1, r))
       };
     }
 
     function onPointerDown(e) {
       if (state.mode === 'BOMB_TARGET') {
         const pos = getPointerPos(e);
-        const tileSize = getTileSize();
-        const c = Math.floor(pos.x / tileSize);
-        const r = Math.floor(pos.y / tileSize);
-        if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
-          executeBombAt(r, c);
-        }
+        const cell = getCellAtPoint(pos);
+        executeBombAt(cell.r, cell.c);
         return;
       }
 
@@ -2909,9 +2915,9 @@
       sound.init();
 
       const pos = getPointerPos(e);
-      const tileSize = getTileSize();
-      const c = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pos.x / tileSize)));
-      const r = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(pos.y / tileSize)));
+      const cell = getCellAtPoint(pos);
+      const c = cell.c;
+      const r = cell.r;
 
       state.drag.active = true;
       state.drag.startX = pos.x;
@@ -2946,11 +2952,11 @@
         state.hint = null; // پاک کردن راهنما به محض حرکت بازیکن
       }
 
-      const tileSize = getTileSize();
+      const pitch = getBoardLayout().pitch;
       state.drag.offsetPx = state.drag.axis === 'ROW' ? dx : dy;
 
       // پخش صدای تیک چوبی هر بار که کاشی از مرز شبکه عبور می‌کند
-      const currentStep = Math.round(state.drag.offsetPx / tileSize);
+      const currentStep = Math.round(state.drag.offsetPx / pitch);
       if (currentStep !== state.drag.lastTickStep) {
         state.drag.lastTickStep = currentStep;
         sound.playWoodTick(1 + Math.min(Math.abs(currentStep) * 0.06, 0.35));
@@ -2967,9 +2973,9 @@
       }
 
       // محاسبه تعداد خانه‌های جابجایی و انیمیشن Ease-Out Snap
-      const tileSize = getTileSize();
-      const shiftSteps = Math.round(state.drag.offsetPx / tileSize);
-      const targetPx = shiftSteps * tileSize;
+      const pitch = getBoardLayout().pitch;
+      const shiftSteps = Math.round(state.drag.offsetPx / pitch);
+      const targetPx = shiftSteps * pitch;
       const startPx = state.drag.offsetPx;
 
       state.mode = 'SNAPPING';
@@ -3063,7 +3069,7 @@
       state.mode = 'POPPING';
       sound.playBombBlast();
 
-      const tileSize = getTileSize();
+      const L = getBoardLayout();
       let blastedCount = 0;
 
       for (let dr = -1; dr <= 1; dr++) {
@@ -3071,7 +3077,7 @@
           const nr = centerR + dr;
           const nc = centerC + dc;
           if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && state.grid[nr][nc]) {
-            spawnBurstParticles((nc + 0.5) * tileSize, (nr + 0.5) * tileSize, '#f97316');
+            spawnBurstParticles(L.x + nc * L.pitch + L.tile / 2, L.y + nr * L.pitch + L.tile / 2, '#f97316');
             state.grid[nr][nc] = null;
             blastedCount++;
           }
@@ -3080,7 +3086,7 @@
 
       const bonusScore = blastedCount * 25;
       state.levelScore += bonusScore;
-      spawnFloatingText(`انفجار! +${toPersianNum(bonusScore)}`, (centerC + 0.5) * tileSize, (centerR + 0.5) * tileSize, '#fb923c');
+      spawnFloatingText(`انفجار! +${toPersianNum(bonusScore)}`, L.x + centerC * L.pitch + L.tile / 2, L.y + centerR * L.pitch + L.tile / 2, '#fb923c');
 
       updateHUD();
       saveProgress();
@@ -3202,11 +3208,11 @@
       }
 
       let idx = 0;
-      const tileSize = getTileSize();
+      const pitch = getBoardLayout().pitch;
       for (let r = 0; r < GRID_SIZE; r++) {
         for (let c = 0; c < GRID_SIZE; c++) {
           state.grid[r][c].letter = flatLetters[idx++];
-          state.grid[r][c].yOffset = -tileSize * (0.6 + Math.random() * 0.8);
+          state.grid[r][c].yOffset = -pitch * (0.6 + Math.random() * 0.8);
           state.grid[r][c].vy = 0;
         }
       }
@@ -3417,12 +3423,84 @@
     /********************************************************************
      * ۱۲. رندرینگ گرافیکی ۶۰ فریم بر ثانیه با پشتیبانی از High-DPI و Wrap-Around
      ********************************************************************/
-    function resizeCanvas() {
+    // ── چیدمان متقارن تخته ──────────────────────────────────────────────
+    // حاشیه‌ی داخلی (pad) از هر چهار طرف دقیقاً یکسان است و فاصله‌ی بین
+    // کاشی‌ها (gap) برای همه‌ی ستون‌ها و سطرها از یک فرمول واحد می‌آید:
+    //   span = 5*tile + 4*gap = S - 2*pad
+    const BOARD_PAD_RATIO = 0.030;  // ۳٪ ضلع تخته، از هر چهار سمت
+    const BOARD_GAP_RATIO = 0.021;  // ۲.۱٪ ضلع تخته، بین هر دو کاشی مجاور
+
+    function getBoardLayout() {
+      const W = canvas.clientWidth || 0;
+      const H = canvas.clientHeight || W;
+      const S = Math.min(W, H);
+      const pad = S * BOARD_PAD_RATIO;
+      const gap = S * BOARD_GAP_RATIO;
+      const tile = (S - pad * 2 - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+      const pitch = tile + gap;
+      const originX = (W - S) / 2;
+      const originY = (H - S) / 2;
+      return {
+        W, H, S, pad, gap, tile, pitch,
+        x: originX + pad,
+        y: originY + pad,
+        span: tile * GRID_SIZE + gap * (GRID_SIZE - 1),
+        // دوره‌ی چرخه‌ی نوار نقاله باید شامل فاصله‌ی بعد از کاشی پنجم هم باشد
+        period: pitch * GRID_SIZE
+      };
+    }
+
+    // مرکز نوری گلیف بر اساس جعبه‌ی جوهر واقعی حرف محاسبه می‌شود تا
+    // حروف بلند (گ، ظ، ا) و کاسه‌های عمیق (ن، ی، و) دقیقاً وسط بنشینند.
+    const glyphOffsetCache = new Map();
+
+    function getGlyphOffset(letter, fontSize) {
+      const key = `${fontSize}|${letter}`;
+      const cached = glyphOffsetCache.get(key);
+      if (cached) return cached;
+
+      ctx.save();
+      ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      const m = ctx.measureText(letter);
+      ctx.restore();
+
+      const ascent = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : fontSize * 0.72;
+      const descent = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : fontSize * 0.22;
+      const inkLeft = Number.isFinite(m.actualBoundingBoxLeft) ? m.actualBoundingBoxLeft : 0;
+      const inkRight = Number.isFinite(m.actualBoundingBoxRight) ? m.actualBoundingBoxRight : 0;
+
+      const offset = {
+        x: -(inkRight - inkLeft) / 2,
+        y: (ascent - descent) / 2
+      };
+      glyphOffsetCache.set(key, offset);
+      return offset;
+    }
+
+    // اندازه‌ی بیت‌مپ از جعبه‌ی چیدمان (clientWidth) گرفته می‌شود، نه از
+    // getBoundingClientRect که هنگام انیمیشن scale صفحه، اندازه‌ی کوچک‌تر
+    // را برمی‌گرداند و باعث بریدگی ستون راست و سطر پایین می‌شد.
+    function syncCanvasBackingStore() {
       const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      if (!cssW || !cssH) return;
+
+      const bw = Math.max(1, Math.round(cssW * dpr));
+      const bh = Math.max(1, Math.round(cssH * dpr));
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
+        glyphOffsetCache.clear();
+      }
+      // نگاشت دقیق مختصات CSS به بیت‌مپ، مستقل از transform والدین
+      ctx.setTransform(bw / cssW, 0, 0, bh / cssH, 0, 0);
+    }
+
+    function resizeCanvas() {
+      syncCanvasBackingStore();
     }
 
     function drawRoundedRect(x, y, w, h, r) {
@@ -3440,11 +3518,17 @@
     }
 
     // رسم یک کاشی سه‌بعدی عاجی/چوبی با حروف درشت فارسی
-    function drawSingleTile(tile, drawX, drawY, tileSize, isHinted = false) {
-      const pad = Math.max(3.5, tileSize * 0.065);
-      const size = tileSize - pad * 2;
-      const cx = drawX + tileSize / 2;
-      const cy = drawY + tileSize / 2 + (tile.yOffset || 0);
+    // drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
+    // لبه‌ی طلایی کاملاً داخل همین اندازه می‌ماند تا حاشیه‌ی عاجی از
+    // هر چهار طرف دقیقاً متقارن باشد.
+    function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
+      if (!(size > 0)) return;
+
+      const cx = drawX + size / 2;
+      const cy = drawY + size / 2 + (tile.yOffset || 0);
+      const bevel = Math.max(1.6, size * 0.032);
+      const radius = Math.max(8, size * 0.23);
+      const inset = Math.max(3, size * 0.065);
 
       ctx.save();
       ctx.translate(cx, cy);
@@ -3452,20 +3536,23 @@
 
       const x = -size / 2;
       const y = -size / 2;
-      const radius = Math.max(10, size * 0.22);
+      const fx = x + bevel;
+      const fy = y + bevel;
+      const fs = size - bevel * 2;
+      const fr = Math.max(6, radius - bevel);
 
       // ۱. سایه زیرین کاشی
       ctx.fillStyle = 'rgba(15, 6, 0, 0.55)';
-      drawRoundedRect(x, y + 4, size, size, radius);
+      drawRoundedRect(x, y + Math.max(3, size * 0.06), size, size, radius);
       ctx.fill();
 
-      // ۲. لبه سه‌بعدی چوب/طلایی پایین کاشی
+      // ۲. لبه سه‌بعدی چوب/طلایی (دور تا دور، داخل اندازه‌ی کاشی)
       ctx.fillStyle = tile.matched ? '#d97706' : isHinted ? '#0284c7' : '#c69249';
-      drawRoundedRect(x, y + 2.5, size, size, radius);
+      drawRoundedRect(x, y, size, size, radius);
       ctx.fill();
 
-      // ۳. رویه اصلی کاشی عاجی/طلایی
-      const grad = ctx.createLinearGradient(x, y, x, y + size);
+      // ۳. رویه اصلی کاشی عاجی/طلایی، با حاشیه‌ی مساوی از چهار طرف
+      const grad = ctx.createLinearGradient(fx, fy, fx, fy + fs);
       if (tile.matched) {
         grad.addColorStop(0, '#fef08a');
         grad.addColorStop(0.5, '#facc15');
@@ -3476,11 +3563,11 @@
       } else {
         grad.addColorStop(0, '#fffdf7');
         grad.addColorStop(0.65, '#fdf3d7');
-        grad.addColorStop(1, '#f3dba5');
+        grad.addColorStop(1, '#efd39a');
       }
 
       ctx.fillStyle = grad;
-      drawRoundedRect(x, y, size, size - 2.5, radius);
+      drawRoundedRect(fx, fy, fs, fs, fr);
       ctx.fill();
 
       // ۴. کادر ظریف داخلی و هایلایت بالای کاشی
@@ -3490,45 +3577,62 @@
 
       // هایلایت براق بالای کاشی
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      drawRoundedRect(x + 4, y + 2.5, size - 8, (size - 4) * 0.22, radius * 0.6);
+      drawRoundedRect(
+        fx + inset,
+        fy + Math.max(2, size * 0.045),
+        fs - inset * 2,
+        fs * 0.2,
+        fr * 0.55
+      );
       ctx.fill();
 
-      // ۵. رسم حرف فارسی در مرکز کاشی
+      // ۵. رسم حرف فارسی در مرکز نوری کاشی
       ctx.fillStyle = tile.matched ? '#78350f' : '#2c1604';
-      const fontSize = Math.round(size * 0.54);
+      const fontSize = Math.max(10, Math.round(fs * 0.58));
       ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tile.letter, 0, 2);
+      ctx.textBaseline = 'alphabetic';
+      const off = getGlyphOffset(tile.letter, fontSize);
+      ctx.fillText(tile.letter, off.x, off.y);
 
       ctx.restore();
     }
 
     function renderBoard(now) {
-      const boardPx = canvas.clientWidth;
-      const tileSize = boardPx / GRID_SIZE;
+      // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان در هر فریم (ضد بریدگی لبه‌ها)
+      syncCanvasBackingStore();
 
-      ctx.clearRect(0, 0, boardPx, boardPx);
+      const L = getBoardLayout();
+      const { W, H, x: gridX, y: gridY, tile, pitch, span, period } = L;
+      if (!W || !H || !(tile > 0)) {
+        requestAnimationFrame(renderBoard);
+        return;
+      }
 
-      // ۱. رسم خانه‌های پس‌زمینه تخته ۵×۵
+      ctx.clearRect(0, 0, W, H);
+
+      const cellRadius = Math.max(7, tile * 0.19);
+
+      // ۱. رسم خانه‌های پس‌زمینه تخته ۵×۵ (دقیقاً هم‌اندازه و هم‌مکان کاشی‌ها)
       for (let r = 0; r < GRID_SIZE; r++) {
         for (let c = 0; c < GRID_SIZE; c++) {
-          const x = c * tileSize + 3;
-          const y = r * tileSize + 3;
-          const s = tileSize - 6;
           ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255, 235, 190, 0.055)' : 'rgba(0, 0, 0, 0.22)';
-          drawRoundedRect(x, y, s, s, 11);
+          drawRoundedRect(gridX + c * pitch, gridY + r * pitch, tile, tile, cellRadius);
           ctx.fill();
         }
       }
 
-      // هایلایت ردیف یا ستون در حال کشیدن
+      // هایلایت ردیف یا ستون در حال کشیدن (هم‌مختصات با کاشی‌ها)
       if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
-        if (state.drag.axis === 'ROW') {
-          ctx.fillRect(0, state.drag.index * tileSize, boardPx, tileSize);
-        } else {
-          ctx.fillRect(state.drag.index * tileSize, 0, tileSize, boardPx);
+        const i = state.drag.index;
+        if (i >= 0 && i < GRID_SIZE) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+          if (state.drag.axis === 'ROW') {
+            drawRoundedRect(gridX, gridY + i * pitch, span, tile, cellRadius);
+          } else {
+            drawRoundedRect(gridX + i * pitch, gridY, tile, span, cellRadius);
+          }
+          ctx.fill();
         }
       }
 
@@ -3539,61 +3643,71 @@
       // ۲. رسم کاشی‌ها (همراه با Wrap-Around دوطرفه هنگام کشیدن نوار نقاله)
       for (let r = 0; r < GRID_SIZE; r++) {
         for (let c = 0; c < GRID_SIZE; c++) {
-          const tile = state.grid[r] && state.grid[r][c];
-          if (!tile) continue;
+          const tileObj = state.grid[r] && state.grid[r][c];
+          if (!tileObj) continue;
 
           const isDraggingRow = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'ROW' && state.drag.index === r;
           const isDraggingCol = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'COL' && state.drag.index === c;
 
           const isHinted = (hintLineAxis === 'ROW' && hintLineIndex === r) || (hintLineAxis === 'COL' && hintLineIndex === c);
 
-          let baseX = c * tileSize;
-          let baseY = r * tileSize;
+          const baseX = gridX + c * pitch;
+          const baseY = gridY + r * pitch;
 
           if (isDraggingRow) {
-            // پیچش افقی بی‌نهایت در محدوده [0, boardPx)
-            const wrappedX = (((baseX + state.drag.offsetPx) % boardPx) + boardPx) % boardPx;
-            drawSingleTile(tile, wrappedX, baseY, tileSize, isHinted);
-            // رسم همزاد کاشی در لبه مقابل هنگام عبور از مرز چپ/راست
-            if (wrappedX + tileSize > boardPx) {
-              drawSingleTile(tile, wrappedX - boardPx, baseY, tileSize, isHinted);
-            }
-            if (wrappedX < tileSize) {
-              drawSingleTile(tile, wrappedX + boardPx, baseY, tileSize, isHinted);
+            // نوار نقاله‌ی افقی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
+            if (Math.abs(state.drag.offsetPx) < 0.001) {
+              drawSingleTile(tileObj, baseX, baseY, tile, isHinted);
+            } else {
+              const rel = (((baseX - gridX + state.drag.offsetPx) % period) + period) % period;
+              const wrappedX = gridX + rel;
+              drawSingleTile(tileObj, wrappedX, baseY, tile, isHinted);
+              // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
+              if (wrappedX + tile > gridX + period) {
+                drawSingleTile(tileObj, wrappedX - period, baseY, tile, isHinted);
+              }
+              if (wrappedX < gridX + tile) {
+                drawSingleTile(tileObj, wrappedX + period, baseY, tile, isHinted);
+              }
             }
           } else if (isDraggingCol) {
-            // پیچش عمودی بی‌نهایت در محدوده [0, boardPx)
-            const wrappedY = (((baseY + state.drag.offsetPx) % boardPx) + boardPx) % boardPx;
-            drawSingleTile(tile, baseX, wrappedY, tileSize, isHinted);
-            // رسم همزاد کاشی در لبه بالا/پایین هنگام عبور از مرز
-            if (wrappedY + tileSize > boardPx) {
-              drawSingleTile(tile, baseX, wrappedY - boardPx, tileSize, isHinted);
-            }
-            if (wrappedY < tileSize) {
-              drawSingleTile(tile, baseX, wrappedY + boardPx, tileSize, isHinted);
+            // نوار نقاله‌ی عمودی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
+            if (Math.abs(state.drag.offsetPx) < 0.001) {
+              drawSingleTile(tileObj, baseX, baseY, tile, isHinted);
+            } else {
+              const rel = (((baseY - gridY + state.drag.offsetPx) % period) + period) % period;
+              const wrappedY = gridY + rel;
+              drawSingleTile(tileObj, baseX, wrappedY, tile, isHinted);
+              // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
+              if (wrappedY + tile > gridY + period) {
+                drawSingleTile(tileObj, baseX, wrappedY - period, tile, isHinted);
+              }
+              if (wrappedY < gridY + tile) {
+                drawSingleTile(tileObj, baseX, wrappedY + period, tile, isHinted);
+              }
             }
           } else {
-            drawSingleTile(tile, baseX, baseY, tileSize, isHinted);
+            drawSingleTile(tileObj, baseX, baseY, tile, isHinted);
           }
         }
       }
 
-      // ۳. رسم فلش راهنما روی ردیف یا ستون پیشنهاد شده
+      // ۳. رسم کادر راهنما روی ردیف یا ستون پیشنهاد شده
       if (state.hint) {
-        const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
-        ctx.save();
-        ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulse * 0.45})`;
-        ctx.lineWidth = 3.5;
-        if (state.hint.axis === 'ROW') {
-          const y = state.hint.index * tileSize + 3;
-          drawRoundedRect(3, y, boardPx - 6, tileSize - 6, 14);
+        const i = state.hint.index;
+        if (i >= 0 && i < GRID_SIZE) {
+          const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulse * 0.45})`;
+          ctx.lineWidth = Math.max(2.5, tile * 0.055);
+          if (state.hint.axis === 'ROW') {
+            drawRoundedRect(gridX, gridY + i * pitch, span, tile, cellRadius + 2);
+          } else {
+            drawRoundedRect(gridX + i * pitch, gridY, tile, span, cellRadius + 2);
+          }
           ctx.stroke();
-        } else {
-          const x = state.hint.index * tileSize + 3;
-          drawRoundedRect(x, 3, tileSize - 6, boardPx - 6, 14);
-          ctx.stroke();
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       // ۴. بروزرسانی و رسم ذرات انفجار (Particles)
@@ -3635,8 +3749,8 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        const clampedX = Math.max(62, Math.min(boardPx - 62, ft.x));
-        const clampedY = Math.max(22, Math.min(boardPx - 22, ft.y));
+        const clampedX = Math.max(62, Math.min(W - 62, ft.x));
+        const clampedY = Math.max(22, Math.min(H - 22, ft.y));
 
         ctx.lineWidth = 4;
         ctx.strokeStyle = 'rgba(5, 25, 32, 0.9)';
@@ -3655,6 +3769,14 @@
      ********************************************************************/
     function bindEvents() {
       window.addEventListener('resize', resizeCanvas);
+
+      // پس از بارگذاری فونت، معیارهای نوری گلیف‌ها دوباره اندازه‌گیری شوند
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          glyphOffsetCache.clear();
+          resizeCanvas();
+        });
+      }
 
       // اطمینان از هم‌ترازی بوم با کادر چوبی در هر تغییر ابعاد (چرخش صفحه، نوار آدرس، فونت)
       if (window.ResizeObserver) {
