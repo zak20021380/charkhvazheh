@@ -414,7 +414,7 @@
     }
 
     /* ================================================================
-       OBJECTIVE / PROGRESS CARD
+       OBJECTIVE CARD — امتیاز + خانه‌های خالی واژه‌های هدف
        ================================================================ */
     .objective-card {
       width: 100%;
@@ -423,42 +423,76 @@
       border-radius: 14px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      justify-content: center;
     }
     .obj-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: clamp(4px, 1.6vw, 10px);
+      gap: clamp(5px, 1.8vw, 9px);
       min-width: 0;
+      /* همان ارتفاع فشرده‌ی پیشین کارت تا تخته جابه‌جا نشود */
+      min-height: clamp(25px, 7.18vw, 28px);
     }
-    .obj-title {
+
+    /* گروه‌های حرف: هر واژه‌ی هدف یک گروه فشرده، چیده‌شده از راست به چپ */
+    .obj-slots {
       display: flex;
       align-items: center;
-      gap: 4px;
+      justify-content: flex-start;
+      gap: var(--word-gap, clamp(4px, 1.6vw, 8px));
       flex: 1 1 auto;
       min-width: 0;
-    }
-    .obj-title > svg {
-      width: clamp(12px, 3.4vw, 15px);
-      height: auto;
-      flex: 0 0 auto;
-      color: #fcd34d;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
-    }
-    .obj-title > span {
-      font-size: clamp(9px, 2.85vw, 11.5px);
-      font-weight: 800;
-      color: #ffeec2;
-      white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 0;
+      direction: rtl;
     }
+    .obj-word {
+      display: flex;
+      align-items: center;
+      gap: var(--slot-gap, clamp(1.5px, 0.55vw, 2.5px));
+      flex: 0 0 auto;
+    }
+    /* خانه‌ی خالی: کادر تیره با ریم طلایی محو — بدون هیچ نشانی از واژه */
+    .obj-slot {
+      display: grid;
+      place-items: center;
+      width: var(--slot-w, clamp(9.5px, 3vw, 15px));
+      height: var(--slot-h, clamp(13px, 4vw, 19px));
+      border-radius: 3.5px;
+      background: linear-gradient(180deg, rgba(3, 26, 32, 0.95) 0%, rgba(2, 15, 20, 0.98) 100%);
+      border: 1px solid rgba(245, 185, 66, 0.38);
+      box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.8),
+        0 1px 0 rgba(255, 236, 179, 0.07);
+      font-size: var(--slot-font, clamp(8px, 2.5vw, 11.5px));
+      font-weight: 900;
+      line-height: 1;
+      color: transparent;
+      overflow: hidden;
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    /* حرفِ کشف‌شده: عاجی-طلایی گرم با پاپ مقیاسی */
+    .obj-slot.is-filled {
+      color: #4a2603;
+      background: linear-gradient(180deg, #fffaea 0%, #f8d68a 52%, #e8a93a 100%);
+      border-color: rgba(255, 247, 214, 0.95);
+      box-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      animation: slotReveal 420ms cubic-bezier(0.22, 1.4, 0.36, 1) backwards;
+    }
+    @keyframes slotReveal {
+      0% { transform: scale(0.35); filter: brightness(2.1); }
+      55% { transform: scale(1.22); filter: brightness(1.25); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .obj-word.is-done .obj-slot { border-color: rgba(255, 236, 179, 0.85); }
+
+    /* شمارنده‌ی فشرده‌ی امتیاز در سمت دیگر کارت */
     .obj-meta {
       display: flex;
       align-items: center;
-      gap: clamp(4px, 1.4vw, 8px);
+      gap: clamp(4px, 1.4vw, 7px);
       flex: 0 0 auto;
     }
     .obj-score {
@@ -474,82 +508,24 @@
     }
     .obj-sep {
       width: 1px;
-      height: 10px;
+      height: 14px;
       flex: 0 0 auto;
-      background: rgba(255, 215, 100, 0.3);
-    }
-    .obj-count {
-      font-size: clamp(9.5px, 2.9vw, 12px);
-      font-weight: 900;
-      color: #ffd66b;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      direction: ltr;
-      unicode-bidi: isolate;
-    }
-    .obj-track {
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(2, 20, 26, 0.72);
-      border: 1px solid rgba(255, 215, 100, 0.12);
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
-      overflow: hidden;
-    }
-    .obj-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 0 8px rgba(52, 211, 153, 0.55), 0 0 14px rgba(251, 191, 36, 0.45);
+      background: linear-gradient(180deg, rgba(255, 215, 100, 0), rgba(255, 215, 100, 0.45), rgba(255, 215, 100, 0));
     }
 
-    /* ---- کاشی‌های نگین‌دار: نشان زمردین کارت هدف ---- */
-    .obj-gem-ic {
-      width: clamp(13px, 3.7vw, 16px);
-      height: auto;
-      flex: 0 0 auto;
-      filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.8));
-      animation: gemIconPulse 2.6s ease-in-out infinite;
+    /* پالس طلایی کارت هدف در لحظه‌ی نشستن گوی روی خانه‌ها */
+    .fx-goal-pulse {
+      animation: goalCardPulse 620ms ease-out;
     }
-    @keyframes gemIconPulse {
-      0%, 100% { filter: drop-shadow(0 0 3px rgba(16, 185, 129, 0.5)); }
-      50% { filter: drop-shadow(0 0 9px rgba(110, 231, 183, 0.95)); }
-    }
-    .obj-gem-count {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      font-size: clamp(9.5px, 2.9vw, 12px);
-      font-weight: 900;
-      color: #6ee7b7;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      direction: ltr;
-      unicode-bidi: isolate;
-      text-shadow: 0 0 9px rgba(16, 185, 129, 0.6);
-    }
-    .obj-gem-count b {
-      color: #ffffff;
-      font-weight: 900;
-    }
-    .gem-mini {
-      width: clamp(10px, 2.9vw, 12px);
-      height: auto;
-      flex: 0 0 auto;
-      filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.8));
-    }
-    /* پالس زمردین کارت هدف در لحظه‌ی جمع‌آوری نگین */
-    .fx-gem-pulse {
-      animation: gemCardPulse 640ms ease-out;
-    }
-    @keyframes gemCardPulse {
-      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-      35% {
+    @keyframes goalCardPulse {
+      0% { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+      32% {
         box-shadow:
-          0 0 0 3px rgba(52, 211, 153, 0.85),
-          0 0 26px rgba(16, 185, 129, 0.7);
+          0 0 0 2px rgba(253, 224, 71, 0.85),
+          0 0 24px rgba(245, 185, 66, 0.65),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16);
       }
-      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
     }
 
     /* ================================================================
@@ -911,7 +887,8 @@
        ================================================================ */
     @media (max-height: 640px) {
       .app-shell { gap: clamp(3px, 0.9vh, 6px); }
-      .objective-card { padding-top: 5px; padding-bottom: 6px; gap: 4px; }
+      .objective-card { padding-top: 5px; padding-bottom: 6px; }
+      .obj-row { min-height: 26px; }
       .power-btn { min-height: 54px; }
     }
     @media (max-height: 520px) {
@@ -1995,37 +1972,14 @@
       </div>
     </header>
 
-    <!-- ================= STAGE OBJECTIVE & PROGRESS ================= -->
+    <!-- ================= STAGE OBJECTIVE: EMPTY WORD SLOTS ================= -->
     <section class="objective-card persian-card">
       <div class="obj-row">
-        <div class="obj-title">
-          <svg class="obj-gem-ic" viewBox="0 0 24 24" aria-hidden="true">
-            <defs>
-              <linearGradient id="objGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#d1fae5"/>
-                <stop offset="45%" stop-color="#34d399"/>
-                <stop offset="100%" stop-color="#047857"/>
-              </linearGradient>
-            </defs>
-            <path d="M12 2.6 20.4 9.3 12 21.4 3.6 9.3Z" fill="url(#objGemGrad)" stroke="#a7f3d0" stroke-width="1.1" stroke-linejoin="round"/>
-            <path d="M12 2.6 8.1 9.3h7.8Z" fill="#ecfdf5" fill-opacity="0.85"/>
-            <path d="M3.6 9.3h16.8M8.1 9.3 12 21.4l3.9-12.1" stroke="#065f46" stroke-opacity="0.5" stroke-width="0.9" fill="none"/>
-          </svg>
-          <span id="hudGoalTitle">کاشی‌های نگین‌دار</span>
-        </div>
+        <div id="hudGoalSlots" class="obj-slots" role="group" aria-label="واژه‌های هدف مرحله"></div>
         <div class="obj-meta">
-          <span class="obj-score">امتیاز: <b id="hudScore">۰</b></span>
           <span class="obj-sep"></span>
-          <span class="obj-gem-count" role="status" aria-live="polite">
-            <svg class="gem-mini" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2.6 20.4 9.3 12 21.4 3.6 9.3Z" fill="#34d399" stroke="#a7f3d0" stroke-width="1.2" stroke-linejoin="round"/>
-            </svg>
-            <b id="hudGoalProgressText">۰ / ۳</b>
-          </span>
+          <span class="obj-score">امتیاز: <b id="hudScore">۰</b></span>
         </div>
-      </div>
-      <div class="obj-track">
-        <div id="hudGoalBar" class="obj-fill" style="width: 0%; background: linear-gradient(90deg, #fbbf24 0%, #34d399 42%, #10b981 100%);"></div>
       </div>
     </section>
 
@@ -2197,9 +2151,9 @@
             <div class="font-black text-amber-300 mb-1">۱. لغزش نواری (افقی و عمودی)</div>
             هر ردیف را به چپ/راست یا هر ستون را به بالا/پایین بکشید. کاشی‌ها مانند نوار نقاله از یک طرف خارج و از طرف دیگر وارد می‌شوند!
           </div>
-          <div class="bg-slate-950/40 p-3 rounded-2xl border border-emerald-300/25">
-            <div class="font-black text-emerald-300 mb-1">۲. کاشی‌های نگین‌دار و ساخت واژه</div>
-            واژه‌های فارسی ۳ تا ۵ حرفی در <strong class="text-white">ردیف‌ها (راست به چپ)</strong> و <strong class="text-white">ستون‌ها (بالا به پایین)</strong> ساخته می‌شوند و می‌ترکند. هر کاشی نگین‌دار که در واژه باشد، نگینش را به کارت هدف می‌رساند؛ با جمع‌کردن همه‌ی نگین‌ها مرحله کامل می‌شود. هر واژه در هر مرحله فقط یک‌بار حساب می‌شود.
+          <div class="bg-slate-950/40 p-3 rounded-2xl border border-amber-300/25">
+            <div class="font-black text-amber-300 mb-1">۲. خانه‌های واژه و ساخت کلمه</div>
+            واژه‌های فارسی ۳ تا ۵ حرفی در <strong class="text-white">ردیف‌ها (راست به چپ)</strong> و <strong class="text-white">ستون‌ها (بالا به پایین)</strong> ساخته می‌شوند و می‌ترکند. بالای صفحه، خانه‌های خالی واژه‌های هدف را می‌بینید؛ با ساختن هر واژه، حروفش در همان خانه‌ها روشن می‌شود. با پر شدن همه‌ی خانه‌ها مرحله کامل می‌شود. هر واژه در هر مرحله فقط یک‌بار حساب می‌شود.
           </div>
           <div class="bg-slate-950/40 p-3 rounded-2xl border border-amber-200/15">
             <div class="font-black text-amber-300 mb-1">۳. قلک کلمات و صندوقچه</div>
@@ -2626,15 +2580,6 @@
         });
       }
 
-      // ۷) زنگ زمردین نگین: دوتایی روشن و کریستالی
-      function gemChime(at = 0) {
-        if (!isOn()) return;
-        [1046.5, 1567.98, 2093].forEach((freq, i) => {
-          voice(freq, { type: 'triangle', dur: 0.26, gain: 0.12, at: at + i * 0.055 });
-          voice(freq * 1.5, { type: 'sine', dur: 0.15, gain: 0.04, at: at + i * 0.055 });
-        });
-      }
-
       // باز کردن ایمن بافت صوتی در نخستین تعامل کاربر (و بازگردانی پس از تعلیق مرورگر)
       ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(type => {
         window.addEventListener(type, () => { ensure(); }, { passive: true, capture: true });
@@ -2649,8 +2594,7 @@
         piggySparkle,
         victory,
         landTick,
-        chainChime,
-        gemChime
+        chainChime
       };
     })();
 
@@ -2675,17 +2619,7 @@
       return { gridSize: 5, lengths: lv < 40 ? [4, 5, 4] : [5, 4, 5] };
     }
 
-    // ۴.۲ — تعداد نگین‌های هدف هر مرحله (کاشی‌های نگین‌دار)
-    //   ۱–۳ → ۲ نگین، ۴–۱۵ → ۳ نگین، ۱۶–۴۰ → ۴ نگین، ۴۱+ → ۵ نگین
-    function gemsForLevel(levelNum) {
-      const lv = Math.max(1, Math.floor(levelNum));
-      if (lv <= 3) return 2;
-      if (lv <= 15) return 3;
-      if (lv <= 40) return 4;
-      return 5;
-    }
-
-    // ۴.۳ — پیکربندی نمایشی مرحله (واژه‌های هدف از تخته‌ی جاری خوانده می‌شوند)
+    // ۴.۲ — پیکربندی نمایشی مرحله (واژه‌های هدف از تخته‌ی جاری خوانده می‌شوند)
     function getLevelConfig(levelNum) {
       const total = state.targetWords.length;
       return {
@@ -2716,10 +2650,6 @@
       scoredSignatures: new Set(),
       // قفل یکتایی مرحله: هر واژه (بر اساس رشته‌ی نرمال‌شده) فقط یک‌بار پاداش می‌گیرد
       claimedWords: new Set(),
-      // هدف مرحله: کاشی‌های نگین‌دار
-      gemsTarget: 0,
-      gemsCollected: 0,
-      gemsLevel: 0,          // مرحله‌ای که پیشرفت نگین‌ها به آن تعلق دارد
       // آمار مرحله جاری
       levelScore: 0,
       levelWords: 0,
@@ -2835,16 +2765,7 @@
       if (Array.isArray(parsed.foundTargets)) {
         state.foundTargets = new Set(parsed.foundTargets);
       }
-      // نگین‌های مرحله و واژه‌های یکتای claim‌شده (کلید: رشته‌ی نرمال‌شده)
-      if (typeof parsed.gemsTarget === 'number' && parsed.gemsTarget >= 0) {
-        state.gemsTarget = Math.floor(parsed.gemsTarget);
-      }
-      if (typeof parsed.gemsCollected === 'number' && parsed.gemsCollected >= 0) {
-        state.gemsCollected = Math.floor(parsed.gemsCollected);
-      }
-      if (typeof parsed.gemsLevel === 'number' && parsed.gemsLevel >= 0) {
-        state.gemsLevel = Math.floor(parsed.gemsLevel);
-      }
+      // واژه‌های یکتای claim‌شده (کلید: رشته‌ی نرمال‌شده)
       if (Array.isArray(parsed.claimedWords)) {
         state.claimedWords = new Set(
           parsed.claimedWords.filter(word => typeof word === 'string' && word)
@@ -2864,9 +2785,6 @@
           levelScore: state.levelScore,
           foundTargets: Array.from(state.foundTargets),
           claimedWords: Array.from(state.claimedWords),
-          gemsTarget: state.gemsTarget,
-          gemsCollected: state.gemsCollected,
-          gemsLevel: state.gemsLevel,
           savedAt: Date.now()
         }));
       } catch (e) {}
@@ -2912,7 +2830,6 @@
         r,
         c,
         isTarget: false,
-        jeweled: false, // کاشی نگین‌دار: با ساخت واژه‌ی شامل این خانه، نگین می‌ترکد
         yOffset: 0,   // برای انیمیشن سقوط گرانشی (منفی = بالاتر از جای نهایی)
         vy: 0,        // سرعت عمودی (px/ms)
         fallDelay: 0, // تأخیر شروع سقوط (stagger ستونی)
@@ -2921,7 +2838,7 @@
         scale: 1,
         glow: 0,
         matched: false,
-        flash: 0,     // درخشش زمردین-طلایی لحظه‌ی شکستن کاشی
+        flash: 0,     // درخشش طلایی لحظه‌ی شکستن کاشی
         morph: 0,     // درخشش کوتاه حرفِ بازکاشت‌شده
         foundPulse: 0 // هایلایت ملایم واژه‌های تازه‌یافته
       };
@@ -2937,7 +2854,7 @@
      ********************************************************************/
     function emptyCellMatrix(N) {
       return Array.from({ length: N }, () =>
-        Array.from({ length: N }, () => ({ letter: '', isTarget: false, jeweled: false }))
+        Array.from({ length: N }, () => ({ letter: '', isTarget: false }))
       );
     }
 
@@ -3041,7 +2958,6 @@
       return cells.map((row, r) => row.map((cell, c) => {
         const tile = createTile(cell.letter, r, c);
         tile.isTarget = !!cell.isTarget;
-        tile.jeweled = !!cell.jeweled;
         return tile;
       }));
     }
@@ -3188,121 +3104,13 @@
       return { cells, targets, gridSize: N, moves };
     }
 
-    /********************************************************************
-     * ۵.۴.۱ — نگین‌ها (کاشی‌های نگین‌دار)
-     *   هر نگین فقط روی حروف یک واژه‌ی حل‌پذیر می‌نشیند تا مرحله هرگز
-     *   قفل نشود. چون هر واژه در یک مرحله فقط یک‌بار قابل استفاده است،
-     *   واژه‌های میزبان همیشه از میان واژه‌های claim‌نشده انتخاب می‌شوند.
-     ********************************************************************/
-
-    // واژه‌های یکتا و حل‌پذیر برای میزبانی نگین‌ها (بلندترین‌ها اول)
-    function pickGemHostWords(minLetters, N, usedWords) {
-      const hosts = [];
-      if (minLetters <= 0) return hosts;
-
-      const maxLen = Math.min(5, N);
-      let capacity = 0;
-
-      for (let len = maxLen; len >= 3 && capacity < minLetters; len--) {
-        const pool = (BONUS_BY_LEN[len] || []).filter(word =>
-          word.length <= N &&
-          !state.claimedWords.has(word) &&
-          !usedWords.has(word)
-        );
-        for (let i = pool.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
-        }
-        for (let i = 0; i < pool.length && capacity < minLetters; i++) {
-          hosts.push(pool[i]);
-          usedWords.add(pool[i]);
-          capacity += pool[i].length;
-        }
-      }
-      return hosts;
-    }
-
-    // خانه‌های نگیندار: نگین‌های موجودِ معتبر حفظ می‌شوند و کمبود از
-    // خانه‌های تازه (همیشه داخل واژه‌های حل‌پذیر) پر می‌شود.
-    function planGemKeys(primaryKeys, secondaryKeys, existingKeys) {
-      const need = Math.max(0, state.gemsTarget - state.gemsCollected);
-      const chosen = new Set();
-      if (need === 0) return chosen;
-
-      existingKeys.forEach(key => {
-        if (chosen.size >= need) return;
-        if (primaryKeys.has(key) || secondaryKeys.has(key)) chosen.add(key);
-      });
-
-      const fill = pool => {
-        const rest = [];
-        pool.forEach(key => { if (!chosen.has(key)) rest.push(key); });
-        for (let i = rest.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
-        }
-
-        // پاس اول: هر نگین در یک ردیف (واژه‌ی) جداگانه تا روی تخته پخش شوند
-        const usedRows = new Set();
-        chosen.forEach(key => usedRows.add(key.split('.')[0]));
-        for (let i = 0; i < rest.length && chosen.size < need; i++) {
-          const row = rest[i].split('.')[0];
-          if (usedRows.has(row)) continue;
-          chosen.add(rest[i]);
-          usedRows.add(row);
-        }
-
-        // پاس دوم: اگر ردیف آزاد نماند، بقیه‌ی خانه‌های مجاز پر می‌شوند
-        for (let i = 0; i < rest.length && chosen.size < need; i++) {
-          if (!chosen.has(rest[i])) chosen.add(rest[i]);
-        }
-      };
-
-      fill(primaryKeys);
-      fill(secondaryKeys);
-      return chosen;
-    }
-
-    // اعمال وضعیت نگین روی کاشی‌های تخته
-    function applyGemKeys(keys) {
-      for (let r = 0; r < gridSize; r++) {
-        for (let c = 0; c < gridSize; c++) {
-          const tile = state.grid[r] && state.grid[r][c];
-          if (!tile) continue;
-          tile.jeweled = keys.has(`${r}.${c}`);
-        }
-      }
-    }
-
-    // چیدمان نگین‌های آغازین مرحله: روی حروف واژه‌های هدف (حل‌پذیر تضمین‌شده)
-    function placeStageGems() {
-      const N = gridSize;
-      const solvableKeys = new Set();
-      const allKeys = new Set();
-      const existingKeys = new Set();
-
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          const tile = state.grid[r] && state.grid[r][c];
-          if (!tile) continue;
-          const key = `${r}.${c}`;
-          allKeys.add(key);
-          if (tile.isTarget) solvableKeys.add(key);
-          if (tile.jeweled) existingKeys.add(key);
-        }
-      }
-
-      applyGemKeys(planGemKeys(solvableKeys, allKeys, existingKeys));
-    }
-
     // ۵.۵ — بارگذاری یک مرحله روی تخته
     function loadLevel(levelNum, nonce, options) {
       const opts = options || {};
       const built = buildLevelBoard(levelNum, nonce || 0);
 
-      // پیشرفت نگین‌ها فقط وقتی معتبر است که به همین مرحله تعلق داشته باشد
-      const sameStage = state.gemsLevel === levelNum && state.level === levelNum;
-      const savedGems = state.gemsCollected;
+      // پیشرفت واژه‌های هدف فقط وقتی معتبر است که به همین مرحله تعلق داشته باشد
+      const sameStage = state.level === levelNum;
 
       gridSize = built.gridSize;
       state.level = levelNum;
@@ -3323,10 +3131,7 @@
       seedBag = [];
       resetCombo();
       fxReset();
-
-      // هدف مرحله: کاشی‌های نگین‌دار
-      state.gemsTarget = gemsForLevel(levelNum);
-      state.gemsLevel = levelNum;
+      slotRevealQueue = 0;
 
       if (opts.keepProgress) {
         const valid = new Set(state.targetWords);
@@ -3335,8 +3140,6 @@
         );
         // اگر پیشرفت ذخیره‌شده به مرحله‌ی دیگری تعلق داشت، امتیاز هم صفر می‌شود
         if (!state.foundTargets.size) state.levelScore = 0;
-        // نگین‌های مرحله‌ی قبل به مرحله‌ی تازه منتقل نمی‌شوند
-        state.gemsCollected = sameStage ? Math.min(savedGems, state.gemsTarget) : 0;
         // قفل واژه‌ها هم فقط در همان مرحله معتبر است
         if (!sameStage) state.claimedWords = new Set();
       } else {
@@ -3347,11 +3150,10 @@
         state.recentWords = [];
         // مرحله‌ی تازه ⇒ تنها جایی که قفل یکتایی واژه‌ها پاک می‌شود
         state.claimedWords = new Set();
-        state.gemsCollected = 0;
       }
 
-      // نگین‌ها روی حروف واژه‌های حل‌پذیر همین تخته می‌نشینند
-      placeStageGems();
+      // کارت هدف: خانه‌های خالی واژه‌های همین مرحله
+      buildObjectiveSlots();
 
       if (!opts.keepTicker) resetTicker();
 
@@ -3372,19 +3174,10 @@
     function replantRemainingTargets() {
       const N = gridSize;
       const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
-      const gemsNeeded = Math.max(0, state.gemsTarget - state.gemsCollected);
 
-      if (!remaining.length && gemsNeeded === 0) return;
+      if (!remaining.length) return;
 
-      // اگر واژه‌ی هدفی نمانده باشد ولی نگین کم باشد، واژه‌ی یکتای میزبان کاشته می‌شود
       const plantList = remaining.slice();
-      const usedWords = new Set(plantList);
-      const letterCapacity = remaining.reduce((sum, word) => sum + word.length, 0);
-      if (letterCapacity < gemsNeeded) {
-        pickGemHostWords(gemsNeeded - letterCapacity, N, usedWords).forEach(word => plantList.push(word));
-      }
-      if (!plantList.length) return;
-
       const rows = [];
       for (let r = 0; r < N; r++) rows.push(r);
       for (let i = rows.length - 1; i > 0; i--) {
@@ -3417,20 +3210,6 @@
         applyCyclicShift('ROW', row, steps);
         cols.forEach((c, i) => { cols[i] = (c + steps) % N; });
       });
-
-      // نگین‌ها روی حروف همین واژه‌های تازه می‌نشینند (همیشه با یک لغزش قابل ساخت)
-      const gemCandidates = new Set();
-      plantedByRow.forEach((cols, row) => cols.forEach(c => gemCandidates.add(`${row}.${c}`)));
-
-      const existingGems = new Set();
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          const tile = state.grid[r][c];
-          if (tile && tile.jeweled) existingGems.add(`${r}.${c}`);
-        }
-      }
-
-      applyGemKeys(planGemKeys(gemCandidates, new Set(), existingGems));
     }
 
     /********************************************************************
@@ -3578,7 +3357,7 @@
     //        (Candy Crush Cascade). چرخه‌ی کامل:
     //        اسکن ← امتیازدهی ← شکستن کاشی‌های واژه ← سقوط و پر شدن ← اسکن دوباره
     const MAX_CASCADE_DEPTH = 6;   // سقف ایمنی چرخه‌های آبشار (هرگز حلقه‌ی بی‌پایان نمی‌شود)
-    const SHATTER_MS = 110;        // درخشش زمردین-طلایی + بزرگ‌نمایی پیش از متلاشی شدن
+    const SHATTER_MS = 110;        // درخشش طلایی + بزرگ‌نمایی پیش از متلاشی شدن
     const SHATTER_SCALE = 1.14;    // بیشینه‌ی بزرگ‌نمایی کاشی در لحظه‌ی شکستن
 
     // قفل موقت ورودی تخته (فقط در حین شکستن/سقوط) و باز کردن فوری پس از نشستن
@@ -3668,31 +3447,14 @@
           const key = `${cell.r}.${cell.c}`;
           if (seen.has(key)) return;
           seen.add(key);
-          const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
-          cells.push({ r: cell.r, c: cell.c, jeweled: !!(tile && tile.jeweled) });
+          cells.push({ r: cell.r, c: cell.c });
         });
       });
-
-      // نگین‌ها: هر کاشی نگین‌دارِ شکسته یک قدم هدف + جرقه‌ی زمردین + گوی به کارت هدف
-      collectShatteredGems(cells);
 
       return cells;
     }
 
-    // جمع‌آوری نگین‌های شکسته: شمارش، جرقه‌های الماسی و گوی زمردین به کارت هدف
-    function collectShatteredGems(cells) {
-      const gemCells = cells.filter(cell => cell.jeweled);
-      if (!gemCells.length) return 0;
-
-      const room = Math.max(0, state.gemsTarget - state.gemsCollected);
-      const gained = Math.min(room, gemCells.length);
-      state.gemsCollected += gained;
-
-      gemCells.forEach((cell, i) => celebrateGem(cell, i));
-      return gained;
-    }
-
-    // شکستن و محو شدن کاشی‌های واژه: بزرگ‌نمایی ۱.۱۴ برابر با درخشش زمردین-طلایی،
+    // شکستن و محو شدن کاشی‌های واژه: بزرگ‌نمایی ۱.۱۴ برابر با درخشش طلایی،
     // سپس متلاشی شدن به ذرات عاجی/طلایی روی #fx-canvas و خالی شدن خانه‌ها
     function shatterMatchedCells(cells, onDone) {
       const items = [];
@@ -3748,8 +3510,8 @@
       fxCallout(top.x, top.y, [{
         text: depth > 1 ? `آبشار! ×${toPersianNum(depth)}` : 'آبشار کلمات!',
         size: Math.max(22, Math.round(L.tile * 0.5)),
-        color: '#6ee7b7',
-        glow: 'rgba(16, 185, 129, 0.95)'
+        color: '#ffe9a3',
+        glow: 'rgba(245, 185, 66, 0.95)'
       }], 1300);
       SFX.chainChime(depth);
       fxBoardShake(2 + Math.min(depth, 3), 170);
@@ -3759,8 +3521,8 @@
     function runCascadeCycle(depth) {
       state.cascadeDepth = depth;
 
-      // هدف نگین کامل شد ⇒ مرحله همان لحظه بسته می‌شود (بدون آبشار اضافه)
-      if (state.gemsCollected >= state.gemsTarget) {
+      // همه‌ی خانه‌های واژه‌های هدف پر شد ⇒ مرحله همان لحظه بسته می‌شود
+      if (allTargetsFound()) {
         finishCascade();
         return;
       }
@@ -3905,7 +3667,7 @@
       setTimeout(() => el.classList.remove(cls), 700);
     }
 
-    // موج پاپ کاشی‌ها از راست به چپ + هاله‌ی زمردین-طلایی
+    // موج پاپ کاشی‌ها از راست به چپ + هاله‌ی طلایی
     function fxTilePopWave(cells, delayStep = 62) {
       const L = getBoardLayout();
       const now = performance.now();
@@ -3944,27 +3706,7 @@
           r: 1.6 + Math.random() * 2.6,
           age: 0,
           life: 0.55 + Math.random() * 0.45,
-          rgb: Math.random() < 0.72 ? '253, 224, 71' : '110, 231, 183'
-        });
-      }
-      fxKick();
-    }
-
-    // جرقه‌های زمردین-الماسی هنگام شکستن یک کاشی نگین‌دار
-    function fxGemSparks(x, y, count = 18) {
-      const palette = ['16, 185, 129', '52, 211, 153', '110, 231, 183', '253, 224, 71'];
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        const speed = 150 + Math.random() * 300;
-        FX.sparks.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 95,
-          r: 1.8 + Math.random() * 2.8,
-          age: 0,
-          life: 0.6 + Math.random() * 0.45,
-          rgb: palette[i % palette.length]
+          rgb: Math.random() < 0.72 ? '253, 224, 71' : '255, 236, 179'
         });
       }
       fxKick();
@@ -4021,7 +3763,7 @@
     }
 
     function fxConfetti(origin) {
-      const palette = ['#fbbf24', '#fde047', '#f59e0b', '#34d399', '#10b981', '#6ee7b7'];
+      const palette = ['#fbbf24', '#fde047', '#f59e0b', '#fff7d6', '#eab308', '#ffe9a3'];
       for (let i = 0; i < 90; i++) {
         const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
         const speed = 240 + Math.random() * 460;
@@ -4096,9 +3838,9 @@
         fxCtx.save();
         fxCtx.globalCompositeOperation = 'lighter';
         const aura = fxCtx.createRadialGradient(p.x, p.y, size * 0.15, p.x, p.y, size * 0.92);
-        aura.addColorStop(0, `rgba(255, 214, 102, ${0.55 * k})`);
-        aura.addColorStop(0.55, `rgba(52, 211, 153, ${0.32 * k})`);
-        aura.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        aura.addColorStop(0, `rgba(255, 231, 168, ${0.55 * k})`);
+        aura.addColorStop(0.55, `rgba(245, 185, 66, ${0.3 * k})`);
+        aura.addColorStop(1, 'rgba(245, 185, 66, 0)');
         fxCtx.fillStyle = aura;
         fxCtx.beginPath();
         fxCtx.arc(p.x, p.y, size * 0.92, 0, Math.PI * 2);
@@ -4241,18 +3983,14 @@
 
         const e = easeInOutCubic(t);
         const pos = fxBezierPoint(o, e);
-        const rgb = o.kind === 'piggy'
-          ? '251, 113, 133'
-          : o.kind === 'emerald'
-            ? '52, 211, 153'
-            : '253, 224, 71';
+        const rgb = o.kind === 'piggy' ? '251, 113, 133' : '253, 224, 71';
 
         fxCtx.save();
         fxCtx.globalCompositeOperation = 'lighter';
         for (let k = 6; k >= 0; k--) {
           const tp = fxBezierPoint(o, Math.max(0, e - k * 0.035));
           const a = (1 - k / 7) * 0.55;
-          const rad = (o.kind === 'piggy' ? 9 : o.kind === 'emerald' ? 10 : 11) * (1 - k / 9) * 2.4;
+          const rad = (o.kind === 'piggy' ? 9 : 11) * (1 - k / 9) * 2.4;
           const trail = fxCtx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, rad);
           trail.addColorStop(0, `rgba(255, 255, 255, ${a})`);
           trail.addColorStop(0.45, `rgba(${rgb}, ${a})`);
@@ -4276,32 +4014,6 @@
           fxCtx.strokeStyle = '#fff1f2';
           fxCtx.lineWidth = 1.2;
           fxCtx.stroke();
-        } else if (o.kind === 'emerald') {
-          // نگین زمردین تراش‌خورده
-          fxCtx.beginPath();
-          fxCtx.moveTo(0, -10.5);
-          fxCtx.lineTo(9.2, 0);
-          fxCtx.lineTo(0, 10.5);
-          fxCtx.lineTo(-9.2, 0);
-          fxCtx.closePath();
-          const gemGrad = fxCtx.createLinearGradient(-9, -10, 9, 10);
-          gemGrad.addColorStop(0, '#ecfdf5');
-          gemGrad.addColorStop(0.45, '#34d399');
-          gemGrad.addColorStop(1, '#047857');
-          fxCtx.fillStyle = gemGrad;
-          fxCtx.fill();
-          fxCtx.strokeStyle = '#ecfdf5';
-          fxCtx.lineWidth = 1.2;
-          fxCtx.stroke();
-
-          fxCtx.beginPath();
-          fxCtx.moveTo(-9.2, 0);
-          fxCtx.lineTo(9.2, 0);
-          fxCtx.moveTo(0, -10.5);
-          fxCtx.lineTo(0, 10.5);
-          fxCtx.strokeStyle = 'rgba(6, 95, 70, 0.5)';
-          fxCtx.lineWidth = 0.8;
-          fxCtx.stroke();
         } else {
           fxCtx.beginPath();
           fxCtx.arc(0, 0, 8, 0, Math.PI * 2);
@@ -4314,7 +4026,7 @@
         fxCtx.restore();
       }
 
-      // ۶) کاغذرنگی‌های طلایی و زمردین پیروزی مرحله
+      // ۶) کاغذرنگی‌های طلایی پیروزی مرحله
       for (let i = FX.confetti.length - 1; i >= 0; i--) {
         const p = FX.confetti[i];
         p.age += dt;
@@ -4417,14 +4129,24 @@
         lines.push({
           text: praiseFor(match.length),
           size: Math.max(16, Math.round(tileSize * 0.32)),
-          color: '#6ee7b7',
-          glow: 'rgba(16, 185, 129, 0.95)'
+          color: '#ffe9a3',
+          glow: 'rgba(245, 185, 66, 0.95)'
         });
       }
       fxCallout(cx, cy - tileSize * 0.55 - stack * Math.max(32, tileSize * 0.45), lines, info.isNewTarget ? 1500 : 1200);
 
-      // ۴) گوی طلایی به نوار «واژه‌ها:» و پالس پیل تازه در لحظه‌ی برخورد
+      // ۴) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در کارت هدف،
+      //    واژه‌ی جایزه به نوار «واژه‌ها:»
       if (info.isNewTarget) {
+        const anchor = goalWordAnchor(match.word);
+        noteSlotRevealStart();
+        fxOrb({ x: cx, y: cy }, anchor, 'gold', () => {
+          revealWordSlots(match.word);
+          fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
+          pulseElement(goalCardEl, 'fx-goal-pulse');
+          noteSlotRevealDone();
+        });
+      } else {
         const pill = document.querySelector('#wordTickerList .word-pill');
         const strip = pill || document.querySelector('.words-row');
         const rect = strip ? strip.getBoundingClientRect() : null;
@@ -4461,41 +4183,6 @@
       if (info.isNewTarget) fxBoardShake(2, 150);
     }
 
-    // جشن نگین: جرقه‌های زمردین-الماسی + گوی درخشان به کارت هدف بالای صفحه
-    function celebrateGem(cell, index) {
-      const L = getBoardLayout();
-      const pos = boardToViewport(
-        L.x + cell.c * L.pitch + L.tile / 2,
-        L.y + cell.r * L.pitch + L.tile / 2
-      );
-      const tileSize = L.tile * pos.s;
-
-      // ۱) جرقه‌های الماسی و حلقه‌ی زمردین روی خود کاشی
-      fxGemSparks(pos.x, pos.y, 18);
-      fxRing(pos.x, pos.y, tileSize * 0.16, tileSize * 0.95, '52, 211, 153', 560);
-
-      // ۲) گوی زمردین درخشان به سمت کارت هدف مرحله
-      const card = document.querySelector('.objective-card');
-      const rect = card ? card.getBoundingClientRect() : null;
-      const dest = rect
-        ? { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 }
-        : { x: window.innerWidth / 2, y: 64 };
-
-      fxOrb({ x: pos.x, y: pos.y }, dest, 'emerald', () => {
-        pulseElement(card, 'fx-gem-pulse');
-        fxRing(dest.x, dest.y, 8, 44, '52, 211, 153', 480);
-        SFX.gemChime(index * 0.06);
-      });
-
-      // ۳) متن کوتاه «نگین!» بالای کاشی
-      fxCallout(pos.x, pos.y - tileSize * (0.5 + index * 0.3), [{
-        text: 'نگین!',
-        size: Math.max(16, Math.round(tileSize * 0.3)),
-        color: '#6ee7b7',
-        glow: 'rgba(16, 185, 129, 0.95)'
-      }], 1000);
-    }
-
     // ۷.۴ — سقوط گرانشی، پر شدن از بالا و تضمین حل‌پذیری پس از هر شکستن
     const REFILL_STAGGER_MS = 25;   // تأخیر هر ستون (راست‌به‌چپ)
     const FALL_TIME_MS = 175;       // زمان سقوط بلندترین مسیر ممکن
@@ -4511,8 +4198,7 @@
     function cloneCells(cells) {
       return cells.map(row => row.map(cell => ({
         letter: cell.letter,
-        isTarget: cell.isTarget,
-        jeweled: !!cell.jeweled
+        isTarget: cell.isTarget
       })));
     }
 
@@ -4539,21 +4225,8 @@
       const rowWords = new Map();      // شماره‌ی ردیف ← واژه‌های کاشته‌شده در آن
       const plantedByRow = new Map();  // شماره‌ی ردیف ← ستون‌های حروف کاشته‌شده (پیش از لغزش)
 
-      // ۰) نگین‌ها: اگر حروف واژه‌های باقی‌مانده برای نگین‌های لازم کافی نباشد،
-      //    واژه‌های یکتای تازه (claim‌نشده) برای میزبانی نگین‌ها کاشته می‌شوند.
-      //    این کار تضمین می‌کند هدف مرحله هرگز به بن‌بست نرسد.
-      const gemsNeeded = Math.max(0, state.gemsTarget - state.gemsCollected);
-      const plantList = remaining.slice();
-      const usedWords = new Set(plantList);
-      let letterCapacity = remaining.reduce((sum, word) => sum + word.length, 0);
-      if (letterCapacity < gemsNeeded) {
-        pickGemHostWords(gemsNeeded - letterCapacity, N, usedWords).forEach(word => {
-          plantList.push(word);
-          letterCapacity += word.length;
-        });
-      }
-
       // ۱) کاشت: ترجیحاً در ردیفِ آزاد و روی خانه‌های تازه (کمترین دستکاری کاشی‌های بازمانده)
+      const plantList = remaining.slice();
       plantList.forEach(word => {
         let best = null;
 
@@ -4580,11 +4253,10 @@
         if (!best) return;
 
         best.positions.forEach((pos, k) => {
-          // نگینِ کاشیِ این خانه حفظ می‌شود (کاشی جابه‌جا نمی‌شود، فقط حرفش عوض می‌شود)
+          // کاشی جابه‌جا نمی‌شود؛ فقط حرفش برای کاشت واژه عوض می‌شود
           cells[pos.r][pos.c] = {
             letter: word[k],
-            isTarget: true,
-            jeweled: !!cells[pos.r][pos.c].jeweled
+            isTarget: true
           };
           plantedKeys.add(`${pos.r}.${pos.c}`);
         });
@@ -4607,8 +4279,7 @@
         contextLetters.push(ch);
         cells[slot.r][slot.c] = {
           letter: ch,
-          isTarget: false,
-          jeweled: !!cells[slot.r][slot.c].jeweled
+          isTarget: false
         };
       });
 
@@ -4632,8 +4303,7 @@
           const c = pool[Math.floor(Math.random() * pool.length)];
           cells[r][c] = {
             letter: weightedLetter(Math.random, []),
-            isTarget: false,
-            jeweled: !!cells[r][c].jeweled
+            isTarget: false
           };
         }
       });
@@ -4702,8 +4372,7 @@
               const previous = cells[pos.r][pos.c];
               cells[pos.r][pos.c] = {
                 letter: weightedLetter(Math.random, []),
-                isTarget: false,
-                jeweled: !!previous.jeweled
+                isTarget: false
               };
               if (!keepsPlantedWords(pos.r)) {
                 cells[pos.r][pos.c] = previous;
@@ -4714,28 +4383,6 @@
             }
           }
           if (!changed) break;
-        }
-      }
-
-      // ۶) نگین‌ها: هر نگین داخل حروف یک واژه‌ی کاشته‌شده می‌نشیند که با
-      //    یک لغزش حلقوی (۱ تا ۳ حرکت) ساخته می‌شود؛ پس همیشه قابل جمع‌آوری است.
-      const gemCandidates = new Set();
-      plantedByRow.forEach((cols, r) => {
-        const k = rowShift.get(r) || 0;
-        cols.forEach(c => gemCandidates.add(`${r}.${(c + k) % N}`));
-      });
-
-      const existingGems = new Set();
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (cells[r][c].jeweled) existingGems.add(`${r}.${c}`);
-        }
-      }
-
-      const gemKeys = planGemKeys(gemCandidates, new Set(), existingGems);
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          cells[r][c].jeweled = gemKeys.has(`${r}.${c}`);
         }
       }
 
@@ -4777,8 +4424,7 @@
           }
           baseCells[writeRow][c] = {
             letter: tile.letter,
-            isTarget: tile.isTarget,
-            jeweled: !!tile.jeweled
+            isTarget: tile.isTarget
           };
           survivors.push({ tile, r: writeRow, c });
           writeRow--;
@@ -4797,14 +4443,12 @@
           item.tile.morph = 1;
         }
         item.tile.isTarget = planned[item.r][item.c].isTarget;
-        item.tile.jeweled = !!planned[item.r][item.c].jeweled;
       });
 
       // ۳) کاشی‌های تازه از بالای لبه‌ی بالایی تخته (y < 0) وارد می‌شوند
       newSlots.forEach(slot => {
         const tile = createTile(letters[slot.r][slot.c], slot.r, slot.c);
         tile.isTarget = planned[slot.r][slot.c].isTarget;
-        tile.jeweled = !!planned[slot.r][slot.c].jeweled;
         tile.yOffset = -(slot.r + 1) * pitch;
         tile.vy = 0;
         tile.fallDelay = colDelay(slot.c);
@@ -5213,13 +4857,161 @@
     }
 
     /********************************************************************
-     * ۱۰. بررسی تکمیل هدف مرحله و مدیریت رابط کاربری (HUD)
+     * ۱۰. کارت هدف (خانه‌های خالی واژه)، تکمیل مرحله و مدیریت HUD
      ********************************************************************/
-    function updateHUD() {
-      const gemsTotal = state.gemsTarget || gemsForLevel(state.level);
-      const gemsDone = Math.min(state.gemsCollected, gemsTotal);
-      const progress = gemsTotal > 0 ? (gemsDone / gemsTotal) * 100 : 0;
 
+    // ── ۱۰.۱ — خانه‌های خالی واژه‌های هدف در کارت بالای صفحه ──────────────
+    //   هر واژه یک گروه فشرده از خانه‌های کوچک به تعداد حروفش دارد؛ تا زمانی
+    //   که واژه ساخته نشود هیچ حرفی داخل خانه‌ها نیست (بدون هیچ اسپویلری).
+    const goalSlotsEl = document.getElementById('hudGoalSlots');
+    const goalCardEl = document.querySelector('.objective-card');
+
+    let goalSlotsSignature = '';
+    let slotRevealQueue = 0;   // شمار واژه‌های هدفی که گوی طلایی‌شان هنوز در راه است
+
+    // حروف نمایشی واژه (با املای درست فارسی: آ، ی، ک) برای نشستن در خانه‌ها
+    function targetWordLetters(word) {
+      const pretty = displayWord(word).replace(/\u200c/g, '');
+      return (pretty.length === word.length ? pretty : word).split('');
+    }
+
+    function findGoalWordGroup(word) {
+      if (!goalSlotsEl) return null;
+      const groups = goalSlotsEl.querySelectorAll('.obj-word');
+      for (let i = 0; i < groups.length; i++) {
+        if (groups[i].dataset.word === word) return groups[i];
+      }
+      return null;
+    }
+
+    // خانه‌های یک گروه را با حروف واژه پر می‌کند (با تأخیر پله‌ای برای پاپ نرم)
+    function fillWordSlots(group, word, delay) {
+      const letters = targetWordLetters(word);
+      group.querySelectorAll('.obj-slot').forEach((slot, i) => {
+        if (slot.classList.contains('is-filled')) return;
+        slot.textContent = letters[i] || '';
+        slot.style.animationDelay = `${delay + i * 70}ms`;
+        slot.classList.add('is-filled');
+      });
+    }
+
+    // اندازه‌ی خانه‌ها بر اساس شمار حروف همین مرحله و عرض واقعی کارت.
+    // مرحله‌های کوتاه خانه‌های درشت‌تر و خوانا، مرحله‌های بلند خانه‌های ریزتر
+    // می‌گیرند تا همیشه دقیقاً در همان عرض کارت جا شوند.
+    function layoutObjectiveSlots() {
+      if (!goalSlotsEl) return;
+      const groups = goalSlotsEl.querySelectorAll('.obj-word');
+      if (!groups.length) return;
+
+      const avail = goalSlotsEl.clientWidth;
+      if (avail < 40) return;
+
+      let letters = 0;
+      groups.forEach(group => { letters += group.querySelectorAll('.obj-slot').length; });
+      if (!letters) return;
+
+      // فاصله‌ی درون‌واژه‌ای بسیار کم، فاصله‌ی بین‌واژه‌ای چند برابر آن
+      // تا گروه هر واژه بی‌درنگ از بقیه جدا دیده شود.
+      const slotGap = Math.max(1.2, Math.min(2.2, avail * 0.0055));
+      const wordGap = Math.max(6, Math.min(11, avail * 0.03));
+      const gaps = Math.max(0, letters - groups.length) * slotGap +
+        Math.max(0, groups.length - 1) * wordGap;
+      const width = Math.max(8, Math.min(16, (avail - gaps) / letters));
+      const height = Math.max(12, Math.min(22, width * 1.32));
+
+      goalSlotsEl.style.setProperty('--slot-w', `${width.toFixed(2)}px`);
+      goalSlotsEl.style.setProperty('--slot-h', `${height.toFixed(2)}px`);
+      goalSlotsEl.style.setProperty('--slot-font', `${(height * 0.6).toFixed(2)}px`);
+      goalSlotsEl.style.setProperty('--slot-gap', `${slotGap.toFixed(2)}px`);
+      goalSlotsEl.style.setProperty('--word-gap', `${wordGap.toFixed(2)}px`);
+    }
+
+    // ساخت/همگام‌سازی گروه‌های خانه بر اساس واژه‌های هدف همین مرحله.
+    // اگر فهرست واژه‌ها عوض شده باشد، کارت از نو ساخته می‌شود و واژه‌های
+    // از پیش یافته (بارگذاری ذخیره) بی‌درنگ پر می‌شوند.
+    function buildObjectiveSlots() {
+      if (!goalSlotsEl) return;
+      const words = state.targetWords || [];
+      const signature = words.join('|');
+      const rebuilt = signature !== goalSlotsSignature;
+
+      if (rebuilt) {
+        goalSlotsSignature = signature;
+        goalSlotsEl.innerHTML = '';
+
+        words.forEach(word => {
+          const group = document.createElement('span');
+          group.className = 'obj-word';
+          group.dataset.word = word;
+          group.setAttribute('aria-label', `خانه‌های یک واژه‌ی ${toPersianNum(word.length)} حرفی`);
+          for (let i = 0; i < word.length; i++) {
+            const slot = document.createElement('i');
+            slot.className = 'obj-slot';
+            group.appendChild(slot);
+          }
+          goalSlotsEl.appendChild(group);
+        });
+        layoutObjectiveSlots();
+      }
+
+      goalSlotsEl.querySelectorAll('.obj-word').forEach(group => {
+        const word = group.dataset.word;
+        const filled = state.foundTargets.has(word);
+        group.classList.toggle('is-done', filled);
+
+        if (!filled) {
+          group.querySelectorAll('.obj-slot').forEach(slot => {
+            slot.classList.remove('is-filled');
+            slot.textContent = '';
+          });
+        } else if (rebuilt) {
+          fillWordSlots(group, word, 0);
+        }
+      });
+    }
+
+    // روشن کردن حروف یک واژه در لحظه‌ی نشستن گوی طلایی روی گروهش
+    function revealWordSlots(word) {
+      const group = findGoalWordGroup(word);
+      if (!group) return false;
+      group.classList.add('is-done');
+      group.setAttribute('aria-label', displayWord(word));
+      fillWordSlots(group, word, 0);
+      return true;
+    }
+
+    // مختصات مرکز گروه خانه‌های یک واژه (مقصد گوی طلایی)
+    function goalWordAnchor(word) {
+      const cardRect = goalCardEl ? goalCardEl.getBoundingClientRect() : null;
+      const fallback = cardRect
+        ? { x: cardRect.left + cardRect.width * 0.5, y: cardRect.top + cardRect.height * 0.5 }
+        : { x: window.innerWidth / 2, y: 64 };
+
+      const group = findGoalWordGroup(word);
+      if (!group) return fallback;
+      const rect = group.getBoundingClientRect();
+      if (!rect.width && !rect.height) return fallback;
+      return { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 };
+    }
+
+    function noteSlotRevealStart() {
+      slotRevealQueue += 1;
+    }
+
+    // پایان پرواز گوی: اگر تخته آرام است و همه‌ی خانه‌ها پر شده‌اند، مرحله بسته می‌شود
+    function noteSlotRevealDone() {
+      slotRevealQueue = Math.max(0, slotRevealQueue - 1);
+      if (slotRevealQueue === 0 && state.mode === 'IDLE') checkLevelCompletion();
+    }
+
+    // آیا همه‌ی واژه‌های هدف مرحله پیدا شده‌اند؟
+    function allTargetsFound() {
+      const total = state.targetWords.length;
+      if (!total) return false;
+      return state.foundTargets.size >= total;
+    }
+
+    function updateHUD() {
       document.getElementById('hudLevelNum').textContent = toPersianNum(state.level);
       document.getElementById('hudCoins').textContent = toPersianNum(state.coins);
       document.getElementById('hudScore').textContent = toPersianNum(state.levelScore);
@@ -5232,19 +5024,8 @@
         piggyFill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
       }
 
-      // کارت هدف بدون هیچ واژه‌ی لو‌دهنده — فقط هدف نگین‌ها
-      const goalTitle = document.getElementById('hudGoalTitle');
-      if (goalTitle && goalTitle.textContent !== 'کاشی‌های نگین‌دار') {
-        goalTitle.textContent = 'کاشی‌های نگین‌دار';
-      }
-
-      const progressEl = document.getElementById('hudGoalProgressText');
-      const progressText = `${toPersianNum(gemsDone)} / ${toPersianNum(gemsTotal)}`;
-      if (progressEl && progressEl.textContent !== progressText) {
-        progressEl.textContent = progressText;
-      }
-      document.getElementById('hudGoalBar').style.width =
-        `${Math.min(100, Math.round(progress))}%`;
+      // خانه‌های خالی/پرشده‌ی واژه‌های هدف
+      buildObjectiveSlots();
 
       updatePowerStates();
       syncMenuHUD();
@@ -5262,10 +5043,11 @@
 
     function checkLevelCompletion() {
       if (state.mode === 'VICTORY') return;
-      // هدف مرحله: جمع‌آوری همه‌ی نگین‌های کاشی‌های نگین‌دار
-      if (state.gemsTarget <= 0 || state.gemsCollected < state.gemsTarget) return;
+      // تا گوی‌های در راه ننشینند، مرحله بسته نمی‌شود (تا حروف در کارت دیده شوند)
+      if (slotRevealQueue > 0) return;
+      // هدف مرحله: پر شدن همه‌ی خانه‌های واژه‌های هدف
+      if (!allTargetsFound()) return;
 
-      // همه‌ی نگین‌های مرحله جمع شدند
       state.mode = 'VICTORY';
       const cfg = getLevelConfig(state.level);
       const isMilestone = state.level % 5 === 0;
@@ -5275,7 +5057,7 @@
       state.coins += totalReward;
       SFX.victory();
 
-      // بارش کاغذرنگی طلایی و زمردین از مرکز تخته
+      // بارش کاغذرنگی طلایی از مرکز تخته
       const L = getBoardLayout();
       const center = boardToViewport(L.W / 2, L.H / 2);
       fxConfetti({ x: center.x, y: center.y });
@@ -5297,8 +5079,8 @@
       document.getElementById('victoryModal').classList.add('flex');
 
       state.level += 1;
-      // پیشرفت نگین‌ها و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
-      // loadLevel بعدی با gemsLevel متفاوت، هر دو را از صفر شروع می‌کند.
+      // پیشرفت واژه‌های هدف و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
+      // loadLevel بعدی هر دو را از صفر شروع می‌کند.
       saveProgress();
       syncMenuHUD();
     }
@@ -5591,29 +5373,15 @@
         ctx.stroke();
       }
 
-      // ۴.۶ درخشش زمردین-طلایی لحظه‌ی شکستن کاشی
+      // ۴.۶ درخشش طلایی گرم لحظه‌ی شکستن کاشی
       const flash = tile.flash || 0;
       if (flash > 0.01) {
-        ctx.fillStyle = `rgba(16, 185, 129, ${0.45 * flash})`;
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.42 * flash})`;
         drawRoundedRect(fx, fy, fs, fs, fr);
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(253, 224, 71, ${0.95 * flash})`;
+        ctx.strokeStyle = `rgba(255, 247, 214, ${0.95 * flash})`;
         ctx.lineWidth = Math.max(2, size * 0.05);
-        ctx.stroke();
-      }
-
-      // ۴.۷ کاشی نگین‌دار: کادر درونی زمردین-طلایی با درخشش آرام و پیوسته
-      const jewelNow = tile.jeweled ? performance.now() : 0;
-      if (tile.jeweled) {
-        const shimmer = 0.5 + 0.5 * Math.sin(jewelNow * 0.0031 + (tile.r + tile.c) * 0.85);
-        const gemBorder = ctx.createLinearGradient(fx, fy, fx + fs, fy + fs);
-        gemBorder.addColorStop(0, `rgba(16, 185, 129, ${0.42 + shimmer * 0.42})`);
-        gemBorder.addColorStop(0.5, `rgba(253, 224, 71, ${0.26 + shimmer * 0.36})`);
-        gemBorder.addColorStop(1, `rgba(5, 150, 105, ${0.42 + shimmer * 0.42})`);
-        ctx.strokeStyle = gemBorder;
-        ctx.lineWidth = Math.max(1.8, size * 0.042);
-        drawRoundedRect(fx + 1.5, fy + 1.5, fs - 3, fs - 3, Math.max(5, fr - 1.5));
         ctx.stroke();
       }
 
@@ -5626,87 +5394,7 @@
       const off = getGlyphOffset(tile.letter, fontSize);
       ctx.fillText(tile.letter, off.x, off.y);
 
-      // ۶. نگین زمردین تراش‌خورده در گوشه‌ی بالا-چپ کاشی
-      //    (داخل همان ترنسفورم کاشی رسم می‌شود، پس با کشیدن ردیف/ستون و
-      //     سقوط گرانشی کاملاً نرم همراه کاشی حرکت می‌کند)
-      if (tile.jeweled) {
-        drawGemBadge(
-          x + size * 0.105,
-          y + size * 0.105,
-          size * 0.225,
-          jewelNow
-        );
-      }
-
       ctx.restore();
-    }
-
-    // نگین زمردین برّاق با تراش الماسی — نشان کاشی نگین‌دار روی بوم
-    function drawGemBadge(bx, by, g, now) {
-      if (!(g > 2)) return;
-
-      const cxg = bx + g / 2;
-      const cyg = by + g / 2;
-
-      // هاله‌ی زمردین زیر نگین
-      const halo = ctx.createRadialGradient(cxg, cyg, 0, cxg, cyg, g * 1.15);
-      halo.addColorStop(0, 'rgba(52, 211, 153, 0.5)');
-      halo.addColorStop(0.55, 'rgba(16, 185, 129, 0.2)');
-      halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(cxg, cyg, g * 1.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // بدنه‌ی الماس
-      const body = ctx.createLinearGradient(bx, by, bx + g, by + g);
-      body.addColorStop(0, '#d1fae5');
-      body.addColorStop(0.42, '#34d399');
-      body.addColorStop(1, '#047857');
-
-      ctx.beginPath();
-      ctx.moveTo(cxg, by);
-      ctx.lineTo(bx + g, cyg);
-      ctx.lineTo(cxg, by + g);
-      ctx.lineTo(bx, cyg);
-      ctx.closePath();
-      ctx.fillStyle = body;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(236, 253, 245, 0.92)';
-      ctx.lineWidth = Math.max(0.8, g * 0.06);
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      // سطح بالا (Table) — تراش تاج الماس
-      const tx = g * 0.19;
-      const ty = g * 0.2;
-      ctx.beginPath();
-      ctx.moveTo(cxg, by + ty * 0.55);
-      ctx.lineTo(cxg + tx, cyg - ty * 0.4);
-      ctx.lineTo(cxg, cyg + ty * 0.6);
-      ctx.lineTo(cxg - tx, cyg - ty * 0.4);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(236, 253, 245, 0.8)';
-      ctx.fill();
-
-      // خطوط تراش (Girdle)
-      ctx.beginPath();
-      ctx.moveTo(bx, cyg);
-      ctx.lineTo(bx + g, cyg);
-      ctx.moveTo(cxg, by);
-      ctx.lineTo(cxg, by + g);
-      ctx.strokeStyle = 'rgba(4, 120, 87, 0.42)';
-      ctx.lineWidth = Math.max(0.5, g * 0.035);
-      ctx.stroke();
-
-      // جرقه‌ی درخشان روی لبه‌ی نگین (درخشش متناوب)
-      const tw = 0.5 + 0.5 * Math.sin(now * 0.0052);
-      ctx.globalAlpha = 0.35 + tw * 0.5;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(bx + g * 0.31, by + g * 0.26, Math.max(0.7, g * 0.055), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
     }
 
     function renderBoard(now) {
@@ -5898,6 +5586,7 @@
       window.addEventListener('resize', () => {
         resizeCanvas();
         positionComboBadge();
+        layoutObjectiveSlots();
       });
 
       // پس از بارگذاری فونت، معیارهای نوری گلیف‌ها دوباره اندازه‌گیری شوند
@@ -5905,6 +5594,7 @@
         document.fonts.ready.then(() => {
           glyphOffsetCache.clear();
           resizeCanvas();
+          layoutObjectiveSlots();
         });
       }
 
