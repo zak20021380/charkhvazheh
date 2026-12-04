@@ -724,10 +724,983 @@
     @media (max-height: 520px) {
       .board-frame { width: min(100%, calc(100dvh - 208px)); }
     }
+    /* ================================================================
+       SCREEN SHELL — #menu-screen / #game-screen
+       هر دو صفحه هم‌زمان چیدمان دارند (visibility) تا بوم ۵×۵ همیشه
+       اندازه‌ی واقعی خود را نگه دارد و منطق بازی دست‌نخورده بماند.
+       ================================================================ */
+    .screen-stage {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0s linear 0.28s;
+    }
+
+    .screen.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.28s ease, visibility 0s linear 0s;
+    }
+
+    .screen.anim-in { animation: screenIn 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+    .screen.anim-out { animation: screenOut 0.24s ease forwards; }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: scale(0.955); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes screenOut {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0; transform: scale(0.955); }
+    }
+
+    /* ستون بازی دقیقاً همان ریتم پوسته‌ی اصلی را نگه می‌دارد */
+    #game-screen {
+      justify-content: space-between;
+      gap: clamp(4px, 1.1vh, 9px);
+    }
+
+    #menu-screen {
+      justify-content: flex-start;
+      gap: clamp(6px, 1.4vh, 11px);
+    }
+
+    /* دکمه‌ی بازگشت به نقشه در سربرگ بازی */
+    .home-btn {
+      width: 36px;
+      height: 36px;
+    }
+
+    /* ================================================================
+       MENU — TOP STATUS ROW
+       ================================================================ */
+    .menu-top {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .menu-coin {
+      height: 38px;
+      padding: 4px 5px 4px 10px;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .menu-coin .coin-ic { width: 22px; }
+    .menu-coin .coin-num {
+      min-width: 2.7em;
+      text-align: center;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+    }
+    .menu-coin .coin-plus { width: 24px; height: 24px; }
+
+    .menu-piggy {
+      height: 38px;
+      padding: 4px 11px 7px;
+      gap: 6px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+    }
+    .menu-piggy .piggy-ic svg { width: 22px; }
+    .menu-piggy .piggy-label { font-size: 9.5px; }
+    .menu-piggy .piggy-count { font-size: 14px; }
+    .menu-piggy .piggy-track { inset-inline: 11px; bottom: 4px; height: 3px; }
+
+    .menu-gear {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, rgba(22, 110, 124, 0.78) 0%, rgba(7, 50, 58, 0.92) 100%);
+      border: 1px solid rgba(255, 215, 100, 0.3);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .menu-gear:active { transform: scale(0.92); filter: brightness(1.15); }
+    .menu-gear svg { width: 21px; height: 21px; color: #ffe6a8; }
+
+    /* ================================================================
+       MENU — HERO EMBLEM + AMBIENT GOLDEN DUST
+       ================================================================ */
+    .menu-dust {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .menu-dust i {
+      position: absolute;
+      left: var(--x);
+      bottom: -10px;
+      width: var(--s);
+      height: var(--s);
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffe9a3 0%, rgba(245, 185, 66, 0.65) 55%, rgba(245, 185, 66, 0) 100%);
+      opacity: 0;
+      animation: dustRise var(--d) linear var(--delay) infinite;
+    }
+    @keyframes dustRise {
+      0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+      14% { opacity: var(--o); }
+      76% { opacity: var(--o); }
+      100% { transform: translate3d(var(--dx), -86vh, 0) scale(1.2); opacity: 0; }
+    }
+
+    .hero {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      flex: 0 0 auto;
+      height: clamp(54px, 9.6vh, 78px);
+      display: grid;
+      place-items: center;
+    }
+    .hero-emblem {
+      position: relative;
+      width: min(100%, 344px);
+      height: 100%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 24px;
+    }
+    .hero-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hero-title {
+      position: relative;
+      margin: 0;
+      font-size: clamp(22px, 6.4vw, 30px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.4px;
+      background: linear-gradient(180deg, #fffdf0 0%, #ffe38a 40%, #f5b942 70%, #c97f0c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+    }
+    .hero-shimmer {
+      position: absolute;
+      top: -40%;
+      bottom: -40%;
+      left: 0;
+      width: 46%;
+      pointer-events: none;
+      background: linear-gradient(104deg, rgba(255, 255, 255, 0) 0%, rgba(255, 249, 219, 0.55) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: translateX(-140%) skewX(-18deg);
+      animation: heroSweep 5.4s ease-in-out infinite;
+    }
+    @keyframes heroSweep {
+      0%, 58% { transform: translateX(-140%) skewX(-18deg); }
+      100% { transform: translateX(330%) skewX(-18deg); }
+    }
+
+    /* ================================================================
+       MENU — 100-LEVEL WINDING MAP
+       ================================================================ */
+    .map-scroll {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      direction: ltr;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    }
+    .map-scroll::-webkit-scrollbar { display: none; }
+
+    .map-canvas {
+      position: relative;
+      width: 100%;
+      height: calc(100 * var(--map-step, 86px) + 2 * var(--map-pad, 46px));
+    }
+
+    .map-path {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .map-cap {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      direction: rtl;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffe6a8;
+      background: linear-gradient(180deg, rgba(19, 98, 110, 0.78) 0%, rgba(7, 52, 60, 0.92) 100%);
+      border: 1px solid rgba(255, 215, 100, 0.3);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    }
+    .map-cap--top { top: 8px; }
+    .map-cap--bottom { top: calc(100% - 34px); }
+    .map-cap svg { width: 12px; height: 12px; flex: 0 0 auto; }
+
+    .map-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border-radius: 50%;
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .map-node:active { transform: translate(-50%, -50%) scale(0.92); filter: brightness(1.1); }
+    .map-node .num {
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      direction: rtl;
+    }
+
+    /* ۱) مراحل تکمیل‌شده — مدالیون زمردی و طلایی سه‌بعدی */
+    .map-node.is-done {
+      width: 46px;
+      height: 46px;
+      color: #fffbeb;
+      background: radial-gradient(circle at 32% 26%, #a7f3d0 0%, #10b981 42%, #047857 78%, #064e3b 100%);
+      border: 2px solid #f5c45a;
+      box-shadow: 0 4px 0 #065f46, 0 9px 16px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.55);
+    }
+    .map-node.is-done .num { font-size: 15px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+
+    /* ۲) مرحله فعلی — مدالیون طلایی درخشان ۵۶ پیکسلی با هاله تپنده */
+    .map-node.is-current {
+      width: 56px;
+      height: 56px;
+      z-index: 3;
+      color: #3b1e02;
+      background: radial-gradient(circle at 32% 24%, #fff7d6 0%, #ffd166 38%, #f59e0b 70%, #b45309 100%);
+      border: 2.5px solid #fff3c4;
+      box-shadow: 0 5px 0 #92400e, 0 11px 22px rgba(0, 0, 0, 0.5), 0 0 24px rgba(245, 185, 66, 0.8), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+    }
+    .map-node.is-current .num { font-size: 19px; }
+    .map-node.is-current::before {
+      content: '';
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 214, 107, 0.85);
+      animation: nodeHalo 1.9s ease-out infinite;
+      pointer-events: none;
+    }
+    @keyframes nodeHalo {
+      0% { transform: scale(0.84); opacity: 0.95; }
+      72% { transform: scale(1.24); opacity: 0; }
+      100% { transform: scale(1.24); opacity: 0; }
+    }
+
+    /* ۳) مراحل قفل‌شده — مدالیون تیره‌ی مات با قفل طلایی */
+    .map-node.is-locked {
+      width: 44px;
+      height: 44px;
+      color: rgba(255, 250, 240, 0.58);
+      background: rgba(11, 59, 66, 0.75);
+      border: 1.5px solid rgba(245, 185, 66, 0.55);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+    .map-node.is-locked .num { font-size: 14px; }
+
+    .node-stars {
+      position: absolute;
+      top: calc(100% + 3px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 1px;
+      pointer-events: none;
+    }
+    .map-node.is-done .node-stars { display: flex; }
+    .node-stars svg {
+      width: 11px;
+      height: 11px;
+      display: block;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+    }
+
+    .node-lock {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 18px;
+      height: 18px;
+      display: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+    }
+    .map-node.is-locked .node-lock { display: block; }
+
+    .node-flag {
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px 3px 6px;
+      border-radius: 999px;
+      direction: rtl;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 800;
+      color: #3b1e02;
+      background: linear-gradient(180deg, #ffe9a3 0%, #f5b942 100%);
+      border: 1px solid #fff7d6;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42);
+      animation: flagFloat 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .map-node.is-current .node-flag { display: inline-flex; }
+    .node-flag::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -5px;
+      border: 5px solid transparent;
+      border-top-color: #f5b942;
+    }
+    .node-flag svg { width: 10px; height: 10px; flex: 0 0 auto; }
+    @keyframes flagFloat {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-4px); }
+    }
+
+    /* صندوقچه‌های هر ۱۰ مرحله */
+    .map-chest {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 0;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .map-chest:active { transform: translate(-50%, -50%) scale(0.92); }
+    .map-chest svg {
+      width: 38px;
+      height: 38px;
+      display: block;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+    }
+    .map-chest .chest-label {
+      padding: 1px 6px;
+      border-radius: 999px;
+      direction: rtl;
+      white-space: nowrap;
+      font-size: 9px;
+      font-weight: 800;
+      color: #ffe6a8;
+      background: rgba(2, 20, 26, 0.5);
+      border: 1px solid rgba(245, 185, 66, 0.22);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+    .map-chest.is-locked svg { filter: grayscale(0.6) brightness(0.72) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
+    .map-chest.is-locked .chest-label { color: rgba(255, 230, 168, 0.55); }
+    .map-chest.is-open .chest-label { color: #6ee7b7; }
+
+    /* ================================================================
+       MENU — PRIMARY CTA + BOTTOM 3-TAB DOCK
+       ================================================================ */
+    .play-cta {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 54px;
+      flex: 0 0 auto;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      overflow: hidden;
+      font-size: 16px;
+      font-weight: 900;
+      color: #3b1e02;
+      background: linear-gradient(180deg, #ffe58f 0%, #f7b234 46%, #d9830b 100%);
+      border: 2px solid #fff3c4;
+      box-shadow: 0 5px 0 #8a4f04, 0 12px 24px rgba(0, 0, 0, 0.45), inset 0 2px 1px rgba(255, 255, 255, 0.7);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .play-cta:active { transform: scale(0.96); }
+    .play-cta > svg { width: 20px; height: 20px; flex: 0 0 auto; }
+    .play-cta > span { position: relative; white-space: nowrap; }
+    .play-cta::after {
+      content: '';
+      position: absolute;
+      top: -60%;
+      bottom: -60%;
+      left: 0;
+      width: 32%;
+      pointer-events: none;
+      background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: translateX(-150%) skewX(-18deg);
+      animation: ctaSheen 3.6s ease-in-out infinite;
+    }
+    @keyframes ctaSheen {
+      0%, 62% { transform: translateX(-150%) skewX(-18deg); }
+      100% { transform: translateX(430%) skewX(-18deg); }
+    }
+
+    .menu-dock {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(19, 98, 110, 0.74) 0%, rgba(7, 52, 60, 0.92) 100%);
+      border: 1px solid rgba(255, 215, 100, 0.24);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .dock-tab {
+      position: relative;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: rgba(255, 250, 240, 0.8);
+      transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .dock-tab svg { width: 20px; height: 20px; }
+    .dock-tab:active { transform: scale(0.94); }
+    .dock-tab.is-active {
+      color: #ffe6a8;
+      background: linear-gradient(180deg, rgba(245, 185, 66, 0.24) 0%, rgba(245, 185, 66, 0.06) 100%);
+      box-shadow: inset 0 0 0 1px rgba(245, 185, 66, 0.34);
+    }
+    .dock-tab.is-active::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fff3c4 0%, #f5b942 100%);
+      box-shadow: 0 0 8px rgba(245, 185, 66, 0.9);
+    }
+
+    /* ================================================================
+       GLASSMORPHIC MODALS (shop / settings / piggy)
+       ================================================================ */
+    .q-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(3, 22, 26, 0.72);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+    }
+    .q-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.22s ease, visibility 0s linear 0s;
+    }
+    .q-card {
+      width: min(100%, 360px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 16px 16px 18px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(21, 98, 110, 0.94) 0%, rgba(7, 52, 60, 0.97) 100%);
+      border: 1.5px solid rgba(245, 185, 66, 0.55);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .q-card::-webkit-scrollbar { display: none; }
+    .q-modal.is-open .q-card { transform: none; }
+
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .q-title { margin: 0; font-size: 17px; font-weight: 900; color: #ffe6a8; }
+    .q-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      color: #ffe6a8;
+      background: rgba(2, 20, 26, 0.55);
+      border: 1px solid rgba(255, 215, 100, 0.25);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .q-close:active { transform: scale(0.92); filter: brightness(1.2); }
+    .q-close svg { width: 16px; height: 16px; }
+    .q-note {
+      margin: 12px 0 0;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.75;
+      text-align: center;
+      color: rgba(207, 250, 254, 0.72);
+    }
+
+    .shop-list, .set-list { display: flex; flex-direction: column; gap: 9px; }
+    .shop-card, .set-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 16px;
+      text-align: right;
+      background: linear-gradient(180deg, rgba(2, 20, 26, 0.5) 0%, rgba(2, 20, 26, 0.28) 100%);
+      border: 1px solid rgba(255, 215, 100, 0.2);
+    }
+    .shop-ic {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #ffe6a8;
+      background: radial-gradient(circle at 35% 30%, rgba(245, 185, 66, 0.28) 0%, rgba(245, 185, 66, 0.06) 100%);
+      border: 1px solid rgba(245, 185, 66, 0.3);
+    }
+    .shop-ic svg { width: 24px; height: 24px; }
+    .shop-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+    .shop-txt b { font-size: 13px; font-weight: 900; color: #fffaf0; }
+    .shop-txt i { font-style: normal; font-size: 10px; font-weight: 600; color: rgba(207, 250, 254, 0.7); }
+    .shop-tag {
+      flex: 0 0 auto;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #3b1e02;
+      background: linear-gradient(180deg, #ffe9a3 0%, #f5b942 100%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .set-ic {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      color: #ffe6a8;
+      background: rgba(245, 185, 66, 0.12);
+      border: 1px solid rgba(245, 185, 66, 0.25);
+    }
+    .set-ic svg { width: 19px; height: 19px; }
+    .set-label { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 800; color: #fffaf0; }
+    .set-label small {
+      display: block;
+      margin-top: 2px;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(207, 250, 254, 0.62);
+    }
+    .set-row.is-soon { opacity: 0.85; }
+    .set-chevron { width: 16px; height: 16px; flex: 0 0 auto; color: #ffe6a8; }
+
+    .switch {
+      position: relative;
+      direction: ltr;
+      width: 46px;
+      height: 26px;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: rgba(2, 20, 26, 0.78);
+      border: 1px solid rgba(255, 215, 100, 0.28);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .switch > i {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #fff7d6 0%, #f5b942 100%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch.is-on {
+      background: linear-gradient(180deg, #1ba0b2 0%, #0d6b79 100%);
+      border-color: rgba(255, 215, 100, 0.55);
+    }
+    .switch.is-on > i { transform: translateX(20px); }
+    .switch:disabled { opacity: 0.45; }
+
+    .piggy-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(2, 20, 26, 0.5) 0%, rgba(2, 20, 26, 0.28) 100%);
+      border: 1px solid rgba(255, 215, 100, 0.2);
+    }
+    .piggy-hero > svg { width: 54px; height: 54px; flex: 0 0 auto; }
+    .piggy-meter { flex: 1 1 auto; min-width: 0; }
+    .piggy-meter-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fecdd3;
+    }
+    .piggy-meter-top b {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffd66b;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .piggy-bar {
+      margin-top: 7px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(2, 20, 26, 0.72);
+      border: 1px solid rgba(255, 215, 100, 0.14);
+      overflow: hidden;
+    }
+    .piggy-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fb7185 0%, #fbbf24 100%);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ================================================================
+       NARROW-VIEWPORT GUARDS — سربرگ بازی با دکمه‌ی خانه بدون سرریز
+       ================================================================ */
+    @media (max-width: 380px) {
+      .hud-top { gap: 3px; }
+      .hud-utils { gap: 3px; }
+      .icon-btn { width: 34px; height: 34px; }
+    }
+    @media (max-width: 345px) {
+      .icon-btn { width: 32px; height: 32px; }
+      .home-btn { width: 32px; height: 32px; }
+      .stage-star { display: none; }
+      .piggy-label { display: none; }
+    }
+
   </style>
 </head>
 <body class="girih-bg">
+
+  <!-- ================= INLINE SVG ICON SPRITE (zero raw emojis) ================= -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFF3B0"/>
+        <stop offset="45%" stop-color="#F7B731"/>
+        <stop offset="100%" stop-color="#B36A07"/>
+      </linearGradient>
+      <linearGradient id="gGoldDeep" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#E9A93B"/>
+        <stop offset="100%" stop-color="#8A4F04"/>
+      </linearGradient>
+      <linearGradient id="gRuby" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FF85A1"/>
+        <stop offset="50%" stop-color="#E11D48"/>
+        <stop offset="100%" stop-color="#881337"/>
+      </linearGradient>
+
+      <symbol id="icoStar" viewBox="0 0 24 24">
+        <path d="M12 2.6l2.85 5.9 6.45.9-4.7 4.5 1.14 6.45L12 17.2l-5.74 3.15 1.14-6.45-4.7-4.5 6.45-.9z" fill="url(#gGold)" stroke="#FFF7D6" stroke-width="1.1" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icoStar8" viewBox="-8 -8 16 16">
+        <polygon points="7,0 2.4,0.995 4.95,4.95 0.995,2.4 0,7 -0.995,2.4 -4.95,4.95 -2.4,0.995 -7,0 -2.4,-0.995 -4.95,-4.95 -0.995,-2.4 0,-7 0.995,-2.4 4.95,-4.95 2.4,-0.995" fill="url(#gGold)"/>
+      </symbol>
+      <symbol id="icoLock" viewBox="0 0 24 24">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="url(#gGold)" stroke="#FFF7D6" stroke-width="1.1"/>
+        <path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="#FFE9A3" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="15.4" r="1.7" fill="#3b1e02"/>
+      </symbol>
+      <symbol id="icoChest" viewBox="0 0 48 48">
+        <path d="M7 23C7 14 15 10 24 10s17 4 17 13z" fill="url(#gGold)" stroke="#FFF3C4" stroke-width="1.4" stroke-linejoin="round"/>
+        <rect x="7" y="23" width="34" height="17" rx="3" fill="url(#gGoldDeep)" stroke="#FFF3C4" stroke-width="1.4"/>
+        <rect x="21" y="10.5" width="6" height="29.5" fill="#7C3F04" opacity="0.45"/>
+        <rect x="19.5" y="19.5" width="9" height="11" rx="2.6" fill="url(#gGold)" stroke="#FFF9DB" stroke-width="1.2"/>
+        <circle cx="24" cy="24" r="1.8" fill="#3b1e02"/>
+        <path d="M24 25v2.8" stroke="#3b1e02" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M13 14.5l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z" fill="#FFFBEB" opacity="0.9"/>
+        <path d="M35 13.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#FFFBEB" opacity="0.75"/>
+      </symbol>
+      <symbol id="icoPlay" viewBox="0 0 24 24">
+        <path d="M7.5 4.8v14.4a1 1 0 0 0 1.52.85l11.2-7.2a1 1 0 0 0 0-1.7L9.02 3.95A1 1 0 0 0 7.5 4.8z" fill="currentColor"/>
+      </symbol>
+      <symbol id="icoHome" viewBox="0 0 24 24">
+        <path d="M3.4 10.9 12 3.6l8.6 7.3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M5.6 9.6v9.2a1.6 1.6 0 0 0 1.6 1.6h2.9v-5.2h3.8v5.2h2.9a1.6 1.6 0 0 0 1.6-1.6V9.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icoGear" viewBox="0 0 24 24">
+        <g fill="currentColor">
+          <rect x="10.4" y="1.6" width="3.2" height="4.6" rx="1"/>
+          <rect x="10.4" y="17.8" width="3.2" height="4.6" rx="1"/>
+          <rect x="1.6" y="10.4" width="4.6" height="3.2" rx="1"/>
+          <rect x="17.8" y="10.4" width="4.6" height="3.2" rx="1"/>
+          <g transform="rotate(45 12 12)">
+            <rect x="10.4" y="1.6" width="3.2" height="4.6" rx="1"/>
+            <rect x="10.4" y="17.8" width="3.2" height="4.6" rx="1"/>
+            <rect x="1.6" y="10.4" width="4.6" height="3.2" rx="1"/>
+            <rect x="17.8" y="10.4" width="4.6" height="3.2" rx="1"/>
+          </g>
+          <path d="M12 5.4a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2zm0 3.9a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z" fill-rule="evenodd"/>
+        </g>
+      </symbol>
+      <symbol id="icoBag" viewBox="0 0 24 24">
+        <path d="M5.2 8.2h13.6l-1.1 10.4a2.2 2.2 0 0 1-2.2 1.9H8.5a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M8.8 8.2V6.9a3.2 3.2 0 0 1 6.4 0v1.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoMap" viewBox="0 0 24 24">
+        <path d="M9.2 4.4 3.6 6.8v12.8l5.6-2.4 5.6 2.4 5.6-2.4V4.4l-5.6 2.4z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M9.2 4.4v12.8M14.8 6.8v12.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoCoin" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="14" fill="url(#gGold)" stroke="#FFF9DB" stroke-width="1.6"/>
+        <circle cx="18" cy="18" r="10.2" fill="none" stroke="#9C5704" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <path d="M18 11l4 7-4 7-4-7z" fill="#FFF9DB" fill-opacity="0.85"/>
+      </symbol>
+      <symbol id="icoPiggy" viewBox="0 0 36 36">
+        <rect x="5" y="11" width="26" height="19" rx="9" fill="url(#gRuby)" stroke="#FFE4E6" stroke-width="1.4"/>
+        <rect x="13" y="14" width="10" height="2.6" rx="1.3" fill="#4C0519"/>
+        <circle cx="18" cy="8" r="4.5" fill="#FBBF24" stroke="#FEF08A" stroke-width="1.2"/>
+        <path d="M10 17C10 15 12 14 14 14" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
+      </symbol>
+      <symbol id="icoSpeaker" viewBox="0 0 24 24">
+        <path d="M11 5.2 6.4 9H3.2v6h3.2L11 18.8z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M15.2 9.2a4 4 0 0 1 0 5.6M18 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoMusic" viewBox="0 0 24 24">
+        <path d="M9.5 17.4V6.2l9.2-2v11.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="7" cy="17.6" r="2.6" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="16.2" cy="15.6" r="2.6" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8"/>
+      </symbol>
+      <symbol id="icoVibrate" viewBox="0 0 24 24">
+        <rect x="8.2" y="4.2" width="7.6" height="15.6" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M4.6 8.4v7.2M2.4 10.4v3.2M19.4 8.4v7.2M21.6 10.4v3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoInfo" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.9"/>
+        <path d="M12 11v5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="7.8" r="1.2" fill="currentColor"/>
+      </symbol>
+      <symbol id="icoNoAds" viewBox="0 0 24 24">
+        <rect x="2.8" y="5.2" width="18.4" height="12" rx="2.4" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M10.2 9.2v5.2l4.6-2.6z" fill="currentColor"/>
+        <path d="M4.2 20.4 19.8 3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoVideo" viewBox="0 0 24 24">
+        <rect x="2.8" y="5.2" width="18.4" height="13.6" rx="2.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M10.2 9v6l5-3z" fill="currentColor"/>
+      </symbol>
+      <symbol id="icoClose" viewBox="0 0 24 24">
+        <path d="M18.4 5.6 5.6 18.4M5.6 5.6l12.8 12.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoChevron" viewBox="0 0 24 24">
+        <path d="M14.6 5.4 8 12l6.6 6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
   <div class="app-shell">
+    <div class="screen-stage">
+
+    <!-- ================= #menu-screen (default) ================= -->
+    <section id="menu-screen" class="screen is-active">
+
+      <!-- ذرات طلایی معلق در پس‌زمینه -->
+      <div id="menuDust" class="menu-dust" aria-hidden="true"></div>
+
+      <!-- نوار وضعیت: سکه (راست) • قلک (وسط) • تنظیمات (چپ) -->
+      <div class="menu-top">
+        <div id="menuCoinBox" class="coin-pill menu-coin">
+          <svg class="coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
+          <span id="menuCoins" class="coin-num">۱۵۰</span>
+          <button id="menuCoinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#3b1e02" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="menuPiggyBtn" class="hud-chip piggy-pill menu-piggy" type="button" aria-label="قلک کلمات">
+          <span class="piggy-ic"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoPiggy"/></svg></span>
+          <span class="piggy-txt">
+            <span class="piggy-label">قلک</span>
+            <span id="menuPiggyText" class="piggy-count">۰/۸</span>
+          </span>
+          <span class="piggy-track"><i id="menuPiggyFill"></i></span>
+        </button>
+
+        <button id="menuSettingsBtn" class="menu-gear" type="button" aria-label="تنظیمات">
+          <svg aria-hidden="true"><use href="#icoGear"/></svg>
+        </button>
+      </div>
+
+      <!-- نشان زرین «چرخ‌واژه» با درخشش دوره‌ای -->
+      <div class="hero">
+        <div class="hero-emblem">
+          <svg class="hero-frame" viewBox="0 0 320 76" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="heroGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFF6CF"/>
+                <stop offset="45%" stop-color="#F5B942"/>
+                <stop offset="100%" stop-color="#A8650A"/>
+              </linearGradient>
+              <linearGradient id="heroPlate" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#17636f" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#08343b" stop-opacity="0.96"/>
+              </linearGradient>
+            </defs>
+            <path d="M56 13H264a15 15 0 0 1 15 15v20a15 15 0 0 1-15 15H56a15 15 0 0 1-15-15V28a15 15 0 0 1 15-15Z" fill="url(#heroPlate)" stroke="url(#heroGold)" stroke-width="2"/>
+            <path d="M58 18H262a11 11 0 0 1 11 11v18a11 11 0 0 1-11 11H58a11 11 0 0 1-11-11V29a11 11 0 0 1 11-11Z" stroke="#FFE9A3" stroke-opacity="0.32" stroke-width="1"/>
+            <g stroke="url(#heroGold)" stroke-width="1.8" stroke-linecap="round">
+              <path d="M284 38c9-11 22-11 26-2 3 7-4 12-9 9-3-2-2-7 2-8"/>
+              <path d="M36 38c-9-11-22-11-26-2-3 7 4 12 9 9 3-2 2-7-2-8"/>
+            </g>
+            <svg x="302" y="29" width="18" height="18" viewBox="-8 -8 16 16"><use href="#icoStar8"/></svg>
+            <svg x="0" y="29" width="18" height="18" viewBox="-8 -8 16 16"><use href="#icoStar8"/></svg>
+            <g fill="#FFE9A3" fill-opacity="0.7">
+              <circle cx="60" cy="24" r="1.4"/><circle cx="260" cy="24" r="1.4"/>
+              <circle cx="60" cy="52" r="1.4"/><circle cx="260" cy="52" r="1.4"/>
+            </g>
+          </svg>
+          <h1 class="hero-title">چرخ‌واژه</h1>
+          <i class="hero-shimmer"></i>
+        </div>
+      </div>
+
+      <!-- نقشه پیچ‌درپیچ ۱۰۰ مرحله (از مرحله ۱ در پایین تا ۱۰۰ در بالا) -->
+      <div id="mapScroll" class="map-scroll">
+        <div id="mapCanvas" class="map-canvas">
+          <svg id="mapPathSvg" class="map-path" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <clipPath id="mapDoneClip" clipPathUnits="userSpaceOnUse">
+                <rect id="mapDoneRect" x="0" y="0" width="100" height="0"/>
+              </clipPath>
+            </defs>
+            <path id="mapPathBase" fill="none" stroke="rgba(27, 160, 178, 0.26)" stroke-width="11" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path id="mapPathDim" fill="none" stroke="rgba(245, 185, 66, 0.3)" stroke-width="4.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path id="mapPathDone" fill="none" stroke="#f5b942" stroke-width="4.5" stroke-linecap="round" vector-effect="non-scaling-stroke" clip-path="url(#mapDoneClip)"/>
+          </svg>
+          <span class="map-cap map-cap--top"><svg aria-hidden="true"><use href="#icoStar"/></svg>اوج سفر • مرحله ۱۰۰</span>
+          <span class="map-cap map-cap--bottom"><svg aria-hidden="true"><use href="#icoStar"/></svg>آغاز سفر • مرحله ۱</span>
+        </div>
+      </div>
+
+      <!-- دکمه اصلی ادامه بازی -->
+      <button id="playCtaBtn" class="play-cta" type="button">
+        <svg aria-hidden="true"><use href="#icoPlay"/></svg>
+        <span id="playCtaLabel">ادامه بازی • مرحله ۱</span>
+      </button>
+
+      <!-- داک ناوبری سه‌تب -->
+      <nav class="menu-dock" aria-label="ناوبری اصلی">
+        <button id="dockShopBtn" class="dock-tab" type="button">
+          <svg aria-hidden="true"><use href="#icoBag"/></svg>
+          <span>فروشگاه</span>
+        </button>
+        <button id="dockMapBtn" class="dock-tab is-active" type="button">
+          <svg aria-hidden="true"><use href="#icoMap"/></svg>
+          <span>نقشه مراحل</span>
+        </button>
+        <button id="dockSettingsBtn" class="dock-tab" type="button">
+          <svg aria-hidden="true"><use href="#icoGear"/></svg>
+          <span>تنظیمات</span>
+        </button>
+      </nav>
+
+    </section>
+
+    <!-- ================= #game-screen ================= -->
+    <div id="game-screen" class="screen">
 
     <!-- ================= TOP STATUS & NAVIGATION HUD ================= -->
     <header class="hud-top">
@@ -820,6 +1793,11 @@
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
             <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
           </svg>
+        </button>
+
+        <!-- بازگشت به منوی اصلی و نقشه مراحل (بدون از دست رفتن وضعیت بازی) -->
+        <button id="homeBtn" class="icon-btn home-btn" type="button" aria-label="بازگشت به نقشه مراحل">
+          <svg aria-hidden="true"><use href="#icoHome"/></svg>
         </button>
       </div>
     </header>
@@ -946,6 +1924,9 @@
       </button>
     </footer>
 
+    </div><!-- /#game-screen -->
+    </div><!-- /.screen-stage -->
+
     <!-- LEVEL VICTORY MODAL -->
     <div id="victoryModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
       <div class="persian-card modal-card w-full max-w-sm rounded-3xl p-6 text-center border-2 border-amber-300/60 shadow-2xl animate-[popIn_0.3s_ease]">
@@ -1022,6 +2003,101 @@
         <button id="gotItHelpBtn" class="gold-btn w-full py-2.5 rounded-2xl font-black text-sm mt-4">
           بزن بریم!
         </button>
+      </div>
+    </div>
+
+    <!-- SHOP MODAL (placeholder architecture) -->
+    <div id="shopModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
+      <div class="q-card">
+        <div class="q-head">
+          <h3 id="shopModalTitle" class="q-title">فروشگاه</h3>
+          <button class="q-close" type="button" data-close aria-label="بستن">
+            <svg aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+        </div>
+        <div class="shop-list">
+          <div class="shop-card">
+            <span class="shop-ic"><svg aria-hidden="true"><use href="#icoCoin"/></svg></span>
+            <span class="shop-txt">
+              <b>بسته سکه‌ها</b>
+              <i>به‌زودی در نسخه فروشگاه فعال می‌شود</i>
+            </span>
+            <span class="shop-tag">به‌زودی</span>
+          </div>
+          <div class="shop-card">
+            <span class="shop-ic"><svg aria-hidden="true"><use href="#icoNoAds"/></svg></span>
+            <span class="shop-txt">
+              <b>حذف تبلیغات</b>
+              <i>به‌زودی در نسخه فروشگاه فعال می‌شود</i>
+            </span>
+            <span class="shop-tag">به‌زودی</span>
+          </div>
+          <div class="shop-card">
+            <span class="shop-ic"><svg aria-hidden="true"><use href="#icoVideo"/></svg></span>
+            <span class="shop-txt">
+              <b>سکه رایگان با ویدیو</b>
+              <i>به‌زودی در نسخه فروشگاه فعال می‌شود</i>
+            </span>
+            <span class="shop-tag">به‌زودی</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="q-card">
+        <div class="q-head">
+          <h3 id="settingsModalTitle" class="q-title">تنظیمات</h3>
+          <button class="q-close" type="button" data-close aria-label="بستن">
+            <svg aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+        </div>
+        <div class="set-list">
+          <div class="set-row">
+            <span class="set-ic"><svg aria-hidden="true"><use href="#icoSpeaker"/></svg></span>
+            <span class="set-label">افکت‌های صوتی</span>
+            <button id="setSoundSwitch" class="switch is-on" type="button" role="switch" aria-checked="true" aria-label="افکت‌های صوتی"><i></i></button>
+          </div>
+          <div class="set-row is-soon">
+            <span class="set-ic"><svg aria-hidden="true"><use href="#icoMusic"/></svg></span>
+            <span class="set-label">موسیقی متن<small>به‌زودی</small></span>
+            <button class="switch" type="button" disabled aria-disabled="true" aria-label="موسیقی متن"><i></i></button>
+          </div>
+          <div class="set-row is-soon">
+            <span class="set-ic"><svg aria-hidden="true"><use href="#icoVibrate"/></svg></span>
+            <span class="set-label">لرزش (ویبره)<small>به‌زودی</small></span>
+            <button class="switch" type="button" disabled aria-disabled="true" aria-label="لرزش"><i></i></button>
+          </div>
+          <button id="setAboutBtn" class="set-row" type="button">
+            <span class="set-ic"><svg aria-hidden="true"><use href="#icoInfo"/></svg></span>
+            <span class="set-label">درباره بازی<small>چرخ‌واژه • نسخه ۱.۰</small></span>
+            <svg class="set-chevron" aria-hidden="true"><use href="#icoChevron"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIGGY BANK MODAL -->
+    <div id="piggyModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="piggyModalTitle">
+      <div class="q-card">
+        <div class="q-head">
+          <h3 id="piggyModalTitle" class="q-title">قلک کلمات</h3>
+          <button class="q-close" type="button" data-close aria-label="بستن">
+            <svg aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+        </div>
+        <div class="piggy-hero">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoPiggy"/></svg>
+          <div class="piggy-meter">
+            <div class="piggy-meter-top">
+              <span>پیشرفت قلک</span>
+              <b id="modalPiggyCount">۰/۸</b>
+            </div>
+            <div class="piggy-bar"><i id="modalPiggyFill"></i></div>
+          </div>
+        </div>
+        <p class="q-note">با ساخت هر ۸ واژه، قلک پر می‌شود و ۵۰ سکه هدیه می‌گیرید. پاداش‌های ویژه‌ی قلک به‌زودی در نسخه فروشگاه فعال می‌شود.</p>
       </div>
     </div>
 
@@ -2172,6 +3248,7 @@
       document.getElementById('hudGoalBar').style.width = `${pct}%`;
 
       updatePowerStates();
+      syncMenuHUD();
     }
 
     // حالت بصری «سکه کافی نیست» برای دکمه‌های قدرت (فقط ظاهری، منطق بازی دست‌نخورده)
@@ -2276,8 +3353,12 @@
     // نوتیفیکیشن‌ها همیشه در فاصله‌ی میان نوار واژه‌ها و تخته بنشینند
     function positionToastLayer() {
       const layer = document.getElementById('toastOverlay');
-      const anchor = document.querySelector('.words-row');
-      if (!layer || !anchor) return;
+      if (!layer) return;
+      // در بازی مکان قبلی (زیر نوار واژه‌ها) حفظ می‌شود؛ در منو زیر نوار وضعیت می‌نشیند
+      const anchor = activeScreen === 'menu'
+        ? document.querySelector('.menu-top')
+        : document.querySelector('.words-row');
+      if (!anchor) return;
       layer.style.top = `${Math.round(anchor.getBoundingClientRect().bottom + 4)}px`;
     }
 
@@ -2611,7 +3692,7 @@
       if (coinPlus) {
         coinPlus.addEventListener('click', (e) => {
           e.stopPropagation();
-          showToast('فروشگاه سکه و جوایز به‌زودی باز می‌شود!', 'info');
+          openModalById('shopModal');
         });
       }
 
@@ -2659,6 +3740,357 @@
 
       // دکمه مرحله بعد
       document.getElementById('nextLevelBtn').addEventListener('click', startNextLevel);
+
+      // منوی اصلی، نقشه مراحل و مودال‌ها
+      bindMenuEvents();
+    }
+
+    /********************************************************************
+     * ۱۴. منوی اصلی، نقشه ۱۰۰ مرحله‌ای و مودال‌ها (فروشگاه / تنظیمات / قلک)
+     ********************************************************************/
+    const MAP_TOTAL = 100;   // تعداد کل مراحل نقشه
+    const MAP_STEP = 86;     // فاصله عمودی هر گره (px)
+    const MAP_PAD = 46;      // حداقل حاشیه بالا و پایین نقشه (px)
+    const MAP_AMP = 25;      // دامنه پیچش افقی مسیر (درصد عرض)
+
+    const menuScreen = document.getElementById('menu-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const mapScroll = document.getElementById('mapScroll');
+    const mapCanvas = document.getElementById('mapCanvas');
+    const mapNodes = [];
+    const mapChests = [];
+    let activeScreen = 'menu';
+    let mapPadTop = MAP_PAD;
+    let mapPadBottom = MAP_PAD;
+
+    // مختصات گره هر مرحله: مرحله ۱ پایین‌ترین و مرحله ۱۰۰ بالاترین نقطه
+    function levelX(level) {
+      return 50 + MAP_AMP * Math.sin((level - 1) * Math.PI / 4);
+    }
+    function levelY(level) {
+      return mapPadTop + (MAP_TOTAL - level) * MAP_STEP + MAP_STEP / 2;
+    }
+    function mapHeight() {
+      return mapPadTop + MAP_TOTAL * MAP_STEP + mapPadBottom;
+    }
+
+    // مسیر پیوسته و نرم S-شکل که از میان هر ۱۰۰ گره عبور می‌کند
+    function buildMapPathData() {
+      let d = '';
+      for (let t = 0.5; t <= MAP_TOTAL + 0.5; t += 0.1) {
+        d += (d === '' ? 'M' : 'L') + levelX(t).toFixed(3) + ' ' + levelY(t).toFixed(2);
+      }
+      return d;
+    }
+
+    function buildMapNodes() {
+      const starSvg = '<svg aria-hidden="true"><use href="#icoStar"/></svg>';
+      const frag = document.createDocumentFragment();
+
+      for (let level = 1; level <= MAP_TOTAL; level++) {
+        const node = document.createElement('button');
+        node.type = 'button';
+        node.className = 'map-node';
+        node.dataset.level = String(level);
+        node.style.left = levelX(level) + '%';
+        node.innerHTML =
+          `<span class="num">${toPersianNum(level)}</span>` +
+          `<span class="node-stars">${starSvg}${starSvg}${starSvg}</span>` +
+          '<svg class="node-lock" aria-hidden="true"><use href="#icoLock"/></svg>' +
+          '<span class="node-flag"><svg aria-hidden="true"><use href="#icoPlay"/></svg>مرحله فعلی</span>';
+        frag.appendChild(node);
+        mapNodes.push(node);
+
+        // صندوقچه طلایی کنار هر ۱۰ مرحله
+        if (level % 10 === 0) {
+          const chest = document.createElement('button');
+          chest.type = 'button';
+          chest.className = 'map-chest';
+          chest.dataset.level = String(level);
+          const nodeX = levelX(level);
+          chest.style.left = (nodeX > 50 ? nodeX - 24 : nodeX + 24) + '%';
+          chest.innerHTML =
+            '<svg aria-hidden="true"><use href="#icoChest"/></svg>' +
+            `<span class="chest-label">صندوقچه مرحله ${toPersianNum(level)}</span>`;
+          frag.appendChild(chest);
+          mapChests.push(chest);
+        }
+      }
+
+      mapCanvas.appendChild(frag);
+    }
+
+    // چیدمان نقشه: حاشیه بالا/پایین به‌اندازه نیم‌صفحه، تا اولین و آخرین گره هم
+    // دقیقاً در مرکز عمودی قاب نقشه قرار بگیرند
+    function layoutMap() {
+      if (!mapScroll || !mapCanvas) return;
+      const half = Math.round(mapScroll.clientHeight / 2);
+      mapPadTop = Math.max(MAP_PAD, half - MAP_STEP / 2);
+      mapPadBottom = mapPadTop;
+      mapCanvas.style.height = mapHeight() + 'px';
+
+      mapNodes.forEach(node => {
+        node.style.top = levelY(Number(node.dataset.level)) + 'px';
+      });
+      mapChests.forEach(chest => {
+        chest.style.top = levelY(Number(chest.dataset.level)) + 'px';
+      });
+
+      const topCap = mapCanvas.querySelector('.map-cap--top');
+      if (topCap) topCap.style.top = (levelY(MAP_TOTAL) - 84) + 'px';
+      const bottomCap = mapCanvas.querySelector('.map-cap--bottom');
+      if (bottomCap) bottomCap.style.top = (levelY(1) + 62) + 'px';
+
+      document.getElementById('mapPathSvg').setAttribute('viewBox', `0 0 100 ${mapHeight()}`);
+      const pathData = buildMapPathData();
+      ['mapPathBase', 'mapPathDim', 'mapPathDone'].forEach(id => {
+        document.getElementById(id).setAttribute('d', pathData);
+      });
+
+      updateMapStates();
+    }
+
+    function updateMapStates() {
+      const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
+
+      mapNodes.forEach(node => {
+        const level = Number(node.dataset.level);
+        node.classList.toggle('is-done', level < current);
+        node.classList.toggle('is-current', level === current);
+        node.classList.toggle('is-locked', level > current);
+      });
+
+      mapChests.forEach(chest => {
+        const level = Number(chest.dataset.level);
+        chest.classList.toggle('is-open', level < current);
+        chest.classList.toggle('is-locked', level >= current);
+      });
+
+      // بخش طلایی روشن مسیر تا مرحله فعلی
+      const doneRect = document.getElementById('mapDoneRect');
+      const y = levelY(current);
+      doneRect.setAttribute('y', y);
+      doneRect.setAttribute('height', Math.max(0, mapHeight() - y));
+    }
+
+    function syncMenuHUD() {
+      const coins = document.getElementById('menuCoins');
+      if (coins) coins.textContent = toPersianNum(state.coins);
+
+      const piggyText = document.getElementById('menuPiggyText');
+      if (piggyText) piggyText.textContent = `${toPersianNum(state.piggyWords)}/۸`;
+
+      const piggyFill = document.getElementById('menuPiggyFill');
+      if (piggyFill) piggyFill.style.width = `${Math.min(100, (state.piggyWords / 8) * 100)}%`;
+
+      const ctaLabel = document.getElementById('playCtaLabel');
+      if (ctaLabel) ctaLabel.textContent = `ادامه بازی • مرحله ${toPersianNum(state.level)}`;
+
+      updateMapStates();
+      syncPiggyModal();
+    }
+
+    function syncPiggyModal() {
+      const count = document.getElementById('modalPiggyCount');
+      if (count) count.textContent = `${toPersianNum(state.piggyWords)}/۸`;
+      const fill = document.getElementById('modalPiggyFill');
+      if (fill) fill.style.width = `${Math.min(100, (state.piggyWords / 8) * 100)}%`;
+    }
+
+    function syncSettingsUI() {
+      const soundSwitch = document.getElementById('setSoundSwitch');
+      if (!soundSwitch) return;
+      soundSwitch.classList.toggle('is-on', state.soundOn);
+      soundSwitch.setAttribute('aria-checked', String(state.soundOn));
+    }
+
+    function syncSoundIcons() {
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundOn);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', state.soundOn);
+    }
+
+    // جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
+    function showScreen(name) {
+      if (name === activeScreen) return;
+      const prevName = activeScreen;
+      const prev = prevName === 'menu' ? menuScreen : gameScreen;
+      const next = name === 'menu' ? menuScreen : gameScreen;
+      activeScreen = name;
+
+      prev.classList.remove('anim-in');
+      next.classList.remove('anim-out');
+      prev.classList.add('anim-out');
+      next.classList.add('is-active', 'anim-in');
+
+      setTimeout(() => {
+        if (activeScreen !== prevName) prev.classList.remove('is-active');
+        prev.classList.remove('anim-out');
+      }, 250);
+      setTimeout(() => {
+        next.classList.remove('anim-in');
+        positionToastLayer();
+      }, 390);
+
+      if (name === 'menu') {
+        syncMenuHUD();
+        centerActiveLevel(true);
+      } else {
+        resizeCanvas();
+        positionToastLayer();
+      }
+    }
+
+    // اسکرول نرم تا قرارگیری مرحله فعلی در مرکز عمودی نقشه
+    function centerActiveLevel(smooth) {
+      if (!mapScroll) return;
+      const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
+      const target = levelY(current) - mapScroll.clientHeight / 2;
+      const max = mapScroll.scrollHeight - mapScroll.clientHeight;
+      const top = Math.max(0, Math.min(max, target));
+      if (smooth && typeof mapScroll.scrollTo === 'function') {
+        mapScroll.scrollTo({ top, behavior: 'smooth' });
+      } else {
+        mapScroll.scrollTop = top;
+      }
+    }
+
+    // ذرات طلایی معلق پس‌زمینه منو
+    function initMenuDust() {
+      const host = document.getElementById('menuDust');
+      if (!host) return;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 16; i++) {
+        const dot = document.createElement('i');
+        dot.style.setProperty('--x', `${(((i * 37) % 100) * 0.9 + 4).toFixed(1)}%`);
+        dot.style.setProperty('--s', `${2 + (i % 4)}px`);
+        dot.style.setProperty('--d', `${(9 + (i % 5) * 2.4).toFixed(1)}s`);
+        dot.style.setProperty('--delay', `${(-(i * 1.7)).toFixed(1)}s`);
+        dot.style.setProperty('--o', (0.25 + (i % 3) * 0.15).toFixed(2));
+        dot.style.setProperty('--dx', `${(i % 2 ? 1 : -1) * (6 + (i % 5) * 4)}px`);
+        frag.appendChild(dot);
+      }
+      host.appendChild(frag);
+    }
+
+    function openModalById(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      if (id === 'settingsModal') syncSettingsUI();
+      if (id === 'piggyModal') syncPiggyModal();
+      modal.classList.add('is-open');
+    }
+
+    function closeModal(modal) {
+      if (modal) modal.classList.remove('is-open');
+    }
+
+    function onMapClick(e) {
+      const chest = e.target.closest('.map-chest');
+      if (chest) {
+        const chestLevel = Number(chest.dataset.level);
+        if (chestLevel < state.level) {
+          showToast(`صندوقچه مرحله ${toPersianNum(chestLevel)} باز شده است`, 'gold');
+        } else {
+          showToast(`صندوقچه مرحله ${toPersianNum(chestLevel)} پس از تکمیل همین مرحله باز می‌شود`, 'info');
+        }
+        return;
+      }
+
+      const node = e.target.closest('.map-node');
+      if (!node) return;
+      const level = Number(node.dataset.level);
+
+      if (level < state.level) {
+        showToast(`مرحله ${toPersianNum(level)} تکمیل شده است`, 'gold');
+      } else if (level === state.level) {
+        showScreen('game');
+      } else {
+        showToast('ابتدا مراحل قبلی را کامل کن!', 'warn');
+      }
+    }
+
+    function bindMenuEvents() {
+      const playCta = document.getElementById('playCtaBtn');
+      if (playCta) {
+        playCta.addEventListener('click', () => {
+          sound.playSnap();
+          showScreen('game');
+        });
+      }
+
+      const homeBtn = document.getElementById('homeBtn');
+      if (homeBtn) homeBtn.addEventListener('click', () => showScreen('menu'));
+
+      if (mapCanvas) mapCanvas.addEventListener('click', onMapClick);
+
+      const menuCoinBox = document.getElementById('menuCoinBox');
+      if (menuCoinBox) {
+        menuCoinBox.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openModalById('shopModal');
+        });
+      }
+
+      const menuPiggyBtn = document.getElementById('menuPiggyBtn');
+      if (menuPiggyBtn) menuPiggyBtn.addEventListener('click', () => openModalById('piggyModal'));
+
+      const menuSettingsBtn = document.getElementById('menuSettingsBtn');
+      if (menuSettingsBtn) menuSettingsBtn.addEventListener('click', () => openModalById('settingsModal'));
+
+      const dockShopBtn = document.getElementById('dockShopBtn');
+      if (dockShopBtn) dockShopBtn.addEventListener('click', () => openModalById('shopModal'));
+
+      const dockSettingsBtn = document.getElementById('dockSettingsBtn');
+      if (dockSettingsBtn) dockSettingsBtn.addEventListener('click', () => openModalById('settingsModal'));
+
+      const dockMapBtn = document.getElementById('dockMapBtn');
+      if (dockMapBtn) dockMapBtn.addEventListener('click', () => centerActiveLevel(true));
+
+      // کلید صدا: هم‌گام با وضعیت صدای بازی
+      const soundSwitch = document.getElementById('setSoundSwitch');
+      if (soundSwitch) {
+        soundSwitch.addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          sound.enabled = state.soundOn;
+          syncSettingsUI();
+          syncSoundIcons();
+          saveProgress();
+          if (state.soundOn) sound.playSnap();
+        });
+      }
+
+      const aboutBtn = document.getElementById('setAboutBtn');
+      if (aboutBtn) {
+        aboutBtn.addEventListener('click', () => {
+          showToast('بخش «درباره بازی» به‌زودی تکمیل می‌شود', 'info');
+        });
+      }
+
+      // بستن مودال‌ها با ضربه روی پس‌زمینه، دکمه X یا کلید Escape
+      document.querySelectorAll('.q-modal').forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal || e.target.closest('[data-close]')) closeModal(modal);
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.q-modal.is-open').forEach(closeModal);
+      });
+
+      window.addEventListener('resize', () => {
+        layoutMap();
+        centerActiveLevel(false);
+      });
+    }
+
+    function initMenuScreen() {
+      buildMapNodes();
+      initMenuDust();
+      layoutMap();
+      syncMenuHUD();
+      syncSettingsUI();
+      centerActiveLevel(false);
     }
 
     window.onload = function () {
@@ -2667,6 +4099,7 @@
       generateCleanBoard();
       updateHUD();
       bindEvents();
+      initMenuScreen();
       requestAnimationFrame(renderBoard);
     };
   </script>
