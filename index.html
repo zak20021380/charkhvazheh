@@ -12,13 +12,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --turq-deep: #07363d;
-      --turq-mid: #0e5a66;
+      --turq-deep: #0b3b42;
+      --turq-mid: #135058;
       --turq-bright: #1ba0b2;
       --gold-light: #fff3c4;
       --gold-mid: #f5b942;
       --gold-dark: #b87711;
       --sand-ivory: #fffaf0;
+      --glass-bg: linear-gradient(180deg, rgba(19, 98, 110, 0.78) 0%, rgba(7, 52, 60, 0.92) 100%);
+      --glass-line: 1px solid rgba(255, 215, 100, 0.22);
+      --card-radius: 15px;
     }
 
     * {
@@ -28,16 +31,36 @@
       -webkit-user-select: none;
     }
 
+    .hidden {
+      display: none !important;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
+      width: 100vw;
+      height: 100vh;
       height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 50% 25%, #167a8a 0%, #0a454f 58%, #05262c 100%);
+      background:
+        radial-gradient(circle at 50% 12%, #17636f 0%, #12525b 34%, #0b3b42 68%, #072b31 100%);
       color: #fffaf0;
-      touch-action: none;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    button {
+      font-family: inherit;
+      border: 0;
+      background: none;
+      color: inherit;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* Subtle Persian Girih Geometric Overlay */
@@ -46,30 +69,35 @@
     }
 
     .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
       height: 100dvh;
-      max-width: 480px;
       margin: 0 auto;
       padding-top: max(10px, env(safe-area-inset-top));
       padding-bottom: max(12px, env(safe-area-inset-bottom));
-      padding-left: 12px;
-      padding-right: 12px;
+      padding-inline: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      position: relative;
+      align-items: center;
+      gap: clamp(4px, 1.1vh, 9px);
+      overflow: hidden;
     }
 
     /* Glass & Wood Panels */
     .persian-card {
-      background: linear-gradient(180deg, rgba(16, 98, 110, 0.88) 0%, rgba(8, 57, 65, 0.94) 100%);
-      border: 1.5px solid rgba(255, 224, 150, 0.32);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      background: var(--glass-bg);
+      border: var(--glass-line);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
     }
 
     .board-frame {
-      width: min(92vw, 436px);
-      height: min(92vw, 436px);
+      width: min(100%, 436px);
+      aspect-ratio: 1 / 1;
       margin: 0 auto;
       padding: 8px;
       border-radius: 24px;
@@ -83,6 +111,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex: 0 0 auto;
     }
 
     .board-inner {
@@ -108,10 +137,21 @@
 
     /* Tactile 3D Power-up Button */
     .power-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+      min-height: 58px;
+      padding: 6px 8px;
+      border-radius: 14px;
+      text-align: right;
+      overflow: hidden;
       background: linear-gradient(180deg, #167e8d 0%, #0b4f5a 100%);
       border: 1.5px solid rgba(250, 211, 125, 0.45);
-      box-shadow: 0 5px 0 #062b32, 0 8px 15px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.28);
-      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 #062b32, 0 8px 15px rgba(0,0,0,0.32), inset 0 1px 1px rgba(255,255,255,0.26);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.12s ease;
     }
     .power-btn:active:not(:disabled) {
       transform: translateY(4px);
@@ -122,6 +162,19 @@
       border-color: #fef08a;
       box-shadow: 0 0 18px rgba(245, 158, 11, 0.75), 0 4px 0 #78350f;
       animation: pulseGlow 1.2s infinite alternate;
+    }
+    .power-btn:disabled {
+      opacity: 0.55;
+      filter: grayscale(0.6);
+    }
+    .power-btn.is-locked {
+      filter: saturate(0.55) brightness(0.82);
+    }
+    .power-btn.is-locked .cost-badge {
+      background: linear-gradient(180deg, rgba(87, 13, 13, 0.95) 0%, rgba(127, 29, 29, 0.95) 100%);
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
     }
 
     @keyframes pulseGlow {
@@ -145,9 +198,6 @@
     .word-ticker::-webkit-scrollbar {
       display: none;
     }
-    .word-pill {
-      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
     @keyframes popIn {
       0% { transform: scale(0.5); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
@@ -156,147 +206,663 @@
     /* Modal Backdrop */
     .modal-backdrop {
       background: rgba(3, 22, 26, 0.78);
+      -webkit-backdrop-filter: blur(6px);
       backdrop-filter: blur(6px);
+    }
+    .modal-card {
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    .modal-card::-webkit-scrollbar { display: none; }
+
+    /* ================================================================
+       HUD / TOP BAR — single row, four balanced zones (RTL)
+       ================================================================ */
+    .hud-top {
+      width: 100%;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(3px, 1.1vw, 6px);
+      min-width: 0;
+    }
+
+    .hud-chip {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      background: var(--glass-bg);
+      border: var(--glass-line);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
+
+    /* 1) Stage badge (right edge) */
+    .stage-badge {
+      gap: clamp(3px, 1.2vw, 6px);
+      padding: 4px clamp(5px, 1.8vw, 9px);
+      border-radius: 14px;
+      flex: 0 1 auto;
+      overflow: hidden;
+    }
+    .stage-star { display: flex; flex: 0 0 auto; }
+    .stage-star svg {
+      width: clamp(15px, 4.6vw, 22px);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    }
+    .stage-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      line-height: 1;
+    }
+    .stage-brand {
+      font-size: clamp(8px, 2vw, 9.5px);
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #ffe6a8;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .stage-level {
+      margin-top: 2px;
+      font-size: clamp(10px, 2.95vw, 13px);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 2) Piggy bank (center-right) */
+    .piggy-pill {
+      position: relative;
+      gap: clamp(2px, 1vw, 4px);
+      padding: 4px clamp(5px, 1.7vw, 8px) 6px;
+      border-radius: 14px;
+      flex: 0 1 auto;
+      overflow: hidden;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .piggy-pill:active { transform: scale(0.95); filter: brightness(1.12); }
+    .piggy-ic { display: flex; flex: 0 0 auto; }
+    .piggy-ic svg {
+      width: clamp(14px, 4.2vw, 20px);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    }
+    .piggy-txt {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      line-height: 1;
+    }
+    .piggy-label {
+      font-size: clamp(7.5px, 1.9vw, 9px);
+      font-weight: 700;
+      color: #fecdd3;
+      white-space: nowrap;
+    }
+    .piggy-count {
+      margin-top: 1px;
+      font-size: clamp(9px, 2.6vw, 12px);
+      font-weight: 900;
+      color: #ffd66b;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .piggy-track {
+      position: absolute;
+      inset-inline: 7px;
+      bottom: 3px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      overflow: hidden;
+    }
+    .piggy-track > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fb7185 0%, #fbbf24 100%);
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.85);
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 3) Coin counter (center-left) */
+    .coin-pill {
+      display: flex;
+      align-items: center;
+      gap: clamp(2px, 1vw, 4px);
+      padding: 3px clamp(3px, 1.2vw, 5px) 3px clamp(5px, 1.8vw, 8px);
+      border-radius: 999px;
+      flex: 0 1 auto;
+      min-width: 0;
+      background: linear-gradient(180deg, #0d5561 0%, #052f37 100%);
+      border: 1px solid rgba(245, 185, 66, 0.55);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .coin-ic {
+      width: clamp(12px, 3.6vw, 17px);
+      height: auto;
+      flex: 0 0 auto;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    }
+    .coin-num {
+      font-size: clamp(10px, 2.9vw, 13px);
+      font-weight: 900;
+      color: #ffd66b;
+      letter-spacing: 0.2px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    .coin-plus {
+      width: clamp(11px, 3.3vw, 15px);
+      height: clamp(11px, 3.3vw, 15px);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, #ffe9a3 0%, #eda21f 100%);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 7px rgba(245, 185, 66, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .coin-plus:active { transform: scale(0.88); filter: brightness(1.15); }
+    .coin-plus svg { width: 62%; height: 62%; display: block; }
+
+    /* 4) Utility icon buttons (left edge) */
+    .hud-utils {
+      display: flex;
+      align-items: center;
+      gap: clamp(3px, 1vw, 5px);
+      flex: 0 0 auto;
+    }
+    .icon-btn {
+      width: clamp(36px, 10.5vw, 38px);
+      height: clamp(36px, 10.5vw, 38px);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, rgba(22, 110, 124, 0.78) 0%, rgba(7, 50, 58, 0.92) 100%);
+      border: 1px solid rgba(255, 215, 100, 0.28);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); filter: brightness(1.15); }
+    .icon-btn svg {
+      grid-area: 1 / 1;
+      width: clamp(15px, 4.4vw, 19px);
+      height: auto;
+      color: #ffe6a8;
+    }
+
+    /* ================================================================
+       OBJECTIVE / PROGRESS CARD
+       ================================================================ */
+    .objective-card {
+      width: 100%;
+      flex: 0 0 auto;
+      padding: 6px clamp(7px, 2.4vw, 11px) 7px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .obj-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(4px, 1.6vw, 10px);
+      min-width: 0;
+    }
+    .obj-title {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .obj-title > svg {
+      width: clamp(12px, 3.4vw, 15px);
+      height: auto;
+      flex: 0 0 auto;
+      color: #fcd34d;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+    }
+    .obj-title > span {
+      font-size: clamp(9px, 2.85vw, 11.5px);
+      font-weight: 800;
+      color: #ffeec2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .obj-meta {
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 1.4vw, 8px);
+      flex: 0 0 auto;
+    }
+    .obj-score {
+      font-size: clamp(8.5px, 2.55vw, 10.5px);
+      font-weight: 600;
+      color: #a5f3fc;
+      white-space: nowrap;
+    }
+    .obj-score b {
+      color: #ffffff;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .obj-sep {
+      width: 1px;
+      height: 10px;
+      flex: 0 0 auto;
+      background: rgba(255, 215, 100, 0.3);
+    }
+    .obj-count {
+      font-size: clamp(9.5px, 2.9vw, 12px);
+      font-weight: 900;
+      color: #ffd66b;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .obj-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(2, 20, 26, 0.72);
+      border: 1px solid rgba(255, 215, 100, 0.12);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    .obj-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.55), 0 0 14px rgba(251, 191, 36, 0.45);
+    }
+
+    /* ================================================================
+       FOUND-WORDS STRIP  (label pinned right, pills scroll to the left)
+       ================================================================ */
+    .words-row {
+      position: relative;
+      width: 100%;
+      flex: 0 0 auto;
+      min-height: 26px;
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 1.5vw, 7px);
+    }
+    .words-label {
+      flex: 0 0 auto;
+      font-size: clamp(9px, 2.6vw, 11px);
+      font-weight: 800;
+      color: #7dd3fc;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+    .words-scroll {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      padding-block: 1px;
+    }
+    .words-scroll::-webkit-scrollbar { display: none; }
+    .words-scroll.fade-mask {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px);
+      mask-image: linear-gradient(to right, transparent 0, #000 22px);
+    }
+    .words-scroll.fade-back {
+      -webkit-mask-image: linear-gradient(to left, transparent 0, #000 22px);
+      mask-image: linear-gradient(to left, transparent 0, #000 22px);
+    }
+    .words-scroll.fade-mask.fade-back {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    }
+    .words-list {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 22px;
+      padding-inline-end: 2px;
+    }
+    .word-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px clamp(5px, 1.8vw, 9px);
+      border-radius: 999px;
+      font-size: clamp(9.5px, 2.7vw, 11.5px);
+      font-weight: 800;
+      white-space: nowrap;
+      color: #d1fae5;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(5, 80, 70, 0.4) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .word-pill b {
+      font-size: 0.85em;
+      font-weight: 900;
+      color: #fcd34d;
+      font-variant-numeric: tabular-nums;
+    }
+    .words-empty {
+      font-size: clamp(8.5px, 2.5vw, 10.5px);
+      font-style: italic;
+      color: rgba(207, 250, 254, 0.45);
+      white-space: nowrap;
+      padding-inline-start: 2px;
+    }
+
+    /* Bomb targeting banner overlays the strip without shifting layout */
+    .bomb-banner {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px clamp(7px, 2.4vw, 11px);
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #3b1e02;
+      font-size: clamp(9px, 2.7vw, 11px);
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.42);
+      animation: popIn 0.2s ease;
+    }
+    .bomb-banner > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .bomb-banner > button {
+      flex: 0 0 auto;
+      font-size: 0.9em;
+      font-weight: 900;
+      text-decoration: underline;
+      opacity: 0.85;
+    }
+
+    /* ================================================================
+       BOARD STAGE (the 5x5 frame itself is untouched)
+       ================================================================ */
+    .board-stage {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* هاله‌ی نرم پشت تخته تا فضای تنفس صفحه‌های بلند پر و هدفمند دیده شود */
+    .board-stage::before {
+      content: '';
+      position: absolute;
+      inset: -6% -14%;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(27, 160, 178, 0.22) 0%, rgba(27, 160, 178, 0.07) 45%, rgba(27, 160, 178, 0) 72%);
+    }
+
+    /* ================================================================
+       BOTTOM POWER-UP DOCK
+       ================================================================ */
+    .power-dock {
+      width: 100%;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .power-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+    }
+    .power-ic { display: flex; flex: 0 0 auto; }
+    .power-ic svg {
+      width: clamp(20px, 6vw, 26px);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+    .cost-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      padding: 1px clamp(3px, 1.2vw, 5px);
+      border-radius: 6px;
+      font-size: clamp(9px, 2.6vw, 11px);
+      font-weight: 900;
+      line-height: 1.25;
+      color: #3b1e02;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffe9a3 0%, #f0a92c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+    .power-title {
+      font-size: clamp(11px, 3.2vw, 13px);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    .power-sub {
+      font-size: clamp(9px, 2.5vw, 11px);
+      font-weight: 500;
+      color: #a7e8ef;
+      line-height: 1.15;
+      white-space: nowrap;
+      opacity: 0.9;
+    }
+
+    /* ================================================================
+       TOASTS
+       ================================================================ */
+    .toast-layer {
+      position: fixed;
+      top: max(58px, calc(env(safe-area-inset-top) + 50px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(92vw, 420px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    /* ================================================================
+       SHORT-VIEWPORT GUARDS (small phones / landscape)
+       ================================================================ */
+    @media (max-height: 640px) {
+      .app-shell { gap: clamp(3px, 0.9vh, 6px); }
+      .objective-card { padding-top: 5px; padding-bottom: 6px; gap: 4px; }
+      .power-btn { min-height: 54px; }
+    }
+    @media (max-height: 520px) {
+      .board-frame { width: min(100%, calc(100dvh - 208px)); }
     }
   </style>
 </head>
 <body class="girih-bg">
   <div class="app-shell">
 
-    <!-- TOP HUD: Brand, Level, Coins, Piggy Bank, Controls -->
-    <header class="flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <!-- Brand & Level Badge -->
-        <div class="flex items-center gap-2">
-          <div class="relative flex items-center gap-2 persian-card px-3 py-1.5 rounded-2xl">
-            <!-- Custom SVG Star/Medallion Icon -->
-            <svg class="w-7 h-7 shrink-0" viewBox="0 0 36 36" fill="none">
-              <defs>
-                <linearGradient id="medalGrad" x1="0" y1="0" x2="36" y2="36">
-                  <stop offset="0%" stop-color="#FFE484"/>
-                  <stop offset="55%" stop-color="#F5A623"/>
-                  <stop offset="100%" stop-color="#B86B09"/>
-                </linearGradient>
-              </defs>
-              <polygon points="18,2 23,11 33,12.5 25.5,20 27.5,30 18,25 8.5,30 10.5,20 3,12.5 13,11" fill="url(#medalGrad)" stroke="#FFF7D6" stroke-width="1.5" stroke-linejoin="round"/>
-              <circle cx="18" cy="17" r="5" fill="#FFF7D6" fill-opacity="0.35"/>
-            </svg>
-            <div>
-              <div class="text-[11px] text-amber-200/90 font-semibold leading-none">چرخ‌واژه</div>
-              <div class="text-sm font-black text-white leading-tight mt-0.5">
-                مرحله <span id="hudLevelNum">۱</span>
-              </div>
-            </div>
-          </div>
+    <!-- ================= TOP STATUS & NAVIGATION HUD ================= -->
+    <header class="hud-top">
 
-          <!-- Piggy Bank (قلک کلمات) & Milestone Chest Button -->
-          <button id="piggyBtn" class="persian-card px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 active:scale-95 transition-transform" title="قلک کلمات (هر ۸ کلمه = ۵۰ سکه)">
-            <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36" fill="none">
-              <defs>
-                <linearGradient id="rubyGrad" x1="0" y1="0" x2="36" y2="36">
-                  <stop offset="0%" stop-color="#FF85A1"/>
-                  <stop offset="50%" stop-color="#E11D48"/>
-                  <stop offset="100%" stop-color="#881337"/>
-                </linearGradient>
-              </defs>
-              <rect x="5" y="11" width="26" height="19" rx="9" fill="url(#rubyGrad)" stroke="#FFE4E6" stroke-width="1.4"/>
-              <rect x="13" y="14" width="10" height="2.6" rx="1.3" fill="#4C0519"/>
-              <circle cx="18" cy="8" r="4.5" fill="#FBBF24" stroke="#FEF08A" stroke-width="1.2"/>
-              <path d="M10 17C10 15 12 14 14 14" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
-            </svg>
-            <div class="text-right">
-              <div class="text-[10px] text-rose-200 font-bold leading-none">قلک</div>
-              <div id="hudPiggyText" class="text-xs font-extrabold text-amber-300 leading-tight mt-0.5">۰/۸</div>
-            </div>
-          </button>
-        </div>
-
-        <!-- Coins & Utility Buttons -->
-        <div class="flex items-center gap-1.5">
-          <!-- Coin Pill -->
-          <div id="coinBox" class="persian-card px-3 py-1.5 rounded-2xl flex items-center gap-1.5">
-            <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36" fill="none">
-              <defs>
-                <linearGradient id="coinG" x1="0" y1="0" x2="36" y2="36">
-                  <stop offset="0%" stop-color="#FFF3B0"/>
-                  <stop offset="45%" stop-color="#F7B731"/>
-                  <stop offset="100%" stop-color="#B36A07"/>
-                </linearGradient>
-              </defs>
-              <circle cx="18" cy="18" r="14" fill="url(#coinG)" stroke="#FFF9DB" stroke-width="1.6"/>
-              <circle cx="18" cy="18" r="10.2" stroke="#9C5704" stroke-width="1.2" stroke-dasharray="3 2"/>
-              <path d="M18 11L22 18L18 25L14 18Z" fill="#FFF9DB" fill-opacity="0.85"/>
-            </svg>
-            <span id="hudCoins" class="text-sm font-black text-amber-300 tracking-wide">۱۵۰</span>
-          </div>
-
-          <!-- Sound Toggle Button -->
-          <button id="soundToggleBtn" aria-label="صدا" class="persian-card w-10 h-10 rounded-2xl flex items-center justify-center active:scale-90 transition-transform">
-            <svg id="soundOnIcon" class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-            </svg>
-            <svg id="soundOffIcon" class="w-5 h-5 text-rose-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/>
-              <line x1="23" y1="9" x2="17" y2="15"/>
-              <line x1="17" y1="9" x2="23" y2="15"/>
-            </svg>
-          </button>
-
-          <!-- Help / Guide Button -->
-          <button id="helpBtn" aria-label="راهنما" class="persian-card w-10 h-10 rounded-2xl flex items-center justify-center active:scale-90 transition-transform">
-            <svg class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.15"/>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-              <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
-            </svg>
-          </button>
-        </div>
+      <!-- 1) Stage badge (right edge) -->
+      <div class="hud-chip stage-badge">
+        <span class="stage-star">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="medalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFE484"/>
+                <stop offset="55%" stop-color="#F5A623"/>
+                <stop offset="100%" stop-color="#B86B09"/>
+              </linearGradient>
+            </defs>
+            <polygon points="18,2 23,11 33,12.5 25.5,20 27.5,30 18,25 8.5,30 10.5,20 3,12.5 13,11" fill="url(#medalGrad)" stroke="#FFF7D6" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="18" cy="17" r="5" fill="#FFF7D6" fill-opacity="0.35"/>
+          </svg>
+        </span>
+        <span class="stage-text">
+          <span class="stage-brand">چرخ‌واژه</span>
+          <span class="stage-level">مرحله <span id="hudLevelNum">۱</span></span>
+        </span>
       </div>
 
-      <!-- LEVEL OBJECTIVE & PROGRESS CARD -->
-      <div class="persian-card rounded-2xl px-3.5 py-2 flex flex-col gap-1.5">
-        <div class="flex items-center justify-between text-xs">
-          <div class="flex items-center gap-1.5">
-            <!-- Target Vector Icon -->
-            <svg class="w-4 h-4 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="9"/>
-              <circle cx="12" cy="12" r="5"/>
-              <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
-            </svg>
-            <span id="hudGoalTitle" class="font-bold text-amber-100">هدف: ساخت ۵ کلمه</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-[11px] text-cyan-200">امتیاز: <strong id="hudScore" class="text-white font-black">۰</strong></span>
-            <span id="hudGoalProgressText" class="font-black text-amber-300 text-xs">۰ / ۵</span>
-          </div>
-        </div>
+      <!-- 2) Piggy bank (center-right) -->
+      <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="قلک کلمات (هر ۸ کلمه = ۵۰ سکه)">
+        <span class="piggy-ic">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="rubyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF85A1"/>
+                <stop offset="50%" stop-color="#E11D48"/>
+                <stop offset="100%" stop-color="#881337"/>
+              </linearGradient>
+            </defs>
+            <rect x="5" y="11" width="26" height="19" rx="9" fill="url(#rubyGrad)" stroke="#FFE4E6" stroke-width="1.4"/>
+            <rect x="13" y="14" width="10" height="2.6" rx="1.3" fill="#4C0519"/>
+            <circle cx="18" cy="8" r="4.5" fill="#FBBF24" stroke="#FEF08A" stroke-width="1.2"/>
+            <path d="M10 17C10 15 12 14 14 14" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+        </span>
+        <span class="piggy-txt">
+          <span class="piggy-label">قلک</span>
+          <span id="hudPiggyText" class="piggy-count">۰/۸</span>
+        </span>
+        <span class="piggy-track"><i id="piggyFill"></i></span>
+      </button>
 
-        <!-- Dual or Single Progress Bar -->
-        <div class="w-full h-2.5 bg-slate-950/60 rounded-full overflow-hidden p-0.5 border border-amber-200/20">
-          <div id="hudGoalBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, #f59e0b 0%, #fde047 100%);"></div>
-        </div>
+      <!-- 3) Coin counter (center-left) -->
+      <div id="coinBox" class="coin-pill">
+        <svg class="coin-ic" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="coinG" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFF3B0"/>
+              <stop offset="45%" stop-color="#F7B731"/>
+              <stop offset="100%" stop-color="#B36A07"/>
+            </linearGradient>
+          </defs>
+          <circle cx="18" cy="18" r="14" fill="url(#coinG)" stroke="#FFF9DB" stroke-width="1.6"/>
+          <circle cx="18" cy="18" r="10.2" stroke="#9C5704" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <path d="M18 11L22 18L18 25L14 18Z" fill="#FFF9DB" fill-opacity="0.85"/>
+        </svg>
+        <span id="hudCoins" class="coin-num">۱۵۰</span>
+        <button id="coinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#3b1e02" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 4) Utility buttons (left edge) -->
+      <div class="hud-utils">
+        <button id="soundToggleBtn" class="icon-btn" type="button" aria-label="صدا">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.28"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="راهنما">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.15"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <!-- RECENT DISCOVERED WORDS TICKER & STATUS BANNER -->
-    <div class="flex items-center justify-between gap-2 my-0.5 min-h-[30px]">
-      <div id="bombPromptBanner" class="hidden w-full py-1 px-3 rounded-xl bg-amber-500/90 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg">
+    <!-- ================= STAGE OBJECTIVE & PROGRESS ================= -->
+    <section class="objective-card persian-card">
+      <div class="obj-row">
+        <div class="obj-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="5"/>
+            <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+          </svg>
+          <span id="hudGoalTitle">هدف: ساخت ۵ کلمه</span>
+        </div>
+        <div class="obj-meta">
+          <span class="obj-score">امتیاز: <b id="hudScore">۰</b></span>
+          <span class="obj-sep"></span>
+          <span id="hudGoalProgressText" class="obj-count">۰ / ۵</span>
+        </div>
+      </div>
+      <div class="obj-track">
+        <div id="hudGoalBar" class="obj-fill" style="width: 0%; background: linear-gradient(90deg, #fde047 0%, #fbbf24 22%, #34d399 68%, #10b981 100%);"></div>
+      </div>
+    </section>
+
+    <!-- ================= FOUND WORDS STRIP ================= -->
+    <div class="words-row">
+      <div id="bombPromptBanner" class="bomb-banner hidden">
         <span>یک خانه روی صفحه را برای انفجار ۳×۳ لمس کنید!</span>
-        <button id="cancelBombBtn" class="underline font-bold text-[11px] mr-2">لغو</button>
+        <button id="cancelBombBtn" type="button">لغو</button>
       </div>
 
-      <div id="wordTickerWrap" class="w-full flex items-center gap-1.5 overflow-x-auto word-ticker py-0.5">
-        <span class="text-[11px] text-cyan-200/80 shrink-0 font-semibold">واژه‌ها:</span>
-        <div id="wordTickerList" class="flex items-center gap-1.5">
-          <span class="text-[11px] text-cyan-100/50 italic">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>
+      <span class="words-label">واژه‌ها:</span>
+      <div id="wordTickerWrap" class="words-scroll">
+        <div id="wordTickerList" class="words-list">
+          <span class="words-empty">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>
         </div>
       </div>
     </div>
 
-    <!-- CENTER 5x5 CONVEYOR BOARD -->
-    <main class="flex-1 flex items-center justify-center my-0.5">
+    <!-- ================= CENTER 5x5 CONVEYOR BOARD (untouched) ================= -->
+    <main class="board-stage">
       <div class="board-frame">
         <div class="board-inner">
           <canvas id="boardCanvas"></canvas>
@@ -304,98 +870,90 @@
       </div>
     </main>
 
-    <!-- BOTTOM POWER-UPS BAR -->
-    <footer class="grid grid-cols-3 gap-2.5 pt-1">
-      <!-- 1. Bomb Power-up (25 Coins) -->
-      <button id="btnBomb" class="power-btn rounded-2xl py-2 px-2.5 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <!-- Glossy Bomb SVG -->
-          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none">
-            <defs>
-              <radialGradient id="bombBody" cx="35%" cy="30%" r="70%">
-                <stop offset="0%" stop-color="#64748B"/>
-                <stop offset="55%" stop-color="#1E293B"/>
-                <stop offset="100%" stop-color="#020617"/>
-              </radialGradient>
-            </defs>
-            <circle cx="19" cy="23" r="12.5" fill="url(#bombBody)" stroke="#94A3B8" stroke-width="1.2"/>
-            <rect x="16" y="8" width="6" height="4" rx="1.5" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
-            <path d="M19 8C19 4 24 3 28 6" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="29" cy="6" r="3.2" fill="#F59E0B"/>
-            <circle cx="29" cy="6" r="1.6" fill="#FEF08A"/>
-            <ellipse cx="14.5" cy="18.5" rx="3" ry="1.8" transform="rotate(-30 14.5 18.5)" fill="#FFFFFF" fill-opacity="0.35"/>
-          </svg>
-          <div class="text-right">
-            <div class="text-xs font-black text-white leading-tight">بمب حرف</div>
-            <div class="text-[10px] text-cyan-200/90 leading-tight">انفجار ۳×۳</div>
-          </div>
-        </div>
-        <div class="bg-slate-950/50 px-2 py-0.5 rounded-lg border border-amber-300/30 flex items-center gap-1">
-          <span class="text-[11px] font-black text-amber-300">۲۵</span>
-        </div>
+    <!-- ================= BOTTOM POWER-UP DOCK ================= -->
+    <footer class="power-dock">
+
+      <!-- 1. Bomb (25 coins) -->
+      <button id="btnBomb" class="power-btn" type="button">
+        <span class="power-head">
+          <span class="power-ic">
+            <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="bombBody" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#64748B"/>
+                  <stop offset="55%" stop-color="#1E293B"/>
+                  <stop offset="100%" stop-color="#020617"/>
+                </radialGradient>
+              </defs>
+              <circle cx="19" cy="23" r="12.5" fill="url(#bombBody)" stroke="#94A3B8" stroke-width="1.2"/>
+              <rect x="16" y="8" width="6" height="4" rx="1.5" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+              <path d="M19 8C19 4 24 3 28 6" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="29" cy="6" r="3.2" fill="#F59E0B"/>
+              <circle cx="29" cy="6" r="1.6" fill="#FEF08A"/>
+              <ellipse cx="14.5" cy="18.5" rx="3" ry="1.8" transform="rotate(-30 14.5 18.5)" fill="#FFFFFF" fill-opacity="0.35"/>
+            </svg>
+          </span>
+          <span class="cost-badge">۲۵</span>
+        </span>
+        <span class="power-title">بمب حرف</span>
+        <span class="power-sub">انفجار ۳×۳</span>
       </button>
 
-      <!-- 2. Hint Power-up (20 Coins) -->
-      <button id="btnHint" class="power-btn rounded-2xl py-2 px-2.5 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <!-- Glossy Lantern/Spark Hint SVG -->
-          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none">
-            <defs>
-              <radialGradient id="bulbGrad" cx="50%" cy="40%" r="60%">
-                <stop offset="0%" stop-color="#FEF9C3"/>
-                <stop offset="55%" stop-color="#FACC15"/>
-                <stop offset="100%" stop-color="#CA8A04"/>
-              </radialGradient>
-            </defs>
-            <circle cx="20" cy="18" r="10.5" fill="url(#bulbGrad)" stroke="#FEF08A" stroke-width="1.4"/>
-            <rect x="16" y="28" width="8" height="4.5" rx="2" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1"/>
-            <path d="M20 3V5.5M32 18H34.5M5.5 18H8M29 9L31 7M11 9L9 7" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="17" cy="15" r="2.5" fill="#FFFFFF" fill-opacity="0.6"/>
-          </svg>
-          <div class="text-right">
-            <div class="text-xs font-black text-white leading-tight">راهنما</div>
-            <div class="text-[10px] text-cyan-200/90 leading-tight">اشاره حرکت</div>
-          </div>
-        </div>
-        <div class="bg-slate-950/50 px-2 py-0.5 rounded-lg border border-amber-300/30 flex items-center gap-1">
-          <span class="text-[11px] font-black text-amber-300">۲۰</span>
-        </div>
+      <!-- 2. Hint (20 coins) -->
+      <button id="btnHint" class="power-btn" type="button">
+        <span class="power-head">
+          <span class="power-ic">
+            <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="bulbGrad" cx="50%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#FEF9C3"/>
+                  <stop offset="55%" stop-color="#FACC15"/>
+                  <stop offset="100%" stop-color="#CA8A04"/>
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="18" r="10.5" fill="url(#bulbGrad)" stroke="#FEF08A" stroke-width="1.4"/>
+              <rect x="16" y="28" width="8" height="4.5" rx="2" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1"/>
+              <path d="M20 3V5.5M32 18H34.5M5.5 18H8M29 9L31 7M11 9L9 7" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="17" cy="15" r="2.5" fill="#FFFFFF" fill-opacity="0.6"/>
+            </svg>
+          </span>
+          <span class="cost-badge">۲۰</span>
+        </span>
+        <span class="power-title">راهنما</span>
+        <span class="power-sub">اشاره حرکت</span>
       </button>
 
-      <!-- 3. Shuffle Power-up (15 Coins) -->
-      <button id="btnShuffle" class="power-btn rounded-2xl py-2 px-2.5 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <!-- Glossy Shuffle Arrows SVG -->
-          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none">
-            <defs>
-              <linearGradient id="shufGrad" x1="0" y1="0" x2="40" y2="40">
-                <stop offset="0%" stop-color="#5EEAD4"/>
-                <stop offset="100%" stop-color="#0284C7"/>
-              </linearGradient>
-            </defs>
-            <circle cx="20" cy="20" r="13.5" fill="url(#shufGrad)" stroke="#CCFBF1" stroke-width="1.3"/>
-            <path d="M13 15H24L21.5 12.5M27 25H16L18.5 27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M24 15L21.5 17.5M16 25L18.5 22.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <div class="text-right">
-            <div class="text-xs font-black text-white leading-tight">بُر زدن</div>
-            <div class="text-[10px] text-cyan-200/90 leading-tight">چیدمان نو</div>
-          </div>
-        </div>
-        <div class="bg-slate-950/50 px-2 py-0.5 rounded-lg border border-amber-300/30 flex items-center gap-1">
-          <span class="text-[11px] font-black text-amber-300">۱۵</span>
-        </div>
+      <!-- 3. Shuffle (15 coins) -->
+      <button id="btnShuffle" class="power-btn" type="button">
+        <span class="power-head">
+          <span class="power-ic">
+            <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="shufGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#5EEAD4"/>
+                  <stop offset="100%" stop-color="#0284C7"/>
+                </linearGradient>
+              </defs>
+              <circle cx="20" cy="20" r="13.5" fill="url(#shufGrad)" stroke="#CCFBF1" stroke-width="1.3"/>
+              <path d="M13 15H24L21.5 12.5M27 25H16L18.5 27.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M24 15L21.5 17.5M16 25L18.5 22.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="cost-badge">۱۵</span>
+        </span>
+        <span class="power-title">بُر زدن</span>
+        <span class="power-sub">چیدمان نو</span>
       </button>
     </footer>
 
     <!-- LEVEL VICTORY MODAL -->
     <div id="victoryModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
-      <div class="persian-card w-full max-w-sm rounded-3xl p-6 text-center border-2 border-amber-300/60 shadow-2xl animate-[popIn_0.3s_ease]">
+      <div class="persian-card modal-card w-full max-w-sm rounded-3xl p-6 text-center border-2 border-amber-300/60 shadow-2xl animate-[popIn_0.3s_ease]">
         <!-- Custom Trophy/Crown SVG -->
         <div class="w-20 h-20 mx-auto mb-3 flex items-center justify-center rounded-full bg-amber-400/15 border border-amber-300/40">
           <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none">
             <defs>
-              <linearGradient id="trophyG" x1="0" y1="0" x2="64" y2="64">
+              <linearGradient id="trophyG" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#FFF3B0"/>
                 <stop offset="50%" stop-color="#F59E0B"/>
                 <stop offset="100%" stop-color="#B45309"/>
@@ -436,7 +994,7 @@
 
     <!-- HELP / HOW TO PLAY MODAL -->
     <div id="helpModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
-      <div class="persian-card w-full max-w-sm rounded-3xl p-5 border-2 border-amber-300/50 shadow-2xl">
+      <div class="persian-card modal-card w-full max-w-sm rounded-3xl p-5 border-2 border-amber-300/50 shadow-2xl">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-lg font-black text-amber-300">راهنمای چرخ‌واژه</h3>
           <button id="closeHelpBtn" class="w-8 h-8 rounded-xl bg-slate-900/60 flex items-center justify-center text-amber-200">
@@ -468,7 +1026,7 @@
     </div>
 
     <!-- TOAST NOTIFICATION OVERLAY -->
-    <div id="toastOverlay" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2"></div>
+    <div id="toastOverlay" class="toast-layer"></div>
 
   </div>
 
@@ -1600,6 +2158,10 @@
       document.getElementById('hudPiggyText').textContent = `${toPersianNum(state.piggyWords)}/۸`;
       document.getElementById('hudGoalTitle').textContent = cfg.title;
 
+      // نوار پیشرفت ظریف قلک (۰ تا ۸ واژه)
+      const piggyFill = document.getElementById('piggyFill');
+      if (piggyFill) piggyFill.style.width = `${Math.min(100, (state.piggyWords / 8) * 100)}%`;
+
       let currentVal = 0;
       if (cfg.type === 'WORDS') currentVal = state.levelWords;
       else if (cfg.type === 'SCORE') currentVal = state.levelScore;
@@ -1608,6 +2170,18 @@
       const pct = Math.min(100, Math.round((currentVal / cfg.target) * 100));
       document.getElementById('hudGoalProgressText').textContent = `${toPersianNum(Math.min(currentVal, cfg.target))} / ${toPersianNum(cfg.target)}`;
       document.getElementById('hudGoalBar').style.width = `${pct}%`;
+
+      updatePowerStates();
+    }
+
+    // حالت بصری «سکه کافی نیست» برای دکمه‌های قدرت (فقط ظاهری، منطق بازی دست‌نخورده)
+    const POWER_COSTS = { btnBomb: 25, btnHint: 20, btnShuffle: 15 };
+    function updatePowerStates() {
+      Object.keys(POWER_COSTS).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('is-locked', state.coins < POWER_COSTS[id]);
+      });
     }
 
     function checkLevelCompletion() {
@@ -1661,7 +2235,8 @@
       state.mode = 'IDLE';
 
       const tickerList = document.getElementById('wordTickerList');
-      tickerList.innerHTML = `<span class="text-[11px] text-cyan-100/50 italic">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>`;
+      tickerList.innerHTML = `<span class="words-empty">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>`;
+      updateTickerFade();
 
       generateCleanBoard();
       updateHUD();
@@ -1675,13 +2250,39 @@
       tickerList.innerHTML = '';
       state.recentWords.forEach(item => {
         const pill = document.createElement('span');
-        pill.className = 'word-pill shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/20 border border-amber-300/45 text-amber-200 flex items-center gap-1';
-        pill.innerHTML = `<span>${item.word}</span><span class="text-[10px] text-cyan-200">+${toPersianNum(item.score)}</span>`;
+        pill.className = 'word-pill';
+        pill.innerHTML = `<span>${item.word}</span><b>+${toPersianNum(item.score)}</b>`;
         tickerList.appendChild(pill);
       });
+
+      // برگشت به ابتدای صف (سمت راست در RTL) تا تازه‌ترین واژه دیده شود
+      const scroller = document.getElementById('wordTickerWrap');
+      if (scroller) scroller.scrollLeft = 0;
+      updateTickerFade();
+    }
+
+    // ماسک محو لبه‌ها فقط زمانی که پیل‌ها واقعاً از عرض کادر بیرون می‌زنند
+    function updateTickerFade() {
+      const scroller = document.getElementById('wordTickerWrap');
+      if (!scroller) return;
+      const overflow = scroller.scrollWidth - scroller.clientWidth;
+      const pos = Math.abs(scroller.scrollLeft); // در RTL: ۰ یعنی ابتدای صف (سمت راست)
+      const atStart = overflow <= 2 || pos <= 2;
+      const atLeftEnd = overflow <= 2 || pos >= overflow - 2;
+      scroller.classList.toggle('fade-mask', overflow > 2 && !atLeftEnd);
+      scroller.classList.toggle('fade-back', overflow > 2 && !atStart);
+    }
+
+    // نوتیفیکیشن‌ها همیشه در فاصله‌ی میان نوار واژه‌ها و تخته بنشینند
+    function positionToastLayer() {
+      const layer = document.getElementById('toastOverlay');
+      const anchor = document.querySelector('.words-row');
+      if (!layer || !anchor) return;
+      layer.style.top = `${Math.round(anchor.getBoundingClientRect().bottom + 4)}px`;
     }
 
     function showToast(message, type = 'info') {
+      positionToastLayer();
       const container = document.getElementById('toastOverlay');
       const el = document.createElement('div');
       const bgClass = type === 'gold'
@@ -1974,6 +2575,15 @@
     function bindEvents() {
       window.addEventListener('resize', resizeCanvas);
 
+      // اطمینان از هم‌ترازی بوم با کادر چوبی در هر تغییر ابعاد (چرخش صفحه، نوار آدرس، فونت)
+      if (window.ResizeObserver) {
+        const boardObserver = new ResizeObserver(() => resizeCanvas());
+        boardObserver.observe(canvas);
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', resizeCanvas);
+      }
+
       // رویدادهای لمسی و ماوس روی بوم ۵×۵
       canvas.addEventListener('mousedown', onPointerDown);
       window.addEventListener('mousemove', onPointerMove);
@@ -1995,6 +2605,27 @@
         const rem = 8 - state.piggyWords;
         showToast(`قلک کلمات: با ساخت ${toPersianNum(rem)} واژه دیگر، ۵۰ سکه طلا می‌گیرید!`, 'gold');
       });
+
+      // نشانگر افزودن سکه (فروشگاه)
+      const coinPlus = document.getElementById('coinPlusBtn');
+      if (coinPlus) {
+        coinPlus.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showToast('فروشگاه سکه و جوایز به‌زودی باز می‌شود!', 'info');
+        });
+      }
+
+      // ماسک لبه‌ی نوار واژه‌ها هنگام تغییر اندازه صفحه
+      const tickerWrap = document.getElementById('wordTickerWrap');
+      if (tickerWrap) {
+        tickerWrap.addEventListener('scroll', updateTickerFade, { passive: true });
+        if (window.ResizeObserver) {
+          new ResizeObserver(() => updateTickerFade()).observe(tickerWrap);
+        }
+      }
+      updateTickerFade();
+      positionToastLayer();
+      window.addEventListener('resize', positionToastLayer);
 
       // دکمه صدا
       const soundBtn = document.getElementById('soundToggleBtn');
