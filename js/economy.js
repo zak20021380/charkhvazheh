@@ -224,6 +224,9 @@ function onMapClick(e) {
       const origin = economyOrigin(chest);
       state.claimedChests.push(chestLevel);
       grantEconomyCoins(CHEST_REWARD, origin, `صندوقچه مرحله ${toPersianNum(chestLevel)}! +۱۲۰ سکه`, true);
+      // درپوشِ صندوقچه با یک پاپِ کوتاه باز می‌شود
+      chest.classList.add('is-just-claimed');
+      setTimeout(() => chest.classList.remove('is-just-claimed'), 700);
     } else {
       showToast(`با رسیدن به مرحله ${toPersianNum(chestLevel)} این صندوقچه باز می‌شود.`, 'info');
     }
@@ -239,6 +242,7 @@ function onMapClick(e) {
   } else if (level === state.level) {
     showScreen('game');
   } else {
-    showToast('ابتدا مراحل قبلی را کامل کن!', 'warn');
+    const chapter = MAP_CHAPTERS[chapterIndexOf(level)];
+    showToast(`ابتدا مراحل قبلی را کامل کن! (${chapter.title})`, 'warn');
   }
 }

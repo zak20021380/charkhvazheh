@@ -538,6 +538,81 @@ const MAP_TOTAL = 100;   // تعداد کل مراحل نقشه
 const MAP_STEP = 86;     // فاصله عمودی هر گره (px)
 const MAP_PAD = 46;      // حداقل حاشیه بالا و پایین نقشه (px)
 const MAP_AMP = 25;      // دامنه پیچش افقی مسیر (درصد عرض)
+const CHAPTER_SIZE = 20; // هر فصل ۲۰ مرحله
+const CHAPTER_GAP = 62;  // فضای اضافه برای لوحِ فصل میان دو فصل (px)
+
+// پنج فصلِ سفر: لوح گردویی-برنجی پیش از مرحله‌ی آغاز هر فصل می‌نشیند
+const MAP_CHAPTERS = [
+  { title: 'فصل اول', range: 'مراحل ۱ تا ۲۰', name: 'باغِ فیروزه و انار' },
+  { title: 'فصل دوم', range: 'مراحل ۲۱ تا ۴۰', name: 'کاروانسرای جاده ابریشم' },
+  { title: 'فصل سوم', range: 'مراحل ۴۱ تا ۶۰', name: 'بازار مسگرها و فیروزه‌تراشان' },
+  { title: 'فصل چهارم', range: 'مراحل ۶۱ تا ۸۰', name: 'رصدخانه و گنبد مینا' },
+  { title: 'فصل پنجم', range: 'مراحل ۸۱ تا ۱۰۰', name: 'تالار آینه و چهل‌ستون' }
+];
+const CHAPTER_COUNT = MAP_CHAPTERS.length;
+
+// ویگنت‌های تزئینیِ فضای خالی: فانوس آویز، طاق جناغی، سرو، انار، اسطرلاب، طومار
+const MAP_VIGNETTES = ['lantern', 'arch', 'cypress', 'pomegranate', 'astrolabe', 'scroll'];
+const VIGNETTE_ART = {
+  lantern: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    + '<path d="M32 0v13" stroke="#D8AE5E" stroke-width="1.5"/>'
+    + '<path d="M24 13h16l5 7-5 20H24l-5-20z" fill="rgba(245,185,66,.16)" stroke="#D8AE5E" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<path d="M28 20h8l2.4 5-2.4 11h-8L25.6 25z" fill="url(#gGold)"/>'
+    + '<path d="M24 40h16l-3 6H27z" fill="#D8AE5E"/>'
+    + '<circle cx="32" cy="49" r="2.2" fill="#F5B942"/></svg>',
+  arch: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    + '<path d="M12 60V30c0-12 8-20 20-26 12 6 20 14 20 26v30" stroke="#D8AE5E" stroke-width="1.8" stroke-linejoin="round"/>'
+    + '<path d="M19 60V32c0-9 6-15 13-20 7 5 13 11 13 20v28" fill="rgba(245,185,66,.09)" stroke="#D8AE5E" stroke-opacity=".7" stroke-width="1.2"/>'
+    + '<path d="M7 60h50" stroke="#D8AE5E" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  cypress: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    + '<path d="M32 4c7 10 10 20 10 30 0 10-4 16-10 20-6-4-10-10-10-20 0-10 3-20 10-30z" fill="rgba(134,196,150,.16)" stroke="#D8AE5E" stroke-width="1.5" stroke-linejoin="round"/>'
+    + '<path d="M32 16v38M26 30h12M25 41h14" stroke="#D8AE5E" stroke-opacity=".5" stroke-width="1"/>'
+    + '<path d="M32 54v6" stroke="#D8AE5E" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  pomegranate: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    + '<path d="M32 15c10 0 17 7 17 16s-7 18-17 18-17-9-17-18 7-16 17-16z" fill="rgba(225,29,72,.16)" stroke="#D8AE5E" stroke-width="1.5"/>'
+    + '<path d="M27 15l-2.4-6.4h14.8L37 15" stroke="#D8AE5E" stroke-width="1.5" stroke-linejoin="round"/>'
+    + '<g fill="#F5B942"><circle cx="27" cy="30" r="1.7"/><circle cx="35" cy="27.5" r="1.7"/><circle cx="38" cy="35.5" r="1.7"/><circle cx="30" cy="39" r="1.7"/></g></svg>',
+  astrolabe: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    + '<circle cx="32" cy="37" r="20" fill="rgba(245,185,66,.07)" stroke="#D8AE5E" stroke-width="1.6"/>'
+    + '<circle cx="32" cy="37" r="14" stroke="#D8AE5E" stroke-opacity=".6" stroke-width="1"/>'
+    + '<path d="M32 17v40M12 37h40M18 23l28 28M46 23L18 51" stroke="#D8AE5E" stroke-opacity=".42" stroke-width="1"/>'
+    + '<circle cx="32" cy="37" r="2.8" fill="#F5B942"/>'
+    + '<circle cx="32" cy="10" r="3.4" stroke="#D8AE5E" stroke-width="1.5"/></svg>',
+  scroll: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
+    + '<path d="M17 20h30v24H17z" fill="rgba(255,243,196,.1)" stroke="#D8AE5E" stroke-width="1.4"/>'
+    + '<rect x="11" y="11.5" width="40" height="9" rx="4.5" fill="rgba(216,174,94,.28)" stroke="#D8AE5E" stroke-width="1.4"/>'
+    + '<rect x="13" y="43.5" width="40" height="9" rx="4.5" fill="rgba(216,174,94,.28)" stroke="#D8AE5E" stroke-width="1.4"/>'
+    + '<path d="M23 27h18M23 33.5h18" stroke="#D8AE5E" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/></svg>'
+};
+
+// صندوقچه‌ی چوبی-برنجی روی پایه‌ی حکاکی‌شده (درپوش بسته + حالت باز)
+const CHEST_ART =
+  '<svg class="chest-art" viewBox="0 0 64 72" fill="none" aria-hidden="true">'
+  + '<ellipse cx="32" cy="67" rx="24" ry="4" fill="rgba(0,0,0,.42)"/>'
+  + '<path d="M9.5 63.5h45l-3.6-6.5h-37.8z" fill="url(#gWalnut)" stroke="#23140A" stroke-width=".8"/>'
+  + '<rect x="7" y="54" width="50" height="4.6" rx="2.3" fill="url(#gBrass)" stroke="#5B3A12" stroke-width=".7"/>'
+  + '<rect x="12" y="33" width="40" height="22" rx="3" fill="url(#gOak)" stroke="#6E3E12" stroke-width="1.2"/>'
+  + '<path d="M12 40.5h40M12 48h40" stroke="#6E3E12" stroke-opacity=".3" stroke-width="1"/>'
+  + '<rect x="12" y="33" width="40" height="4.5" fill="#6E3E12" fill-opacity=".26"/>'
+  + '<rect x="18" y="33" width="5.6" height="22" fill="url(#gBrass)"/>'
+  + '<rect x="40.4" y="33" width="5.6" height="22" fill="url(#gBrass)"/>'
+  + '<g class="chest-lid">'
+  + '<path d="M12 33c0-8.5 6.5-13.5 20-13.5S52 24.5 52 33z" fill="url(#gOak)" stroke="#6E3E12" stroke-width="1.2"/>'
+  + '<path d="M18 33c0-6.4 2.4-10.2 4-12.2M46 33c0-6.4-2.4-10.2-4-12.2" stroke="url(#gBrass)" stroke-width="5.6"/>'
+  + '<rect x="26.5" y="27.5" width="11" height="13" rx="2.6" fill="url(#gBrass)" stroke="#FFF3C4" stroke-width="1"/>'
+  + '<circle cx="32" cy="32.6" r="1.9" fill="#3B1E02"/>'
+  + '<path d="M32 34v3.2" stroke="#3B1E02" stroke-width="1.7" stroke-linecap="round"/>'
+  + '</g>'
+  + '<g class="chest-open">'
+  + '<path d="M13 27c0-9 7-15.5 19-15.5S51 18 51 27z" fill="url(#gOak)" stroke="#6E3E12" stroke-width="1.2"/>'
+  + '<path d="M13 33c0-4.6 8-8 19-8s19 3.4 19 8z" fill="#2F1B0B"/>'
+  + '<ellipse cx="32" cy="32" rx="17" ry="6" fill="url(#gGold)"/>'
+  + '<circle cx="24" cy="29.5" r="3.2" fill="url(#gGold)" stroke="#FFF3C4" stroke-width=".8"/>'
+  + '<circle cx="32" cy="27.5" r="3.7" fill="url(#gGold)" stroke="#FFF3C4" stroke-width=".8"/>'
+  + '<circle cx="40" cy="30" r="3.1" fill="url(#gGold)" stroke="#FFF3C4" stroke-width=".8"/>'
+  + '<path d="M19 15l1.3 2.8 2.8 1.3-2.8 1.3-1.3 2.8-1.3-2.8-2.8-1.3 2.8-1.3z" fill="#FFFBEB"/>'
+  + '<path d="M46 12l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#FFFBEB" opacity=".85"/>'
+  + '</g></svg>';
 
 const menuScreen = document.getElementById('menu-screen');
 const gameScreen = document.getElementById('game-screen');
@@ -545,19 +620,36 @@ const mapScroll = document.getElementById('mapScroll');
 const mapCanvas = document.getElementById('mapCanvas');
 const mapNodes = [];
 const mapChests = [];
+const mapChapters = [];
+const mapVignettes = [];
 let activeScreen = 'menu';
 let mapPadTop = MAP_PAD;
 let mapPadBottom = MAP_PAD;
+let refocusHoldUntil = 0;
 
 // مختصات گره هر مرحله: مرحله ۱ پایین‌ترین و مرحله ۱۰۰ بالاترین نقطه
 function levelX(level) {
   return 50 + MAP_AMP * Math.sin((level - 1) * Math.PI / 4);
 }
+// اندیس فصل (۰ تا ۴) برای هر مرحله
+function chapterIndexOf(level) {
+  const safe = Math.max(1, Math.min(MAP_TOTAL, level));
+  return Math.min(CHAPTER_COUNT - 1, Math.floor((safe - 1) / CHAPTER_SIZE));
+}
+// گره‌های فصل‌های پایین‌تر به اندازه‌ی شکافِ لوح‌های فصل پایین‌تر می‌آیند
 function levelY(level) {
-  return mapPadTop + (MAP_TOTAL - level) * MAP_STEP + MAP_STEP / 2;
+  const gapsAbove = CHAPTER_COUNT - 1 - chapterIndexOf(level);
+  return mapPadTop + (MAP_TOTAL - level) * MAP_STEP + MAP_STEP / 2 + gapsAbove * CHAPTER_GAP;
 }
 function mapHeight() {
-  return mapPadTop + MAP_TOTAL * MAP_STEP + mapPadBottom;
+  return mapPadTop + MAP_TOTAL * MAP_STEP + (CHAPTER_COUNT - 1) * CHAPTER_GAP + mapPadBottom;
+}
+// لوح فصل درست پیش از نخستین مرحله‌ی آن فصل (در جهت حرکت سفر: از پایین به بالا)
+function chapterBannerY(index) {
+  const firstLevel = index * CHAPTER_SIZE + 1;
+  return index === 0
+    ? levelY(1) + MAP_STEP * 0.86
+    : levelY(firstLevel) + (MAP_STEP + CHAPTER_GAP) / 2;
 }
 
 // مسیر پیوسته و نرم S-شکل که از میان هر ۱۰۰ گره عبور می‌کند
@@ -569,9 +661,65 @@ function buildMapPathData() {
   return d;
 }
 
+// لوح‌های فصل، ویگنت‌های تزئینی و ذرات طلاییِ درون نقشه (زیرِ گره‌ها)
+function buildMapScenery() {
+  const frag = document.createDocumentFragment();
+
+  MAP_CHAPTERS.forEach((chapter, index) => {
+    const banner = document.createElement('div');
+    banner.className = 'map-chapter';
+    banner.dataset.chapter = String(index);
+    banner.innerHTML =
+      '<span class="chapter-plaque">'
+      + '<svg class="chapter-orn" viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>'
+      + '<span class="chapter-txt">'
+      + `<span class="chapter-top"><b class="chapter-no">${chapter.title}</b><i class="chapter-range">${chapter.range}</i></span>`
+      + `<span class="chapter-name">${chapter.name}</span>`
+      + '</span>'
+      + '<svg class="chapter-orn" viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>'
+      + '</span>';
+    frag.appendChild(banner);
+    mapChapters.push(banner);
+  });
+
+  // هر ۴ مرحله یک ویگنت، در سمتِ مخالفِ پیچش مسیر (فضای خالی منحنی S)
+  let kind = 0;
+  for (let t = 2.5; t < MAP_TOTAL - 1; t += 4) {
+    const vignette = document.createElement('div');
+    const type = MAP_VIGNETTES[kind % MAP_VIGNETTES.length];
+    vignette.className = `map-vignette is-${type}`;
+    vignette.dataset.t = String(t);
+    vignette.dataset.side = levelX(t) >= 50 ? 'left' : 'right';
+    vignette.innerHTML = VIGNETTE_ART[type];
+    frag.appendChild(vignette);
+    mapVignettes.push(vignette);
+    kind++;
+  }
+
+  const dust = document.createElement('div');
+  dust.className = 'map-dust';
+  let dustHtml = '';
+  for (let i = 0; i < 34; i++) {
+    const x = ((i * 53) % 94) + 3;
+    const y = (i * 7.3) % 100;
+    const size = 2 + (i % 4);
+    const duration = (5 + (i % 5) * 1.6).toFixed(1);
+    const delay = (-(i * 1.3)).toFixed(1);
+    const opacity = (0.25 + (i % 3) * 0.18).toFixed(2);
+    const drift = (i % 2 ? 1 : -1) * (6 + (i % 4) * 4);
+    dustHtml += `<i style="--x:${x}%;--y:${y.toFixed(2)}%;--s:${size}px;--d:${duration}s;--delay:${delay}s;--o:${opacity};--dx:${drift}px"></i>`;
+  }
+  dust.innerHTML = dustHtml;
+  frag.appendChild(dust);
+
+  mapCanvas.appendChild(frag);
+}
+
 function buildMapNodes() {
   const starSvg = '<svg aria-hidden="true"><use href="#icoStar"/></svg>';
   const frag = document.createDocumentFragment();
+
+  buildMapScenery();
 
   for (let level = 1; level <= MAP_TOTAL; level++) {
     const node = document.createElement('button');
@@ -583,11 +731,11 @@ function buildMapNodes() {
       `<span class="num">${toPersianNum(level)}</span>` +
       `<span class="node-stars">${starSvg}${starSvg}${starSvg}</span>` +
       '<svg class="node-lock" aria-hidden="true"><use href="#icoLock"/></svg>' +
-      '<span class="node-flag"><svg aria-hidden="true"><use href="#icoPlay"/></svg>مرحله فعلی</span>';
+      '<span class="node-flag"><svg viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>اینجایی</span>';
     frag.appendChild(node);
     mapNodes.push(node);
 
-    // صندوقچه طلایی کنار هر ۱۰ مرحله
+    // صندوقچه‌ی چوبی-برنجی کنار هر ۱۰ مرحله
     if (level % 10 === 0) {
       const chest = document.createElement('button');
       chest.type = 'button';
@@ -596,7 +744,7 @@ function buildMapNodes() {
       const nodeX = levelX(level);
       chest.style.left = (nodeX > 50 ? nodeX - 24 : nodeX + 24) + '%';
       chest.innerHTML =
-        '<svg aria-hidden="true"><use href="#icoChest"/></svg>' +
+        CHEST_ART +
         `<span class="chest-label">صندوقچه مرحله ${toPersianNum(level)}</span>`;
       frag.appendChild(chest);
       mapChests.push(chest);
@@ -612,7 +760,7 @@ function layoutMap() {
   if (!mapScroll || !mapCanvas) return;
   const half = Math.round(mapScroll.clientHeight / 2);
   mapPadTop = Math.max(MAP_PAD, half - MAP_STEP / 2);
-  mapPadBottom = mapPadTop;
+  mapPadBottom = mapPadTop + CHAPTER_GAP;
   mapCanvas.style.height = mapHeight() + 'px';
 
   mapNodes.forEach(node => {
@@ -621,23 +769,32 @@ function layoutMap() {
   mapChests.forEach(chest => {
     chest.style.top = levelY(Number(chest.dataset.level)) + 'px';
   });
+  mapChapters.forEach(banner => {
+    banner.style.top = chapterBannerY(Number(banner.dataset.chapter)) + 'px';
+  });
+  mapVignettes.forEach(vignette => {
+    vignette.style.top = levelY(Number(vignette.dataset.t)) + 'px';
+    vignette.style.left = vignette.dataset.side === 'left' ? '19%' : '81%';
+  });
 
   const topCap = mapCanvas.querySelector('.map-cap--top');
   if (topCap) topCap.style.top = (levelY(MAP_TOTAL) - 84) + 'px';
   const bottomCap = mapCanvas.querySelector('.map-cap--bottom');
-  if (bottomCap) bottomCap.style.top = (levelY(1) + 62) + 'px';
+  if (bottomCap) bottomCap.style.top = (levelY(1) + 118) + 'px';
 
   document.getElementById('mapPathSvg').setAttribute('viewBox', `0 0 100 ${mapHeight()}`);
   const pathData = buildMapPathData();
-  ['mapPathBase', 'mapPathDim', 'mapPathDone'].forEach(id => {
+  ['mapPathEdge', 'mapPathBase', 'mapPathRail', 'mapPathDim', 'mapPathGlow', 'mapPathDone'].forEach(id => {
     document.getElementById(id).setAttribute('d', pathData);
   });
 
   updateMapStates();
+  positionRefocusPill();
 }
 
 function updateMapStates() {
   const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
+  const chapterIndex = chapterIndexOf(current);
 
   mapNodes.forEach(node => {
     const level = Number(node.dataset.level);
@@ -659,6 +816,16 @@ function updateMapStates() {
     chest.setAttribute('aria-label', `صندوقچه مرحله ${toPersianNum(level)} • ${label}`);
   });
 
+  // لوحِ فصل جاری می‌درخشد و فصل‌های گذشته کمی خاموش می‌شوند
+  mapChapters.forEach(banner => {
+    const index = Number(banner.dataset.chapter);
+    banner.classList.toggle('is-current', index === chapterIndex);
+    banner.classList.toggle('is-done', index < chapterIndex);
+  });
+
+  const refocusLabel = document.getElementById('mapRefocusLabel');
+  if (refocusLabel) refocusLabel.textContent = `بازگشت به مرحله ${toPersianNum(current)}`;
+
   // بخش طلایی روشن مسیر تا مرحله فعلی
   const doneRect = document.getElementById('mapDoneRect');
   const y = levelY(current);
@@ -678,6 +845,13 @@ function syncMenuHUD() {
 
   const ctaLabel = document.getElementById('playCtaLabel');
   if (ctaLabel) ctaLabel.textContent = `ادامه بازی • مرحله ${toPersianNum(state.level)}`;
+
+  // خط دوم دکمه: نام فصلِ فعال
+  const ctaChapter = document.getElementById('playCtaChapter');
+  if (ctaChapter) {
+    const chapter = MAP_CHAPTERS[chapterIndexOf(state.level)];
+    ctaChapter.textContent = `${chapter.title} • ${chapter.name}`;
+  }
 
   updateMapStates();
   syncPiggyModal();
@@ -731,11 +905,43 @@ function centerActiveLevel(smooth) {
   const target = levelY(current) - mapScroll.clientHeight / 2;
   const max = mapScroll.scrollHeight - mapScroll.clientHeight;
   const top = Math.max(0, Math.min(max, target));
+  // در حین اسکرول برنامه‌ای، قرص «بازگشت» نباید دوباره ظاهر شود
+  refocusHoldUntil = performance.now() + (smooth ? 750 : 0);
   if (smooth && typeof mapScroll.scrollTo === 'function') {
     mapScroll.scrollTo({ top, behavior: 'smooth' });
   } else {
     mapScroll.scrollTop = top;
   }
+  hideRefocusPill();
+}
+
+// قرص شناور «بازگشت به مرحله X»: وقتی بازیکن از مرحله‌ی فعلی دور می‌شود
+function hideRefocusPill() {
+  const pill = document.getElementById('mapRefocusBtn');
+  if (pill) pill.classList.remove('is-visible');
+}
+
+function updateRefocusPill() {
+  const pill = document.getElementById('mapRefocusBtn');
+  if (!pill || !mapScroll) return;
+  const viewH = mapScroll.clientHeight;
+  if (!viewH || performance.now() < refocusHoldUntil) {
+    pill.classList.remove('is-visible');
+    return;
+  }
+  const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
+  const drift = Math.abs(levelY(current) - mapScroll.scrollTop - viewH / 2);
+  pill.classList.toggle('is-visible', drift > viewH * 0.34);
+}
+
+// قرص روی لبه‌ی پایینی قاب نقشه می‌نشیند (بالای دکمه‌ی ادامه بازی)
+function positionRefocusPill() {
+  const pill = document.getElementById('mapRefocusBtn');
+  if (!pill || !mapScroll || !menuScreen) return;
+  const menuRect = menuScreen.getBoundingClientRect();
+  const mapRect = mapScroll.getBoundingClientRect();
+  if (!menuRect.height || !mapRect.height) return;
+  pill.style.bottom = `${Math.round(menuRect.bottom - mapRect.bottom + 14)}px`;
 }
 
 // ذرات طلایی معلق پس‌زمینه منو
@@ -817,6 +1023,16 @@ function bindMenuEvents() {
   const dockMapBtn = document.getElementById('dockMapBtn');
   if (dockMapBtn) dockMapBtn.addEventListener('click', () => centerActiveLevel(true));
 
+  // قرص بازگشت به مرحله‌ی فعلی + پایش اسکرول نقشه
+  const refocusBtn = document.getElementById('mapRefocusBtn');
+  if (refocusBtn) {
+    refocusBtn.addEventListener('click', () => {
+      sound.playSnap();
+      centerActiveLevel(true);
+    });
+  }
+  if (mapScroll) mapScroll.addEventListener('scroll', updateRefocusPill, { passive: true });
+
   document.getElementById('breakPiggyBtn').addEventListener('click', breakPiggyBank);
   document.getElementById('rewardedAdBtn').addEventListener('click', () => window.GameMonetization.showRewardedAd());
   document.querySelectorAll('#shopModal [data-sku]').forEach(button => {
@@ -878,7 +1094,9 @@ function initMenuScreen() {
   layoutMap();
   syncMenuHUD();
   syncSettingsUI();
+  // بارِ اول: پرش بی‌درنگ به مرحله‌ی فعلی؛ از این پس اسکرول نرم
   centerActiveLevel(false);
+  updateRefocusPill();
 }
 
 window.onload = function () {
