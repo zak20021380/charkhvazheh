@@ -3278,10 +3278,11 @@
 
     /********************************************************************
      * ۶. تشخیص واژه‌ها (افقی راست‌به‌چپ + عمودی بالا‌به‌پایین)
-     *    در هر خط، بلندترین زیررشته‌ی ۳ تا gridSize حرفی جستجو می‌شود.
+     *    در هر خط، همه‌ی زیررشته‌های معتبر ۳ تا ۵ حرفی جستجو می‌شوند.
      ********************************************************************/
-    function findBestWordInLine(lineCells) {
-      const maxLen = lineCells.length;
+    function findWordsInLine(lineCells) {
+      const maxLen = Math.min(5, lineCells.length);
+      const matches = [];
 
       for (let len = maxLen; len >= 3; len--) {
         for (let start = 0; start + len <= lineCells.length; start++) {
@@ -3297,11 +3298,11 @@
           }
 
           if (valid && DICT_SET.has(candidate)) {
-            return { word: candidate, cells: subset, length: len };
+            matches.push({ word: candidate, cells: subset, length: len });
           }
         }
       }
-      return null;
+      return matches;
     }
 
     // اسکن هر ردیف (راست→چپ) و هر ستون (بالا→پایین)
@@ -3314,8 +3315,7 @@
         for (let c = N - 1; c >= 0; c--) {
           rowCells.push({ r, c, letter: letterMatrix[r][c] });
         }
-        const match = findBestWordInLine(rowCells);
-        if (match) foundWords.push(match);
+        foundWords.push(...findWordsInLine(rowCells));
       }
 
       for (let c = 0; c < N; c++) {
@@ -3323,8 +3323,7 @@
         for (let r = 0; r < N; r++) {
           colCells.push({ r, c, letter: letterMatrix[r][c] });
         }
-        const match = findBestWordInLine(colCells);
-        if (match) foundWords.push(match);
+        foundWords.push(...findWordsInLine(colCells));
       }
 
       return foundWords;
@@ -4301,15 +4300,14 @@
       })));
     }
 
-    // آیا واژه با همان منطق تشخیص بازی (بلندترین واژه‌ی معتبر هر خط، راست‌به‌چپ)
-    // در این ردیف دیده می‌شود؟ (واژه‌ی بلندتر نباید واژه‌ی هدف را بپوشاند)
+    // آیا واژه با همان منطق تشخیص بازی (همه‌ی زیررشته‌های معتبر، راست‌به‌چپ)
+    // در این ردیف دیده می‌شود؟
     function rowHasDetectableWord(rowCells, word) {
       const lineCells = [];
       for (let c = rowCells.length - 1; c >= 0; c--) {
         lineCells.push({ r: 0, c, letter: rowCells[c].letter });
       }
-      const match = findBestWordInLine(lineCells);
-      return !!match && match.word === word;
+      return findWordsInLine(lineCells).some(match => match.word === word);
     }
 
     // کاشت واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه + وارون‌سازی یک‌لغزشی.

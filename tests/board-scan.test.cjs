@@ -1,0 +1,177 @@
+// Runs the actual dictionaries and page script; no browser dependencies.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+
+function game() {
+  let now = 100000, frames = [];
+  const elements = new Map();
+  const paint = new Proxy({}, { get: () => () => {} });
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, {
+      style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      getContext: () => paint, addEventListener() {}, querySelectorAll: () => [],
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
+      clientWidth: 400, clientHeight: 400
+    });
+    return elements.get(id);
+  }
+  const sandbox = {
+    console, innerWidth: 400, innerHeight: 800, devicePixelRatio: 1,
+    document: { getElementById: element, querySelector: element, querySelectorAll: () => [] },
+    performance: { now: () => now }, addEventListener() {},
+    setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {},
+    requestAnimationFrame: callback => frames.push(callback),
+    localStorage: { getItem: () => null, setItem() {} }
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  const run = code => vm.runInContext(code, context);
+  run(fs.readFileSync(path.join(__dirname, '../words.js'), 'utf8'));
+  run(script);
+  // Isolate presentation, persistence, and random refill planning. Scanning,
+  // scoring, clearing, gravity, and the cascade lifecycle all stay live.
+  run(`state.soundOn = false;
+    celebrateWord = () => {}; addDiscoveredWordPill = () => {};
+    updateHUD = () => {}; saveProgress = () => {}; checkLevelCompletion = () => {};
+    fxShards = () => {}; announceCascade = () => {}; SFX.landTick = () => {};
+    planSolvableRefill = cells => cells.map(row => row.map(cell =>
+      ({ ...cell, letter: cell.letter || 'ژ' })));`);
+  return {
+    run, sandbox,
+    json: code => JSON.parse(JSON.stringify(run(code))),
+    scan(matrix) { sandbox.testMatrix = matrix; return this.json('scanLetterMatrix(testMatrix)'); },
+    frame(ms) {
+      now += ms;
+      const pending = frames;
+      frames = [];
+      pending.forEach(callback => callback(now));
+    },
+    get pendingFrames() { return frames.length; }
+  };
+}
+
+function placement(size, axis, line, start, word) {
+  const matrix = Array.from({ length: size }, () => Array(size).fill('ژ'));
+  const cells = [...word].map((letter, k) => {
+    const r = axis === 'ROW' ? line : start + k;
+    const c = axis === 'ROW' ? size - 1 - start - k : line;
+    matrix[r][c] = letter;
+    return { r, c };
+  });
+  return { matrix, cells };
+}
+
+test('common three-letter Persian nouns and verbs are ingested, including شنا once', () => {
+  const g = game();
+  for (const word of ['شنا', 'نان', 'دست', 'رفت', 'کرد', 'داد', 'گفت', 'دید', 'آمد', 'برد', 'گشت']) {
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true, word);
+  }
+  assert.equal(g.run(`BONUS_WORDS[3].filter(word => word === 'شنا').length`), 1);
+});
+
+for (const size of [3, 4, 5]) {
+  for (const axis of ['ROW', 'COL']) {
+    test(`${size}×${size} ${axis}: every dictionary word at every contiguous position`, () => {
+      const g = game();
+      const words = g.json(`Array.from(DICT_SET).filter(word => word.length <= ${size})`);
+      for (const word of words) {
+        for (let line = 0; line < size; line++) {
+          for (let start = 0; start + word.length <= size; start++) {
+            const { matrix, cells } = placement(size, axis, line, start, word);
+            const match = g.scan(matrix).find(m => m.word === word &&
+              JSON.stringify(m.cells) === JSON.stringify(cells));
+            assert.ok(match, `${word} at line ${line}, offset ${start}`);
+            assert.equal(match.length, word.length);
+          }
+        }
+      }
+    });
+  }
+}
+
+test('overlapping substrings and full five-letter words are all returned', () => {
+  const g = game();
+  for (const axis of ['ROW', 'COL']) {
+    const { matrix } = placement(5, axis, 2, 0, 'کاهوژ');
+    assert.deepEqual(g.scan(matrix).map(m => m.word), ['کاهو', 'کاه', 'اهو']);
+    const { matrix: full } = placement(5, axis, 2, 0, 'ابشار');
+    assert.equal(g.scan(full).some(m => m.word === 'ابشار'), true);
+  }
+  assert.equal(g.run(`rowHasDetectableWord([...'ژوهاک'].map(letter => ({letter})), 'کاه')`), true);
+});
+
+test('scanning respects direction and gaps and never wraps around an edge', () => {
+  const g = game();
+  for (const axis of ['ROW', 'COL']) {
+    for (const letters of ['انش', 'نژژشا', 'شژژنا', 'شژنا']) {
+      const { matrix } = placement(letters.length, axis, 0, 0, letters);
+      assert.equal(g.scan(matrix).some(m => m.word === 'شنا'), false);
+    }
+    for (const gap of ['', null]) {
+      const { matrix, cells } = placement(4, axis, 0, 0, 'شژنا');
+      matrix[cells[1].r][cells[1].c] = gap;
+      assert.equal(g.scan(matrix).some(m => m.word === 'شنا'), false);
+    }
+  }
+});
+
+test('a claimed longer word cannot hide a fresh substring', () => {
+  const g = game();
+  g.sandbox.testMatrix = placement(4, 'ROW', 0, 0, 'کاهو').matrix;
+  g.run(`gridSize = 4; state.grid = testMatrix.map((row, r) =>
+    row.map((letter, c) => createTile(letter, r, c))); state.claimedWords.add('کاهو');`);
+  assert.deepEqual(g.json('collectNewMatches().map(match => match.word)'), ['کاه', 'اهو']);
+});
+
+for (const size of [4, 5]) {
+  for (const axis of ['ROW', 'COL']) {
+    for (const start of [0, 1]) {
+      test(`${size}×${size} ${axis} offset ${start}: only شنا shatters and survivors fall intact`, () => {
+        const g = game();
+        const { matrix, cells } = placement(size, axis, size - 1, start, 'شنا');
+        const extra = axis === 'ROW'
+          ? { r: size - 1, c: size - 1 - (start === 0 ? 3 : 0) }
+          : { r: start === 0 ? 3 : 0, c: size - 1 };
+        matrix[extra.r][extra.c] = 'ا';
+        g.sandbox.testMatrix = matrix;
+        g.run(`gridSize = ${size}; state.targetWords = ['کوه'];
+          state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+          const originalGravity = applyGravityAndRefill;
+          applyGravityAndRefill = (...args) => {
+            globalThis.cleared = state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile ? [] : [{r, c}]));
+            originalGravity(...args);
+          };`);
+        const before = g.run('state.grid.map(row => row.slice())');
+        g.run('resolveBoardScan()');
+        assert.equal(g.run(`state.mode === 'POPPING' && state.inputLocked`), true);
+        const sorted = items => items.map(({r, c}) => `${r}.${c}`).sort();
+        const marked = g.json('state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile.matched ? [{r, c}] : []))');
+        assert.deepEqual(sorted(marked), sorted(cells));
+        assert.equal(before[extra.r][extra.c].matched, false);
+        g.frame(110);
+        assert.deepEqual(sorted(g.json('cleared')), sorted(cells));
+        for (let i = 0; g.pendingFrames && i < 100; i++) g.frame(16);
+        assert.equal(g.pendingFrames, 0);
+        assert.equal(g.run(`state.mode === 'IDLE' && !state.inputLocked`), true);
+        const after = g.run('state.grid');
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (cells.some(cell => cell.r === r && cell.c === c)) {
+              assert.equal(after.flat().includes(before[r][c]), false);
+            } else {
+              const drop = cells.filter(cell => cell.c === c && cell.r > r).length;
+              assert.equal(after[r + drop][c], before[r][c]);
+              assert.equal(after[r + drop][c].letter, matrix[r][c]);
+            }
+          }
+        }
+        assert.deepEqual(g.json('Array.from(state.claimedWords)'), ['شنا']);
+      });
+    }
+  }
+}
