@@ -1,0 +1,691 @@
+/* ============================================================================
+ *  js/state.js — constants, seeded PRNG, 100-level generator, state, storage
+ *  ----------------------------------------------------------------------------
+ *  Classic script on purpose (no type="module"): the game must keep running from
+ *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
+ *  Top-level declarations live in the shared global lexical scope, exactly like
+ *  the single inline <script> they came from — load order in index.html matters.
+ *  Contents: Persian digit/letter helpers · word-list ingestion · level plan ·
+ *  seeded PRNG + guaranteed-solvable board generator · `state` · localStorage
+ *  save/load (`charkhvazheh_cache` + legacy key) · tile factory.
+ * ==========================================================================*/
+
+/********************************************************************
+ * ۱. ابزار ارقام فارسی و نرمال‌سازی حروف
+ ********************************************************************/
+const PERSIAN_DIGITS = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+function toPersianNum(n) {
+  return String(Math.floor(n)).replace(/\d/g, d => PERSIAN_DIGITS[d]);
+}
+
+function normalizeWord(str) {
+  return str
+    .trim()
+    .replace(/آ/g, 'ا')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/ة/g, 'ه')
+    .replace(/\u200c/g, '');
+}
+
+
+// وزن حروف فارسی برای تولید هوشمند و بدون بن‌بست
+const LETTER_WEIGHTS = [
+  { char: 'ا', weight: 16 },
+  { char: 'ر', weight: 13 },
+  { char: 'ن', weight: 12 },
+  { char: 'و', weight: 12 },
+  { char: 'ی', weight: 12 },
+  { char: 'م', weight: 11 },
+  { char: 'د', weight: 11 },
+  { char: 'س', weight: 10 },
+  { char: 'ب', weight: 10 },
+  { char: 'ت', weight: 10 },
+  { char: 'ه', weight: 10 },
+  { char: 'ک', weight: 9 },
+  { char: 'ل', weight: 9 },
+  { char: 'ش', weight: 8 },
+  { char: 'پ', weight: 7 },
+  { char: 'گ', weight: 7 },
+  { char: 'ز', weight: 7 },
+  { char: 'خ', weight: 6 },
+  { char: 'ف', weight: 6 },
+  { char: 'ق', weight: 6 },
+  { char: 'ع', weight: 5 },
+  { char: 'ج', weight: 5 },
+  { char: 'چ', weight: 5 },
+  { char: 'ح', weight: 5 },
+  { char: 'ط', weight: 3 },
+  { char: 'ص', weight: 3 },
+  { char: 'غ', weight: 2 },
+  { char: 'ض', weight: 1.5 },
+  { char: 'ظ', weight: 1.2 },
+  { char: 'ذ', weight: 1.2 },
+  { char: 'ث', weight: 1.0 },
+  { char: 'ژ', weight: 1.0 }
+];
+const VOWEL_CONNECTORS = new Set(['ا', 'و', 'ی', 'ه', 'ر', 'ن']);
+
+
+/********************************************************************
+ * ۴. طرح مرحله، مولد قطعی (Seeded) و حافظه‌ی محلی
+ ********************************************************************/
+const CACHE_KEY = 'charkhvazheh_cache';
+const LEGACY_KEY = 'charkh_vazheh_save_v1';
+const PIGGY_CAPACITY = 8;
+const PIGGY_COIN_VALUE = 35;
+const CHEST_REWARD = 120;
+const AD_REWARD = 60;
+const AD_COOLDOWN_MS = 30000;
+const COIN_PRODUCTS = Object.freeze({ coins_300: 300, coins_1000: 1000 });
+const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
+
+// ۴.۱ — طرح مرحله: اندازه‌ی شبکه و طول واژه‌های هدف
+//   ۱ تا ۷   → ۳×۳  (۲ واژه در ۱–۳، ۳ واژه در ۴–۷)
+//   ۸ تا ۲۵  → ۴×۴  (ترکیب ۳ و ۴ حرفی)
+//   ۲۶ به بعد → ۵×۵  (ترکیب ۴ و ۵ حرفی)
+function getLevelPlan(levelNum) {
+  const lv = Math.max(1, Math.floor(levelNum));
+  if (lv <= 3) return { gridSize: 3, lengths: [3, 3] };
+  if (lv <= 7) return { gridSize: 3, lengths: [3, 3, 3] };
+  if (lv <= 25) return { gridSize: 4, lengths: lv <= 12 ? [3, 4, 3] : [4, 3, 4] };
+  if (lv >= 61) return { gridSize: 5, lengths: [4, 5, 4, 5] };
+  return { gridSize: 5, lengths: lv < 40 ? [4, 5, 4] : [5, 4, 5] };
+}
+
+// ۴.۲ — پیکربندی نمایشی مرحله (واژه‌های هدف از تخته‌ی جاری خوانده می‌شوند)
+function getLevelConfig(levelNum) {
+  const total = state.targetWords.length;
+  return {
+    gridSize: gridSize,
+    targetWords: state.targetWords,
+    target: total,
+    title: `مرحله ${toPersianNum(levelNum)}: ساخت ${toPersianNum(total)} واژه`,
+    reward: 30 + Math.min(levelNum * 2, 60)
+  };
+}
+
+
+/********************************************************************
+ * ۵. وضعیت بازی، بوم و شبکه‌ی پویا (۳×۳ → ۴×۴ → ۵×۵)
+ ********************************************************************/
+let gridSize = 3;
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+
+let state = {
+  level: 1,
+  coins: 150,
+  piggyCount: 0,
+  claimedChests: [],
+  rewardedAdReadyAt: 0,
+  soundOn: true,
+  boardNonce: 0,
+  // واژه‌های هدف مرحله و پیشرفت آن
+  targetWords: [],
+  foundTargets: new Set(),
+  scoredSignatures: new Set(),
+  // قفل یکتایی مرحله: هر واژه (بر اساس رشته‌ی نرمال‌شده) فقط یک‌بار پاداش می‌گیرد
+  claimedWords: new Set(),
+  // آمار مرحله جاری
+  levelScore: 0,
+  levelWords: 0,
+  levelLongWords: 0,
+  recentWords: [],
+  // وضعیت تعاملی صفحه
+  grid: [], // آرایه‌ی gridSize × gridSize از آبجکت‌های کاشی
+  mode: 'IDLE', // 'IDLE' | 'DRAGGING' | 'SNAPPING' | 'POPPING' | 'FALLING' | 'BOMB_TARGET' | 'VICTORY'
+  inputLocked: false, // قفل موقت ورودی فقط در حین شکستن/سقوط کاشی‌ها
+  cascadeDepth: 0,    // پله‌ی فعلی آبشار زنجیره‌ای (۰ = حرکت خود بازیکن)
+  drag: {
+    active: false,
+    startX: 0,
+    startY: 0,
+    row: 0,
+    col: 0,
+    axis: null, // 'ROW' | 'COL'
+    index: -1,
+    offsetPx: 0,
+    lastTickStep: 0
+  },
+  hint: null, // { axis: 'ROW'|'COL', index, shift, word, cells }
+  particles: [],
+  floatingTexts: []
+};
+
+// ۵.۱ — تولید عدد شبه‌تصادفی قطعی (mulberry32) تا هر مرحله همیشه یکسان ساخته شود
+function hashSeed(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function createRng(seedStr) {
+  const rng = mulberry32(hashSeed(seedStr));
+  rng.int = n => Math.floor(rng() * n);
+  return rng;
+}
+
+function levelSeed(levelNum, nonce) {
+  return `${LEVEL_SEED_PREFIX}:${levelNum}:${nonce || 0}`;
+}
+
+function shuffleInPlace(list, rng) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  return list;
+}
+
+// ۵.۲ — حافظه‌ی محلی (کش موقت تا اتصال Supabase)
+function loadSave() {
+  let parsed = null;
+
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) parsed = JSON.parse(raw);
+  } catch (e) { parsed = null; }
+
+  // مهاجرت از کلید قدیمی
+  if (!parsed) {
+    try {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        const old = JSON.parse(legacy) || {};
+        parsed = {
+          level: old.level,
+          coins: old.coins,
+          piggyCount: old.piggyWords,
+          soundOn: old.soundOn
+        };
+      }
+    } catch (e) {}
+  }
+
+  if (!parsed) return;
+
+  if (typeof parsed.level === 'number' && parsed.level >= 1) {
+    state.level = Math.floor(parsed.level);
+  }
+  if (typeof parsed.coins === 'number' && parsed.coins >= 0) {
+    state.coins = Math.floor(parsed.coins);
+  }
+  if (typeof parsed.piggyCount === 'number' && parsed.piggyCount >= 0) {
+    state.piggyCount = Math.min(PIGGY_CAPACITY, Math.floor(parsed.piggyCount));
+  }
+  if (Array.isArray(parsed.claimedChests)) {
+    state.claimedChests = [...new Set(parsed.claimedChests.filter(level =>
+      Number.isInteger(level) && level >= 10 && level <= MAP_TOTAL && level % 10 === 0
+    ))];
+  }
+  if (Number.isFinite(parsed.rewardedAdReadyAt) && parsed.rewardedAdReadyAt > 0) {
+    state.rewardedAdReadyAt = Math.min(parsed.rewardedAdReadyAt, Date.now() + AD_COOLDOWN_MS);
+  }
+  if (typeof parsed.soundOn === 'boolean') {
+    state.soundOn = parsed.soundOn;
+    sound.enabled = parsed.soundOn;
+  }
+  if (typeof parsed.boardNonce === 'number' && parsed.boardNonce >= 0) {
+    state.boardNonce = Math.floor(parsed.boardNonce);
+  }
+  if (typeof parsed.levelScore === 'number' && parsed.levelScore >= 0) {
+    state.levelScore = Math.floor(parsed.levelScore);
+  }
+  if (Array.isArray(parsed.foundTargets)) {
+    state.foundTargets = new Set(parsed.foundTargets);
+  }
+  // واژه‌های یکتای claim‌شده (کلید: رشته‌ی نرمال‌شده)
+  if (Array.isArray(parsed.claimedWords)) {
+    state.claimedWords = new Set(
+      parsed.claimedWords.filter(word => typeof word === 'string' && word)
+    );
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      v: 4,
+      level: state.level,
+      coins: state.coins,
+      piggyCount: state.piggyCount,
+      claimedChests: state.claimedChests,
+      rewardedAdReadyAt: state.rewardedAdReadyAt,
+      soundOn: state.soundOn,
+      boardNonce: state.boardNonce,
+      levelScore: state.levelScore,
+      foundTargets: Array.from(state.foundTargets),
+      claimedWords: Array.from(state.claimedWords),
+      savedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+
+// ۵.۳ — انتخاب حرف بر اساس وزن فارسی و توازن مصوت/صامت
+function weightedLetter(rand, contextLetters) {
+  let connectors = 0;
+  for (const ch of contextLetters) {
+    if (VOWEL_CONNECTORS.has(ch)) connectors++;
+  }
+  const needConnectors = contextLetters.length > 0 && (connectors / contextLetters.length) < 0.34;
+
+  let total = 0;
+  const adjusted = LETTER_WEIGHTS.map(item => {
+    let w = item.weight;
+    if (needConnectors && VOWEL_CONNECTORS.has(item.char)) w *= 1.9;
+    total += w;
+    return { char: item.char, weight: w };
+  });
+
+  let r = rand() * total;
+  for (const item of adjusted) {
+    if (r < item.weight) return item.char;
+    r -= item.weight;
+  }
+  return 'ا';
+}
+
+let seedBag = [];
+function pickSmartLetter(currentGridLetters = []) {
+  if (seedBag.length === 0 && Math.random() < 0.35) {
+    const pool = Math.random() < 0.5 ? BONUS_BY_LEN[4] : BONUS_BY_LEN[3];
+    if (pool.length) seedBag = pool[Math.floor(Math.random() * pool.length)].split('');
+  }
+  if (seedBag.length > 0 && Math.random() < 0.6) return seedBag.pop();
+  return weightedLetter(Math.random, currentGridLetters);
+}
+
+function createTile(letter, r, c) {
+  return {
+    letter,
+    r,
+    c,
+    isTarget: false,
+    yOffset: 0,   // برای انیمیشن سقوط گرانشی (منفی = بالاتر از جای نهایی)
+    vy: 0,        // سرعت عمودی (px/ms)
+    fallDelay: 0, // تأخیر شروع سقوط (stagger ستونی)
+    bounceT: -1,  // زمان سپری‌شده‌ی جهش فرود (−1 = در حال جهش نیست)
+    bounceAmp: 0, // دامنه‌ی جهش فرود (px)
+    scale: 1,
+    glow: 0,
+    matched: false,
+    flash: 0,     // درخشش طلایی لحظه‌ی شکستن کاشی
+    morph: 0,     // درخشش کوتاه حرفِ بازکاشت‌شده
+    foundPulse: 0 // هایلایت ملایم واژه‌های تازه‌یافته
+  };
+}
+
+
+/********************************************************************
+ * ۵.۴ — مولد تضمین‌شده‌ی مرحله
+ *   ۱) واژه‌های هدف تمیز در ردیف/ستون‌های جداگانه چیده می‌شوند
+ *   ۲) خانه‌های خالی با حروف طبیعی فارسی پر می‌شوند
+ *   ۳) بین ۲ تا ۷ جابجایی حلقوی قانونی اعمال می‌شود
+ *   چون هر جابجایی حلقوی وارون‌پذیر است، بازیکن همیشه می‌تواند با
+ *   اعمال وارونِ همان حرکت‌ها (به ترتیب معکوس) تخته را حل کند.
+ ********************************************************************/
+function emptyCellMatrix(N) {
+  return Array.from({ length: N }, () =>
+    Array.from({ length: N }, () => ({ letter: '', isTarget: false }))
+  );
+}
+
+function pickTargetWords(lengths, rng) {
+  const chosen = [];
+  const used = new Set();
+
+  lengths.forEach(len => {
+    const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
+    if (!pool.length) return;
+    let word = pool[rng.int(pool.length)];
+    let guard = 0;
+    while (used.has(word) && guard < 60) {
+      word = pool[rng.int(pool.length)];
+      guard++;
+    }
+    used.add(word);
+    chosen.push(word);
+  });
+
+  return chosen;
+}
+
+// نگاشت حرف‌های یک واژه به خانه‌های یک خط.
+// ردیف‌ها در فارسی از راست به چپ خوانده می‌شوند، پس حرف اول واژه در
+// راست‌ترین خانه‌ی بازه می‌نشیند؛ ستون‌ها از بالا به پایین خوانده می‌شوند.
+function wordPositions(axis, index, start, len) {
+  const positions = [];
+  for (let k = 0; k < len; k++) {
+    positions.push(axis === 'ROW'
+      ? { r: index, c: start + len - 1 - k }
+      : { r: start + k, c: index });
+  }
+  return positions;
+}
+
+// واژه را در یک خط (ترجیحاً بدون تداخل حرفی) می‌نشاند
+function placeWord(cells, N, word, rng) {
+  const lines = [];
+  for (let r = 0; r < N; r++) lines.push({ axis: 'ROW', index: r });
+  for (let c = 0; c < N; c++) lines.push({ axis: 'COL', index: c });
+  shuffleInPlace(lines, rng);
+
+  const len = word.length;
+
+  for (const line of lines) {
+    for (let start = 0; start + len <= N; start++) {
+      const positions = wordPositions(line.axis, line.index, start, len);
+
+      let fits = true;
+      for (let k = 0; k < len; k++) {
+        const cell = cells[positions[k].r][positions[k].c];
+        if (cell.letter && cell.letter !== word[k]) { fits = false; break; }
+      }
+      if (!fits) continue;
+
+      for (let k = 0; k < len; k++) {
+        const pos = positions[k];
+        cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// جابجایی حلقوی روی ماتریس خام (همان عملیات applyCyclicShift)
+function shiftCells(cells, axis, index, steps) {
+  const N = cells.length;
+  const k = ((steps % N) + N) % N;
+  if (k === 0) return;
+
+  if (axis === 'ROW') {
+    const old = cells[index].slice();
+    for (let c = 0; c < N; c++) cells[index][(c + k) % N] = old[c];
+  } else {
+    const old = [];
+    for (let r = 0; r < N; r++) old.push(cells[r][index]);
+    for (let r = 0; r < N; r++) cells[(r + k) % N][index] = old[r];
+  }
+}
+
+function fillEmptyCells(cells, N, rng) {
+  const letters = [];
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (cells[r][c].letter) letters.push(cells[r][c].letter);
+    }
+  }
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (cells[r][c].letter) continue;
+      const ch = weightedLetter(rng, letters);
+      letters.push(ch);
+      cells[r][c] = { letter: ch, isTarget: false };
+    }
+  }
+}
+
+function matrixToTileGrid(cells) {
+  return cells.map((row, r) => row.map((cell, c) => {
+    const tile = createTile(cell.letter, r, c);
+    tile.isTarget = !!cell.isTarget;
+    return tile;
+  }));
+}
+
+function cellsToLetterMatrix(cells) {
+  return cells.map(row => row.map(cell => cell.letter));
+}
+
+// آیا واژه‌های این مجموعه از قبل روی تخته ساخته شده‌اند؟
+function preformedWords(cells, N, wordSet) {
+  const lines = [];
+  for (let r = 0; r < N; r++) {
+    let line = '';
+    for (let c = N - 1; c >= 0; c--) line += cells[r][c].letter;
+    lines.push(line);
+  }
+  for (let c = 0; c < N; c++) {
+    let line = '';
+    for (let r = 0; r < N; r++) line += cells[r][c].letter;
+    lines.push(line);
+  }
+
+  const present = new Set();
+  wordSet.forEach(word => {
+    if (lines.some(line => line.indexOf(word) !== -1)) present.add(word);
+  });
+  return present;
+}
+
+// واژه‌های ناخواسته‌ای که تصادفاً روی حروف پرکننده ساخته شده‌اند
+function incidentalMatches(cells, N, targetSet) {
+  return scanLetterMatrix(cellsToLetterMatrix(cells))
+    .filter(match => !targetSet.has(match.word));
+}
+
+// آیا دست‌کم یک لغزش تک‌حرکتی روی این تخته واژه می‌سازد؟
+function hasProductiveMove(cells, N) {
+  const base = cells.map(row => row.map(cell => cell.letter));
+
+  for (let pass = 0; pass < 2; pass++) {
+    const axis = pass === 0 ? 'ROW' : 'COL';
+    for (let index = 0; index < N; index++) {
+      for (let steps = 1; steps < N; steps++) {
+        const test = base.map(row => row.slice());
+        if (axis === 'ROW') {
+          for (let c = 0; c < N; c++) test[index][(c + steps) % N] = base[index][c];
+        } else {
+          for (let r = 0; r < N; r++) test[(r + steps) % N][index] = base[r][index];
+        }
+        if (scanLetterMatrix(test).length) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function buildLevelBoard(levelNum, nonce) {
+  const plan = getLevelPlan(levelNum);
+  const N = plan.gridSize;
+  const seed = levelSeed(levelNum, nonce);
+
+  let cells = null;
+  let targets = [];
+
+  // چند تلاش برای چیدن تمیز واژه‌ها؛ اعداد تصادفی هر تلاش مستقل است
+  for (let attempt = 1; attempt <= 24 && !cells; attempt++) {
+    const rng = createRng(`${seed}:layout:${attempt}`);
+    const trialCells = emptyCellMatrix(N);
+    const trialTargets = pickTargetWords(plan.lengths, rng);
+    let ok = trialTargets.length > 0;
+
+    for (const word of trialTargets) {
+      if (!placeWord(trialCells, N, word, rng)) { ok = false; break; }
+    }
+
+    if (ok) { cells = trialCells; targets = trialTargets; }
+  }
+
+  // پشتیبان: هر واژه در یک ردیف مستقل
+  if (!cells) {
+    cells = emptyCellMatrix(N);
+    targets = [];
+    plan.lengths.forEach((len, i) => {
+      const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
+      if (!pool.length || i >= N) return;
+      const word = pool[i % pool.length];
+      for (let k = 0; k < word.length && k < N; k++) {
+        // چیدمان راست‌به‌چپ: حرف اول در راست‌ترین خانه
+        cells[i][word.length - 1 - k] = { letter: word[k], isTarget: true };
+      }
+      targets.push(word);
+    });
+  }
+
+  const rng = createRng(`${seed}:scramble`);
+  fillEmptyCells(cells, N, rng);
+
+  // مسیر حل: وارونِ این حرکت‌ها (به ترتیب معکوس) تخته را حل می‌کند
+  const moves = [];
+  const applyMove = (axis, index, steps) => {
+    shiftCells(cells, axis, index, steps);
+    moves.push({ axis, index, steps });
+  };
+
+  // ۲ تا ۷ جابجایی حلقوی قانونی
+  const shiftCount = 2 + rng.int(6);
+  for (let i = 0; i < shiftCount; i++) {
+    const axis = rng() < 0.5 ? 'ROW' : 'COL';
+    applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+  }
+
+  // هیچ واژه‌ی هدفی نباید از ابتدا آماده باشد
+  const targetSet = new Set(targets);
+
+  // واژه‌های ناخواسته روی حروف پرکننده را بشکن (حروف هدف دست‌نخورده می‌مانند)
+  let guard = 0;
+  while (guard < 32) {
+    const incidental = incidentalMatches(cells, N, targetSet);
+    if (!incidental.length) break;
+
+    let changed = false;
+    for (const match of incidental) {
+      const free = match.cells.filter(pos => !cells[pos.r][pos.c].isTarget);
+      if (!free.length) continue;
+      const spot = free[rng.int(free.length)];
+      cells[spot.r][spot.c] = { letter: weightedLetter(rng, []), isTarget: false };
+      changed = true;
+    }
+    if (!changed) break;
+    guard++;
+  }
+
+  // تضمین تجربه‌ی شروع: نه واژه‌ی هدفِ آماده، نه تخته‌ی بی‌حرکت.
+  // هر جابجایی اضافه هم به مسیر حل اضافه می‌شود، پس تضمین حل‌پذیری حفظ می‌شود.
+  guard = 0;
+  while (guard < 60) {
+    const preformed = preformedWords(cells, N, targetSet).size > 0;
+    if (!preformed && hasProductiveMove(cells, N)) break;
+    const axis = rng() < 0.5 ? 'ROW' : 'COL';
+    applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+    guard++;
+  }
+
+  return { cells, targets, gridSize: N, moves };
+}
+
+// ۵.۵ — بارگذاری یک مرحله روی تخته
+function loadLevel(levelNum, nonce, options) {
+  const opts = options || {};
+  const built = buildLevelBoard(levelNum, nonce || 0);
+
+  // پیشرفت واژه‌های هدف فقط وقتی معتبر است که به همین مرحله تعلق داشته باشد
+  const sameStage = state.level === levelNum;
+
+  gridSize = built.gridSize;
+  state.level = levelNum;
+  state.boardNonce = nonce || 0;
+  state.targetWords = built.targets;
+  state.grid = matrixToTileGrid(built.cells);
+  state.mode = 'IDLE';
+  state.inputLocked = false;
+  state.cascadeDepth = 0;
+  state.hint = null;
+  state.drag.active = false;
+  state.drag.axis = null;
+  state.drag.index = -1;
+  state.drag.offsetPx = 0;
+  state.particles.length = 0;
+  state.floatingTexts.length = 0;
+  state.scoredSignatures = new Set();
+  seedBag = [];
+  resetCombo();
+  fxReset();
+  slotRevealQueue = 0;
+
+  if (opts.keepProgress) {
+    const valid = new Set(state.targetWords);
+    state.foundTargets = new Set(
+      Array.from(state.foundTargets).filter(word => valid.has(word))
+    );
+    // اگر پیشرفت ذخیره‌شده به مرحله‌ی دیگری تعلق داشت، امتیاز هم صفر می‌شود
+    if (!state.foundTargets.size) state.levelScore = 0;
+    // قفل واژه‌ها هم فقط در همان مرحله معتبر است
+    if (!sameStage) state.claimedWords = new Set();
+  } else {
+    state.foundTargets = new Set();
+    state.levelScore = 0;
+    state.levelWords = 0;
+    state.levelLongWords = 0;
+    state.recentWords = [];
+    // مرحله‌ی تازه ⇒ تنها جایی که قفل یکتایی واژه‌ها پاک می‌شود
+    state.claimedWords = new Set();
+  }
+
+  // کارت هدف: خانه‌های خالی واژه‌های همین مرحله
+  buildObjectiveSlots();
+
+  resizeCanvas();
+  updateHUD();
+  saveProgress();
+}
+
+// بازکاشت واژه‌های هدف باقی‌مانده پس از انفجار؛ هر واژه یک لغزش تا حل
+function replantRemainingTargets() {
+  const N = gridSize;
+  const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
+
+  if (!remaining.length) return;
+
+  const plantList = remaining.slice();
+  const rows = [];
+  for (let r = 0; r < N; r++) rows.push(r);
+  for (let i = rows.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = rows[i];
+    rows[i] = rows[j];
+    rows[j] = tmp;
+  }
+
+  const plantedByRow = new Map();   // شماره‌ی ردیف ← ستون‌های حروف کاشته‌شده
+
+  plantList.forEach((word, i) => {
+    const row = rows[i % rows.length];
+    const maxStart = N - word.length;
+    const start = maxStart > 0 ? Math.floor(Math.random() * (maxStart + 1)) : 0;
+
+    const positions = wordPositions('ROW', row, start, word.length);
+    positions.forEach((pos, k) => {
+      const tile = state.grid[row][pos.c];
+      if (tile) { tile.letter = word[k]; tile.isTarget = true; }
+    });
+
+    if (!plantedByRow.has(row)) plantedByRow.set(row, []);
+    positions.forEach(pos => plantedByRow.get(row).push(pos.c));
+  });
+
+  // یک جابه‌جایی تا واژه آماده نباشد؛ برگرداندنش یک حرکت است
+  plantedByRow.forEach((cols, row) => {
+    const steps = 1 + Math.floor(Math.random() * (N - 1));
+    applyCyclicShift('ROW', row, steps);
+    cols.forEach((c, i) => { cols[i] = (c + steps) % N; });
+  });
+}

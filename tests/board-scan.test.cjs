@@ -1,11 +1,8 @@
 // Runs the actual dictionaries and page script; no browser dependencies.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const { words, script } = require('./load-game.cjs');
 
 function game() {
   let now = 100000, frames = [];
@@ -31,7 +28,7 @@ function game() {
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   const run = code => vm.runInContext(code, context);
-  run(fs.readFileSync(path.join(__dirname, '../words.js'), 'utf8'));
+  run(words);
   run(script);
   // Isolate presentation, persistence, and random refill planning. Scanning,
   // scoring, clearing, gravity, and the cascade lifecycle all stay live.

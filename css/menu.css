@@ -1,0 +1,474 @@
+/* ============================================================================
+ *  css/menu.css — menu screen, 100-level saga map, milestone chests
+ *  ----------------------------------------------------------------------------
+ *  چرخ‌واژه — split stylesheet (verbatim extraction; cascade order preserved).
+ *  Load order in index.html: theme.css → game.css → menu.css → modals.css
+ *  Contents: menu status row · hero emblem & dust · 100-level saga map ·
+ *  path SVG & milestone chests · primary CTA · three-tab dock.
+ * ==========================================================================*/
+
+/* ================================================================
+   MENU — TOP STATUS ROW
+   ================================================================ */
+.menu-top {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.menu-coin {
+  height: 38px;
+  padding: 4px 5px 4px 10px;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.menu-coin .coin-ic { width: 22px; }
+.menu-coin .coin-num {
+  min-width: 2.7em;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.4px;
+}
+.menu-coin .coin-plus { width: 24px; height: 24px; }
+
+.menu-piggy {
+  height: 38px;
+  padding: 4px 11px 7px;
+  gap: 6px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+.menu-piggy .piggy-ic svg { width: 22px; }
+.menu-piggy .piggy-label { font-size: 9.5px; }
+.menu-piggy .piggy-count { font-size: 14px; }
+.menu-piggy .piggy-track { inset-inline: 11px; bottom: 4px; height: 3px; }
+
+.menu-gear {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, rgba(22, 110, 124, 0.78) 0%, rgba(7, 50, 58, 0.92) 100%);
+  border: 1px solid rgba(255, 215, 100, 0.3);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.menu-gear:active { transform: scale(0.92); filter: brightness(1.15); }
+.menu-gear svg { width: 21px; height: 21px; color: #ffe6a8; }
+
+/* ================================================================
+   MENU — HERO EMBLEM + AMBIENT GOLDEN DUST
+   ================================================================ */
+.menu-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.menu-dust i {
+  position: absolute;
+  left: var(--x);
+  bottom: -10px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe9a3 0%, rgba(245, 185, 66, 0.65) 55%, rgba(245, 185, 66, 0) 100%);
+  opacity: 0;
+  animation: dustRise var(--d) linear var(--delay) infinite;
+}
+@keyframes dustRise {
+  0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+  14% { opacity: var(--o); }
+  76% { opacity: var(--o); }
+  100% { transform: translate3d(var(--dx), -86vh, 0) scale(1.2); opacity: 0; }
+}
+
+.hero {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 0 0 auto;
+  height: clamp(54px, 9.6vh, 78px);
+  display: grid;
+  place-items: center;
+}
+.hero-emblem {
+  position: relative;
+  width: min(100%, 344px);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.hero-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hero-title {
+  position: relative;
+  margin: 0;
+  font-size: clamp(22px, 6.4vw, 30px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.4px;
+  background: linear-gradient(180deg, #fffdf0 0%, #ffe38a 40%, #f5b942 70%, #c97f0c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+.hero-shimmer {
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 46%;
+  pointer-events: none;
+  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 0%, rgba(255, 249, 219, 0.55) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: heroSweep 5.4s ease-in-out infinite;
+}
+@keyframes heroSweep {
+  0%, 58% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(330%) skewX(-18deg); }
+}
+
+/* ================================================================
+   MENU — 100-LEVEL WINDING MAP
+   ================================================================ */
+.map-scroll {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  direction: ltr;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+.map-scroll::-webkit-scrollbar { display: none; }
+
+.map-canvas {
+  position: relative;
+  width: 100%;
+  height: calc(100 * var(--map-step, 86px) + 2 * var(--map-pad, 46px));
+}
+
+.map-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.map-cap {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  direction: rtl;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe6a8;
+  background: linear-gradient(180deg, rgba(19, 98, 110, 0.78) 0%, rgba(7, 52, 60, 0.92) 100%);
+  border: 1px solid rgba(255, 215, 100, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+}
+.map-cap--top { top: 8px; }
+.map-cap--bottom { top: calc(100% - 34px); }
+.map-cap svg { width: 12px; height: 12px; flex: 0 0 auto; }
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.map-node:active { transform: translate(-50%, -50%) scale(0.92); filter: brightness(1.1); }
+.map-node .num {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  direction: rtl;
+}
+
+/* ۱) مراحل تکمیل‌شده — مدالیون زمردی و طلایی سه‌بعدی */
+.map-node.is-done {
+  width: 46px;
+  height: 46px;
+  color: #fffbeb;
+  background: radial-gradient(circle at 32% 26%, #a7f3d0 0%, #10b981 42%, #047857 78%, #064e3b 100%);
+  border: 2px solid #f5c45a;
+  box-shadow: 0 4px 0 #065f46, 0 9px 16px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.55);
+}
+.map-node.is-done .num { font-size: 15px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+
+/* ۲) مرحله فعلی — مدالیون طلایی درخشان ۵۶ پیکسلی با هاله تپنده */
+.map-node.is-current {
+  width: 56px;
+  height: 56px;
+  z-index: 3;
+  color: #3b1e02;
+  background: radial-gradient(circle at 32% 24%, #fff7d6 0%, #ffd166 38%, #f59e0b 70%, #b45309 100%);
+  border: 2.5px solid #fff3c4;
+  box-shadow: 0 5px 0 #92400e, 0 11px 22px rgba(0, 0, 0, 0.5), 0 0 24px rgba(245, 185, 66, 0.8), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+}
+.map-node.is-current .num { font-size: 19px; }
+.map-node.is-current::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 214, 107, 0.85);
+  animation: nodeHalo 1.9s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes nodeHalo {
+  0% { transform: scale(0.84); opacity: 0.95; }
+  72% { transform: scale(1.24); opacity: 0; }
+  100% { transform: scale(1.24); opacity: 0; }
+}
+
+/* ۳) مراحل قفل‌شده — مدالیون تیره‌ی مات با قفل طلایی */
+.map-node.is-locked {
+  width: 44px;
+  height: 44px;
+  color: rgba(255, 250, 240, 0.58);
+  background: rgba(11, 59, 66, 0.75);
+  border: 1.5px solid rgba(245, 185, 66, 0.55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.map-node.is-locked .num { font-size: 14px; }
+
+.node-stars {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  gap: 1px;
+  pointer-events: none;
+}
+.map-node.is-done .node-stars { display: flex; }
+.node-stars svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+}
+
+.node-lock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 18px;
+  height: 18px;
+  display: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.map-node.is-locked .node-lock { display: block; }
+
+.node-flag {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 999px;
+  direction: rtl;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 800;
+  color: #3b1e02;
+  background: linear-gradient(180deg, #ffe9a3 0%, #f5b942 100%);
+  border: 1px solid #fff7d6;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42);
+  animation: flagFloat 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.map-node.is-current .node-flag { display: inline-flex; }
+.node-flag::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #f5b942;
+}
+.node-flag svg { width: 10px; height: 10px; flex: 0 0 auto; }
+@keyframes flagFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-4px); }
+}
+
+/* صندوقچه‌های هر ۱۰ مرحله */
+.map-chest {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.map-chest:active { transform: translate(-50%, -50%) scale(0.92); }
+.map-chest svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+}
+.map-chest .chest-label {
+  padding: 1px 6px;
+  border-radius: 999px;
+  direction: rtl;
+  white-space: nowrap;
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffe6a8;
+  background: rgba(2, 20, 26, 0.5);
+  border: 1px solid rgba(245, 185, 66, 0.22);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+.map-chest.is-locked svg { filter: grayscale(0.6) brightness(0.72) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
+.map-chest.is-locked .chest-label { color: rgba(255, 230, 168, 0.55); }
+.map-chest.is-open .chest-label { color: #6ee7b7; }
+.map-chest.is-claimable svg { animation: chestRewardBounce 2s ease-in-out infinite; }
+.map-chest.is-claimable .chest-label { border-color: #f5b942; color: #fff0bd; }
+@keyframes chestRewardBounce {
+  0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 5px #c69249); }
+  50% { transform: translateY(-5px); filter: drop-shadow(0 0 12px #f5b942); }
+}
+
+/* ================================================================
+   MENU — PRIMARY CTA + BOTTOM 3-TAB DOCK
+   ================================================================ */
+.play-cta {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 54px;
+  flex: 0 0 auto;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 900;
+  color: #3b1e02;
+  background: linear-gradient(180deg, #ffe58f 0%, #f7b234 46%, #d9830b 100%);
+  border: 2px solid #fff3c4;
+  box-shadow: 0 5px 0 #8a4f04, 0 12px 24px rgba(0, 0, 0, 0.45), inset 0 2px 1px rgba(255, 255, 255, 0.7);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.play-cta:active { transform: scale(0.96); }
+.play-cta > svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.play-cta > span { position: relative; white-space: nowrap; }
+.play-cta::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: 0;
+  width: 32%;
+  pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-150%) skewX(-18deg);
+  animation: ctaSheen 3.6s ease-in-out infinite;
+}
+@keyframes ctaSheen {
+  0%, 62% { transform: translateX(-150%) skewX(-18deg); }
+  100% { transform: translateX(430%) skewX(-18deg); }
+}
+
+.menu-dock {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(19, 98, 110, 0.74) 0%, rgba(7, 52, 60, 0.92) 100%);
+  border: 1px solid rgba(255, 215, 100, 0.24);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.dock-tab {
+  position: relative;
+  height: 46px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: rgba(255, 250, 240, 0.8);
+  transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease;
+}
+.dock-tab svg { width: 20px; height: 20px; }
+.dock-tab:active { transform: scale(0.94); }
+.dock-tab.is-active {
+  color: #ffe6a8;
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.24) 0%, rgba(245, 185, 66, 0.06) 100%);
+  box-shadow: inset 0 0 0 1px rgba(245, 185, 66, 0.34);
+}
+.dock-tab.is-active::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fff3c4 0%, #f5b942 100%);
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.9);
+}

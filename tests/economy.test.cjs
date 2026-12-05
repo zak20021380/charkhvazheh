@@ -2,11 +2,8 @@
 // Runs the actual page script with a small DOM and controllable clock.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const { html, words, script } = require('./load-game.cjs');
 
 function game(saved = null) {
   const elements = new Map(), timers = new Map(), storage = new Map();
@@ -76,7 +73,7 @@ function game(saved = null) {
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   const run = code => vm.runInContext(code, context);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../words.js'), 'utf8'), context);
+  vm.runInContext(words, context);
   vm.runInContext(script, context);
   if (saved) storage.set('charkhvazheh_cache', JSON.stringify(saved));
   run('state.soundOn = false; loadSave(); buildMapNodes();');

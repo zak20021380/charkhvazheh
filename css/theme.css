@@ -1,0 +1,165 @@
+/* ============================================================================
+ *  css/theme.css — design tokens, base shell, shared keyframes
+ *  ----------------------------------------------------------------------------
+ *  چرخ‌واژه — split stylesheet (verbatim extraction; cascade order preserved).
+ *  Load order in index.html: theme.css → game.css → menu.css → modals.css
+ *  Contents: design tokens (:root) · reset & base elements · app shell & safe
+ *  areas · girih background · shared keyframes · viewport guards.
+ * ==========================================================================*/
+
+:root {
+  --turq-deep: #0b3b42;
+  --turq-mid: #135058;
+  --turq-bright: #1ba0b2;
+  --gold-light: #fff3c4;
+  --gold-mid: #f5b942;
+  --gold-dark: #b87711;
+  --sand-ivory: #fffaf0;
+  --glass-bg: linear-gradient(180deg, rgba(19, 98, 110, 0.78) 0%, rgba(7, 52, 60, 0.92) 100%);
+  --glass-line: 1px solid rgba(255, 215, 100, 0.22);
+  --card-radius: 15px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(circle at 50% 12%, #17636f 0%, #12525b 34%, #0b3b42 68%, #072b31 100%);
+  color: #fffaf0;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+button {
+  font-family: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle Persian Girih Geometric Overlay */
+.girih-bg {
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.9' stroke-opacity='0.055'%3E%3Cpath d='M40 0L55 15L80 15L65 40L80 65L55 65L40 80L25 65L0 65L15 40L0 15L25 15Z'/%3E%3Ccircle cx='40' cy='40' r='16'/%3E%3Cpath d='M40 15L65 40L40 65L15 40Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-inline: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: clamp(4px, 1.1vh, 9px);
+  overflow: hidden;
+}
+
+/* Glass & Wood Panels */
+.persian-card {
+  background: var(--glass-bg);
+  border: var(--glass-line);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.gold-btn {
+  background: linear-gradient(180deg, #ffd86b 0%, #f3a826 55%, #cf7e0c 100%);
+  color: #3b1e02;
+  border: 2px solid #fff3c4;
+  box-shadow: 0 5px 0 #8a4f04, 0 10px 20px rgba(0,0,0,0.4), inset 0 2px 1px rgba(255,255,255,0.65);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.gold-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #8a4f04, 0 4px 10px rgba(0,0,0,0.35);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ================================================================
+   SCREEN SHELL — #menu-screen / #game-screen
+   هر دو صفحه هم‌زمان چیدمان دارند (visibility) تا بوم ۵×۵ همیشه
+   اندازه‌ی واقعی خود را نگه دارد و منطق بازی دست‌نخورده بماند.
+   ================================================================ */
+.screen-stage {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s ease, visibility 0s linear 0.28s;
+}
+
+.screen.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.28s ease, visibility 0s linear 0s;
+}
+
+.screen.anim-in { animation: screenIn 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.screen.anim-out { animation: screenOut 0.24s ease forwards; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: scale(0.955); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes screenOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.955); }
+}
+
+/* ستون بازی دقیقاً همان ریتم پوسته‌ی اصلی را نگه می‌دارد */
+#game-screen {
+  justify-content: space-between;
+  gap: clamp(4px, 1.1vh, 9px);
+}
+
+#menu-screen {
+  justify-content: flex-start;
+  gap: clamp(6px, 1.4vh, 11px);
+}

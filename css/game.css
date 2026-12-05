@@ -1,0 +1,797 @@
+/* ============================================================================
+ *  css/game.css — HUD, objective card, board frame, power dock
+ *  ----------------------------------------------------------------------------
+ *  چرخ‌واژه — split stylesheet (verbatim extraction; cascade order preserved).
+ *  Load order in index.html: theme.css → game.css → menu.css → modals.css
+ *  Contents: HUD pills · objective card & carved slots · board frame & rivets ·
+ *  bomb banner · juice layer · power-up dock · viewport guards.
+ * ==========================================================================*/
+
+.board-frame {
+  /* اندازه‌ی مربع دقیقاً از فضای عمودی باقی‌مانده می‌آید (fitBoardFrame)
+     تا تخته هرگز زیر کارت هدف یا دکمه‌های قدرت بریده نشود. */
+  width: var(--frame-size, min(100%, 436px));
+  height: var(--frame-size, auto);
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: 24px;
+  /* قاب آبنوس تیره + حاشیه‌ی برنجی عتیقه؛ چهار پرچ برنجی در گوشه‌ها */
+  background:
+    radial-gradient(circle at 7px 7px, #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+    radial-gradient(circle at 7px calc(100% - 7px), #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+    linear-gradient(165deg, #23272B 0%, #14171A 100%);
+  border: 2.5px solid #C89D54;
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(120, 86, 38, 0.55),
+    inset 0 1px 0 rgba(255, 232, 180, 0.42),
+    inset 0 -1px 0 rgba(66, 44, 14, 0.85),
+    inset 0 0 0 1px rgba(255, 214, 140, 0.12);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.board-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 17px;
+  /* بستر فرورفته‌ی اسپرسو-ذغالی تا کاشی‌های چوب عسلی حداکثر کنتراست را بگیرند */
+  background: #120E0B;
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.85),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 224, 160, 0.16);
+  overflow: hidden;
+  position: relative;
+}
+
+canvas#boardCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+canvas#boardCanvas:active {
+  cursor: grabbing;
+}
+
+/* Tactile 3D Power-up Button */
+.power-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  text-align: right;
+  overflow: hidden;
+  background: linear-gradient(180deg, #167e8d 0%, #0b4f5a 100%);
+  border: 1.5px solid rgba(250, 211, 125, 0.45);
+  box-shadow: 0 4px 0 #062b32, 0 8px 15px rgba(0,0,0,0.32), inset 0 1px 1px rgba(255,255,255,0.26);
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.12s ease;
+}
+.power-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #062b32, 0 3px 6px rgba(0,0,0,0.3);
+}
+.power-btn.active-mode {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.75), 0 4px 0 #78350f;
+  animation: pulseGlow 1.2s infinite alternate;
+}
+.power-btn:disabled {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.power-btn.is-locked {
+  filter: saturate(0.55) brightness(0.82);
+}
+.power-btn.is-locked .cost-badge {
+  background: linear-gradient(180deg, rgba(87, 13, 13, 0.95) 0%, rgba(127, 29, 29, 0.95) 100%);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+@keyframes pulseGlow {
+  0% { filter: brightness(1); }
+  100% { filter: brightness(1.16); }
+}
+
+
+/* Word Pill Ticker */
+.word-ticker::-webkit-scrollbar {
+  display: none;
+}
+
+/* ================================================================
+   HUD / TOP BAR — single row, four balanced zones (RTL)
+   ================================================================ */
+.hud-top {
+  width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(3px, 1.1vw, 6px);
+  min-width: 0;
+}
+
+.hud-chip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--glass-bg);
+  border: var(--glass-line);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* 1) Stage badge (right edge) */
+.stage-badge {
+  gap: clamp(3px, 1.2vw, 6px);
+  padding: 4px clamp(5px, 1.8vw, 9px);
+  border-radius: 14px;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+.stage-star { display: flex; flex: 0 0 auto; }
+.stage-star svg {
+  width: clamp(15px, 4.6vw, 22px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+.stage-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1;
+}
+.stage-brand {
+  font-size: clamp(8px, 2vw, 9.5px);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #ffe6a8;
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.stage-level {
+  margin-top: 2px;
+  font-size: clamp(10px, 2.95vw, 13px);
+  font-weight: 900;
+  color: #ffffff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* 2) Piggy bank (center-right) */
+.piggy-pill {
+  position: relative;
+  gap: clamp(2px, 1vw, 4px);
+  padding: 4px clamp(5px, 1.7vw, 8px) 6px;
+  border-radius: 14px;
+  flex: 0 1 auto;
+  overflow: hidden;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.piggy-pill:active { transform: scale(0.95); filter: brightness(1.12); }
+.piggy-ic { display: flex; flex: 0 0 auto; }
+.piggy-ic svg {
+  width: clamp(14px, 4.2vw, 20px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+.piggy-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1;
+}
+.piggy-label {
+  font-size: clamp(7.5px, 1.9vw, 9px);
+  font-weight: 700;
+  color: #fecdd3;
+  white-space: nowrap;
+}
+.piggy-count {
+  margin-top: 1px;
+  font-size: clamp(9px, 2.6vw, 12px);
+  font-weight: 900;
+  color: #ffd66b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.piggy-track {
+  position: absolute;
+  inset-inline: 7px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  overflow: hidden;
+}
+.piggy-track > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185 0%, #fbbf24 100%);
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.85);
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 3) Coin counter (center-left) */
+.coin-pill {
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 1vw, 4px);
+  padding: 3px clamp(3px, 1.2vw, 5px) 3px clamp(5px, 1.8vw, 8px);
+  border-radius: 999px;
+  flex: 0 1 auto;
+  min-width: 0;
+  background: linear-gradient(180deg, #0d5561 0%, #052f37 100%);
+  border: 1px solid rgba(245, 185, 66, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.coin-ic {
+  width: clamp(12px, 3.6vw, 17px);
+  height: auto;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+.coin-num {
+  font-size: clamp(10px, 2.9vw, 13px);
+  font-weight: 900;
+  color: #ffd66b;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.coin-plus {
+  width: clamp(11px, 3.3vw, 15px);
+  height: clamp(11px, 3.3vw, 15px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, #ffe9a3 0%, #eda21f 100%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 7px rgba(245, 185, 66, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.coin-plus:active { transform: scale(0.88); filter: brightness(1.15); }
+.coin-plus svg { width: 62%; height: 62%; display: block; }
+
+/* 4) Utility icon buttons (left edge) */
+.hud-utils {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 1vw, 5px);
+  flex: 0 0 auto;
+}
+.icon-btn {
+  width: clamp(36px, 10.5vw, 38px);
+  height: clamp(36px, 10.5vw, 38px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, rgba(22, 110, 124, 0.78) 0%, rgba(7, 50, 58, 0.92) 100%);
+  border: 1px solid rgba(255, 215, 100, 0.28);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.icon-btn:active { transform: scale(0.92); filter: brightness(1.15); }
+.icon-btn svg {
+  grid-area: 1 / 1;
+  width: clamp(15px, 4.4vw, 19px);
+  height: auto;
+  color: #ffe6a8;
+}
+
+/* ================================================================
+   OBJECTIVE CARD — «واژه‌های معما»
+   پلاک فشرده‌ی گردویی-طلایی، هم‌جنس دقیق قاب چوبی تخته:
+   سرصفحه‌ی باریک با خط مویی طلایی + سینی خانه‌ها، بدون فضای مرده.
+   ================================================================ */
+.objective-card {
+  width: 100%;
+  flex: 0 0 auto;
+  padding: 7px 12px 9px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  background: linear-gradient(180deg, rgba(28, 32, 36, 0.94) 0%, rgba(17, 20, 23, 0.97) 100%);
+  border: 1.5px solid rgba(200, 157, 84, 0.55);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 232, 180, 0.16);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* — طبقه‌ی ۱: سرصفحه‌ی باریک (عنوان راست، امتیاز چپ) — */
+.obj-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  direction: rtl;
+  min-height: 16px;
+  line-height: 1.15;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(238, 190, 92, 0.18);
+}
+.obj-title {
+  font-size: clamp(11px, 3.05vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: #F6E7C2;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+.obj-count {
+  font-weight: 700;
+  color: rgba(238, 190, 92, 0.85);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.obj-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: clamp(10px, 2.9vw, 11.5px);
+  font-weight: 600;
+  color: rgba(255, 241, 209, 0.8);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, rgba(238, 190, 92, 0.2) 0%, rgba(120, 78, 22, 0.3) 100%);
+  border: 1px solid rgba(238, 190, 92, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 165, 0.14);
+}
+.obj-score b {
+  color: #FFF6DC;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* — طبقه‌ی ۲: سینی تمام‌عرض خانه‌های واژه — */
+.obj-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 8px;
+  direction: rtl;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+}
+/* هر واژه‌ی هدف: یک سینی فرورفته‌ی کوچک تا واژه به‌عنوان یک واحد خوانده شود */
+.obj-word {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  direction: rtl;
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(14, 7, 2, 0.45);
+  border: 1px solid rgba(238, 190, 92, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* خانه‌ی قفل‌شده: سوکت فرورفته‌ی گردویی-کهربایی با نقطه‌ی طلایی محو */
+.obj-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: clamp(25px, 7vw, 33px);
+  height: clamp(29px, 7.8vw, 37px);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(24, 14, 6, 0.78) 0%, rgba(44, 26, 11, 0.88) 100%);
+  border: 1.5px solid rgba(238, 190, 92, 0.45);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 224, 145, 0.12);
+  font-size: clamp(14px, 4.1vw, 18px);
+  font-weight: 900;
+  line-height: 1;
+  color: transparent;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 120ms ease;
+}
+/* نقطه‌ی طلایی محوِ مرکز: «حرفی که هنوز رو نشده» */
+.obj-slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 228, 166, 0.66) 0%, rgba(238, 190, 92, 0.3) 55%, rgba(238, 190, 92, 0) 100%);
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+
+/* خانه‌ی کشف‌شده: کاشی مینیاتوری چوب بلوط عسلیِ حکاکی‌شده، هم‌جنس تخته‌ی اصلی */
+.obj-slot.is-filled {
+  color: #230E03;
+  background: linear-gradient(180deg, #E8BA7E 0%, #CE934E 78%, #A66829 100%);
+  border: 1.5px solid #F2C98A;
+  box-shadow: 0 3px 0 #6E3E12;
+  text-shadow: 0 1px 0 rgba(255, 224, 172, 0.45);
+  animation: slotTilePop 460ms cubic-bezier(0.2, 1.3, 0.36, 1) backwards;
+}
+.obj-slot.is-filled::after { opacity: 0; }
+
+/* چرخش-فنری سه‌بعدی کاشی هنگام نشستن گوی طلایی (پله‌ای، حرف‌به‌حرف) */
+@keyframes slotTilePop {
+  0% {
+    opacity: 0;
+    transform: perspective(150px) rotateY(-92deg) scale(0.72);
+    filter: brightness(2.1);
+  }
+  38% { opacity: 1; }
+  58% {
+    transform: perspective(150px) rotateY(11deg) scale(1.12);
+    filter: brightness(1.32);
+  }
+  79% {
+    transform: perspective(150px) rotateY(-4deg) scale(0.975);
+    filter: brightness(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(150px) rotateY(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+.obj-word.is-done .obj-slot { border-color: #F2C98A; }
+
+/* احترام به تنظیم «کاهش حرکت» سیستم: حروف بی‌درنگ ظاهر می‌شوند */
+@media (prefers-reduced-motion: reduce) {
+  .obj-slot.is-filled { animation: none; }
+}
+
+/* پالس طلایی کارت هدف در لحظه‌ی نشستن گوی روی خانه‌ها */
+.fx-goal-pulse {
+  animation: goalCardPulse 620ms ease-out;
+}
+@keyframes goalCardPulse {
+  0% {
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 232, 180, 0.16);
+  }
+  32% {
+    box-shadow:
+      0 0 0 2px rgba(232, 186, 126, 0.9),
+      0 0 24px rgba(200, 157, 84, 0.65),
+      inset 0 1px 0 rgba(255, 232, 180, 0.3);
+  }
+  100% {
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 232, 180, 0.16);
+  }
+}
+
+/* ================================================================
+   BOMB TARGETING BANNER (floating over the board, no layout cost)
+   ================================================================ */
+.bomb-banner {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100% - 10px);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  color: #3b1e02;
+  font-size: clamp(9px, 2.7vw, 11px);
+  font-weight: 900;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 247, 214, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  animation: popIn 0.2s ease;
+}
+.bomb-banner > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.bomb-banner > button {
+  flex: 0 0 auto;
+  font-size: 0.9em;
+  font-weight: 900;
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+/* ================================================================
+   BOARD STAGE (the 5x5 frame itself is untouched)
+   ================================================================ */
+.board-stage {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* هاله‌ی نرم پشت تخته تا فضای تنفس صفحه‌های بلند پر و هدفمند دیده شود */
+.board-stage::before {
+  content: '';
+  position: absolute;
+  inset: -6% -14%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(27, 160, 178, 0.22) 0%, rgba(27, 160, 178, 0.07) 45%, rgba(27, 160, 178, 0) 72%);
+}
+
+/* ================================================================
+   JUICE LAYER — بوم جشن، نشان کمبو و درخشش کادر چوبی
+   ================================================================ */
+#fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 999;
+}
+
+#comboBadge {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 50%;
+  margin: 0 auto;
+  width: max-content;
+  z-index: 998;
+  pointer-events: none;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: clamp(11px, 3.4vw, 15px);
+  font-weight: 900;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #3b1e02;
+  background: linear-gradient(180deg, #fff7c2 0%, #fbbf24 46%, #f97316 100%);
+  border: 1.5px solid #fff7d6;
+  box-shadow:
+    0 0 14px rgba(249, 115, 22, 0.8),
+    0 4px 12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#comboBadge.is-on {
+  opacity: 1;
+  transform: scale(1);
+  animation: comboFlicker 0.85s ease-in-out infinite alternate;
+}
+@keyframes comboFlicker {
+  0% {
+    filter: brightness(1);
+    box-shadow:
+      0 0 12px rgba(249, 115, 22, 0.7),
+      0 4px 12px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+  100% {
+    filter: brightness(1.14);
+    box-shadow:
+      0 0 26px rgba(251, 191, 36, 0.95),
+      0 4px 12px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+}
+
+/* درخشش گرم و متحرک روی قاب آبنوس/برنجی تخته هنگام فعال بودن کمبو
+   (لایه‌ی روکشِ جدا، تا پرچ‌های برنجیِ گوشه‌ها زیر انیمیشن پنهان نشوند) */
+.board-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    linear-gradient(115deg,
+      rgba(255, 214, 102, 0) 0%,
+      rgba(255, 214, 102, 0) 42%,
+      rgba(255, 250, 214, 0.95) 50%,
+      rgba(255, 214, 102, 0) 58%,
+      rgba(255, 214, 102, 0) 100%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+}
+.board-frame.combo-fever::before {
+  opacity: 1;
+  animation: comboShimmer 1.5s linear infinite;
+}
+.board-frame.combo-fever {
+  animation: comboFrameGlow 0.9s ease-in-out infinite alternate;
+}
+@keyframes comboShimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@keyframes comboFrameGlow {
+  0% {
+    border-color: #C89D54;
+    box-shadow:
+      0 16px 34px rgba(0, 0, 0, 0.6),
+      0 0 0 0 rgba(251, 191, 36, 0),
+      inset 0 1px 0 rgba(255, 232, 180, 0.42),
+      inset 0 -1px 0 rgba(66, 44, 14, 0.85);
+  }
+  100% {
+    border-color: #F6DFAE;
+    box-shadow:
+      0 16px 34px rgba(0, 0, 0, 0.6),
+      0 0 22px 2px rgba(251, 191, 36, 0.7),
+      inset 0 1px 0 rgba(255, 232, 180, 0.6),
+      inset 0 -1px 0 rgba(66, 44, 14, 0.85);
+  }
+}
+
+/* پالس‌های ضربه‌ای روی پیل واژه و قلک */
+.fx-bounce {
+  animation: fxBounce 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes fxBounce {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.22); }
+  55% { transform: scale(0.95); }
+  78% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+.fx-pulse {
+  animation: fxPulse 520ms ease-out;
+}
+@keyframes fxPulse {
+  0% { transform: scale(1); }
+  35% {
+    transform: scale(1.2);
+    box-shadow:
+      0 0 0 3px rgba(253, 224, 71, 0.95),
+      0 0 18px rgba(52, 211, 153, 0.95);
+  }
+  100% { transform: scale(1); }
+}
+
+/* ================================================================
+   BOTTOM POWER-UP DOCK
+   ================================================================ */
+.power-dock {
+  width: 100%;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.power-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.power-ic { display: flex; flex: 0 0 auto; }
+.power-ic svg {
+  width: clamp(20px, 6vw, 26px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.cost-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 1px clamp(3px, 1.2vw, 5px);
+  border-radius: 6px;
+  font-size: clamp(9px, 2.6vw, 11px);
+  font-weight: 900;
+  line-height: 1.25;
+  color: #3b1e02;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffe9a3 0%, #f0a92c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.power-title {
+  font-size: clamp(11px, 3.2vw, 13px);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.power-sub {
+  font-size: clamp(9px, 2.5vw, 11px);
+  font-weight: 500;
+  color: #a7e8ef;
+  line-height: 1.15;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+/* ================================================================
+   SHORT-VIEWPORT GUARDS (small phones / landscape)
+   ================================================================ */
+@media (max-height: 640px) {
+  .app-shell { gap: clamp(3px, 0.9vh, 6px); }
+  .objective-card { padding: 5px 10px 6px; }
+  .obj-topline { padding-bottom: 4px; margin-bottom: 4px; }
+  .power-btn { min-height: 54px; }
+}
+
+/* دکمه‌ی بازگشت به نقشه در سربرگ بازی */
+.home-btn {
+  width: 36px;
+  height: 36px;
+}
+
+/* ================================================================
+   NARROW-VIEWPORT GUARDS — سربرگ بازی با دکمه‌ی خانه بدون سرریز
+   ================================================================ */
+@media (max-width: 380px) {
+  .hud-top { gap: 3px; }
+  .hud-utils { gap: 3px; }
+  .icon-btn { width: 34px; height: 34px; }
+}
+@media (max-width: 345px) {
+  .icon-btn { width: 32px; height: 32px; }
+  .home-btn { width: 32px; height: 32px; }
+  .stage-star { display: none; }
+  .piggy-label { display: none; }
+}

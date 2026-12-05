@@ -1,0 +1,1229 @@
+/* ============================================================================
+ *  js/renderer.js — wood-grain cache, board canvas, #fx-canvas juice layer
+ *  ----------------------------------------------------------------------------
+ *  Classic script on purpose (no type="module"): the game must keep running from
+ *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
+ *  Top-level declarations live in the shared global lexical scope, exactly like
+ *  the single inline <script> they came from — load order in index.html matters.
+ *  Contents: combo badge · #fx-canvas juice layer (pops, rings, sparks, shards,
+ *  callouts, orbs, coin bursts, confetti, shake) · board layout & glyph metrics ·
+ *  offscreen honey-oak grain cache · 3D tile painter · HUD particle helpers ·
+ *  the renderBoard loop.
+ * ==========================================================================*/
+
+function updateComboUI() {
+  const badge = document.getElementById('comboBadge');
+  const frame = document.querySelector('.board-frame');
+  const active = currentCombo >= 2 && activeScreen === 'game';
+  if (badge) {
+    if (active) badge.textContent = `کمبو ${toPersianNum(currentCombo)}x 🔥`;
+    badge.classList.toggle('is-on', active);
+    if (active) positionComboBadge();
+  }
+  if (frame) frame.classList.toggle('combo-fever', active);
+}
+
+// نشان کمبو دقیقاً بالای کادر چوبی تخته می‌نشیند
+function positionComboBadge() {
+  const badge = document.getElementById('comboBadge');
+  const frame = document.querySelector('.board-frame');
+  if (!badge || !frame) return;
+  const rect = frame.getBoundingClientRect();
+  badge.style.bottom = `${Math.max(4, Math.round(window.innerHeight - rect.top + 6))}px`;
+}
+
+
+/********************************************************************
+ * ۷.۲ — لایه‌ی جشن بصری (Juice) روی بوم تمام‌صفحه‌ی غیرمسدودکننده
+ *    هیچ رویداد لمسی را نمی‌گیرد؛ هندسه‌ی متقارن تخته و منطق تولید
+ *    مرحله دست‌نخورده می‌ماند و فقط جلوه‌های گذرا رسم می‌شود.
+ ********************************************************************/
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+const boardFrameEl = document.querySelector('.board-frame');
+
+const FX = {
+  running: false,
+  lastNow: 0,
+  pops: [],
+  rings: [],
+  sparks: [],
+  shards: [],
+  callouts: [],
+  orbs: [],
+  coins: [],
+  confetti: [],
+  shake: null
+};
+
+const clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOutBack = t => {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+
+// همگام‌سازی بوم جشن با devicePixelRatio برای رندر نرم ۶۰ فریم
+function syncFxCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const bw = Math.max(1, Math.round(w * dpr));
+  const bh = Math.max(1, Math.round(h * dpr));
+  if (fxCanvas.width !== bw || fxCanvas.height !== bh) {
+    fxCanvas.width = bw;
+    fxCanvas.height = bh;
+  }
+  fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// تبدیل مختصات چیدمان بوم تخته به مختصات دید (Viewport)
+function boardToViewport(lx, ly) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = canvas.clientWidth ? rect.width / canvas.clientWidth : 1;
+  const sy = canvas.clientHeight ? rect.height / canvas.clientHeight : 1;
+  return { x: rect.left + lx * sx, y: rect.top + ly * sy, s: sx };
+}
+
+function fxRoundRect(x, y, w, h, r) {
+  fxCtx.beginPath();
+  fxCtx.moveTo(x + r, y);
+  fxCtx.arcTo(x + w, y, x + w, y + h, r);
+  fxCtx.arcTo(x + w, y + h, x, y + h, r);
+  fxCtx.arcTo(x, y + h, x, y, r);
+  fxCtx.arcTo(x, y, x + w, y, r);
+  fxCtx.closePath();
+}
+
+function fxStarPath(cx, cy, spikes, outerR, innerR) {
+  let rot = (Math.PI / 2) * 3;
+  const step = Math.PI / spikes;
+  fxCtx.beginPath();
+  fxCtx.moveTo(cx, cy - outerR);
+  for (let i = 0; i < spikes; i++) {
+    fxCtx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+    rot += step;
+    fxCtx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+    rot += step;
+  }
+  fxCtx.closePath();
+}
+
+function fxBezierPoint(o, t) {
+  const u = 1 - t;
+  return {
+    x: u * u * o.x0 + 2 * u * t * o.cx + t * t * o.x1,
+    y: u * u * o.y0 + 2 * u * t * o.cy + t * t * o.y1
+  };
+}
+
+function fxKick() {
+  if (FX.running) return;
+  FX.running = true;
+  FX.lastNow = 0;
+  requestAnimationFrame(fxFrame);
+}
+
+// پالس کوتاه روی یک عنصر DOM (پیل واژه / قلک)
+function pulseElement(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth; // بازراه‌اندازی انیمیشن CSS
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 700);
+}
+
+// موج پاپ کاشی‌ها از راست به چپ + هاله‌ی طلایی
+function fxTilePopWave(cells, delayStep = 62) {
+  const L = getBoardLayout();
+  const now = performance.now();
+  cells.forEach((cell, i) => {
+    const p = boardToViewport(
+      L.x + cell.c * L.pitch + L.tile / 2,
+      L.y + cell.r * L.pitch + L.tile / 2
+    );
+    FX.pops.push({
+      tile: state.grid[cell.r] && state.grid[cell.r][cell.c],
+      x: p.x,
+      y: p.y,
+      size: L.tile * p.s,
+      t0: now,
+      delay: i * delayStep,
+      dur: 460
+    });
+  });
+  fxKick();
+}
+
+function fxRing(x, y, r0, r1, rgb = '253, 224, 71', dur = 620) {
+  FX.rings.push({ x, y, r0, r1, rgb, t0: performance.now(), dur });
+  fxKick();
+}
+
+function fxSparks(x, y, count = 25, spread = 1) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const speed = (120 + Math.random() * 260) * spread;
+    FX.sparks.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 60,
+      r: 1.6 + Math.random() * 2.6,
+      age: 0,
+      life: 0.55 + Math.random() * 0.45,
+      rgb: Math.random() < 0.72 ? '253, 224, 71' : '255, 236, 179'
+    });
+  }
+  fxKick();
+}
+
+// ذرات فیزیکی متلاشی شدن کاشی: ۸ تا ۱۰ قطعه‌ی عاجی/طلایی مربعی و مثلثی
+// با جاذبه و چرخش، روی بوم #fx-canvas
+const SHARD_COLORS = ['#fffdf7', '#fdf3d7', '#efd39a', '#fbbf24', '#fde047', '#c69249'];
+
+function fxShards(x, y, size) {
+  const count = 8 + Math.floor(Math.random() * 3);   // ۸ تا ۱۰ قطعه
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.7;
+    const speed = 95 + Math.random() * 205;
+    FX.shards.push({
+      x: x + (Math.random() - 0.5) * size * 0.55,
+      y: y + (Math.random() - 0.5) * size * 0.55,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 85,
+      size: Math.max(4, size * (0.13 + Math.random() * 0.13)),
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 17,
+      shape: Math.random() < 0.5 ? 'square' : 'tri',
+      color: SHARD_COLORS[Math.floor(Math.random() * SHARD_COLORS.length)],
+      age: 0,
+      life: 0.55 + Math.random() * 0.4
+    });
+  }
+  fxKick();
+}
+
+function fxCallout(x, y, lines, dur = 1400) {
+  FX.callouts.push({ x, y, lines, t0: performance.now(), dur });
+  fxKick();
+}
+
+// گوی نورانی در مسیر منحنی بزیه به سمت مقصد
+function fxOrb(from, to, kind, onImpact) {
+  const cx = (from.x + to.x) / 2;
+  const cy = Math.min(from.y, to.y) - Math.max(60, Math.abs(to.x - from.x) * 0.35);
+  FX.orbs.push({
+    x0: from.x,
+    y0: from.y,
+    cx,
+    cy,
+    x1: to.x,
+    y1: to.y,
+    kind,
+    t0: performance.now(),
+    dur: 640,
+    onImpact
+  });
+  fxKick();
+}
+
+function fxCoinBurst(origin) {
+  for (let i = 0; i < 28; i++) {
+    const angle = Math.PI * 2 * i / 28;
+    const speed = 100 + Math.random() * 240;
+    FX.coins.push({ x: origin.x, y: origin.y, vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 180, age: 0, life: 1.1 + Math.random() * 0.5,
+      r: 4 + Math.random() * 4, flip: Math.random() * Math.PI });
+  }
+  fxRing(origin.x, origin.y, 12, 90);
+  fxSparks(origin.x, origin.y, 35);
+  fxKick();
+}
+
+function fxConfetti(origin) {
+  const palette = ['#fbbf24', '#fde047', '#f59e0b', '#fff7d6', '#eab308', '#ffe9a3'];
+  for (let i = 0; i < 90; i++) {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
+    const speed = 240 + Math.random() * 460;
+    FX.confetti.push({
+      x: origin.x + (Math.random() - 0.5) * 40,
+      y: origin.y + (Math.random() - 0.5) * 40,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      w: 4 + Math.random() * 4,
+      h: 9 + Math.random() * 9,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 9,
+      flip: Math.random() * Math.PI * 2,
+      flipSpeed: 5 + Math.random() * 7,
+      color: palette[i % palette.length],
+      age: 0,
+      life: 2.2 + Math.random() * 1.1
+    });
+  }
+  fxKick();
+}
+
+// لرزش میرای ظریف کادر تخته (۲ پیکسل، ۱۵۰ میلی‌ثانیه)
+function fxBoardShake(amplitude = 2, dur = 150) {
+  if (!boardFrameEl) return;
+  FX.shake = { t0: performance.now(), dur, amp: amplitude };
+  fxKick();
+}
+
+function fxReset() {
+  FX.pops.forEach(p => { if (p.tile) p.tile.scale = 1; });
+  FX.pops.length = 0;
+  FX.rings.length = 0;
+  FX.sparks.length = 0;
+  FX.shards.length = 0;
+  FX.callouts.length = 0;
+  FX.orbs.length = 0;
+  FX.coins.length = 0;
+  FX.confetti.length = 0;
+  FX.shake = null;
+  if (boardFrameEl) boardFrameEl.style.transform = '';
+  syncFxCanvas();
+  fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+}
+
+function fxFrame(now) {
+  syncFxCanvas();
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  fxCtx.clearRect(0, 0, W, H);
+
+  const dt = FX.lastNow ? Math.min(0.05, (now - FX.lastNow) / 1000) : 0.016;
+  FX.lastNow = now;
+  let alive = false;
+
+  // ۱) موج پاپ کاشی‌ها: اوج سریع تا ۱.۱۵ و بازگشت نرم + هاله
+  for (let i = FX.pops.length - 1; i >= 0; i--) {
+    const p = FX.pops[i];
+    const t = (now - p.t0 - p.delay) / p.dur;
+    if (t < 0) { alive = true; continue; }
+    if (t >= 1) {
+      if (p.tile) p.tile.scale = 1;
+      FX.pops.splice(i, 1);
+      continue;
+    }
+    alive = true;
+
+    const k = t < 0.32 ? easeOutBack(t / 0.32) : 1 - easeInOutCubic((t - 0.32) / 0.68);
+    const scale = 1 + 0.15 * k;
+    const size = p.size * scale;
+    if (p.tile) p.tile.scale = scale;
+
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+    const aura = fxCtx.createRadialGradient(p.x, p.y, size * 0.15, p.x, p.y, size * 0.92);
+    aura.addColorStop(0, `rgba(255, 231, 168, ${0.55 * k})`);
+    aura.addColorStop(0.55, `rgba(245, 185, 66, ${0.3 * k})`);
+    aura.addColorStop(1, 'rgba(245, 185, 66, 0)');
+    fxCtx.fillStyle = aura;
+    fxCtx.beginPath();
+    fxCtx.arc(p.x, p.y, size * 0.92, 0, Math.PI * 2);
+    fxCtx.fill();
+
+    fxCtx.globalCompositeOperation = 'source-over';
+    fxCtx.strokeStyle = `rgba(253, 224, 71, ${0.9 * k})`;
+    fxCtx.lineWidth = Math.max(1.5, size * 0.045);
+    fxRoundRect(p.x - size / 2, p.y - size / 2, size, size, size * 0.23);
+    fxCtx.stroke();
+    fxCtx.restore();
+  }
+
+  // ۲) حلقه‌ی موج ضربه‌ای طلایی
+  for (let i = FX.rings.length - 1; i >= 0; i--) {
+    const r = FX.rings[i];
+    const t = (now - r.t0) / r.dur;
+    if (t >= 1) { FX.rings.splice(i, 1); continue; }
+    alive = true;
+
+    const radius = r.r0 + (r.r1 - r.r0) * easeOutCubic(t);
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+    fxCtx.strokeStyle = `rgba(${r.rgb}, ${Math.pow(1 - t, 1.4)})`;
+    fxCtx.lineWidth = 1.2 + 7 * (1 - t);
+    fxCtx.beginPath();
+    fxCtx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+    fxCtx.stroke();
+    fxCtx.restore();
+  }
+
+  // ۳) ذرات درخشان
+  fxCtx.save();
+  fxCtx.globalCompositeOperation = 'lighter';
+  for (let i = FX.sparks.length - 1; i >= 0; i--) {
+    const s = FX.sparks[i];
+    s.age += dt;
+    if (s.age >= s.life) { FX.sparks.splice(i, 1); continue; }
+    alive = true;
+
+    s.vy += 420 * dt;
+    s.vx *= 1 - 1.6 * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+
+    const a = 1 - s.age / s.life;
+    const glow = fxCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3.2);
+    glow.addColorStop(0, `rgba(255, 255, 255, ${a})`);
+    glow.addColorStop(0.4, `rgba(${s.rgb}, ${a * 0.9})`);
+    glow.addColorStop(1, `rgba(${s.rgb}, 0)`);
+    fxCtx.fillStyle = glow;
+    fxCtx.beginPath();
+    fxCtx.arc(s.x, s.y, s.r * 3.2, 0, Math.PI * 2);
+    fxCtx.fill();
+  }
+  fxCtx.restore();
+
+  // ۳.۵) قطعات متلاشی‌شده‌ی کاشی (جاذبه + چرخش + محو تدریجی)
+  for (let i = FX.shards.length - 1; i >= 0; i--) {
+    const s = FX.shards[i];
+    s.age += dt;
+    if (s.age >= s.life) { FX.shards.splice(i, 1); continue; }
+    alive = true;
+
+    s.vy += 980 * dt;          // جاذبه
+    s.vx *= 1 - 0.9 * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.rot += s.spin * dt;
+
+    const a = 1 - Math.pow(s.age / s.life, 1.6);
+    fxCtx.save();
+    fxCtx.globalAlpha = clamp01(a);
+    fxCtx.translate(s.x, s.y);
+    fxCtx.rotate(s.rot);
+    fxCtx.fillStyle = s.color;
+    fxCtx.strokeStyle = 'rgba(146, 92, 24, 0.85)';
+    fxCtx.lineWidth = 1;
+    if (s.shape === 'square') {
+      fxCtx.fillRect(-s.size / 2, -s.size / 2, s.size, s.size);
+      fxCtx.strokeRect(-s.size / 2, -s.size / 2, s.size, s.size);
+    } else {
+      fxCtx.beginPath();
+      fxCtx.moveTo(0, -s.size * 0.62);
+      fxCtx.lineTo(s.size * 0.58, s.size * 0.46);
+      fxCtx.lineTo(-s.size * 0.58, s.size * 0.46);
+      fxCtx.closePath();
+      fxCtx.fill();
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+  }
+
+  // ۴) متن‌های شناور فنری (امتیاز + تحسین)
+  for (let i = FX.callouts.length - 1; i >= 0; i--) {
+    const c = FX.callouts[i];
+    const t = (now - c.t0) / c.dur;
+    if (t >= 1) { FX.callouts.splice(i, 1); continue; }
+    alive = true;
+
+    const sec = (now - c.t0) / 1000;
+    const spring = 1 - Math.exp(-9 * sec) * Math.cos(17 * sec);
+    const alpha = t < 0.62 ? 1 : 1 - (t - 0.62) / 0.38;
+    const x = Math.max(70, Math.min(W - 70, c.x));
+    let lineY = c.y - 58 * easeOutCubic(t);
+
+    fxCtx.save();
+    fxCtx.globalAlpha = clamp01(alpha);
+    fxCtx.textAlign = 'center';
+    fxCtx.textBaseline = 'middle';
+    fxCtx.lineJoin = 'round';
+    c.lines.forEach(line => {
+      fxCtx.save();
+      fxCtx.translate(x, lineY);
+      fxCtx.scale(spring, spring);
+      fxCtx.font = `900 ${line.size}px 'Vazirmatn', sans-serif`;
+      fxCtx.lineWidth = Math.max(3, line.size * 0.22);
+      fxCtx.strokeStyle = 'rgba(5, 25, 32, 0.92)';
+      fxCtx.strokeText(line.text, 0, 0);
+      fxCtx.shadowColor = line.glow;
+      fxCtx.shadowBlur = 14;
+      fxCtx.fillStyle = line.color;
+      fxCtx.fillText(line.text, 0, 0);
+      fxCtx.restore();
+      lineY += line.size * 0.95 + 4;
+    });
+    fxCtx.restore();
+  }
+
+  // ۵) گوی‌های نورانی در مسیر منحنی بزیه
+  for (let i = FX.orbs.length - 1; i >= 0; i--) {
+    const o = FX.orbs[i];
+    const t = (now - o.t0) / o.dur;
+    if (t >= 1) {
+      FX.orbs.splice(i, 1);
+      if (o.onImpact) o.onImpact();
+      continue;
+    }
+    alive = true;
+
+    const e = easeInOutCubic(t);
+    const pos = fxBezierPoint(o, e);
+    const rgb = o.kind === 'piggy' ? '251, 113, 133' : '253, 224, 71';
+
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+    for (let k = 6; k >= 0; k--) {
+      const tp = fxBezierPoint(o, Math.max(0, e - k * 0.035));
+      const a = (1 - k / 7) * 0.55;
+      const rad = (o.kind === 'piggy' ? 9 : 11) * (1 - k / 9) * 2.4;
+      const trail = fxCtx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, rad);
+      trail.addColorStop(0, `rgba(255, 255, 255, ${a})`);
+      trail.addColorStop(0.45, `rgba(${rgb}, ${a})`);
+      trail.addColorStop(1, `rgba(${rgb}, 0)`);
+      fxCtx.fillStyle = trail;
+      fxCtx.beginPath();
+      fxCtx.arc(tp.x, tp.y, rad, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.restore();
+
+    fxCtx.save();
+    fxCtx.translate(pos.x, pos.y);
+    fxCtx.rotate(t * Math.PI * 2.2);
+    fxCtx.shadowColor = `rgba(${rgb}, 0.95)`;
+    fxCtx.shadowBlur = 18;
+    if (o.kind === 'piggy') {
+      fxStarPath(0, 0, 5, 10, 4.6);
+      fxCtx.fillStyle = '#fda4af';
+      fxCtx.fill();
+      fxCtx.strokeStyle = '#fff1f2';
+      fxCtx.lineWidth = 1.2;
+      fxCtx.stroke();
+    } else {
+      fxCtx.beginPath();
+      fxCtx.arc(0, 0, 8, 0, Math.PI * 2);
+      fxCtx.fillStyle = '#fef08a';
+      fxCtx.fill();
+      fxCtx.strokeStyle = '#ffffff';
+      fxCtx.lineWidth = 1.2;
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+  }
+
+  // Economy coins use viewport coordinates, independently of the board.
+  for (let i = FX.coins.length - 1; i >= 0; i--) {
+    const p = FX.coins[i];
+    p.age += dt;
+    if (p.age >= p.life) { FX.coins.splice(i, 1); continue; }
+    alive = true;
+    p.vy += 430 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    fxCtx.save();
+    fxCtx.globalAlpha = Math.min(1, (p.life - p.age) * 3);
+    fxCtx.translate(p.x, p.y);
+    fxCtx.scale(Math.max(0.2, Math.abs(Math.cos(p.age * 9 + p.flip))), 1);
+    fxCtx.fillStyle = '#f5b942';
+    fxCtx.strokeStyle = '#fff0bd';
+    fxCtx.lineWidth = 1.5;
+    fxCtx.beginPath();
+    fxCtx.arc(0, 0, p.r, 0, Math.PI * 2);
+    fxCtx.fill();
+    fxCtx.stroke();
+    fxCtx.strokeStyle = '#9c6c25';
+    fxCtx.beginPath();
+    fxCtx.arc(0, 0, p.r * 0.6, 0, Math.PI * 2);
+    fxCtx.stroke();
+    fxCtx.restore();
+  }
+
+  // ۶) کاغذرنگی‌های طلایی پیروزی مرحله
+  for (let i = FX.confetti.length - 1; i >= 0; i--) {
+    const p = FX.confetti[i];
+    p.age += dt;
+    if (p.age >= p.life) { FX.confetti.splice(i, 1); continue; }
+    alive = true;
+
+    p.vy += 520 * dt;
+    p.vx *= 1 - 1.2 * dt;
+    p.vy *= 1 - 0.9 * dt;
+    p.x += (p.vx + Math.sin(p.age * 3 + p.flip) * 40) * dt;
+    p.y += p.vy * dt;
+    p.rot += p.spin * dt;
+    p.flip += p.flipSpeed * dt;
+
+    const a = p.age / p.life;
+    fxCtx.save();
+    fxCtx.globalAlpha = a < 0.7 ? 1 : 1 - (a - 0.7) / 0.3;
+    fxCtx.translate(p.x, p.y);
+    fxCtx.rotate(p.rot);
+    fxCtx.scale(1, Math.cos(p.flip));
+    fxCtx.fillStyle = p.color;
+    fxCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    fxCtx.restore();
+  }
+
+  // ۷) لرزش میرای کادر تخته
+  if (FX.shake && boardFrameEl) {
+    const t = (now - FX.shake.t0) / FX.shake.dur;
+    if (t >= 1) {
+      boardFrameEl.style.transform = '';
+      FX.shake = null;
+    } else {
+      alive = true;
+      const damp = (1 - t) * FX.shake.amp;
+      const dx = Math.sin(t * Math.PI * 5) * damp;
+      const dy = Math.cos(t * Math.PI * 4) * damp * 0.6;
+      boardFrameEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+    }
+  }
+
+  // اثرهای تازه‌ای که درون همین فریم (مثلاً در onImpact) ساخته شدند
+  if (FX.pops.length || FX.rings.length || FX.sparks.length || FX.shards.length ||
+      FX.callouts.length || FX.orbs.length || FX.coins.length || FX.confetti.length || FX.shake) {
+    alive = true;
+  }
+
+  if (alive) {
+    requestAnimationFrame(fxFrame);
+  } else {
+    FX.running = false;
+    FX.lastNow = 0;
+  }
+}
+
+// ترتیب کاشی‌های واژه: افقی از راست به چپ، عمودی از بالا به پایین
+function orderedMatchCells(match) {
+  const cells = match.cells.slice();
+  const sameRow = cells.every(cell => cell.r === cells[0].r);
+  if (sameRow) cells.sort((a, b) => b.c - a.c);
+  return cells;
+}
+
+function praiseFor(length) {
+  if (length >= 5) return 'شاهکار!';
+  if (length === 4) return 'فوق‌العاده!';
+  return 'عالی!';
+}
+
+// جشن کامل یک واژه‌ی تازه: موج پاپ، حلقه، ذرات، متن فنری و گوی‌های پرنده
+function celebrateWord(match, info) {
+  const L = getBoardLayout();
+  const cells = orderedMatchCells(match);
+  const pts = cells.map(cell => boardToViewport(
+    L.x + cell.c * L.pitch + L.tile / 2,
+    L.y + cell.r * L.pitch + L.tile / 2
+  ));
+  if (!pts.length) return;
+
+  const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+  const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
+  const tileSize = L.tile * pts[0].s;
+  const stack = info.stack || 0;   // واژه‌های هم‌زمان روی هم نیفتند
+
+  // ۱) موج پاپ راست‌به‌چپ روی کاشی‌های واژه (کاشی‌هایی که قرار است بشکنند
+  //    خودشان در shatterMatchedCells بزرگ می‌شوند، پس اینجا تکرار نمی‌شود)
+  if (!info.shatter) fxTilePopWave(cells);
+
+  // ۲) حلقه‌ی طلایی و ذرات درخشان از مرکز واژه
+  fxRing(cx, cy, tileSize * 0.35, tileSize * (info.isNewTarget ? 2.1 : 1.5));
+  fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75);
+
+  // ۳) متن شناور فنری: امتیاز + تحسین
+  const lines = [{
+    text: `+${toPersianNum(info.gained)}`,
+    size: Math.max(20, Math.round(tileSize * 0.42)),
+    color: '#fde047',
+    glow: 'rgba(251, 191, 36, 0.95)'
+  }];
+  if (info.isNewTarget) {
+    lines.push({
+      text: praiseFor(match.length),
+      size: Math.max(16, Math.round(tileSize * 0.32)),
+      color: '#ffe9a3',
+      glow: 'rgba(245, 185, 66, 0.95)'
+    });
+  }
+  fxCallout(cx, cy - tileSize * 0.55 - stack * Math.max(32, tileSize * 0.45), lines, info.isNewTarget ? 1500 : 1200);
+
+  // ۴) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در کارت هدف،
+  //    واژه‌ی جایزه به پیل قلک در سربرگ
+  if (info.isNewTarget) {
+    const anchor = goalWordAnchor(match.word);
+    noteSlotRevealStart();
+    fxOrb({ x: cx, y: cy }, anchor, 'gold', () => {
+      revealWordSlots(match.word);
+      fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
+      pulseElement(goalCardEl, 'fx-goal-pulse');
+      noteSlotRevealDone();
+    });
+  } else {
+    const piggyPill = document.getElementById('piggyBtn');
+    const pr = piggyPill ? piggyPill.getBoundingClientRect() : null;
+    const dest = pr
+      ? { x: pr.left + pr.width * 0.5, y: pr.top + pr.height * 0.5 - 12 }
+      : { x: window.innerWidth / 2, y: 80 };
+
+    fxOrb({ x: cx, y: cy }, dest, 'gold', () => {
+      pulseElement(piggyPill, 'fx-bounce');
+      fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
+    });
+  }
+
+  // ۵) گوی ستاره‌ای رز-طلایی به قلک + پالس فنری و نشان «+۱»
+  const piggy = document.getElementById('piggyBtn');
+  if (piggy) {
+    const pr = piggy.getBoundingClientRect();
+    const dest = { x: pr.left + pr.width * 0.5, y: pr.top + pr.height * 0.5 };
+
+    fxOrb({ x: cx, y: cy }, dest, 'piggy', () => {
+      pulseElement(piggy, 'fx-bounce');
+      SFX.piggySparkle();
+      fxRing(dest.x, dest.y, 6, 40, '251, 113, 133', 460);
+      fxCallout(dest.x, pr.bottom + 64 + stack * 24, [{
+        text: '+۱',
+        size: 18,
+        color: '#fda4af',
+        glow: 'rgba(244, 63, 94, 0.95)'
+      }], 1000);
+    });
+  }
+
+  // ۶) لرزش ظریف تخته برای واژه‌ی هدف
+  if (info.isNewTarget) fxBoardShake(2, 150);
+}
+
+
+/********************************************************************
+ * ۱۱. ذرات انفجار و متن‌های شناور روی بوم (Particles & Floating Banners)
+ ********************************************************************/
+function spawnBurstParticles(x, y, color = '#fbbf24') {
+  for (let i = 0; i < 12; i++) {
+    const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+    const speed = 1.8 + Math.random() * 3.5;
+    state.particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.8,
+      r: 3 + Math.random() * 3.5,
+      alpha: 1,
+      color
+    });
+  }
+}
+
+function spawnFloatingText(text, x, y, color = '#fde047') {
+  state.floatingTexts.push({
+    text,
+    x,
+    y,
+    vy: -1.15,
+    alpha: 1,
+    scale: 1,
+    color
+  });
+}
+
+
+/********************************************************************
+ * ۱۲. رندرینگ گرافیکی ۶۰ فریم بر ثانیه با پشتیبانی از High-DPI و Wrap-Around
+ ********************************************************************/
+// ── چیدمان متقارن تخته (مستقل از اندازه‌ی شبکه) ────────────────────
+// حاشیه‌ی داخلی (pad) از هر چهار طرف دقیقاً یکسان است و فاصله‌ی بین
+// کاشی‌ها (gap) برای همه‌ی ستون‌ها و سطرها از یک فرمول واحد می‌آید:
+//   span = N*tile + (N-1)*gap = S - 2*pad
+// با تغییر gridSize (۳، ۴ یا ۵) همان چیدمان متقارن حفظ می‌شود.
+const BOARD_PAD_RATIO = 0.030;  // ۳٪ ضلع تخته، از هر چهار سمت
+const BOARD_GAP_RATIO = 0.021;  // ۲.۱٪ ضلع تخته، بین هر دو کاشی مجاور
+
+function getBoardLayout() {
+  const N = gridSize || 3;
+  const W = canvas.clientWidth || 0;
+  const H = canvas.clientHeight || W;
+  const S = Math.min(W, H);
+  const pad = S * BOARD_PAD_RATIO;
+  const gap = S * BOARD_GAP_RATIO;
+  const tile = (S - pad * 2 - gap * (N - 1)) / N;
+  const pitch = tile + gap;
+  const originX = (W - S) / 2;
+  const originY = (H - S) / 2;
+  return {
+    W, H, S, pad, gap, tile, pitch, gridSize: N,
+    x: originX + pad,
+    y: originY + pad,
+    span: tile * N + gap * (N - 1),
+    // دوره‌ی چرخه‌ی نوار نقاله شامل فاصله‌ی بعد از آخرین کاشی هم هست
+    period: pitch * N
+  };
+}
+
+// مرکز نوری گلیف بر اساس جعبه‌ی جوهر واقعی حرف محاسبه می‌شود تا
+// حروف بلند (گ، ظ، ا) و کاسه‌های عمیق (ن، ی، و) دقیقاً وسط بنشینند.
+const glyphOffsetCache = new Map();
+
+function getGlyphOffset(letter, fontSize) {
+  const key = `${fontSize}|${letter}`;
+  const cached = glyphOffsetCache.get(key);
+  if (cached) return cached;
+
+  ctx.save();
+  ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const m = ctx.measureText(letter);
+  ctx.restore();
+
+  const ascent = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : fontSize * 0.72;
+  const descent = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : fontSize * 0.22;
+  const inkLeft = Number.isFinite(m.actualBoundingBoxLeft) ? m.actualBoundingBoxLeft : 0;
+  const inkRight = Number.isFinite(m.actualBoundingBoxRight) ? m.actualBoundingBoxRight : 0;
+
+  const offset = {
+    x: -(inkRight - inkLeft) / 2,
+    y: (ascent - descent) / 2
+  };
+  glyphOffsetCache.set(key, offset);
+  return offset;
+}
+
+// اندازه‌ی بیت‌مپ از جعبه‌ی چیدمان (clientWidth) گرفته می‌شود، نه از
+// getBoundingClientRect که هنگام انیمیشن scale صفحه، اندازه‌ی کوچک‌تر
+// را برمی‌گرداند و باعث بریدگی ستون راست و سطر پایین می‌شد.
+function syncCanvasBackingStore() {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth;
+  const cssH = canvas.clientHeight;
+  if (!cssW || !cssH) return;
+
+  const bw = Math.max(1, Math.round(cssW * dpr));
+  const bh = Math.max(1, Math.round(cssH * dpr));
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+    glyphOffsetCache.clear();
+  }
+  // نگاشت دقیق مختصات CSS به بیت‌مپ، مستقل از transform والدین
+  ctx.setTransform(bw / cssW, 0, 0, bh / cssH, 0, 0);
+}
+
+function resizeCanvas() {
+  syncCanvasBackingStore();
+}
+
+function drawRoundedRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ── بافت رگه‌ی چوب بلوط عسلی (رویه‌ای، بدون هیچ فایل تصویری بیرونی) ──────
+// یک بار روی بومِ خارج از صفحه ساخته و کش می‌شود؛ هر کاشی در هر فریم فقط
+// یک fill با الگو انجام می‌دهد تا رندر در ۶۰ فریمِ ثابت بماند.
+const WOOD_GRAIN_SIZE = 320;   // بزرگ‌تر از هر کاشی ⇒ تکرار الگو داخل یک کاشی دیده نمی‌شود
+const WOOD_GRAIN_SS = 2;       // نمونه‌برداری ۲ برابر برای رگه‌های نرم روی نمایشگر پرتراکم
+const WOOD_GRAIN_INK = 'rgba(92, 48, 12, 0.11)';
+let woodGrainPattern = null;
+
+function getWoodGrainPattern() {
+  if (woodGrainPattern) return woodGrainPattern;
+
+  const S = WOOD_GRAIN_SIZE;
+  const off = document.createElement('canvas');
+  off.width = S * WOOD_GRAIN_SS;
+  off.height = S * WOOD_GRAIN_SS;
+  const g = off.getContext('2d');
+  if (!g) return null;
+
+  g.scale(WOOD_GRAIN_SS, WOOD_GRAIN_SS);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.strokeStyle = WOOD_GRAIN_INK;
+
+  // PRNG قطعی (xorshift) تا رگه‌ها در هر بارگذاری دقیقاً یکسان باشند
+  let seed = 0x9E3779B9;
+  const rand = () => {
+    seed ^= seed << 13; seed >>>= 0;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5; seed >>>= 0;
+    return seed / 4294967296;
+  };
+
+  const TAU = Math.PI * 2;
+
+  // ۱) رگه‌های کشیده و مواج؛ تناوب صحیح در محور افقی ⇒ الگو بدون درز تکرار می‌شود
+  const streaks = 54;
+  for (let i = 0; i < streaks; i++) {
+    const baseY = (i + rand() * 0.85) * (S / streaks);
+    const amp = 1.2 + rand() * 5.2;
+    const k1 = 1 + Math.floor(rand() * 2);
+    const k2 = 2 + Math.floor(rand() * 3);
+    const p1 = rand() * TAU;
+    const p2 = rand() * TAU;
+    g.lineWidth = 0.5 + rand() * 1.5;
+    for (let wrap = -1; wrap <= 1; wrap++) {
+      g.beginPath();
+      for (let x = 0; x <= S; x += 6) {
+        const t = (x / S) * TAU;
+        const y = baseY + wrap * S + amp * Math.sin(k1 * t + p1) + amp * 0.4 * Math.sin(k2 * t + p2);
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+
+  // ۲) چند کمانِ کوتاه (گره/تاج چوب) برای حس ارگانیک
+  for (let i = 0; i < 8; i++) {
+    const cx = rand() * S;
+    const cy = rand() * S;
+    const rx = 10 + rand() * 22;
+    const ry = 3 + rand() * 6;
+    g.lineWidth = 0.6 + rand() * 0.9;
+    for (let wx = -1; wx <= 1; wx++) {
+      for (let wy = -1; wy <= 1; wy++) {
+        g.beginPath();
+        g.ellipse(cx + wx * S, cy + wy * S, rx, ry, 0, Math.PI * 1.04, Math.PI * 1.96);
+        g.stroke();
+      }
+    }
+  }
+
+  const pattern = ctx.createPattern(off, 'repeat');
+  // نگاشت بومِ ۲ برابری به واحد CSS تا تراکم رگه‌ها مستقل از DPR بماند
+  if (pattern && pattern.setTransform && typeof DOMMatrix !== 'undefined') {
+    pattern.setTransform(new DOMMatrix([1 / WOOD_GRAIN_SS, 0, 0, 1 / WOOD_GRAIN_SS, 0, 0]));
+  }
+  woodGrainPattern = pattern;
+  return woodGrainPattern;
+}
+
+// رسم یک کاشی سه‌بعدی «چوب بلوط عسلیِ حکاکی‌شده» با حروف فارسی
+// drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
+// بدنه، رویه و لبه‌ی ضخامتِ گردویی همگی کاملاً داخل همین اندازه می‌مانند
+// تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند.
+function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
+  if (!(size > 0)) return;
+
+  const cx = drawX + size / 2;
+  const cy = drawY + size / 2 + (tile.yOffset || 0);
+  const bevel = Math.max(1.6, size * 0.032);
+  const radius = Math.max(8, size * 0.23);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (tile.scale !== 1) ctx.scale(tile.scale, tile.scale);
+
+  const x = -size / 2;
+  const y = -size / 2;
+  // رویه‌ی چوبی کمی بالاتر می‌نشیند تا لبه‌ی ضخامتِ گردویی در پایین دیده شود
+  const rimTop = Math.max(1.2, size * 0.024);
+  const rimBottom = Math.max(3.2, size * 0.068);
+  const fx = x + bevel;
+  const fy = y + rimTop;
+  const fw = size - bevel * 2;
+  const fh = size - rimTop - rimBottom;
+  const fr = Math.max(6, radius - bevel);
+  const faceCY = fy + fh / 2;
+
+  // ۱. سایه زیرین کاشی روی بستر ذغالی
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+  drawRoundedRect(x, y + Math.max(3, size * 0.06), size, size, radius);
+  ctx.fill();
+
+  // ۲. بدنه و لبه‌ی ضخامت (گردویی تیره) — کل محدوده‌ی کاشی، هندسه دست‌نخورده
+  ctx.fillStyle = tile.matched ? '#d97706' : isHinted ? '#0284c7' : '#6E3E12';
+  drawRoundedRect(x, y, size, size, radius);
+  ctx.fill();
+
+  // ۳. رویه‌ی چوب عسلی با گرادیان قطری (بالا-چپ روشن ← پایین-راست تیره)
+  const grad = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+  if (tile.matched) {
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.5, '#facc15');
+    grad.addColorStop(1, '#eab308');
+  } else if (isHinted) {
+    grad.addColorStop(0, '#e0f2fe');
+    grad.addColorStop(1, '#7dd3fc');
+  } else {
+    grad.addColorStop(0, '#E8BA7E');
+    grad.addColorStop(0.5, '#CE934E');
+    grad.addColorStop(1, '#A66829');
+  }
+
+  ctx.fillStyle = grad;
+  drawRoundedRect(fx, fy, fw, fh, fr);
+  ctx.fill();
+
+  // ۳.۵ رگه‌های چوب (الگوی کش‌شده)؛ هر حرف ناحیه‌ی متفاوتی از بافت را می‌گیرد
+  if (!isHinted) {
+    const grain = getWoodGrainPattern();
+    if (grain) {
+      const code = tile.letter ? tile.letter.charCodeAt(0) : 0;
+      const m = 200 + size;
+      ctx.save();
+      drawRoundedRect(fx, fy, fw, fh, fr);
+      ctx.clip();
+      ctx.translate(-((code * 53) % 200), -((code * 97) % 200));
+      ctx.fillStyle = grain;
+      ctx.fillRect(fx - m, fy - m, fw + m * 2, fh + m * 2);
+      ctx.restore();
+    }
+  }
+
+  // ۴. کادر ظریف داخلی (لبه‌ی حکاکی)
+  ctx.strokeStyle = tile.matched ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(74, 38, 10, 0.5)';
+  ctx.lineWidth = isHinted ? 2.4 : 1.2;
+  ctx.stroke();
+
+  // ۴.۱ هایلایت آفتاب‌خورده‌ی لبه‌ی بالا + سایه‌ی عمقِ حکاکی در پایین رویه
+  const sunRGB = isHinted ? '255, 255, 255' : '255, 236, 198';
+  ctx.save();
+  drawRoundedRect(fx, fy, fw, fh, fr);
+  ctx.clip();
+  const sun = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.34);
+  sun.addColorStop(0, `rgba(${sunRGB}, 0.55)`);
+  sun.addColorStop(1, `rgba(${sunRGB}, 0)`);
+  ctx.fillStyle = sun;
+  ctx.fillRect(fx, fy, fw, fh * 0.34);
+
+  const depth = ctx.createLinearGradient(0, fy + fh * 0.62, 0, fy + fh);
+  depth.addColorStop(0, 'rgba(58, 28, 6, 0)');
+  depth.addColorStop(1, 'rgba(58, 28, 6, 0.3)');
+  ctx.fillStyle = depth;
+  ctx.fillRect(fx, fy + fh * 0.62, fw, fh * 0.38);
+  ctx.restore();
+
+  // خط روشن و نازکِ لبه‌ی بالای رویه
+  ctx.strokeStyle = `rgba(${sunRGB}, 0.55)`;
+  ctx.lineWidth = Math.max(1.2, size * 0.022);
+  ctx.beginPath();
+  ctx.moveTo(fx + fr * 0.9, fy + ctx.lineWidth / 2);
+  ctx.lineTo(fx + fw - fr * 0.9, fy + ctx.lineWidth / 2);
+  ctx.stroke();
+
+  // ۴.۵ هایلایت ملایم واژه‌ی تازه‌یافته یا حرفِ بازکاشت‌شده
+  const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
+  if (pulse > 0.01) {
+    ctx.fillStyle = `rgba(251, 191, 36, ${0.16 * pulse})`;
+    drawRoundedRect(fx, fy, fw, fh, fr);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * pulse})`;
+    ctx.lineWidth = Math.max(1.6, size * 0.032);
+    drawRoundedRect(fx, fy, fw, fh, fr);
+    ctx.stroke();
+  }
+
+  // ۴.۶ درخشش طلایی گرم لحظه‌ی شکستن کاشی
+  const flash = tile.flash || 0;
+  if (flash > 0.01) {
+    ctx.fillStyle = `rgba(251, 191, 36, ${0.42 * flash})`;
+    drawRoundedRect(fx, fy, fw, fh, fr);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(255, 247, 214, ${0.95 * flash})`;
+    ctx.lineWidth = Math.max(2, size * 0.05);
+    ctx.stroke();
+  }
+
+  // ۵. حرف فارسی با حکاکی لیزری: هایلایت روشنِ زیرین + جوهر تیره‌ی عمیق
+  const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.58));
+  ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const off = getGlyphOffset(tile.letter, fontSize);
+  ctx.fillStyle = 'rgba(255, 224, 172, 0.45)';
+  ctx.fillText(tile.letter, off.x, faceCY + off.y + 1);
+  ctx.fillStyle = tile.matched ? '#78350f' : '#230E03';
+  ctx.fillText(tile.letter, off.x, faceCY + off.y);
+
+  ctx.restore();
+}
+
+function renderBoard(now) {
+  // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان در هر فریم (ضد بریدگی لبه‌ها)
+  syncCanvasBackingStore();
+
+  const L = getBoardLayout();
+  const { W, H, x: gridX, y: gridY, tile, pitch, span, period } = L;
+  if (!W || !H || !(tile > 0)) {
+    requestAnimationFrame(renderBoard);
+    return;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  // محو شدن تدریجی هایلایت واژه‌های یافته‌شده
+  const dt = renderBoard._lastNow ? Math.min(80, now - renderBoard._lastNow) : 16;
+  renderBoard._lastNow = now;
+  const pulseDecay = dt / 1700;
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      const t = state.grid[r] && state.grid[r][c];
+      if (t && t.foundPulse > 0) {
+        t.foundPulse = Math.max(0, t.foundPulse - pulseDecay);
+      }
+      if (t && t.morph > 0) {
+        t.morph = Math.max(0, t.morph - dt / 420);
+      }
+    }
+  }
+
+  const cellRadius = Math.max(7, tile * 0.19);
+
+  // ۱. رسم خانه‌های پس‌زمینه تخته (دقیقاً هم‌اندازه و هم‌مکان کاشی‌ها)
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255, 235, 190, 0.055)' : 'rgba(0, 0, 0, 0.22)';
+      drawRoundedRect(gridX + c * pitch, gridY + r * pitch, tile, tile, cellRadius);
+      ctx.fill();
+    }
+  }
+
+  // هایلایت ردیف یا ستون در حال کشیدن (هم‌مختصات با کاشی‌ها)
+  if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {
+    const i = state.drag.index;
+    if (i >= 0 && i < gridSize) {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      if (state.drag.axis === 'ROW') {
+        drawRoundedRect(gridX, gridY + i * pitch, span, tile, cellRadius);
+      } else {
+        drawRoundedRect(gridX + i * pitch, gridY, tile, span, cellRadius);
+      }
+      ctx.fill();
+    }
+  }
+
+  // بررسی کاشی‌های راهنما (Hint)
+  const hintLineAxis = state.hint ? state.hint.axis : null;
+  const hintLineIndex = state.hint ? state.hint.index : -1;
+
+  // ۲. رسم کاشی‌ها (همراه با Wrap-Around دوطرفه هنگام کشیدن نوار نقاله)
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      const tileObj = state.grid[r] && state.grid[r][c];
+      if (!tileObj) continue;
+
+      const isDraggingRow = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'ROW' && state.drag.index === r;
+      const isDraggingCol = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'COL' && state.drag.index === c;
+
+      const isHinted = (hintLineAxis === 'ROW' && hintLineIndex === r) || (hintLineAxis === 'COL' && hintLineIndex === c);
+
+      const baseX = gridX + c * pitch;
+      const baseY = gridY + r * pitch;
+
+      if (isDraggingRow) {
+        // نوار نقاله‌ی افقی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
+        if (Math.abs(state.drag.offsetPx) < 0.001) {
+          drawSingleTile(tileObj, baseX, baseY, tile, isHinted);
+        } else {
+          const rel = (((baseX - gridX + state.drag.offsetPx) % period) + period) % period;
+          const wrappedX = gridX + rel;
+          drawSingleTile(tileObj, wrappedX, baseY, tile, isHinted);
+          // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
+          if (wrappedX + tile > gridX + period) {
+            drawSingleTile(tileObj, wrappedX - period, baseY, tile, isHinted);
+          }
+          if (wrappedX < gridX + tile) {
+            drawSingleTile(tileObj, wrappedX + period, baseY, tile, isHinted);
+          }
+        }
+      } else if (isDraggingCol) {
+        // نوار نقاله‌ی عمودی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
+        if (Math.abs(state.drag.offsetPx) < 0.001) {
+          drawSingleTile(tileObj, baseX, baseY, tile, isHinted);
+        } else {
+          const rel = (((baseY - gridY + state.drag.offsetPx) % period) + period) % period;
+          const wrappedY = gridY + rel;
+          drawSingleTile(tileObj, baseX, wrappedY, tile, isHinted);
+          // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
+          if (wrappedY + tile > gridY + period) {
+            drawSingleTile(tileObj, baseX, wrappedY - period, tile, isHinted);
+          }
+          if (wrappedY < gridY + tile) {
+            drawSingleTile(tileObj, baseX, wrappedY + period, tile, isHinted);
+          }
+        }
+      } else {
+        drawSingleTile(tileObj, baseX, baseY, tile, isHinted);
+      }
+    }
+  }
+
+  // ۳. رسم کادر راهنما روی ردیف یا ستون پیشنهاد شده
+  if (state.hint) {
+    const i = state.hint.index;
+    if (i >= 0 && i < gridSize) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulse * 0.45})`;
+      ctx.lineWidth = Math.max(2.5, tile * 0.055);
+      if (state.hint.axis === 'ROW') {
+        drawRoundedRect(gridX, gridY + i * pitch, span, tile, cellRadius + 2);
+      } else {
+        drawRoundedRect(gridX + i * pitch, gridY, tile, span, cellRadius + 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ۴. بروزرسانی و رسم ذرات انفجار (Particles)
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.14;
+    p.alpha -= 0.028;
+
+    if (p.alpha <= 0) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ۵. بروزرسانی و رسم بنرهای امتیاز شناور (Floating Word Banners)
+  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = state.floatingTexts[i];
+    ft.y += ft.vy;
+    ft.alpha -= 0.018;
+
+    if (ft.alpha <= 0) {
+      state.floatingTexts.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.alpha);
+    ctx.font = `900 18px 'Vazirmatn', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const clampedX = Math.max(62, Math.min(W - 62, ft.x));
+    const clampedY = Math.max(22, Math.min(H - 22, ft.y));
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(5, 25, 32, 0.9)';
+    ctx.strokeText(ft.text, clampedX, clampedY);
+
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, clampedX, clampedY);
+    ctx.restore();
+  }
+
+  requestAnimationFrame(renderBoard);
+}
