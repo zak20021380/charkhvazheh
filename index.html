@@ -419,24 +419,25 @@
 
     /* ================================================================
        OBJECTIVE CARD — «واژه‌های معما»
-       دو طبقه‌ی جمع‌وجور: سرصفحه‌ی باریک بالا + سینی تمام‌عرض خانه‌ها.
-       هیچ‌چیز در این کارت با متن امتیاز رقابت نمی‌کند؛ سینی ۱۰۰٪ عرض
-       کارت را می‌گیرد و گروه‌ها آزادانه در یک یا دو ردیف می‌نشینند.
+       پلاک فشرده‌ی گردویی-طلایی، هم‌جنس دقیق قاب چوبی تخته:
+       سرصفحه‌ی باریک با خط مویی طلایی + سینی خانه‌ها، بدون فضای مرده.
        ================================================================ */
     .objective-card {
       width: 100%;
       flex: 0 0 auto;
-      padding: 7px clamp(8px, 2.4vw, 12px) 8px;
-      border-radius: 16px;
+      padding: 7px 12px 9px;
+      border-radius: 14px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 3px;
-      /* ریم طلایی بسیار محو درون کارت، هم‌خانواده‌ی قاب چوبی تخته */
+      gap: 0;
+      background: linear-gradient(180deg, rgba(46, 26, 11, 0.94) 0%, rgba(28, 15, 6, 0.97) 100%);
+      border: 1.5px solid rgba(238, 190, 92, 0.55);
       box-shadow:
-        0 8px 22px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        inset 0 0 0 1px rgba(238, 190, 92, 0.1);
+        0 6px 16px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 232, 165, 0.22);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
 
     /* — طبقه‌ی ۱: سرصفحه‌ی باریک (عنوان راست، امتیاز چپ) — */
@@ -446,35 +447,45 @@
       justify-content: space-between;
       gap: 8px;
       direction: rtl;
-      min-height: 14px;
+      min-height: 16px;
       line-height: 1.15;
-      padding-inline: 1px;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(238, 190, 92, 0.18);
     }
     .obj-title {
       font-size: clamp(11px, 3.05vw, 12px);
       font-weight: 800;
       letter-spacing: 0.2px;
-      color: #e6c684;
+      color: #F6E7C2;
       white-space: nowrap;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     }
     .obj-count {
       font-weight: 700;
-      color: rgba(255, 243, 214, 0.58);
+      color: rgba(238, 190, 92, 0.85);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0;
     }
     .obj-score {
-      font-size: clamp(11px, 3.05vw, 12px);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: clamp(10px, 2.9vw, 11.5px);
       font-weight: 600;
-      color: rgba(255, 246, 222, 0.64);
+      color: rgba(255, 241, 209, 0.8);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, rgba(238, 190, 92, 0.2) 0%, rgba(120, 78, 22, 0.3) 100%);
+      border: 1px solid rgba(238, 190, 92, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255, 232, 165, 0.14);
     }
     .obj-score b {
-      color: #fff3d4;
+      color: #FFF6DC;
       font-weight: 900;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
     }
 
     /* — طبقه‌ی ۲: سینی تمام‌عرض خانه‌های واژه — */
@@ -483,19 +494,24 @@
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
-      gap: 8px 14px;
+      gap: 6px 8px;
       direction: rtl;
-      padding: 6px 4px 2px;
+      padding: 0;
       width: 100%;
       min-width: 0;
     }
-    /* هر واژه‌ی هدف یک گروه از کاشی‌های کوچک، از راست به چپ */
+    /* هر واژه‌ی هدف: یک سینی فرورفته‌ی کوچک تا واژه به‌عنوان یک واحد خوانده شود */
     .obj-word {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       direction: rtl;
       flex: 0 0 auto;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(14, 7, 2, 0.45);
+      border: 1px solid rgba(238, 190, 92, 0.16);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
     }
 
     /* خانه‌ی قفل‌شده: سوکت فرورفته‌ی گردویی-کهربایی با نقطه‌ی طلایی محو */
@@ -584,145 +600,48 @@
     @keyframes goalCardPulse {
       0% {
         box-shadow:
-          0 8px 22px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 255, 255, 0.16),
-          inset 0 0 0 1px rgba(238, 190, 92, 0.1);
+          0 6px 16px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 232, 165, 0.22);
       }
       32% {
         box-shadow:
           0 0 0 2px rgba(253, 224, 71, 0.85),
           0 0 24px rgba(245, 185, 66, 0.65),
-          inset 0 1px 0 rgba(255, 255, 255, 0.16);
+          inset 0 1px 0 rgba(255, 232, 165, 0.3);
       }
       100% {
         box-shadow:
-          0 8px 22px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 255, 255, 0.16),
-          inset 0 0 0 1px rgba(238, 190, 92, 0.1);
+          0 6px 16px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 232, 165, 0.22);
       }
     }
 
     /* ================================================================
-       FOUND-WORDS STRIP  (label pinned right, pills scroll to the left)
+       BOMB TARGETING BANNER (floating over the board, no layout cost)
        ================================================================ */
-    .words-row {
-      position: relative;
-      width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      overflow: hidden;            /* پیل‌ها هرگز از لبه‌ی صفحه بیرون نمی‌زنند */
-      flex: 0 0 auto;
-      min-height: 26px;
-      display: flex;
-      align-items: center;
-      gap: clamp(4px, 1.5vw, 7px);
-    }
-    .words-label {
-      flex: 0 0 auto;
-      font-size: clamp(9px, 2.6vw, 11px);
-      font-weight: 800;
-      color: #7dd3fc;
-      opacity: 0.85;
-      white-space: nowrap;
-    }
-    /* کادر شیشه‌ای تک‌خطی و بریده‌شده که هم‌عرض تخته است */
-    .words-glass {
-      flex: 1 1 auto;
-      min-width: 0;
-      max-width: 100%;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      overflow: hidden;
-      padding: 3px clamp(6px, 2vw, 10px);
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(11, 64, 72, 0.62) 0%, rgba(4, 30, 36, 0.8) 100%);
-      border: 1px solid rgba(125, 211, 252, 0.16);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 10px rgba(0, 0, 0, 0.26);
-      -webkit-backdrop-filter: blur(7px);
-      backdrop-filter: blur(7px);
-    }
-    .words-scroll {
-      flex: 1 1 auto;
-      min-width: 0;
-      max-width: 100%;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-x: contain;
-      padding-block: 1px;
-    }
-    .words-scroll::-webkit-scrollbar { display: none; }
-    .words-scroll.fade-mask {
-      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px);
-      mask-image: linear-gradient(to right, transparent 0, #000 22px);
-    }
-    .words-scroll.fade-back {
-      -webkit-mask-image: linear-gradient(to left, transparent 0, #000 22px);
-      mask-image: linear-gradient(to left, transparent 0, #000 22px);
-    }
-    .words-scroll.fade-mask.fade-back {
-      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
-    }
-    .words-list {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      min-height: 22px;
-      padding-inline-end: 2px;
-    }
-    .word-pill {
-      flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px clamp(5px, 1.8vw, 9px);
-      border-radius: 999px;
-      font-size: clamp(9.5px, 2.7vw, 11.5px);
-      font-weight: 800;
-      white-space: nowrap;
-      color: #d1fae5;
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(5, 80, 70, 0.4) 100%);
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .word-pill b {
-      font-size: 0.85em;
-      font-weight: 900;
-      color: #fcd34d;
-      font-variant-numeric: tabular-nums;
-    }
-    .words-empty {
-      font-size: clamp(8.5px, 2.5vw, 10.5px);
-      font-style: italic;
-      color: rgba(207, 250, 254, 0.45);
-      white-space: nowrap;
-      padding-inline-start: 2px;
-    }
-
-    /* Bomb targeting banner overlays the strip without shifting layout */
     .bomb-banner {
       position: absolute;
-      inset: 0;
-      z-index: 6;
+      top: 6px;
+      left: 0;
+      right: 0;
+      margin-inline: auto;
+      width: max-content;
+      max-width: calc(100% - 10px);
+      z-index: 7;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 3px clamp(7px, 2.4vw, 11px);
-      border-radius: 10px;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
       background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
       color: #3b1e02;
       font-size: clamp(9px, 2.7vw, 11px);
       font-weight: 900;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.42);
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.42),
+        0 0 0 1px rgba(255, 247, 214, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
       animation: popIn 0.2s ease;
     }
     .bomb-banner > span {
@@ -961,7 +880,8 @@
        ================================================================ */
     @media (max-height: 640px) {
       .app-shell { gap: clamp(3px, 0.9vh, 6px); }
-      .objective-card { padding-top: 5px; padding-bottom: 6px; gap: 2px; }
+      .objective-card { padding: 5px 10px 6px; }
+      .obj-topline { padding-bottom: 4px; margin-bottom: 4px; }
       .power-btn { min-height: 54px; }
     }
     /* ================================================================
@@ -2053,25 +1973,14 @@
       <div id="hudGoalSlots" class="obj-slots" role="group" aria-label="واژه‌های هدف مرحله"></div>
     </section>
 
-    <!-- ================= FOUND WORDS STRIP ================= -->
-    <div class="words-row">
+    <!-- ================= CENTER 5x5 CONVEYOR BOARD (untouched) ================= -->
+    <main class="board-stage">
+      <!-- بنر شناور حالت بمب: روی تخته می‌نشیند و هیچ فضای چیدمانی نمی‌گیرد -->
       <div id="bombPromptBanner" class="bomb-banner hidden">
         <span>یک خانه روی صفحه را برای انفجار ۳×۳ لمس کنید!</span>
         <button id="cancelBombBtn" type="button">لغو</button>
       </div>
 
-      <span class="words-label">واژه‌ها:</span>
-      <div id="wordTickerGlass" class="words-glass">
-        <div id="wordTickerWrap" class="words-scroll">
-          <div id="wordTickerList" class="words-list">
-            <span class="words-empty">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ================= CENTER 5x5 CONVEYOR BOARD (untouched) ================= -->
-    <main class="board-stage">
       <div class="board-frame">
         <div class="board-inner">
           <canvas id="boardCanvas"></canvas>
@@ -3225,19 +3134,9 @@
       // کارت هدف: خانه‌های خالی واژه‌های همین مرحله
       buildObjectiveSlots();
 
-      if (!opts.keepTicker) resetTicker();
-
       resizeCanvas();
       updateHUD();
       saveProgress();
-    }
-
-    function resetTicker() {
-      const tickerList = document.getElementById('wordTickerList');
-      if (tickerList) {
-        tickerList.innerHTML = `<span class="words-empty">ردیف یا ستون را بلغزانید تا کلمه بسازید...</span>`;
-      }
-      updateTickerFade();
     }
 
     // بازکاشت واژه‌های هدف باقی‌مانده پس از انفجار؛ هر واژه یک لغزش تا حل
@@ -4206,7 +4105,7 @@
       fxCallout(cx, cy - tileSize * 0.55 - stack * Math.max(32, tileSize * 0.45), lines, info.isNewTarget ? 1500 : 1200);
 
       // ۴) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در کارت هدف،
-      //    واژه‌ی جایزه به نوار «واژه‌ها:»
+      //    واژه‌ی جایزه به پیل قلک در سربرگ
       if (info.isNewTarget) {
         const anchor = goalWordAnchor(match.word);
         noteSlotRevealStart();
@@ -4217,15 +4116,14 @@
           noteSlotRevealDone();
         });
       } else {
-        const pill = document.querySelector('#wordTickerList .word-pill');
-        const strip = pill || document.querySelector('.words-row');
-        const rect = strip ? strip.getBoundingClientRect() : null;
-        const dest = rect
-          ? { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 }
+        const piggyPill = document.getElementById('piggyBtn');
+        const pr = piggyPill ? piggyPill.getBoundingClientRect() : null;
+        const dest = pr
+          ? { x: pr.left + pr.width * 0.5, y: pr.top + pr.height * 0.5 - 12 }
           : { x: window.innerWidth / 2, y: 80 };
 
         fxOrb({ x: cx, y: cy }, dest, 'gold', () => {
-          pulseElement(document.querySelector('#wordTickerList .word-pill'), 'fx-pulse');
+          pulseElement(piggyPill, 'fx-bounce');
           fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
         });
       }
@@ -4773,14 +4671,12 @@
       state.mode = 'BOMB_TARGET';
       document.getElementById('btnBomb').classList.add('active-mode');
       document.getElementById('bombPromptBanner').classList.remove('hidden');
-      document.getElementById('wordTickerGlass').classList.add('hidden');
     }
 
     function cancelBombMode() {
       if (state.mode === 'BOMB_TARGET') state.mode = 'IDLE';
       document.getElementById('btnBomb').classList.remove('active-mode');
       document.getElementById('bombPromptBanner').classList.add('hidden');
-      document.getElementById('wordTickerGlass').classList.remove('hidden');
     }
 
     function executeBombAt(centerR, centerC) {
@@ -4922,7 +4818,7 @@
       saveProgress();
 
       // nonce تازه ⇒ چیدمان و پراکندگی متفاوت، اما همان واژه‌های هدف
-      loadLevel(state.level, state.boardNonce + 1, { keepProgress: true, keepTicker: true });
+      loadLevel(state.level, state.boardNonce + 1, { keepProgress: true });
       showToast('کاشی‌ها بُر زده شدند!', 'info');
     }
 
@@ -5167,45 +5063,20 @@
       syncMenuHUD();
     }
 
+    // تاریخچه‌ی کوتاه واژه‌های کشف‌شده (برای آمار/ذخیره) — بدون هیچ رندر نواری
     function addDiscoveredWordPill(word, score) {
       state.recentWords.unshift({ word, score });
       if (state.recentWords.length > 10) state.recentWords.pop();
-
-      const tickerList = document.getElementById('wordTickerList');
-      tickerList.innerHTML = '';
-      state.recentWords.forEach(item => {
-        const pill = document.createElement('span');
-        pill.className = 'word-pill';
-        pill.innerHTML = `<span>${item.word}</span><b>+${toPersianNum(item.score)}</b>`;
-        tickerList.appendChild(pill);
-      });
-
-      // برگشت به ابتدای صف (سمت راست در RTL) تا تازه‌ترین واژه دیده شود
-      const scroller = document.getElementById('wordTickerWrap');
-      if (scroller) scroller.scrollLeft = 0;
-      updateTickerFade();
     }
 
-    // ماسک محو لبه‌ها فقط زمانی که پیل‌ها واقعاً از عرض کادر بیرون می‌زنند
-    function updateTickerFade() {
-      const scroller = document.getElementById('wordTickerWrap');
-      if (!scroller) return;
-      const overflow = scroller.scrollWidth - scroller.clientWidth;
-      const pos = Math.abs(scroller.scrollLeft); // در RTL: ۰ یعنی ابتدای صف (سمت راست)
-      const atStart = overflow <= 2 || pos <= 2;
-      const atLeftEnd = overflow <= 2 || pos >= overflow - 2;
-      scroller.classList.toggle('fade-mask', overflow > 2 && !atLeftEnd);
-      scroller.classList.toggle('fade-back', overflow > 2 && !atStart);
-    }
-
-    // نوتیفیکیشن‌ها همیشه در فاصله‌ی میان نوار واژه‌ها و تخته بنشینند
+    // نوتیفیکیشن‌ها همیشه در فاصله‌ی میان کارت هدف و تخته بنشینند
     function positionToastLayer() {
       const layer = document.getElementById('toastOverlay');
       if (!layer) return;
-      // در بازی مکان قبلی (زیر نوار واژه‌ها) حفظ می‌شود؛ در منو زیر نوار وضعیت می‌نشیند
+      // در بازی زیر کارت هدف؛ در منو زیر نوار وضعیت
       const anchor = activeScreen === 'menu'
         ? document.querySelector('.menu-top')
-        : document.querySelector('.words-row');
+        : document.querySelector('.objective-card');
       if (!anchor) return;
       layer.style.top = `${Math.round(anchor.getBoundingClientRect().bottom + 4)}px`;
     }
@@ -5715,15 +5586,6 @@
         });
       }
 
-      // ماسک لبه‌ی نوار واژه‌ها هنگام تغییر اندازه صفحه
-      const tickerWrap = document.getElementById('wordTickerWrap');
-      if (tickerWrap) {
-        tickerWrap.addEventListener('scroll', updateTickerFade, { passive: true });
-        if (window.ResizeObserver) {
-          new ResizeObserver(() => updateTickerFade()).observe(tickerWrap);
-        }
-      }
-      updateTickerFade();
       positionToastLayer();
       window.addEventListener('resize', positionToastLayer);
 
