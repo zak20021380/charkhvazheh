@@ -96,8 +96,12 @@
     }
 
     .board-frame {
-      width: min(100%, 436px);
+      /* اندازه‌ی مربع دقیقاً از فضای عمودی باقی‌مانده می‌آید (fitBoardFrame)
+         تا تخته هرگز زیر کارت هدف یا دکمه‌های قدرت بریده نشود. */
+      width: var(--frame-size, min(100%, 436px));
+      height: var(--frame-size, auto);
       aspect-ratio: 1 / 1;
+      max-width: 100%;
       margin: 0 auto;
       padding: 8px;
       border-radius: 24px;
@@ -414,103 +418,163 @@
     }
 
     /* ================================================================
-       OBJECTIVE CARD — امتیاز + خانه‌های خالی واژه‌های هدف
+       OBJECTIVE CARD — «واژه‌های معما»
+       دو طبقه‌ی جمع‌وجور: سرصفحه‌ی باریک بالا + سینی تمام‌عرض خانه‌ها.
+       هیچ‌چیز در این کارت با متن امتیاز رقابت نمی‌کند؛ سینی ۱۰۰٪ عرض
+       کارت را می‌گیرد و گروه‌ها آزادانه در یک یا دو ردیف می‌نشینند.
        ================================================================ */
     .objective-card {
       width: 100%;
       flex: 0 0 auto;
-      padding: 6px clamp(7px, 2.4vw, 11px) 7px;
-      border-radius: 14px;
+      padding: 7px clamp(8px, 2.4vw, 12px) 8px;
+      border-radius: 16px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      align-items: stretch;
+      gap: 3px;
+      /* ریم طلایی بسیار محو درون کارت، هم‌خانواده‌ی قاب چوبی تخته */
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 0 0 1px rgba(238, 190, 92, 0.1);
     }
-    .obj-row {
+
+    /* — طبقه‌ی ۱: سرصفحه‌ی باریک (عنوان راست، امتیاز چپ) — */
+    .obj-topline {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: clamp(5px, 1.8vw, 9px);
-      min-width: 0;
-      /* همان ارتفاع فشرده‌ی پیشین کارت تا تخته جابه‌جا نشود */
-      min-height: clamp(25px, 7.18vw, 28px);
+      gap: 8px;
+      direction: rtl;
+      min-height: 14px;
+      line-height: 1.15;
+      padding-inline: 1px;
+    }
+    .obj-title {
+      font-size: clamp(11px, 3.05vw, 12px);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #e6c684;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .obj-count {
+      font-weight: 700;
+      color: rgba(255, 243, 214, 0.58);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0;
+    }
+    .obj-score {
+      font-size: clamp(11px, 3.05vw, 12px);
+      font-weight: 600;
+      color: rgba(255, 246, 222, 0.64);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .obj-score b {
+      color: #fff3d4;
+      font-weight: 900;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     }
 
-    /* گروه‌های حرف: هر واژه‌ی هدف یک گروه فشرده، چیده‌شده از راست به چپ */
+    /* — طبقه‌ی ۲: سینی تمام‌عرض خانه‌های واژه — */
     .obj-slots {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       align-items: center;
-      justify-content: flex-start;
-      gap: var(--word-gap, clamp(4px, 1.6vw, 8px));
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
+      gap: 8px 14px;
       direction: rtl;
+      padding: 6px 4px 2px;
+      width: 100%;
+      min-width: 0;
     }
+    /* هر واژه‌ی هدف یک گروه از کاشی‌های کوچک، از راست به چپ */
     .obj-word {
       display: flex;
       align-items: center;
-      gap: var(--slot-gap, clamp(1.5px, 0.55vw, 2.5px));
+      gap: 4px;
+      direction: rtl;
       flex: 0 0 auto;
     }
-    /* خانه‌ی خالی: کادر تیره با ریم طلایی محو — بدون هیچ نشانی از واژه */
+
+    /* خانه‌ی قفل‌شده: سوکت فرورفته‌ی گردویی-کهربایی با نقطه‌ی طلایی محو */
     .obj-slot {
+      position: relative;
       display: grid;
       place-items: center;
-      width: var(--slot-w, clamp(9.5px, 3vw, 15px));
-      height: var(--slot-h, clamp(13px, 4vw, 19px));
-      border-radius: 3.5px;
-      background: linear-gradient(180deg, rgba(3, 26, 32, 0.95) 0%, rgba(2, 15, 20, 0.98) 100%);
-      border: 1px solid rgba(245, 185, 66, 0.38);
+      box-sizing: border-box;
+      width: clamp(25px, 7vw, 33px);
+      height: clamp(29px, 7.8vw, 37px);
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(24, 14, 6, 0.78) 0%, rgba(44, 26, 11, 0.88) 100%);
+      border: 1.5px solid rgba(238, 190, 92, 0.45);
       box-shadow:
-        inset 0 1px 2px rgba(0, 0, 0, 0.8),
-        0 1px 0 rgba(255, 236, 179, 0.07);
-      font-size: var(--slot-font, clamp(8px, 2.5vw, 11.5px));
+        inset 0 2px 5px rgba(0, 0, 0, 0.6),
+        0 1px 0 rgba(255, 224, 145, 0.12);
+      font-size: clamp(14px, 4.1vw, 18px);
       font-weight: 900;
       line-height: 1;
       color: transparent;
       overflow: hidden;
-      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 120ms ease;
     }
-    /* حرفِ کشف‌شده: عاجی-طلایی گرم با پاپ مقیاسی */
-    .obj-slot.is-filled {
-      color: #4a2603;
-      background: linear-gradient(180deg, #fffaea 0%, #f8d68a 52%, #e8a93a 100%);
-      border-color: rgba(255, 247, 214, 0.95);
-      box-shadow:
-        0 1px 4px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      animation: slotReveal 420ms cubic-bezier(0.22, 1.4, 0.36, 1) backwards;
+    /* نقطه‌ی طلایی محوِ مرکز: «حرفی که هنوز رو نشده» */
+    .obj-slot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 228, 166, 0.66) 0%, rgba(238, 190, 92, 0.3) 55%, rgba(238, 190, 92, 0) 100%);
+      transition: opacity 120ms ease;
+      pointer-events: none;
     }
-    @keyframes slotReveal {
-      0% { transform: scale(0.35); filter: brightness(2.1); }
-      55% { transform: scale(1.22); filter: brightness(1.25); }
-      100% { transform: scale(1); filter: brightness(1); }
-    }
-    .obj-word.is-done .obj-slot { border-color: rgba(255, 236, 179, 0.85); }
 
-    /* شمارنده‌ی فشرده‌ی امتیاز در سمت دیگر کارت */
-    .obj-meta {
-      display: flex;
-      align-items: center;
-      gap: clamp(4px, 1.4vw, 7px);
-      flex: 0 0 auto;
+    /* خانه‌ی کشف‌شده: کاشی مینیاتوری عاجی-طلایی، هم‌جنس تخته‌ی اصلی */
+    .obj-slot.is-filled {
+      color: #2A1606;
+      background: linear-gradient(180deg, #FFFDF8 0%, #F5E5C0 82%, #D4A64A 100%);
+      border: 1.5px solid #F7D57E;
+      box-shadow:
+        0 3px 0 #9A6E21,
+        0 5px 12px rgba(247, 213, 126, 0.35);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+      animation: slotTilePop 460ms cubic-bezier(0.2, 1.3, 0.36, 1) backwards;
     }
-    .obj-score {
-      font-size: clamp(8.5px, 2.55vw, 10.5px);
-      font-weight: 600;
-      color: #a5f3fc;
-      white-space: nowrap;
+    .obj-slot.is-filled::after { opacity: 0; }
+
+    /* چرخش-فنری سه‌بعدی کاشی هنگام نشستن گوی طلایی (پله‌ای، حرف‌به‌حرف) */
+    @keyframes slotTilePop {
+      0% {
+        opacity: 0;
+        transform: perspective(150px) rotateY(-92deg) scale(0.72);
+        filter: brightness(2.1);
+      }
+      38% { opacity: 1; }
+      58% {
+        transform: perspective(150px) rotateY(11deg) scale(1.12);
+        filter: brightness(1.32);
+      }
+      79% {
+        transform: perspective(150px) rotateY(-4deg) scale(0.975);
+        filter: brightness(1.06);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(150px) rotateY(0deg) scale(1);
+        filter: brightness(1);
+      }
     }
-    .obj-score b {
-      color: #ffffff;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-    }
-    .obj-sep {
-      width: 1px;
-      height: 14px;
-      flex: 0 0 auto;
-      background: linear-gradient(180deg, rgba(255, 215, 100, 0), rgba(255, 215, 100, 0.45), rgba(255, 215, 100, 0));
+    .obj-word.is-done .obj-slot { border-color: #F7D57E; }
+
+    /* احترام به تنظیم «کاهش حرکت» سیستم: حروف بی‌درنگ ظاهر می‌شوند */
+    @media (prefers-reduced-motion: reduce) {
+      .obj-slot.is-filled { animation: none; }
     }
 
     /* پالس طلایی کارت هدف در لحظه‌ی نشستن گوی روی خانه‌ها */
@@ -518,14 +582,24 @@
       animation: goalCardPulse 620ms ease-out;
     }
     @keyframes goalCardPulse {
-      0% { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+      0% {
+        box-shadow:
+          0 8px 22px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16),
+          inset 0 0 0 1px rgba(238, 190, 92, 0.1);
+      }
       32% {
         box-shadow:
           0 0 0 2px rgba(253, 224, 71, 0.85),
           0 0 24px rgba(245, 185, 66, 0.65),
           inset 0 1px 0 rgba(255, 255, 255, 0.16);
       }
-      100% { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+      100% {
+        box-shadow:
+          0 8px 22px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16),
+          inset 0 0 0 1px rgba(238, 190, 92, 0.1);
+      }
     }
 
     /* ================================================================
@@ -887,12 +961,8 @@
        ================================================================ */
     @media (max-height: 640px) {
       .app-shell { gap: clamp(3px, 0.9vh, 6px); }
-      .objective-card { padding-top: 5px; padding-bottom: 6px; }
-      .obj-row { min-height: 26px; }
+      .objective-card { padding-top: 5px; padding-bottom: 6px; gap: 2px; }
       .power-btn { min-height: 54px; }
-    }
-    @media (max-height: 520px) {
-      .board-frame { width: min(100%, calc(100dvh - 208px)); }
     }
     /* ================================================================
        SCREEN SHELL — #menu-screen / #game-screen
@@ -1973,14 +2043,14 @@
     </header>
 
     <!-- ================= STAGE OBJECTIVE: EMPTY WORD SLOTS ================= -->
-    <section class="objective-card persian-card">
-      <div class="obj-row">
-        <div id="hudGoalSlots" class="obj-slots" role="group" aria-label="واژه‌های هدف مرحله"></div>
-        <div class="obj-meta">
-          <span class="obj-sep"></span>
-          <span class="obj-score">امتیاز: <b id="hudScore">۰</b></span>
-        </div>
+    <section class="objective-card persian-card" aria-label="هدف مرحله">
+      <!-- طبقه‌ی ۱ — سرصفحه‌ی باریک: عنوان سمت راست، امتیاز سمت چپ -->
+      <div class="obj-topline">
+        <span class="obj-title">واژه‌های معما <span class="obj-count">(<span id="goalFoundCount">۰</span> / <span id="goalTotalCount">۰</span>)</span></span>
+        <span class="obj-score">امتیاز: <b id="hudScore">۰</b></span>
       </div>
+      <!-- طبقه‌ی ۲ — سینی تمام‌عرض خانه‌های واژه -->
+      <div id="hudGoalSlots" class="obj-slots" role="group" aria-label="واژه‌های هدف مرحله"></div>
     </section>
 
     <!-- ================= FOUND WORDS STRIP ================= -->
@@ -4895,35 +4965,28 @@
       });
     }
 
-    // اندازه‌ی خانه‌ها بر اساس شمار حروف همین مرحله و عرض واقعی کارت.
-    // مرحله‌های کوتاه خانه‌های درشت‌تر و خوانا، مرحله‌های بلند خانه‌های ریزتر
-    // می‌گیرند تا همیشه دقیقاً در همان عرض کارت جا شوند.
-    function layoutObjectiveSlots() {
-      if (!goalSlotsEl) return;
-      const groups = goalSlotsEl.querySelectorAll('.obj-word');
-      if (!groups.length) return;
+    // ── اندازه‌ی قاب چوبی تخته از فضای عمودی باقی‌مانده ───────────────────
+    //   خانه‌های کارت هدف اکنون اندازه‌ی ثابت و لمسی دارند (clamp در CSS) و
+    //   خودشان در یک یا دو ردیف می‌نشینند؛ پس تخته باید بر اساس ارتفاع
+    //   باقی‌مانده‌ی ستون بازی اندازه بگیرد تا قاب چوبی و سه دکمه‌ی قدرت
+    //   هرگز بریده نشوند. هندسه‌ی متقارن بوم دست‌نخورده می‌ماند چون قاب
+    //   همیشه مربعِ دقیق است.
+    const BOARD_MAX_PX = 436;
+    const BOARD_MIN_PX = 150;
 
-      const avail = goalSlotsEl.clientWidth;
-      if (avail < 40) return;
+    function fitBoardFrame() {
+      const stage = document.querySelector('.board-stage');
+      const frame = boardFrameEl || document.querySelector('.board-frame');
+      if (!stage || !frame) return;
 
-      let letters = 0;
-      groups.forEach(group => { letters += group.querySelectorAll('.obj-slot').length; });
-      if (!letters) return;
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+      if (!stageW || !stageH) return;
 
-      // فاصله‌ی درون‌واژه‌ای بسیار کم، فاصله‌ی بین‌واژه‌ای چند برابر آن
-      // تا گروه هر واژه بی‌درنگ از بقیه جدا دیده شود.
-      const slotGap = Math.max(1.2, Math.min(2.2, avail * 0.0055));
-      const wordGap = Math.max(6, Math.min(11, avail * 0.03));
-      const gaps = Math.max(0, letters - groups.length) * slotGap +
-        Math.max(0, groups.length - 1) * wordGap;
-      const width = Math.max(8, Math.min(16, (avail - gaps) / letters));
-      const height = Math.max(12, Math.min(22, width * 1.32));
-
-      goalSlotsEl.style.setProperty('--slot-w', `${width.toFixed(2)}px`);
-      goalSlotsEl.style.setProperty('--slot-h', `${height.toFixed(2)}px`);
-      goalSlotsEl.style.setProperty('--slot-font', `${(height * 0.6).toFixed(2)}px`);
-      goalSlotsEl.style.setProperty('--slot-gap', `${slotGap.toFixed(2)}px`);
-      goalSlotsEl.style.setProperty('--word-gap', `${wordGap.toFixed(2)}px`);
+      const size = Math.max(BOARD_MIN_PX, Math.floor(Math.min(stageW, stageH, BOARD_MAX_PX)));
+      if (frame.dataset.fitSize === String(size)) return;
+      frame.dataset.fitSize = String(size);
+      frame.style.setProperty('--frame-size', `${size}px`);
     }
 
     // ساخت/همگام‌سازی گروه‌های خانه بر اساس واژه‌های هدف همین مرحله.
@@ -4951,7 +5014,8 @@
           }
           goalSlotsEl.appendChild(group);
         });
-        layoutObjectiveSlots();
+        // ارتفاع کارت با شمار ردیف‌ها تغییر می‌کند → تخته دوباره جا می‌گیرد
+        fitBoardFrame();
       }
 
       goalSlotsEl.querySelectorAll('.obj-word').forEach(group => {
@@ -5017,6 +5081,12 @@
       document.getElementById('hudScore').textContent = toPersianNum(state.levelScore);
       document.getElementById('hudPiggyText').textContent =
         `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
+
+      // شمارنده‌ی سرصفحه‌ی کارت هدف: «واژه‌های معما (یافته / کل)»
+      const goalFoundEl = document.getElementById('goalFoundCount');
+      const goalTotalEl = document.getElementById('goalTotalCount');
+      if (goalFoundEl) goalFoundEl.textContent = toPersianNum(state.foundTargets.size);
+      if (goalTotalEl) goalTotalEl.textContent = toPersianNum(state.targetWords.length);
 
       // نوار پیشرفت ظریف قلک
       const piggyFill = document.getElementById('piggyFill');
@@ -5584,17 +5654,17 @@
      ********************************************************************/
     function bindEvents() {
       window.addEventListener('resize', () => {
+        fitBoardFrame();
         resizeCanvas();
         positionComboBadge();
-        layoutObjectiveSlots();
       });
 
       // پس از بارگذاری فونت، معیارهای نوری گلیف‌ها دوباره اندازه‌گیری شوند
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
           glyphOffsetCache.clear();
+          fitBoardFrame();
           resizeCanvas();
-          layoutObjectiveSlots();
         });
       }
 
@@ -5602,6 +5672,13 @@
       if (window.ResizeObserver) {
         const boardObserver = new ResizeObserver(() => resizeCanvas());
         boardObserver.observe(canvas);
+
+        // کارت هدف بلندتر/کوتاه‌تر شود (یک یا دو ردیف) → تخته دوباره جا می‌گیرد
+        const stageEl = document.querySelector('.board-stage');
+        if (stageEl) {
+          const stageObserver = new ResizeObserver(() => fitBoardFrame());
+          stageObserver.observe(stageEl);
+        }
       }
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', resizeCanvas);
