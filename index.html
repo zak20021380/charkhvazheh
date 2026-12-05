@@ -105,12 +105,20 @@
       margin: 0 auto;
       padding: 8px;
       border-radius: 24px;
-      background: linear-gradient(145deg, #7c4a1e 0%, #522d0d 50%, #3a1e06 100%);
-      border: 3px solid #eab651;
+      /* قاب آبنوس تیره + حاشیه‌ی برنجی عتیقه؛ چهار پرچ برنجی در گوشه‌ها */
+      background:
+        radial-gradient(circle at 7px 7px, #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+        radial-gradient(circle at calc(100% - 7px) 7px, #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+        radial-gradient(circle at 7px calc(100% - 7px), #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+        radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
+        linear-gradient(165deg, #23272B 0%, #14171A 100%);
+      border: 2.5px solid #C89D54;
       box-shadow:
-        0 16px 34px rgba(0, 0, 0, 0.55),
-        inset 0 2px 3px rgba(255, 236, 179, 0.45),
-        inset 0 -4px 8px rgba(20, 8, 0, 0.75);
+        0 16px 34px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(120, 86, 38, 0.55),
+        inset 0 1px 0 rgba(255, 232, 180, 0.42),
+        inset 0 -1px 0 rgba(66, 44, 14, 0.85),
+        inset 0 0 0 1px rgba(255, 214, 140, 0.12);
       position: relative;
       display: flex;
       align-items: center;
@@ -122,8 +130,13 @@
       width: 100%;
       height: 100%;
       border-radius: 17px;
-      background: #281506;
-      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.8);
+      /* بستر فرورفته‌ی اسپرسو-ذغالی تا کاشی‌های چوب عسلی حداکثر کنتراست را بگیرند */
+      background: #120E0B;
+      box-shadow:
+        inset 0 4px 12px rgba(0, 0, 0, 0.9),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.85),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.7),
+        0 1px 0 rgba(255, 224, 160, 0.16);
       overflow: hidden;
       position: relative;
     }
@@ -431,11 +444,11 @@
       flex-direction: column;
       align-items: stretch;
       gap: 0;
-      background: linear-gradient(180deg, rgba(46, 26, 11, 0.94) 0%, rgba(28, 15, 6, 0.97) 100%);
-      border: 1.5px solid rgba(238, 190, 92, 0.55);
+      background: linear-gradient(180deg, rgba(28, 32, 36, 0.94) 0%, rgba(17, 20, 23, 0.97) 100%);
+      border: 1.5px solid rgba(200, 157, 84, 0.55);
       box-shadow:
-        0 6px 16px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 232, 165, 0.22);
+        0 6px 16px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 232, 180, 0.16);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
@@ -551,15 +564,13 @@
       pointer-events: none;
     }
 
-    /* خانه‌ی کشف‌شده: کاشی مینیاتوری عاجی-طلایی، هم‌جنس تخته‌ی اصلی */
+    /* خانه‌ی کشف‌شده: کاشی مینیاتوری چوب بلوط عسلیِ حکاکی‌شده، هم‌جنس تخته‌ی اصلی */
     .obj-slot.is-filled {
-      color: #2A1606;
-      background: linear-gradient(180deg, #FFFDF8 0%, #F5E5C0 82%, #D4A64A 100%);
-      border: 1.5px solid #F7D57E;
-      box-shadow:
-        0 3px 0 #9A6E21,
-        0 5px 12px rgba(247, 213, 126, 0.35);
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+      color: #230E03;
+      background: linear-gradient(180deg, #E8BA7E 0%, #CE934E 78%, #A66829 100%);
+      border: 1.5px solid #F2C98A;
+      box-shadow: 0 3px 0 #6E3E12;
+      text-shadow: 0 1px 0 rgba(255, 224, 172, 0.45);
       animation: slotTilePop 460ms cubic-bezier(0.2, 1.3, 0.36, 1) backwards;
     }
     .obj-slot.is-filled::after { opacity: 0; }
@@ -586,7 +597,7 @@
         filter: brightness(1);
       }
     }
-    .obj-word.is-done .obj-slot { border-color: #F7D57E; }
+    .obj-word.is-done .obj-slot { border-color: #F2C98A; }
 
     /* احترام به تنظیم «کاهش حرکت» سیستم: حروف بی‌درنگ ظاهر می‌شوند */
     @media (prefers-reduced-motion: reduce) {
@@ -600,19 +611,19 @@
     @keyframes goalCardPulse {
       0% {
         box-shadow:
-          0 6px 16px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 232, 165, 0.22);
+          0 6px 16px rgba(0, 0, 0, 0.42),
+          inset 0 1px 0 rgba(255, 232, 180, 0.16);
       }
       32% {
         box-shadow:
-          0 0 0 2px rgba(253, 224, 71, 0.85),
-          0 0 24px rgba(245, 185, 66, 0.65),
-          inset 0 1px 0 rgba(255, 232, 165, 0.3);
+          0 0 0 2px rgba(232, 186, 126, 0.9),
+          0 0 24px rgba(200, 157, 84, 0.65),
+          inset 0 1px 0 rgba(255, 232, 180, 0.3);
       }
       100% {
         box-shadow:
-          0 6px 16px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 232, 165, 0.22);
+          0 6px 16px rgba(0, 0, 0, 0.42),
+          inset 0 1px 0 rgba(255, 232, 180, 0.16);
       }
     }
 
@@ -739,40 +750,53 @@
       }
     }
 
-    /* درخشش گرم و متحرک روی کادر چوبی تخته هنگام فعال بودن کمبو */
-    .board-frame.combo-fever {
+    /* درخشش گرم و متحرک روی قاب آبنوس/برنجی تخته هنگام فعال بودن کمبو
+       (لایه‌ی روکشِ جدا، تا پرچ‌های برنجیِ گوشه‌ها زیر انیمیشن پنهان نشوند) */
+    .board-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
       background-image:
         linear-gradient(115deg,
           rgba(255, 214, 102, 0) 0%,
           rgba(255, 214, 102, 0) 42%,
           rgba(255, 250, 214, 0.95) 50%,
           rgba(255, 214, 102, 0) 58%,
-          rgba(255, 214, 102, 0) 100%),
-        linear-gradient(145deg, #7c4a1e 0%, #522d0d 50%, #3a1e06 100%);
-      background-size: 260% 100%, 100% 100%;
+          rgba(255, 214, 102, 0) 100%);
+      background-size: 260% 100%;
       background-repeat: no-repeat;
-      animation: comboShimmer 1.5s linear infinite, comboFrameGlow 0.9s ease-in-out infinite alternate;
+      background-position: 100% 0;
+    }
+    .board-frame.combo-fever::before {
+      opacity: 1;
+      animation: comboShimmer 1.5s linear infinite;
+    }
+    .board-frame.combo-fever {
+      animation: comboFrameGlow 0.9s ease-in-out infinite alternate;
     }
     @keyframes comboShimmer {
-      from { background-position: 100% 0, 0 0; }
-      to { background-position: 0% 0, 0 0; }
+      from { background-position: 100% 0; }
+      to { background-position: 0% 0; }
     }
     @keyframes comboFrameGlow {
       0% {
-        border-color: #eab651;
+        border-color: #C89D54;
         box-shadow:
-          0 16px 34px rgba(0, 0, 0, 0.55),
+          0 16px 34px rgba(0, 0, 0, 0.6),
           0 0 0 0 rgba(251, 191, 36, 0),
-          inset 0 2px 3px rgba(255, 236, 179, 0.45),
-          inset 0 -4px 8px rgba(20, 8, 0, 0.75);
+          inset 0 1px 0 rgba(255, 232, 180, 0.42),
+          inset 0 -1px 0 rgba(66, 44, 14, 0.85);
       }
       100% {
-        border-color: #fde047;
+        border-color: #F6DFAE;
         box-shadow:
-          0 16px 34px rgba(0, 0, 0, 0.55),
-          0 0 22px 2px rgba(251, 191, 36, 0.75),
-          inset 0 2px 3px rgba(255, 236, 179, 0.6),
-          inset 0 -4px 8px rgba(20, 8, 0, 0.75);
+          0 16px 34px rgba(0, 0, 0, 0.6),
+          0 0 22px 2px rgba(251, 191, 36, 0.7),
+          inset 0 1px 0 rgba(255, 232, 180, 0.6),
+          inset 0 -1px 0 rgba(66, 44, 14, 0.85);
       }
     }
 
@@ -5232,10 +5256,90 @@
       ctx.closePath();
     }
 
-    // رسم یک کاشی سه‌بعدی عاجی/چوبی با حروف درشت فارسی
+    // ── بافت رگه‌ی چوب بلوط عسلی (رویه‌ای، بدون هیچ فایل تصویری بیرونی) ──────
+    // یک بار روی بومِ خارج از صفحه ساخته و کش می‌شود؛ هر کاشی در هر فریم فقط
+    // یک fill با الگو انجام می‌دهد تا رندر در ۶۰ فریمِ ثابت بماند.
+    const WOOD_GRAIN_SIZE = 320;   // بزرگ‌تر از هر کاشی ⇒ تکرار الگو داخل یک کاشی دیده نمی‌شود
+    const WOOD_GRAIN_SS = 2;       // نمونه‌برداری ۲ برابر برای رگه‌های نرم روی نمایشگر پرتراکم
+    const WOOD_GRAIN_INK = 'rgba(92, 48, 12, 0.11)';
+    let woodGrainPattern = null;
+
+    function getWoodGrainPattern() {
+      if (woodGrainPattern) return woodGrainPattern;
+
+      const S = WOOD_GRAIN_SIZE;
+      const off = document.createElement('canvas');
+      off.width = S * WOOD_GRAIN_SS;
+      off.height = S * WOOD_GRAIN_SS;
+      const g = off.getContext('2d');
+      if (!g) return null;
+
+      g.scale(WOOD_GRAIN_SS, WOOD_GRAIN_SS);
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.strokeStyle = WOOD_GRAIN_INK;
+
+      // PRNG قطعی (xorshift) تا رگه‌ها در هر بارگذاری دقیقاً یکسان باشند
+      let seed = 0x9E3779B9;
+      const rand = () => {
+        seed ^= seed << 13; seed >>>= 0;
+        seed ^= seed >>> 17;
+        seed ^= seed << 5; seed >>>= 0;
+        return seed / 4294967296;
+      };
+
+      const TAU = Math.PI * 2;
+
+      // ۱) رگه‌های کشیده و مواج؛ تناوب صحیح در محور افقی ⇒ الگو بدون درز تکرار می‌شود
+      const streaks = 54;
+      for (let i = 0; i < streaks; i++) {
+        const baseY = (i + rand() * 0.85) * (S / streaks);
+        const amp = 1.2 + rand() * 5.2;
+        const k1 = 1 + Math.floor(rand() * 2);
+        const k2 = 2 + Math.floor(rand() * 3);
+        const p1 = rand() * TAU;
+        const p2 = rand() * TAU;
+        g.lineWidth = 0.5 + rand() * 1.5;
+        for (let wrap = -1; wrap <= 1; wrap++) {
+          g.beginPath();
+          for (let x = 0; x <= S; x += 6) {
+            const t = (x / S) * TAU;
+            const y = baseY + wrap * S + amp * Math.sin(k1 * t + p1) + amp * 0.4 * Math.sin(k2 * t + p2);
+            if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+          }
+          g.stroke();
+        }
+      }
+
+      // ۲) چند کمانِ کوتاه (گره/تاج چوب) برای حس ارگانیک
+      for (let i = 0; i < 8; i++) {
+        const cx = rand() * S;
+        const cy = rand() * S;
+        const rx = 10 + rand() * 22;
+        const ry = 3 + rand() * 6;
+        g.lineWidth = 0.6 + rand() * 0.9;
+        for (let wx = -1; wx <= 1; wx++) {
+          for (let wy = -1; wy <= 1; wy++) {
+            g.beginPath();
+            g.ellipse(cx + wx * S, cy + wy * S, rx, ry, 0, Math.PI * 1.04, Math.PI * 1.96);
+            g.stroke();
+          }
+        }
+      }
+
+      const pattern = ctx.createPattern(off, 'repeat');
+      // نگاشت بومِ ۲ برابری به واحد CSS تا تراکم رگه‌ها مستقل از DPR بماند
+      if (pattern && pattern.setTransform && typeof DOMMatrix !== 'undefined') {
+        pattern.setTransform(new DOMMatrix([1 / WOOD_GRAIN_SS, 0, 0, 1 / WOOD_GRAIN_SS, 0, 0]));
+      }
+      woodGrainPattern = pattern;
+      return woodGrainPattern;
+    }
+
+    // رسم یک کاشی سه‌بعدی «چوب بلوط عسلیِ حکاکی‌شده» با حروف فارسی
     // drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
-    // لبه‌ی طلایی کاملاً داخل همین اندازه می‌ماند تا حاشیه‌ی عاجی از
-    // هر چهار طرف دقیقاً متقارن باشد.
+    // بدنه، رویه و لبه‌ی ضخامتِ گردویی همگی کاملاً داخل همین اندازه می‌مانند
+    // تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند.
     function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
       if (!(size > 0)) return;
 
@@ -5243,7 +5347,6 @@
       const cy = drawY + size / 2 + (tile.yOffset || 0);
       const bevel = Math.max(1.6, size * 0.032);
       const radius = Math.max(8, size * 0.23);
-      const inset = Math.max(3, size * 0.065);
 
       ctx.save();
       ctx.translate(cx, cy);
@@ -5251,23 +5354,28 @@
 
       const x = -size / 2;
       const y = -size / 2;
+      // رویه‌ی چوبی کمی بالاتر می‌نشیند تا لبه‌ی ضخامتِ گردویی در پایین دیده شود
+      const rimTop = Math.max(1.2, size * 0.024);
+      const rimBottom = Math.max(3.2, size * 0.068);
       const fx = x + bevel;
-      const fy = y + bevel;
-      const fs = size - bevel * 2;
+      const fy = y + rimTop;
+      const fw = size - bevel * 2;
+      const fh = size - rimTop - rimBottom;
       const fr = Math.max(6, radius - bevel);
+      const faceCY = fy + fh / 2;
 
-      // ۱. سایه زیرین کاشی
-      ctx.fillStyle = 'rgba(15, 6, 0, 0.55)';
+      // ۱. سایه زیرین کاشی روی بستر ذغالی
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
       drawRoundedRect(x, y + Math.max(3, size * 0.06), size, size, radius);
       ctx.fill();
 
-      // ۲. لبه سه‌بعدی چوب/طلایی (دور تا دور، داخل اندازه‌ی کاشی)
-      ctx.fillStyle = tile.matched ? '#d97706' : isHinted ? '#0284c7' : '#c69249';
+      // ۲. بدنه و لبه‌ی ضخامت (گردویی تیره) — کل محدوده‌ی کاشی، هندسه دست‌نخورده
+      ctx.fillStyle = tile.matched ? '#d97706' : isHinted ? '#0284c7' : '#6E3E12';
       drawRoundedRect(x, y, size, size, radius);
       ctx.fill();
 
-      // ۳. رویه اصلی کاشی عاجی/طلایی، با حاشیه‌ی مساوی از چهار طرف
-      const grad = ctx.createLinearGradient(fx, fy, fx, fy + fs);
+      // ۳. رویه‌ی چوب عسلی با گرادیان قطری (بالا-چپ روشن ← پایین-راست تیره)
+      const grad = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
       if (tile.matched) {
         grad.addColorStop(0, '#fef08a');
         grad.addColorStop(0.5, '#facc15');
@@ -5276,41 +5384,72 @@
         grad.addColorStop(0, '#e0f2fe');
         grad.addColorStop(1, '#7dd3fc');
       } else {
-        grad.addColorStop(0, '#fffdf7');
-        grad.addColorStop(0.65, '#fdf3d7');
-        grad.addColorStop(1, '#efd39a');
+        grad.addColorStop(0, '#E8BA7E');
+        grad.addColorStop(0.5, '#CE934E');
+        grad.addColorStop(1, '#A66829');
       }
 
       ctx.fillStyle = grad;
-      drawRoundedRect(fx, fy, fs, fs, fr);
+      drawRoundedRect(fx, fy, fw, fh, fr);
       ctx.fill();
 
-      // ۴. کادر ظریف داخلی و هایلایت بالای کاشی
-      ctx.strokeStyle = tile.matched ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(217, 155, 67, 0.55)';
+      // ۳.۵ رگه‌های چوب (الگوی کش‌شده)؛ هر حرف ناحیه‌ی متفاوتی از بافت را می‌گیرد
+      if (!isHinted) {
+        const grain = getWoodGrainPattern();
+        if (grain) {
+          const code = tile.letter ? tile.letter.charCodeAt(0) : 0;
+          const m = 200 + size;
+          ctx.save();
+          drawRoundedRect(fx, fy, fw, fh, fr);
+          ctx.clip();
+          ctx.translate(-((code * 53) % 200), -((code * 97) % 200));
+          ctx.fillStyle = grain;
+          ctx.fillRect(fx - m, fy - m, fw + m * 2, fh + m * 2);
+          ctx.restore();
+        }
+      }
+
+      // ۴. کادر ظریف داخلی (لبه‌ی حکاکی)
+      ctx.strokeStyle = tile.matched ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(74, 38, 10, 0.5)';
       ctx.lineWidth = isHinted ? 2.4 : 1.2;
       ctx.stroke();
 
-      // هایلایت براق بالای کاشی
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      drawRoundedRect(
-        fx + inset,
-        fy + Math.max(2, size * 0.045),
-        fs - inset * 2,
-        fs * 0.2,
-        fr * 0.55
-      );
-      ctx.fill();
+      // ۴.۱ هایلایت آفتاب‌خورده‌ی لبه‌ی بالا + سایه‌ی عمقِ حکاکی در پایین رویه
+      const sunRGB = isHinted ? '255, 255, 255' : '255, 236, 198';
+      ctx.save();
+      drawRoundedRect(fx, fy, fw, fh, fr);
+      ctx.clip();
+      const sun = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.34);
+      sun.addColorStop(0, `rgba(${sunRGB}, 0.55)`);
+      sun.addColorStop(1, `rgba(${sunRGB}, 0)`);
+      ctx.fillStyle = sun;
+      ctx.fillRect(fx, fy, fw, fh * 0.34);
+
+      const depth = ctx.createLinearGradient(0, fy + fh * 0.62, 0, fy + fh);
+      depth.addColorStop(0, 'rgba(58, 28, 6, 0)');
+      depth.addColorStop(1, 'rgba(58, 28, 6, 0.3)');
+      ctx.fillStyle = depth;
+      ctx.fillRect(fx, fy + fh * 0.62, fw, fh * 0.38);
+      ctx.restore();
+
+      // خط روشن و نازکِ لبه‌ی بالای رویه
+      ctx.strokeStyle = `rgba(${sunRGB}, 0.55)`;
+      ctx.lineWidth = Math.max(1.2, size * 0.022);
+      ctx.beginPath();
+      ctx.moveTo(fx + fr * 0.9, fy + ctx.lineWidth / 2);
+      ctx.lineTo(fx + fw - fr * 0.9, fy + ctx.lineWidth / 2);
+      ctx.stroke();
 
       // ۴.۵ هایلایت ملایم واژه‌ی تازه‌یافته یا حرفِ بازکاشت‌شده
       const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
       if (pulse > 0.01) {
         ctx.fillStyle = `rgba(251, 191, 36, ${0.16 * pulse})`;
-        drawRoundedRect(fx, fy, fs, fs, fr);
+        drawRoundedRect(fx, fy, fw, fh, fr);
         ctx.fill();
 
         ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * pulse})`;
         ctx.lineWidth = Math.max(1.6, size * 0.032);
-        drawRoundedRect(fx, fy, fs, fs, fr);
+        drawRoundedRect(fx, fy, fw, fh, fr);
         ctx.stroke();
       }
 
@@ -5318,7 +5457,7 @@
       const flash = tile.flash || 0;
       if (flash > 0.01) {
         ctx.fillStyle = `rgba(251, 191, 36, ${0.42 * flash})`;
-        drawRoundedRect(fx, fy, fs, fs, fr);
+        drawRoundedRect(fx, fy, fw, fh, fr);
         ctx.fill();
 
         ctx.strokeStyle = `rgba(255, 247, 214, ${0.95 * flash})`;
@@ -5326,14 +5465,16 @@
         ctx.stroke();
       }
 
-      // ۵. رسم حرف فارسی در مرکز نوری کاشی
-      ctx.fillStyle = tile.matched ? '#78350f' : '#2c1604';
-      const fontSize = Math.max(10, Math.round(fs * 0.58));
+      // ۵. حرف فارسی با حکاکی لیزری: هایلایت روشنِ زیرین + جوهر تیره‌ی عمیق
+      const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.58));
       ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       const off = getGlyphOffset(tile.letter, fontSize);
-      ctx.fillText(tile.letter, off.x, off.y);
+      ctx.fillStyle = 'rgba(255, 224, 172, 0.45)';
+      ctx.fillText(tile.letter, off.x, faceCY + off.y + 1);
+      ctx.fillStyle = tile.matched ? '#78350f' : '#230E03';
+      ctx.fillText(tile.letter, off.x, faceCY + off.y);
 
       ctx.restore();
     }
