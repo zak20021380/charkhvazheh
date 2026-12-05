@@ -13,19 +13,65 @@
 
 /********************************************************************
  * ۷.۰ — پیل نمایش کشف واژه (Word Discovery Showcase)
- *    یک پیل شیشه‌ای آبنوس-طلایی که داخل .board-stage (زیر کارت هدف)
+ *    یک پیل شیشه‌ای فیروزه‌ای-برنجی که داخل .board-stage (زیر کارت هدف)
  *    می‌نشیند، هیچ رویدادی را نمی‌گیرد و هیچ‌گاه روی خانه‌های واژه
- *    نمی‌افتد. فقط SHOWCASE_HOLD_MS می‌ماند و بعد در ۱۸۰ms محو می‌شود
+ *    نمی‌افتد. فقط SHOWCASE_HOLD_MS می‌ماند و بعد در ۲۲۰ms محو می‌شود
  *    (مدت محو در css/game.css تعریف شده است)؛ پس هیچ نشانگر ماندگاری
- *    روی صفحه باقی نمی‌ماند.
+ *    روی صفحه باقی نمی‌ماند. برای کشف واژه‌ی هدف، یک عبارت تحسین کوتاه
+ *    و غیرتکراری هم کنار واژه، امتیاز و نشان کمبو می‌نشیند.
  ********************************************************************/
-const SHOWCASE_HOLD_MS = 800;
+const SHOWCASE_HOLD_MS = 1250;
 
 const showcaseEl = document.getElementById('wordShowcase');
+const showcasePraiseEl = document.getElementById('wsPraise');
 const showcaseWordEl = document.getElementById('wsWord');
 const showcaseTagEl = document.getElementById('wsTag');
 const showcasePointsEl = document.getElementById('wsPoints');
 const showcaseComboEl = document.getElementById('wsCombo');
+
+// عبارت‌های تحسین کوتاه برای کشف واژه‌ی هدف؛ هیچ‌کدام پشت‌سرهم تکرار نمی‌شوند
+const TARGET_PRAISE_FINAL = [
+  'شاهکار! آخرین قفل هم باز شد!',
+  'تمام! چه پایانِ بی‌نقصی!',
+  'ایول! کل معما رو فتح کردی!'
+];
+const TARGET_PRAISE_COMBO = [
+  'چه رگباری! هوش کلامیت غوغا می‌کنه!',
+  'فوق‌العاده‌ست! پشت‌سرهم می‌ترکونی!',
+  'ایول! توقف‌ناپذیر شدی!'
+];
+const TARGET_PRAISE_STANDARD = [
+  'ایول! چه شکار دقیقی!',
+  'دمت گرم! فوق‌العاده بود!',
+  'محشره! دقیق زدی تو هدف!',
+  'آفرین! چشم تیزبینی داری!',
+  'عالیه! ذهنت برق می‌زنه!',
+  'بی‌نظیر! خیلی تمیز پیداش کردی!',
+  'ایول به این هوش و دقت!',
+  'حرف نداره! عالی چیدی!'
+];
+
+let lastTargetPraiseIndex = -1;
+
+// تحسین متناسب با وضعیت: آخرین واژه‌ی هدف، زنجیره‌ی کمبو، یا کشف معمولی
+function pickTargetPraise({ combo, remainingTargets } = {}) {
+  const pool = remainingTargets === 0
+    ? TARGET_PRAISE_FINAL
+    : (combo || 1) >= 2 ? TARGET_PRAISE_COMBO : TARGET_PRAISE_STANDARD;
+
+  let index = Math.floor(Math.random() * pool.length);
+  if (pool.length > 1 && index === lastTargetPraiseIndex) {
+    index = (index + 1) % pool.length;   // هرگز همان عبارت قبلی تکرار نمی‌شود
+  }
+  lastTargetPraiseIndex = index;
+  return pool[index];
+}
+
+// واژه‌های هدفی که هنوز پیدا نشده‌اند (واژه‌ی تازه قبلاً ثبت شده است)
+function remainingTargetCount() {
+  const words = state.targetWords || [];
+  return words.filter(word => !state.foundTargets.has(word)).length;
+}
 
 let showcaseTimer = null;
 
@@ -54,6 +100,17 @@ function showWordShowcase(word, info) {
     showcaseComboEl.classList.toggle('hidden', combo < 2);
   }
 
+  // تحسین فقط برای کشف تازه‌ی واژه‌ی هدف مرحله
+  if (showcasePraiseEl) {
+    if (isGoal) {
+      showcasePraiseEl.textContent = pickTargetPraise({
+        combo,
+        remainingTargets: remainingTargetCount()
+      });
+    }
+    showcasePraiseEl.classList.toggle('hidden', !isGoal);
+  }
+
   if (showcaseTimer) clearTimeout(showcaseTimer);
 
   // بازراه‌اندازی گذار ورود تا پاپ نرم از نو اجرا شود
@@ -76,10 +133,21 @@ function hideWordShowcase() {
 }
 
 const bonusPopupEl = document.getElementById('bonusWordPopup');
-const bonusPopupTimers = new Set();
+const BONUS_POPUP_HOLD_MS = 1900;   // مکث خوانایی پاپ‌آپ واژه‌ی جایزه (پیش‌تر ۸۵۰ms)
+const BONUS_POPUP_ORB_MS = 420;     // پرواز گوی یاقوتی-طلایی به سوی #piggyBtn
+const bonusPopupPending = new Set();  // مکث‌های در جریان؛ کاملاً جدا از حل آبشار تخته
+
+// بستن یک مکث در جریان (با پرتاب گوی خودش) — تایمر کهنه هرگز پاپ‌آپ تازه را زود نمی‌بندد
+function releaseBonusPopup(entry) {
+  if (!bonusPopupPending.delete(entry)) return;
+  clearTimeout(entry.id);
+  entry.release();
+}
+
 function showBonusWordPopup(word, info) {
   if (!bonusPopupEl || !document.createElement) { landPiggyFlight(info.piggyTicket); return; }
   hideWordShowcase();
+  Array.from(bonusPopupPending).forEach(releaseBonusPopup);
   const tiles = document.getElementById('bonusWordTiles');
   tiles.textContent = '';
   tiles.setAttribute('aria-label', word);
@@ -100,22 +168,27 @@ function showBonusWordPopup(word, info) {
   bonusPopupEl.classList.add('is-on');
   const origin = economyOrigin(bonusPopupEl);
   fxSparks(origin.x, origin.y - 35, 12, .45);
-  const timer = setTimeout(() => {
-    bonusPopupTimers.delete(timer);
-    const from = economyOrigin(bonusPopupEl);
-    bonusPopupEl.classList.remove('is-on');
-    if (!info.piggyTicket) return;
-    const piggy = document.getElementById('piggyBtn');
-    const dest = economyOrigin(piggy);
-    fxOrb(from, dest, 'piggy', () => {
-      if (!landPiggyFlight(info.piggyTicket)) return;
-      pulseElement(piggy, 'bonus-piggy-impact');
-      fxCoinBurst(dest);
-      fxRing(dest.x, dest.y, 6, 38, '251, 113, 133', 420);
-      SFX.piggySparkle();
-    }, 400);
-  }, 850);
-  bonusPopupTimers.add(timer);
+
+  // مکث فقط نمایشی است: هیچ قفلی روی آبشار تخته نمی‌گذارد و ورودی را نگه نمی‌دارد
+  const entry = {
+    id: null,
+    release() {
+      const from = economyOrigin(bonusPopupEl);
+      bonusPopupEl.classList.remove('is-on');
+      if (!info.piggyTicket) return;
+      const piggy = document.getElementById('piggyBtn');
+      const dest = economyOrigin(piggy);
+      fxOrb(from, dest, 'piggy', () => {
+        if (!landPiggyFlight(info.piggyTicket)) return;
+        pulseElement(piggy, 'bonus-piggy-impact');
+        fxCoinBurst(dest);
+        fxRing(dest.x, dest.y, 6, 38, '251, 113, 133', 420);
+        SFX.piggySparkle();
+      }, BONUS_POPUP_ORB_MS);
+    }
+  };
+  entry.id = setTimeout(() => releaseBonusPopup(entry), BONUS_POPUP_HOLD_MS);
+  bonusPopupPending.add(entry);
 }
 
 // کمبو فقط با درخشش گرم قاب چوبی نشان داده می‌شود؛ هیچ نشان شناوری
@@ -390,8 +463,8 @@ function fxBoardShake(amplitude = 2, dur = 150) {
 
 function fxReset() {
   hideWordShowcase();
-  bonusPopupTimers.forEach(timer => clearTimeout(timer));
-  bonusPopupTimers.clear();
+  bonusPopupPending.forEach(entry => clearTimeout(entry.id));
+  bonusPopupPending.clear();
   if (bonusPopupEl) bonusPopupEl.classList.remove('is-on');
   pendingPiggyFlights.clear();
   syncPiggyPresentation();

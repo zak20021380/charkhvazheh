@@ -468,6 +468,8 @@ function playMatchSequence(matches, depth) {
     lockBoardInput();
 
     // ضربه ۱ — قفل، هاله و پیل نمایش واژه
+    // مکث پیل/پاپ‌آپ صرفاً نمایشی است و هیچ‌گاه حل آبشار را نگه نمی‌دارد،
+    // پس ورودی تخته و ریتم بازی با طولانی‌تر شدن آن کند نمی‌شود.
     showWordShowcase(displayWord(match.word), info);
 
     playMatchLock(match.cells, () => {
