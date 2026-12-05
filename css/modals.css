@@ -35,10 +35,10 @@
 .objective-card.fx-stage-clear { animation: stageClearGlow 1200ms ease-in-out both; }
 @keyframes stageClearGlow {
   0%, 100% {
-    border-color: rgba(200, 157, 84, 0.55);
+    border-color: rgba(246, 204, 108, 0.72);
     box-shadow:
-      0 6px 16px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 232, 180, 0.16);
+      0 8px 20px rgba(6, 36, 42, 0.35),
+      inset 0 1px 0 rgba(255, 248, 214, 0.45);
     transform: scale(1);
   }
   22%, 62% {

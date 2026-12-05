@@ -303,7 +303,7 @@ function updateHUD() {
   document.getElementById('hudPiggyText').textContent =
     `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
 
-  // شمارنده‌ی سرصفحه‌ی کارت هدف: «واژه‌های معما (یافته / کل)»
+  // شمارنده‌ی سرصفحه‌ی کارت هدف: «واژه‌های معما (یافته / کل)» — اعداد داخل پیل پیشرفت
   const goalFoundEl = document.getElementById('goalFoundCount');
   const goalTotalEl = document.getElementById('goalTotalCount');
   if (goalFoundEl) goalFoundEl.textContent = toPersianNum(state.foundTargets.size);
