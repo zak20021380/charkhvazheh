@@ -890,7 +890,7 @@
       top: max(58px, calc(env(safe-area-inset-top) + 50px));
       left: 50%;
       transform: translateX(-50%);
-      z-index: 40;
+      z-index: 80;
       width: min(92vw, 420px);
       display: flex;
       flex-direction: column;
@@ -1336,6 +1336,12 @@
     .map-chest.is-locked svg { filter: grayscale(0.6) brightness(0.72) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
     .map-chest.is-locked .chest-label { color: rgba(255, 230, 168, 0.55); }
     .map-chest.is-open .chest-label { color: #6ee7b7; }
+    .map-chest.is-claimable svg { animation: chestRewardBounce 2s ease-in-out infinite; }
+    .map-chest.is-claimable .chest-label { border-color: #f5b942; color: #fff0bd; }
+    @keyframes chestRewardBounce {
+      0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 5px #c69249); }
+      50% { transform: translateY(-5px); filter: drop-shadow(0 0 12px #f5b942); }
+    }
 
     /* ================================================================
        MENU — PRIMARY CTA + BOTTOM 3-TAB DOCK
@@ -1591,6 +1597,34 @@
     }
     .switch.is-on > i { transform: translateX(20px); }
     .switch:disabled { opacity: 0.45; }
+
+    /* Economy panels only: preserve menu and board geometry. */
+    #piggyModal .q-card, #shopModal .q-card, #rewardedAdModal .q-card {
+      background: radial-gradient(ellipse at top, #383023 0%, #1b1916 46%, #100f0e 100%);
+      border-color: #b58c49;
+      box-shadow: 0 24px 70px #000b, inset 0 1px 0 #ffe9a333;
+    }
+    #piggyModal .q-note, #shopModal .q-note, #rewardedAdModal .q-note,
+    #shopModal .shop-txt i { color: #d3c4a5; }
+    #piggyModal .piggy-meter-top { color: #e4d6b8; }
+    #piggyModal .piggy-bar > i { background: linear-gradient(90deg, #997032, #f5b942, #fff0bd); }
+    .economy-balance { margin: 16px 0; text-align: center; color: #ffe6a8; font-size: 28px; font-weight: 900; }
+    .economy-action {
+      width: 100%; padding: 13px 10px; margin-top: 12px; border-radius: 14px;
+      font-size: 13px; font-weight: 900;
+    }
+    .economy-action:disabled, .shop-card:disabled { cursor: default; opacity: 0.55; }
+    button.shop-card { cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+    button.shop-card:not(:disabled):active { transform: scale(0.97); }
+    button.shop-card:not(:disabled):hover { border-color: #f5b942; }
+    .economy-action:focus-visible, .shop-card:focus-visible, .map-chest:focus-visible,
+    .q-close:focus-visible { outline: 2px solid #ffe6a8; outline-offset: 4px; }
+    #rewardedAdModal { z-index: 70; }
+    .ad-preview-icon { display: block; width: 64px; height: 64px; margin: 20px auto 12px; color: #f5b942; }
+    .ad-progress { width: 100%; height: 8px; accent-color: #f5b942; }
+    @media (prefers-reduced-motion: reduce) {
+      .map-chest.is-claimable svg { animation: none; filter: drop-shadow(0 0 8px #f5b942); }
+    }
 
     .piggy-hero {
       display: flex;
@@ -1911,7 +1945,7 @@
       </div>
 
       <!-- 2) Piggy bank (center-right) -->
-      <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="قلک کلمات (هر ۸ کلمه = ۵۰ سکه)">
+      <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="قلک کلمات اضافه • ۸ کلمه = ۲۸۰ سکه" aria-haspopup="dialog">
         <span class="piggy-ic">
           <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
             <defs>
@@ -2160,7 +2194,7 @@
           </div>
           <div class="bg-slate-950/40 p-3 rounded-2xl border border-amber-200/15">
             <div class="font-black text-amber-300 mb-1">۳. قلک کلمات و صندوقچه</div>
-            با هر ۸ کلمه، قلک شما پر شده و <strong class="text-amber-300">۵۰ سکه</strong> هدیه می‌گیرید. همچنین هر ۵ مرحله یک صندوقچه <strong class="text-amber-300">۱۰۰ سکه‌ای</strong> باز می‌شود!
+            هر کلمه اضافه، ۳۵ سکه در قلک ذخیره می‌کند. با ۸ کلمه اضافه، قلک را بشکنید و <strong class="text-amber-300">۲۸۰ سکه</strong> بگیرید. با رسیدن به هر ۱۰ مرحله، صندوقچه نقشه را لمس کنید و <strong class="text-amber-300">۱۲۰ سکه</strong> جایزه بگیرید!
           </div>
         </div>
 
@@ -2170,7 +2204,7 @@
       </div>
     </div>
 
-    <!-- SHOP MODAL (placeholder architecture) -->
+    <!-- SHOP MODAL -->
     <div id="shopModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
       <div class="q-card">
         <div class="q-head">
@@ -2180,31 +2214,33 @@
           </button>
         </div>
         <div class="shop-list">
-          <div class="shop-card">
+          <button class="shop-card" type="button" data-sku="coins_300" data-coins="300">
             <span class="shop-ic"><svg aria-hidden="true"><use href="#icoCoin"/></svg></span>
             <span class="shop-txt">
-              <b>بسته سکه‌ها</b>
-              <i>به‌زودی در نسخه فروشگاه فعال می‌شود</i>
+              <b>بسته سکه • ۳۰۰ سکه</b>
+              <i>یک مشت طلا برای ادامه ماجراجویی</i>
             </span>
-            <span class="shop-tag">به‌زودی</span>
-          </div>
-          <div class="shop-card">
-            <span class="shop-ic"><svg aria-hidden="true"><use href="#icoNoAds"/></svg></span>
+            <span class="shop-tag" data-purchase-tag>دریافت آزمایشی</span>
+          </button>
+          <button class="shop-card" type="button" data-sku="coins_1000" data-coins="1000">
+            <span class="shop-ic"><svg aria-hidden="true"><use href="#icoChest"/></svg></span>
             <span class="shop-txt">
-              <b>حذف تبلیغات</b>
-              <i>به‌زودی در نسخه فروشگاه فعال می‌شود</i>
+              <b>بسته بزرگ • ۱۰۰۰ سکه</b>
+              <i>صندوقی پر از سکه‌های طلایی</i>
             </span>
-            <span class="shop-tag">به‌زودی</span>
-          </div>
-          <div class="shop-card">
+            <span class="shop-tag" data-purchase-tag>دریافت آزمایشی</span>
+          </button>
+          <button id="rewardedAdBtn" class="shop-card" type="button" aria-describedby="shopRewardNote">
             <span class="shop-ic"><svg aria-hidden="true"><use href="#icoVideo"/></svg></span>
             <span class="shop-txt">
-              <b>سکه رایگان با ویدیو</b>
-              <i>به‌زودی در نسخه فروشگاه فعال می‌شود</i>
+              <b>سکه رایگان • تماشای ویدیو</b>
+              <i>تماشای کامل ویدیو • ۶۰ سکه هدیه</i>
             </span>
-            <span class="shop-tag">به‌زودی</span>
-          </div>
+            <span id="rewardedAdBadge" class="shop-tag">+۶۰ سکه</span>
+          </button>
         </div>
+        <p id="shopRewardNote" class="q-note">هر ۳۰ ثانیه یک جایزه ویدیویی در انتظار شماست.</p>
+        <p id="shopModeNote" class="q-note">خریدها در حالت آزمایشی رایگان هستند.</p>
       </div>
     </div>
 
@@ -2252,21 +2288,38 @@
           </button>
         </div>
         <div class="piggy-hero">
-          <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoPiggy"/></svg>
+          <svg id="modalPiggyIcon" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoPiggy"/></svg>
           <div class="piggy-meter">
             <div class="piggy-meter-top">
               <span>پیشرفت قلک</span>
               <b id="modalPiggyCount">۰/۸</b>
             </div>
-            <div class="piggy-bar"><i id="modalPiggyFill"></i></div>
+            <div id="modalPiggyGauge" class="piggy-bar" role="progressbar" aria-label="پیشرفت قلک" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><i id="modalPiggyFill"></i></div>
           </div>
         </div>
-        <p class="q-note">با ساخت هر ۸ واژه، قلک پر می‌شود و ۵۰ سکه هدیه می‌گیرید. پاداش‌های ویژه‌ی قلک به‌زودی در نسخه فروشگاه فعال می‌شود.</p>
+        <p id="modalPiggyCoins" class="economy-balance" aria-live="polite">۰ سکه</p>
+        <p id="modalPiggyRemaining" class="q-note" aria-live="polite"></p>
+        <button id="breakPiggyBtn" class="gold-btn economy-action" type="button" disabled>شکستن قلک و دریافت سکه</button>
+        <p class="q-note">هر کلمه اضافه، ۳۵ سکه ذخیره می‌کند؛ قلک پر را هر وقت خواستید بشکنید!</p>
+      </div>
+    </div>
+
+    <div id="rewardedAdModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="rewardedAdTitle">
+      <div class="q-card">
+        <div class="q-head">
+          <h3 id="rewardedAdTitle" class="q-title">پیش‌نمایش ویدیوی جایزه‌دار</h3>
+          <button class="q-close" type="button" data-close aria-label="لغو تماشای ویدیو"><svg aria-hidden="true"><use href="#icoClose"/></svg></button>
+        </div>
+        <svg class="ad-preview-icon" aria-hidden="true"><use href="#icoVideo"/></svg>
+        <p class="q-note">چند لحظه تا باران سکه‌های طلایی!</p>
+        <p id="adCountdown" class="economy-balance" aria-live="polite">۳</p>
+        <progress id="adProgress" class="ad-progress" max="3" value="0" aria-label="پیشرفت ویدیو"></progress>
+        <p class="q-note">با تماشای کامل، ۶۰ سکه هدیه بگیرید.</p>
       </div>
     </div>
 
     <!-- TOAST NOTIFICATION OVERLAY -->
-    <div id="toastOverlay" class="toast-layer"></div>
+    <div id="toastOverlay" class="toast-layer" role="status" aria-live="polite"></div>
 
   </div>
 
@@ -2596,6 +2649,7 @@
         targetChime,
         piggySparkle,
         victory,
+        victoryFanfare: victory,
         landTick,
         chainChime
       };
@@ -2607,6 +2661,11 @@
     const CACHE_KEY = 'charkhvazheh_cache';
     const LEGACY_KEY = 'charkh_vazheh_save_v1';
     const PIGGY_CAPACITY = 8;
+    const PIGGY_COIN_VALUE = 35;
+    const CHEST_REWARD = 120;
+    const AD_REWARD = 60;
+    const AD_COOLDOWN_MS = 30000;
+    const COIN_PRODUCTS = Object.freeze({ coins_300: 300, coins_1000: 1000 });
     const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 
     // ۴.۱ — طرح مرحله: اندازه‌ی شبکه و طول واژه‌های هدف
@@ -2645,6 +2704,8 @@
       level: 1,
       coins: 150,
       piggyCount: 0,
+      claimedChests: [],
+      rewardedAdReadyAt: 0,
       soundOn: true,
       boardNonce: 0,
       // واژه‌های هدف مرحله و پیشرفت آن
@@ -2753,7 +2814,15 @@
         state.coins = Math.floor(parsed.coins);
       }
       if (typeof parsed.piggyCount === 'number' && parsed.piggyCount >= 0) {
-        state.piggyCount = Math.floor(parsed.piggyCount) % PIGGY_CAPACITY;
+        state.piggyCount = Math.min(PIGGY_CAPACITY, Math.floor(parsed.piggyCount));
+      }
+      if (Array.isArray(parsed.claimedChests)) {
+        state.claimedChests = [...new Set(parsed.claimedChests.filter(level =>
+          Number.isInteger(level) && level >= 10 && level <= MAP_TOTAL && level % 10 === 0
+        ))];
+      }
+      if (Number.isFinite(parsed.rewardedAdReadyAt) && parsed.rewardedAdReadyAt > 0) {
+        state.rewardedAdReadyAt = Math.min(parsed.rewardedAdReadyAt, Date.now() + AD_COOLDOWN_MS);
       }
       if (typeof parsed.soundOn === 'boolean') {
         state.soundOn = parsed.soundOn;
@@ -2779,10 +2848,12 @@
     function saveProgress() {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({
-          v: 3,
+          v: 4,
           level: state.level,
           coins: state.coins,
           piggyCount: state.piggyCount,
+          claimedChests: state.claimedChests,
+          rewardedAdReadyAt: state.rewardedAdReadyAt,
           soundOn: state.soundOn,
           boardNonce: state.boardNonce,
           levelScore: state.levelScore,
@@ -3410,14 +3481,8 @@
         state.levelWords += 1;
         if (match.length >= 4) state.levelLongWords += 1;
 
-        // قلک: هر واژه‌ی معتبر یک قدم
-        state.piggyCount += 1;
-        if (state.piggyCount >= PIGGY_CAPACITY) {
-          state.piggyCount -= PIGGY_CAPACITY;
-          state.coins += 50;
-          sound.playCoin();
-          showToast('قلک کلمات پر شد! +۵۰ سکه طلا', 'gold');
-        }
+        // Only bonus words fill the bank; a full bank waits for a manual claim.
+        if (!isTargetWord) storePiggyBonusWord();
 
         addDiscoveredWordPill(displayWord(match.word), gained);
 
@@ -3577,6 +3642,7 @@
       shards: [],
       callouts: [],
       orbs: [],
+      coins: [],
       confetti: [],
       shake: null
     };
@@ -3755,6 +3821,19 @@
       fxKick();
     }
 
+    function fxCoinBurst(origin) {
+      for (let i = 0; i < 28; i++) {
+        const angle = Math.PI * 2 * i / 28;
+        const speed = 100 + Math.random() * 240;
+        FX.coins.push({ x: origin.x, y: origin.y, vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 180, age: 0, life: 1.1 + Math.random() * 0.5,
+          r: 4 + Math.random() * 4, flip: Math.random() * Math.PI });
+      }
+      fxRing(origin.x, origin.y, 12, 90);
+      fxSparks(origin.x, origin.y, 35);
+      fxKick();
+    }
+
     function fxConfetti(origin) {
       const palette = ['#fbbf24', '#fde047', '#f59e0b', '#fff7d6', '#eab308', '#ffe9a3'];
       for (let i = 0; i < 90; i++) {
@@ -3794,6 +3873,7 @@
       FX.shards.length = 0;
       FX.callouts.length = 0;
       FX.orbs.length = 0;
+      FX.coins.length = 0;
       FX.confetti.length = 0;
       FX.shake = null;
       if (boardFrameEl) boardFrameEl.style.transform = '';
@@ -4019,6 +4099,33 @@
         fxCtx.restore();
       }
 
+      // Economy coins use viewport coordinates, independently of the board.
+      for (let i = FX.coins.length - 1; i >= 0; i--) {
+        const p = FX.coins[i];
+        p.age += dt;
+        if (p.age >= p.life) { FX.coins.splice(i, 1); continue; }
+        alive = true;
+        p.vy += 430 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.min(1, (p.life - p.age) * 3);
+        fxCtx.translate(p.x, p.y);
+        fxCtx.scale(Math.max(0.2, Math.abs(Math.cos(p.age * 9 + p.flip))), 1);
+        fxCtx.fillStyle = '#f5b942';
+        fxCtx.strokeStyle = '#fff0bd';
+        fxCtx.lineWidth = 1.5;
+        fxCtx.beginPath();
+        fxCtx.arc(0, 0, p.r, 0, Math.PI * 2);
+        fxCtx.fill();
+        fxCtx.stroke();
+        fxCtx.strokeStyle = '#9c6c25';
+        fxCtx.beginPath();
+        fxCtx.arc(0, 0, p.r * 0.6, 0, Math.PI * 2);
+        fxCtx.stroke();
+        fxCtx.restore();
+      }
+
       // ۶) کاغذرنگی‌های طلایی پیروزی مرحله
       for (let i = FX.confetti.length - 1; i >= 0; i--) {
         const p = FX.confetti[i];
@@ -4062,7 +4169,7 @@
 
       // اثرهای تازه‌ای که درون همین فریم (مثلاً در onImpact) ساخته شدند
       if (FX.pops.length || FX.rings.length || FX.sparks.length || FX.shards.length ||
-          FX.callouts.length || FX.orbs.length || FX.confetti.length || FX.shake) {
+          FX.callouts.length || FX.orbs.length || FX.coins.length || FX.confetti.length || FX.shake) {
         alive = true;
       }
 
@@ -5713,10 +5820,7 @@
       document.getElementById('btnShuffle').addEventListener('click', triggerShuffle);
 
       // دکمه قلک کلمات
-      document.getElementById('piggyBtn').addEventListener('click', () => {
-        const rem = PIGGY_CAPACITY - state.piggyCount;
-        showToast(`قلک کلمات: با ساخت ${toPersianNum(rem)} واژه دیگر، ۵۰ سکه طلا می‌گیرید!`, 'gold');
-      });
+      document.getElementById('piggyBtn').addEventListener('click', () => openModalById('piggyModal'));
 
       // نشانگر افزودن سکه (فروشگاه)
       const coinPlus = document.getElementById('coinPlusBtn');
@@ -5884,8 +5988,15 @@
 
       mapChests.forEach(chest => {
         const level = Number(chest.dataset.level);
-        chest.classList.toggle('is-open', level < current);
-        chest.classList.toggle('is-locked', level >= current);
+        const claimed = state.claimedChests.includes(level);
+        const eligible = state.level >= level;
+        chest.classList.toggle('is-open', claimed);
+        chest.classList.toggle('is-locked', !eligible);
+        chest.classList.toggle('is-claimable', eligible && !claimed);
+        chest.setAttribute('aria-disabled', String(claimed || !eligible));
+        const label = claimed ? 'دریافت شد' : eligible ? '+۱۲۰ سکه • دریافت' : 'قفل است';
+        chest.querySelector('.chest-label').textContent = `مرحله ${toPersianNum(level)} • ${label}`;
+        chest.setAttribute('aria-label', `صندوقچه مرحله ${toPersianNum(level)} • ${label}`);
       });
 
       // بخش طلایی روشن مسیر تا مرحله فعلی
@@ -5917,7 +6028,202 @@
       if (count) count.textContent = `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
       const fill = document.getElementById('modalPiggyFill');
       if (fill) fill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
+      document.getElementById('modalPiggyCoins').textContent = `${toPersianNum(state.piggyCount * PIGGY_COIN_VALUE)} سکه`;
+      document.getElementById('modalPiggyGauge').setAttribute('aria-valuenow', state.piggyCount);
+      const full = state.piggyCount >= PIGGY_CAPACITY;
+      document.getElementById('breakPiggyBtn').disabled = !full;
+      document.getElementById('modalPiggyRemaining').textContent = full
+        ? 'قلک پر شده! وقت باران سکه‌هاست.'
+        : `فقط ${toPersianNum(PIGGY_CAPACITY - state.piggyCount)} کلمه اضافه دیگر تا پر شدن قلک!`;
     }
+
+    function storePiggyBonusWord() {
+      if (state.piggyCount >= PIGGY_CAPACITY) return;
+      state.piggyCount++;
+      saveProgress();
+      if (state.piggyCount === PIGGY_CAPACITY) {
+        showToast('قلک پر شد! برای دریافت ۲۸۰ سکه، آن را بشکنید.', 'gold');
+      }
+    }
+
+    function economyOrigin(element) {
+      const rect = element && element.getBoundingClientRect();
+      return rect && rect.width && rect.height
+        ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+        : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    }
+
+    // Commit the balance and claim marker together, before any presentation work.
+    function grantEconomyCoins(coins, origin, message, celebration = false) {
+      state.coins += coins;
+      saveProgress();
+      document.getElementById('hudCoins').textContent = toPersianNum(state.coins);
+      syncMenuHUD();
+      updatePowerStates();
+      fxCoinBurst(origin);
+      if (celebration) {
+        fxConfetti(origin);
+        SFX.victoryFanfare();
+      } else {
+        SFX.piggySparkle();
+      }
+      showToast(message, 'gold');
+    }
+
+    function breakPiggyBank() {
+      if (state.piggyCount < PIGGY_CAPACITY) return;
+      const coins = state.piggyCount * PIGGY_COIN_VALUE;
+      const icon = document.getElementById('modalPiggyIcon');
+      const origin = economyOrigin(icon);
+      state.piggyCount = 0;
+      grantEconomyCoins(coins, origin, `قلک شکسته شد! +${toPersianNum(coins)} سکه`, true);
+      document.getElementById('hudPiggyText').textContent = `۰/${toPersianNum(PIGGY_CAPACITY)}`;
+      document.getElementById('piggyFill').style.width = '0%';
+      fxShards(origin.x, origin.y, 54);
+      if (icon.animate) icon.animate([
+        { transform: 'rotate(0) scale(1)', opacity: 1 },
+        { transform: 'rotate(-16deg) scale(1.2)', opacity: 1, offset: 0.25 },
+        { transform: 'rotate(18deg) scale(0.3)', opacity: 0, offset: 0.55 },
+        { transform: 'rotate(0) scale(1)', opacity: 1 }
+      ], { duration: 850 });
+    }
+
+    let monetizationSDK = window.GameMonetizationSDK || window.GameMonetization || null;
+    let adPending = false;
+    let purchasePending = false;
+    let cancelAdPreview = null;
+    let shopCooldownTimer = null;
+
+    function syncShopUI() {
+      const seconds = Math.max(0, Math.ceil((state.rewardedAdReadyAt - Date.now()) / 1000));
+      const busy = adPending || purchasePending;
+      const adButton = document.getElementById('rewardedAdBtn');
+      adButton.disabled = busy || seconds > 0;
+      adButton.setAttribute('aria-busy', String(adPending));
+      document.getElementById('rewardedAdBadge').textContent = adPending ? 'در حال پخش…'
+        : seconds ? `${toPersianNum(seconds)} ثانیه` : '+۶۰ سکه';
+      document.querySelectorAll('#shopModal [data-sku]').forEach(button => {
+        button.disabled = busy;
+        button.setAttribute('aria-busy', String(purchasePending));
+      });
+      document.querySelectorAll('[data-purchase-tag]').forEach(tag => {
+        tag.textContent = purchasePending ? 'در حال دریافت…' : monetizationSDK ? 'خرید بسته' : 'دریافت آزمایشی';
+      });
+      document.getElementById('shopModeNote').textContent = monetizationSDK
+        ? 'سکه‌ها پس از تأیید خرید به موجودی شما اضافه می‌شوند.'
+        : 'خریدها در حالت آزمایشی رایگان هستند.';
+      clearTimeout(shopCooldownTimer);
+      if (seconds && document.getElementById('shopModal').classList.contains('is-open')) {
+        shopCooldownTimer = setTimeout(syncShopUI, 250);
+      }
+    }
+
+    function previewRewardedAd() {
+      return new Promise(resolve => {
+        let elapsed = 0;
+        let last = performance.now();
+        const finish = earned => {
+          clearInterval(timer);
+          cancelAdPreview = null;
+          closeModal(document.getElementById('rewardedAdModal'));
+          resolve(earned);
+        };
+        document.getElementById('adCountdown').textContent = toPersianNum(3);
+        document.getElementById('adProgress').value = 0;
+        const timer = setInterval(() => {
+          const now = performance.now();
+          if (!document.hidden) elapsed += Math.min(now - last, 250);
+          last = now;
+          document.getElementById('adCountdown').textContent = toPersianNum(Math.max(0, Math.ceil((3000 - elapsed) / 1000)));
+          document.getElementById('adProgress').value = Math.min(3, elapsed / 1000);
+          if (elapsed >= 3000) finish(true);
+        }, 100);
+        cancelAdPreview = () => finish(false);
+        openModalById('rewardedAdModal');
+      });
+    }
+
+    // SDK adapter contract:
+    // showRewardedAd(onEarned, onClosedWithoutReward): invoke exactly one callback,
+    // or return Promise<boolean>. purchaseProduct(sku, coins): return Promise<boolean>
+    // (true only after the native store verifies the purchase; false on cancellation).
+    // Attach before load as window.GameMonetizationSDK, or later with attachSDK(adapter).
+    // The bridge credits coins itself; onReward is a notification, not a credit handler.
+    function runNativeMonetization(start) {
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = success => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          resolve(success === true);
+        };
+        const timeout = setTimeout(() => finish(false), 120000);
+        try {
+          const result = start(() => finish(true), () => finish(false));
+          if (result && typeof result.then === 'function') {
+            result.then(value => { if (typeof value === 'boolean') finish(value); }, () => finish(false));
+          } else if (typeof result === 'boolean') finish(result);
+        } catch (error) { finish(false); }
+      });
+    }
+
+    async function showRewardedAd(onReward) {
+      if (adPending || purchasePending || Date.now() < state.rewardedAdReadyAt) return false;
+      adPending = true;
+      SFX.unlock();
+      syncShopUI();
+      try {
+        const earned = monetizationSDK
+          ? await runNativeMonetization((reward, cancel) => monetizationSDK.showRewardedAd(reward, cancel))
+          : await previewRewardedAd();
+        if (!earned) {
+          showToast('ویدیو کامل نشد؛ هر وقت خواستید دوباره امتحان کنید.', 'info');
+          return false;
+        }
+        state.rewardedAdReadyAt = Date.now() + AD_COOLDOWN_MS;
+        grantEconomyCoins(AD_REWARD, economyOrigin(document.getElementById('rewardedAdBtn')), '+۶۰ سکه هدیه تماشای ویدیو!');
+        if (typeof onReward === 'function') {
+          try { onReward(AD_REWARD); } catch (error) { console.error('Reward notification failed', error); }
+        }
+        return true;
+      } finally {
+        adPending = false;
+        syncShopUI();
+      }
+    }
+
+    async function purchaseProduct(sku, coins) {
+      if (!Object.prototype.hasOwnProperty.call(COIN_PRODUCTS, sku) || COIN_PRODUCTS[sku] !== coins || purchasePending || adPending) return false;
+      purchasePending = true;
+      const testMode = !monetizationSDK;
+      syncShopUI();
+      try {
+        const confirmed = testMode || await runNativeMonetization(() => monetizationSDK.purchaseProduct(sku, coins));
+        if (!confirmed) {
+          showToast('خرید تأیید نشد؛ می‌توانید دوباره امتحان کنید.', 'info');
+          return false;
+        }
+        grantEconomyCoins(coins, economyOrigin(document.querySelector(`#shopModal [data-sku="${sku}"]`)),
+          `${testMode ? 'خرید آزمایشی انجام شد!' : 'خرید موفق!'} +${toPersianNum(coins)} سکه`);
+        return true;
+      } finally {
+        purchasePending = false;
+        syncShopUI();
+      }
+    }
+
+    window.GameMonetization = {
+      showRewardedAd,
+      purchaseProduct,
+      attachSDK(adapter) {
+        if (adPending || purchasePending) return false;
+        if (adapter !== null && (!adapter || typeof adapter.showRewardedAd !== 'function' || typeof adapter.purchaseProduct !== 'function')) return false;
+        monetizationSDK = adapter;
+        syncShopUI();
+        return true;
+      }
+    };
 
     function syncSettingsUI() {
       const soundSwitch = document.getElementById('setSoundSwitch');
@@ -5998,23 +6304,38 @@
     function openModalById(id) {
       const modal = document.getElementById(id);
       if (!modal) return;
+      modal.returnFocus = document.activeElement;
       if (id === 'settingsModal') syncSettingsUI();
       if (id === 'piggyModal') syncPiggyModal();
       modal.classList.add('is-open');
+      if (id === 'shopModal') syncShopUI();
+      const firstButton = modal.querySelector('button:not(:disabled)');
+      if (firstButton) firstButton.focus({ preventScroll: true });
     }
 
     function closeModal(modal) {
-      if (modal) modal.classList.remove('is-open');
+      if (!modal) return;
+      if (modal.id === 'rewardedAdModal' && cancelAdPreview) {
+        cancelAdPreview();
+        return;
+      }
+      modal.classList.remove('is-open');
+      if (modal.id === 'shopModal') clearTimeout(shopCooldownTimer);
+      if (modal.returnFocus && modal.returnFocus.isConnected) modal.returnFocus.focus({ preventScroll: true });
     }
 
     function onMapClick(e) {
       const chest = e.target.closest('.map-chest');
       if (chest) {
         const chestLevel = Number(chest.dataset.level);
-        if (chestLevel < state.level) {
-          showToast(`صندوقچه مرحله ${toPersianNum(chestLevel)} باز شده است`, 'gold');
+        if (state.claimedChests.includes(chestLevel)) {
+          showToast('جایزه این صندوقچه را قبلاً دریافت کرده‌اید.', 'info');
+        } else if (chestLevel <= state.level) {
+          const origin = economyOrigin(chest);
+          state.claimedChests.push(chestLevel);
+          grantEconomyCoins(CHEST_REWARD, origin, `صندوقچه مرحله ${toPersianNum(chestLevel)}! +۱۲۰ سکه`, true);
         } else {
-          showToast(`صندوقچه مرحله ${toPersianNum(chestLevel)} پس از تکمیل همین مرحله باز می‌شود`, 'info');
+          showToast(`با رسیدن به مرحله ${toPersianNum(chestLevel)} این صندوقچه باز می‌شود.`, 'info');
         }
         return;
       }
@@ -6069,6 +6390,12 @@
       const dockMapBtn = document.getElementById('dockMapBtn');
       if (dockMapBtn) dockMapBtn.addEventListener('click', () => centerActiveLevel(true));
 
+      document.getElementById('breakPiggyBtn').addEventListener('click', breakPiggyBank);
+      document.getElementById('rewardedAdBtn').addEventListener('click', () => window.GameMonetization.showRewardedAd());
+      document.querySelectorAll('#shopModal [data-sku]').forEach(button => {
+        button.addEventListener('click', () => window.GameMonetization.purchaseProduct(button.dataset.sku, Number(button.dataset.coins)));
+      });
+
       // کلید صدا: هم‌گام با وضعیت صدای بازی
       const soundSwitch = document.getElementById('setSoundSwitch');
       if (soundSwitch) {
@@ -6097,8 +6424,19 @@
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        document.querySelectorAll('.q-modal.is-open').forEach(closeModal);
+        const modals = [...document.querySelectorAll('.q-modal.is-open')];
+        const topModal = modals[modals.length - 1];
+        if (!topModal) return;
+        if (e.key === 'Escape') closeModal(topModal);
+        if (e.key === 'Tab') {
+          const buttons = [...topModal.querySelectorAll('button:not(:disabled)')];
+          if (!buttons.length) return;
+          const index = buttons.indexOf(document.activeElement);
+          if (index < 0 || (e.shiftKey && index === 0) || (!e.shiftKey && index === buttons.length - 1)) {
+            e.preventDefault();
+            buttons[e.shiftKey ? buttons.length - 1 : 0].focus();
+          }
+        }
       });
 
       window.addEventListener('resize', () => {
