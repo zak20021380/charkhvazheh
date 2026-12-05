@@ -437,6 +437,14 @@
         <span id="wsPoints" class="ws-points"></span>
         <span id="wsCombo" class="ws-combo hidden"></span>
       </div>
+      <div id="bonusWordPopup" class="bonus-word-popup" role="status" aria-live="polite" aria-atomic="true" dir="rtl">
+        <div class="bonus-crown">✨ واژه اضافه کشف شد! ✨</div>
+        <div id="bonusWordTiles" class="bonus-word-tiles"></div>
+        <div class="bonus-rewards">
+          <span id="bonusPiggyReward" class="bonus-piggy-reward"></span>
+          <span id="bonusWordScore" class="bonus-word-score"></span>
+        </div>
+      </div>
     </main>
 
     <!-- ================= BOTTOM POWER-UP DOCK ================= -->
@@ -765,5 +773,6 @@
   <script src="js/renderer.js"></script>
   <script src="js/economy.js"></script>
   <script src="js/ui-input.js"></script>
+  <script>installPiggyPresentation();</script>
 </body>
 </html>

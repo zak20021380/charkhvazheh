@@ -31,6 +31,10 @@ let showcaseTimer = null;
 
 // واژه‌ی کشف‌شده، برچسب نوع، امتیاز و نشان کمبو را کنار هم می‌چیند
 function showWordShowcase(word, info) {
+  if (info && info.isTargetWord === false) {
+    showBonusWordPopup(word, info);
+    return;
+  }
   if (!showcaseEl) return;
   const data = info || {};
 
@@ -69,6 +73,49 @@ function hideWordShowcase() {
     showcaseTimer = null;
   }
   if (showcaseEl) showcaseEl.classList.remove('is-on');
+}
+
+const bonusPopupEl = document.getElementById('bonusWordPopup');
+const bonusPopupTimers = new Set();
+function showBonusWordPopup(word, info) {
+  if (!bonusPopupEl || !document.createElement) { landPiggyFlight(info.piggyTicket); return; }
+  hideWordShowcase();
+  const tiles = document.getElementById('bonusWordTiles');
+  tiles.textContent = '';
+  tiles.setAttribute('aria-label', word);
+  Array.from(word).forEach(letter => {
+    const tile = document.createElement('span');
+    tile.className = 'bonus-letter-tile';
+    tile.textContent = letter;
+    tile.setAttribute('aria-hidden', 'true');
+    tiles.appendChild(tile);
+  });
+  const full = info.piggyCount >= PIGGY_CAPACITY;
+  document.getElementById('bonusPiggyReward').textContent = full
+    ? `🎉 قلک پر شد! (${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه)`
+    : `🐷 +۱ قلک · ${toPersianNum(info.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
+  document.getElementById('bonusWordScore').textContent = `+${toPersianNum(info.gained)} امتیاز`;
+  bonusPopupEl.classList.remove('is-on');
+  void bonusPopupEl.offsetWidth;
+  bonusPopupEl.classList.add('is-on');
+  const origin = economyOrigin(bonusPopupEl);
+  fxSparks(origin.x, origin.y - 35, 12, .45);
+  const timer = setTimeout(() => {
+    bonusPopupTimers.delete(timer);
+    const from = economyOrigin(bonusPopupEl);
+    bonusPopupEl.classList.remove('is-on');
+    if (!info.piggyTicket) return;
+    const piggy = document.getElementById('piggyBtn');
+    const dest = economyOrigin(piggy);
+    fxOrb(from, dest, 'piggy', () => {
+      if (!landPiggyFlight(info.piggyTicket)) return;
+      pulseElement(piggy, 'bonus-piggy-impact');
+      fxCoinBurst(dest);
+      fxRing(dest.x, dest.y, 6, 38, '251, 113, 133', 420);
+      SFX.piggySparkle();
+    }, 400);
+  }, 850);
+  bonusPopupTimers.add(timer);
 }
 
 // کمبو فقط با درخشش گرم قاب چوبی نشان داده می‌شود؛ هیچ نشان شناوری
@@ -279,7 +326,7 @@ function fxCallout(x, y, lines, dur = 1400) {
 }
 
 // گوی نورانی در مسیر منحنی بزیه به سمت مقصد
-function fxOrb(from, to, kind, onImpact) {
+function fxOrb(from, to, kind, onImpact, duration = 640) {
   const cx = (from.x + to.x) / 2;
   const cy = Math.min(from.y, to.y) - Math.max(60, Math.abs(to.x - from.x) * 0.35);
   FX.orbs.push({
@@ -291,7 +338,7 @@ function fxOrb(from, to, kind, onImpact) {
     y1: to.y,
     kind,
     t0: performance.now(),
-    dur: 640,
+    dur: duration,
     onImpact
   });
   fxKick();
@@ -343,6 +390,11 @@ function fxBoardShake(amplitude = 2, dur = 150) {
 
 function fxReset() {
   hideWordShowcase();
+  bonusPopupTimers.forEach(timer => clearTimeout(timer));
+  bonusPopupTimers.clear();
+  if (bonusPopupEl) bonusPopupEl.classList.remove('is-on');
+  pendingPiggyFlights.clear();
+  syncPiggyPresentation();
   FX.pops.forEach(p => { if (p.tile) p.tile.scale = 1; });
   FX.pops.length = 0;
   FX.rings.length = 0;
@@ -558,12 +610,16 @@ function fxFrame(now) {
     fxCtx.shadowColor = `rgba(${rgb}, 0.95)`;
     fxCtx.shadowBlur = 18;
     if (o.kind === 'piggy') {
-      fxStarPath(0, 0, 5, 10, 4.6);
-      fxCtx.fillStyle = '#fda4af';
+      fxCtx.beginPath();
+      fxCtx.arc(0, 0, 10, 0, Math.PI * 2);
+      fxCtx.fillStyle = '#e35b79';
       fxCtx.fill();
-      fxCtx.strokeStyle = '#fff1f2';
-      fxCtx.lineWidth = 1.2;
+      fxCtx.strokeStyle = '#F2C666';
+      fxCtx.lineWidth = 2;
       fxCtx.stroke();
+      fxStarPath(0, 0, 5, 5, 2.3);
+      fxCtx.fillStyle = '#ffe9a3';
+      fxCtx.fill();
     } else {
       fxCtx.beginPath();
       fxCtx.arc(0, 0, 8, 0, Math.PI * 2);
@@ -722,36 +778,6 @@ function celebrateWord(match, info) {
       fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
       pulseElement(goalCardEl, 'fx-goal-pulse');
       noteSlotRevealDone();
-    });
-  } else {
-    const piggyPill = document.getElementById('piggyBtn');
-    const pr = piggyPill ? piggyPill.getBoundingClientRect() : null;
-    const dest = pr
-      ? { x: pr.left + pr.width * 0.5, y: pr.top + pr.height * 0.5 - 12 }
-      : { x: window.innerWidth / 2, y: 80 };
-
-    fxOrb({ x: cx, y: cy }, dest, 'gold', () => {
-      pulseElement(piggyPill, 'fx-bounce');
-      fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
-    });
-  }
-
-  // ۵) گوی ستاره‌ای رز-طلایی به قلک + پالس فنری و نشان «+۱»
-  const piggy = document.getElementById('piggyBtn');
-  if (piggy) {
-    const pr = piggy.getBoundingClientRect();
-    const dest = { x: pr.left + pr.width * 0.5, y: pr.top + pr.height * 0.5 };
-
-    fxOrb({ x: cx, y: cy }, dest, 'piggy', () => {
-      pulseElement(piggy, 'fx-bounce');
-      SFX.piggySparkle();
-      fxRing(dest.x, dest.y, 6, 40, '251, 113, 133', 460);
-      fxCallout(dest.x, pr.bottom + 64 + stack * 24, [{
-        text: '+۱',
-        size: 18,
-        color: '#fda4af',
-        glow: 'rgba(244, 63, 94, 0.95)'
-      }], 1000);
     });
   }
 

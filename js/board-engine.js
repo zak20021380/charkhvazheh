@@ -309,7 +309,8 @@ function scoreMatch(match, cascadeDepth) {
     combo,
     isNewTarget,
     isTargetWord,
-    piggyGain: state.piggyCount > piggyBefore
+    piggyGain: state.piggyCount > piggyBefore,
+    piggyCount: state.piggyCount
   };
 }
 
@@ -458,6 +459,7 @@ function playMatchSequence(matches, depth) {
       return;
     }
 
+    if (!info.isTargetWord) info.piggyTicket = reservePiggyFlight(info);
     updateHUD();
     saveProgress();
 

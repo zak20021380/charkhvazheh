@@ -24,6 +24,32 @@ function syncPiggyModal() {
     : `فقط ${toPersianNum(PIGGY_CAPACITY - state.piggyCount)} کلمه اضافه دیگر تا پر شدن قلک!`;
 }
 
+// Presentation reservations never delay or mutate the persisted bank balance.
+const pendingPiggyFlights = new Set();
+function syncPiggyPresentation() {
+  const count = Math.max(0, state.piggyCount - pendingPiggyFlights.size);
+  document.getElementById('hudPiggyText').textContent = `${toPersianNum(count)}/${toPersianNum(PIGGY_CAPACITY)}`;
+  document.getElementById('piggyFill').style.width = `${count / PIGGY_CAPACITY * 100}%`;
+}
+function installPiggyPresentation() {
+  const renderHUD = updateHUD;
+  updateHUD = function () {
+    renderHUD();
+    syncPiggyPresentation();
+  };
+}
+function reservePiggyFlight(info) {
+  if (!info.piggyGain) return null;
+  const ticket = {};
+  pendingPiggyFlights.add(ticket);
+  return ticket;
+}
+function landPiggyFlight(ticket) {
+  if (!ticket || !pendingPiggyFlights.delete(ticket)) return false;
+  syncPiggyPresentation();
+  return true;
+}
+
 function storePiggyBonusWord() {
   if (state.piggyCount >= PIGGY_CAPACITY) return;
   state.piggyCount++;
@@ -63,6 +89,7 @@ function breakPiggyBank() {
   const icon = document.getElementById('modalPiggyIcon');
   const origin = economyOrigin(icon);
   state.piggyCount = 0;
+  pendingPiggyFlights.clear();
   grantEconomyCoins(coins, origin, `قلک شکسته شد! +${toPersianNum(coins)} سکه`, true);
   document.getElementById('hudPiggyText').textContent = `۰/${toPersianNum(PIGGY_CAPACITY)}`;
   document.getElementById('piggyFill').style.width = '0%';
