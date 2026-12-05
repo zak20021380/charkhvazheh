@@ -192,6 +192,16 @@ function pulseElement(el, cls) {
   setTimeout(() => el.classList.remove(cls), 700);
 }
 
+// درخشش طلایی گرم کارت هدف در مکث جشن پایان مرحله (به‌اندازه‌ی همان مکث)
+function pulseStageClearCard(ms) {
+  if (!goalCardEl) return;
+  const hold = ms || 1200;
+  goalCardEl.classList.remove('fx-stage-clear');
+  void goalCardEl.offsetWidth; // بازراه‌اندازی انیمیشن CSS
+  goalCardEl.classList.add('fx-stage-clear');
+  setTimeout(() => goalCardEl.classList.remove('fx-stage-clear'), hold + 120);
+}
+
 // موج پاپ کاشی‌ها از راست به چپ + هاله‌ی طلایی
 function fxTilePopWave(cells, delayStep = 62) {
   const L = getBoardLayout();

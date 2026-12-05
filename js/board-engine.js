@@ -295,8 +295,12 @@ function scoreMatch(match, cascadeDepth) {
   if (match.length >= 4) state.levelLongWords += 1;
 
   // Only bonus words fill the bank; a full bank waits for a manual claim.
+  // The stage summary counts every bonus word found, even once the bank is full.
   const piggyBefore = state.piggyCount;
-  if (!isTargetWord) storePiggyBonusWord();
+  if (!isTargetWord) {
+    state.stageBonusWords.push(wordKey);
+    storePiggyBonusWord();
+  }
 
   addDiscoveredWordPill(displayWord(match.word), gained);
 

@@ -22,6 +22,81 @@
 .modal-card::-webkit-scrollbar { display: none; }
 
 /* ================================================================
+   VICTORY — smooth backdrop fade + stage summary pill row
+   ================================================================ */
+/* باز شدن نرم مودال پیروزی پس از مکث جشن (انیمیشن، نه گذار، تا به rAF وابسته نباشد) */
+#victoryModal.is-open { animation: victoryBackdropIn 260ms ease both; }
+@keyframes victoryBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* مکث جشن پایان مرحله: درخشش طلایی گرم کارت هدف (۱۲۰۰ms، دو تپش خوانا) */
+.objective-card.fx-stage-clear { animation: stageClearGlow 1200ms ease-in-out both; }
+@keyframes stageClearGlow {
+  0%, 100% {
+    border-color: rgba(200, 157, 84, 0.55);
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 232, 180, 0.16);
+    transform: scale(1);
+  }
+  22%, 62% {
+    border-color: rgba(255, 224, 145, 0.95);
+    box-shadow:
+      0 0 0 2px rgba(245, 185, 66, 0.8),
+      0 0 26px rgba(245, 185, 66, 0.68),
+      inset 0 1px 0 rgba(255, 246, 207, 0.42);
+    transform: scale(1.018);
+  }
+  42% {
+    border-color: rgba(232, 186, 126, 0.8);
+    box-shadow:
+      0 0 0 1px rgba(245, 185, 66, 0.45),
+      0 0 14px rgba(245, 185, 66, 0.4),
+      inset 0 1px 0 rgba(255, 246, 207, 0.26);
+    transform: scale(1.006);
+  }
+}
+
+/* ردیف قرص‌های خلاصه‌ی مرحله: آبنوس فرورفته با قاب برنجی عتیقه */
+.stage-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+  direction: rtl;
+}
+.sum-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 4px 8px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #2b2f34 0%, #1a1d21 60%, #0e1012 100%);
+  border: 1px solid rgba(216, 174, 94, 0.55);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 246, 207, 0.14);
+}
+.sum-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #d8ae5e;
+  white-space: nowrap;
+}
+.sum-value {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #fff6dc;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================
    GLASSMORPHIC MODALS (shop / settings / piggy)
    ================================================================ */
 .q-modal {

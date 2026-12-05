@@ -131,6 +131,7 @@ let state = {
   levelScore: 0,
   levelWords: 0,
   levelLongWords: 0,
+  stageBonusWords: [], // واژه‌های اضافه‌ی کشف‌شده در همین مرحله (در آغاز هر مرحله صفر می‌شود)
   recentWords: [],
   // وضعیت تعاملی صفحه
   grid: [], // آرایه‌ی gridSize × gridSize از آبجکت‌های کاشی
@@ -635,6 +636,7 @@ function loadLevel(levelNum, nonce, options) {
     state.levelScore = 0;
     state.levelWords = 0;
     state.levelLongWords = 0;
+    state.stageBonusWords = [];
     state.recentWords = [];
     // مرحله‌ی تازه ⇒ تنها جایی که قفل یکتایی واژه‌ها پاک می‌شود
     state.claimedWords = new Set();

@@ -332,33 +332,73 @@ function updatePowerStates() {
   });
 }
 
+// مکث جشن پایان مرحله: کل آبشار (قفل ← شکستن ← سقوط) و نشستن گوی‌های طلایی
+// کاملاً تمام شده و خانه‌های هدف پر شده‌اند؛ تازه آن‌وقت جشن آغاز می‌شود.
+const VICTORY_PAUSE_MS = 1200;
+let victoryTimer = null;
+let pendingVictory = null;
+
 function checkLevelCompletion() {
-  if (state.mode === 'VICTORY') return;
+  if (state.mode === 'VICTORY' || state.mode === 'VICTORY_WAIT') return;
   // تا گوی‌های در راه ننشینند، مرحله بسته نمی‌شود (تا حروف در کارت دیده شوند)
   if (slotRevealQueue > 0) return;
   // هدف مرحله: پر شدن همه‌ی خانه‌های واژه‌های هدف
   if (!allTargetsFound()) return;
 
-  state.mode = 'VICTORY';
   const cfg = getLevelConfig(state.level);
-  const isMilestone = state.level % 5 === 0;
-  const milestoneBonus = isMilestone ? 100 : 0;
-  const totalReward = cfg.reward + milestoneBonus;
+  pendingVictory = {
+    level: state.level,
+    reward: cfg.reward,
+    isMilestone: state.level % 5 === 0,
+    solved: state.foundTargets.size,
+    total: state.targetWords.length,
+    bonus: state.stageBonusWords.length,
+    score: state.levelScore
+  };
 
-  state.coins += totalReward;
-  SFX.victory();
+  // ۱) قفل ورودی تخته: در مکث جشن هیچ لغزش اضافه‌ای پذیرفته نمی‌شود
+  state.mode = 'VICTORY_WAIT';
+  lockBoardInput();
 
-  // بارش کاغذرنگی طلایی از مرکز تخته
+  // ۲) ضرب‌آهنگ جشن: درخشش طلایی کارت هدف، کاغذرنگی و فنفار پیروزی
+  pulseStageClearCard(VICTORY_PAUSE_MS);
   const L = getBoardLayout();
   const center = boardToViewport(L.W / 2, L.H / 2);
   fxConfetti({ x: center.x, y: center.y });
+  SFX.victoryFanfare();
 
-  document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(state.level)} تکمیل شد!`;
-  document.getElementById('victoryScore').textContent = toPersianNum(state.levelScore);
-  document.getElementById('victoryCoins').textContent = `+${toPersianNum(cfg.reward)} سکه`;
+  // پاداش و پیشرفت همین‌جا ثبت می‌شوند تا با بستن صفحه در مکث از دست نروند.
+  // پیشرفت واژه‌های هدف و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
+  // loadLevel بعدی هر دو را از صفر شروع می‌کند.
+  state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? 100 : 0);
+  state.level += 1;
+  saveProgress();
+
+  // ۳) پس از مکث، مودال پیروزی نرم باز می‌شود
+  victoryTimer = setTimeout(openVictoryModal, VICTORY_PAUSE_MS);
+}
+
+// پر کردن مودال پیروزی و باز کردن نرم آن (پس از پایان مکث جشن)
+function openVictoryModal() {
+  victoryTimer = null;
+  const summary = pendingVictory;
+  pendingVictory = null;
+  if (!summary) return;
+
+  state.mode = 'VICTORY';
+
+  document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(summary.level)} تکمیل شد!`;
+  document.getElementById('victoryScore').textContent = toPersianNum(summary.score);
+  document.getElementById('victoryCoins').textContent = `+${toPersianNum(summary.reward)} سکه`;
+
+  // ردیف قرص‌های خلاصه‌ی مرحله
+  document.getElementById('sumTargets').textContent =
+    `${toPersianNum(summary.solved)} / ${toPersianNum(summary.total)}`;
+  document.getElementById('sumBonus').textContent = toPersianNum(summary.bonus);
+  document.getElementById('sumScore').textContent = toPersianNum(summary.score);
 
   const chestRow = document.getElementById('milestoneChestRow');
-  if (isMilestone) {
+  if (summary.isMilestone) {
     chestRow.classList.remove('hidden');
     chestRow.classList.add('flex');
   } else {
@@ -366,19 +406,23 @@ function checkLevelCompletion() {
     chestRow.classList.remove('flex');
   }
 
-  document.getElementById('victoryModal').classList.remove('hidden');
-  document.getElementById('victoryModal').classList.add('flex');
+  const modal = document.getElementById('victoryModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex', 'is-open');
 
-  state.level += 1;
-  // پیشرفت واژه‌های هدف و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
-  // loadLevel بعدی هر دو را از صفر شروع می‌کند.
-  saveProgress();
   syncMenuHUD();
 }
 
 function startNextLevel() {
-  document.getElementById('victoryModal').classList.add('hidden');
-  document.getElementById('victoryModal').classList.remove('flex');
+  if (victoryTimer) {
+    clearTimeout(victoryTimer);
+    victoryTimer = null;
+  }
+  pendingVictory = null;
+
+  const modal = document.getElementById('victoryModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex', 'is-open');
 
   state.hint = null;
   state.mode = 'IDLE';
