@@ -18,18 +18,18 @@
   margin: 0 auto;
   padding: 8px;
   border-radius: 24px;
-  /* قاب آبنوس تیره + حاشیه‌ی برنجی عتیقه؛ چهار پرچ برنجی در گوشه‌ها */
+  /* قاب چوب گردویی-شاه‌بلوط آفتاب‌خورده + حاشیه‌ی برنجی عتیقه؛ چهار پرچ برنجی در گوشه‌ها */
   background:
     radial-gradient(circle at 7px 7px, #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
     radial-gradient(circle at calc(100% - 7px) 7px, #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
     radial-gradient(circle at 7px calc(100% - 7px), #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
     radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #F6DFAE 0 1.1px, #C89D54 1.5px 2.4px, rgba(20, 14, 6, 0.75) 2.7px 3.4px, rgba(0, 0, 0, 0) 3.8px),
-    linear-gradient(165deg, #23272B 0%, #14171A 100%);
-  border: 2.5px solid #C89D54;
+    linear-gradient(165deg, #6E3F1F 0%, #4C2811 55%, #361B0A 100%);
+  border: 2.5px solid #DFB25A;
   box-shadow:
     0 16px 34px rgba(0, 0, 0, 0.6),
     0 0 0 1px rgba(120, 86, 38, 0.55),
-    inset 0 1px 0 rgba(255, 232, 180, 0.42),
+    inset 0 1px 0 rgba(255, 240, 198, 0.42),
     inset 0 -1px 0 rgba(66, 44, 14, 0.85),
     inset 0 0 0 1px rgba(255, 214, 140, 0.12);
   position: relative;
@@ -43,12 +43,11 @@
   width: 100%;
   height: 100%;
   border-radius: 17px;
-  /* بستر فرورفته‌ی اسپرسو-ذغالی تا کاشی‌های چوب عسلی حداکثر کنتراست را بگیرند */
-  background: #120E0B;
+  /* بستر فرورفته‌ی فیروزه‌ای درخشان با عمق داخلی نرم و گرم */
+  background: radial-gradient(circle at 50% 42%, #1A6D77 0%, #104B54 72%, #0B373E 100%);
   box-shadow:
-    inset 0 4px 12px rgba(0, 0, 0, 0.9),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.85),
-    inset 0 -3px 8px rgba(0, 0, 0, 0.7),
+    inset 0 4px 14px rgba(5, 26, 31, 0.48),
+    inset 0 0 0 1px rgba(5, 26, 31, 0.5),
     0 1px 0 rgba(255, 224, 160, 0.16);
   overflow: hidden;
   position: relative;
@@ -748,7 +747,7 @@ canvas#boardCanvas.canvas-lock-pulse {
   .ws-points { font-size: clamp(11px, 3.2vw, 13px); }
 }
 
-/* درخشش گرم و متحرک روی قاب آبنوس/برنجی تخته هنگام فعال بودن کمبو
+/* درخشش گرم و متحرک روی قاب چوب گردو/برنجی تخته هنگام فعال بودن کمبو
    (لایه‌ی روکشِ جدا، تا پرچ‌های برنجیِ گوشه‌ها زیر انیمیشن پنهان نشوند) */
 .board-frame::before {
   content: '';
@@ -781,11 +780,11 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 @keyframes comboFrameGlow {
   0% {
-    border-color: #C89D54;
+    border-color: #DFB25A;
     box-shadow:
       0 16px 34px rgba(0, 0, 0, 0.6),
       0 0 0 0 rgba(251, 191, 36, 0),
-      inset 0 1px 0 rgba(255, 232, 180, 0.42),
+      inset 0 1px 0 rgba(255, 240, 198, 0.42),
       inset 0 -1px 0 rgba(66, 44, 14, 0.85);
   }
   100% {
@@ -793,7 +792,7 @@ canvas#boardCanvas.canvas-lock-pulse {
     box-shadow:
       0 16px 34px rgba(0, 0, 0, 0.6),
       0 0 22px 2px rgba(251, 191, 36, 0.7),
-      inset 0 1px 0 rgba(255, 232, 180, 0.6),
+      inset 0 1px 0 rgba(255, 240, 198, 0.6),
       inset 0 -1px 0 rgba(66, 44, 14, 0.85);
   }
 }

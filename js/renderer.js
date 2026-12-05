@@ -1172,12 +1172,15 @@ function renderBoard(now) {
 
   const cellRadius = Math.max(7, tile * 0.19);
 
-  // ۱. رسم خانه‌های پس‌زمینه تخته (دقیقاً هم‌اندازه و هم‌مکان کاشی‌ها)
+  // ۱. سوکت‌های حکاکی‌شده‌ی فیروزه‌ای-طلایی پشت هر خانه (هم‌اندازه و هم‌مکان کاشی‌ها)
+  ctx.fillStyle = 'rgba(7, 34, 40, 0.34)';
+  ctx.strokeStyle = 'rgba(246, 204, 108, 0.18)';
+  ctx.lineWidth = 1;
   for (let r = 0; r < gridSize; r++) {
     for (let c = 0; c < gridSize; c++) {
-      ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255, 235, 190, 0.055)' : 'rgba(0, 0, 0, 0.22)';
       drawRoundedRect(gridX + c * pitch, gridY + r * pitch, tile, tile, cellRadius);
       ctx.fill();
+      ctx.stroke();
     }
   }
 
