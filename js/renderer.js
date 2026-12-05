@@ -1,35 +1,92 @@
 /* ============================================================================
- *  js/renderer.js — wood-grain cache, board canvas, #fx-canvas juice layer
+ *  js/renderer.js — showcase pill, board canvas, #fx-canvas juice layer
  *  ----------------------------------------------------------------------------
  *  Classic script on purpose (no type="module"): the game must keep running from
  *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
- *  Contents: combo badge · #fx-canvas juice layer (pops, rings, sparks, shards,
- *  callouts, orbs, coin bursts, confetti, shake) · board layout & glyph metrics ·
- *  offscreen honey-oak grain cache · 3D tile painter · HUD particle helpers ·
- *  the renderBoard loop.
+ *  Contents: word-discovery showcase pill · combo frame glow · #fx-canvas juice
+ *  layer (pops, rings, sparks, shards, callouts, orbs, coin bursts, confetti,
+ *  shake) · board layout & glyph metrics · offscreen honey-oak grain cache ·
+ *  3D tile painter · HUD particle helpers · the renderBoard loop.
  * ==========================================================================*/
 
+/********************************************************************
+ * ۷.۰ — پیل نمایش کشف واژه (Word Discovery Showcase)
+ *    یک پیل شیشه‌ای آبنوس-طلایی که داخل .board-stage (زیر کارت هدف)
+ *    می‌نشیند، هیچ رویدادی را نمی‌گیرد و هیچ‌گاه روی خانه‌های واژه
+ *    نمی‌افتد. فقط SHOWCASE_HOLD_MS می‌ماند و بعد در ۱۸۰ms محو می‌شود
+ *    (مدت محو در css/game.css تعریف شده است)؛ پس هیچ نشانگر ماندگاری
+ *    روی صفحه باقی نمی‌ماند.
+ ********************************************************************/
+const SHOWCASE_HOLD_MS = 800;
+
+const showcaseEl = document.getElementById('wordShowcase');
+const showcaseWordEl = document.getElementById('wsWord');
+const showcaseTagEl = document.getElementById('wsTag');
+const showcasePointsEl = document.getElementById('wsPoints');
+const showcaseComboEl = document.getElementById('wsCombo');
+
+let showcaseTimer = null;
+
+// واژه‌ی کشف‌شده، برچسب نوع، امتیاز و نشان کمبو را کنار هم می‌چیند
+function showWordShowcase(word, info) {
+  if (!showcaseEl) return;
+  const data = info || {};
+
+  if (showcaseWordEl) showcaseWordEl.textContent = word;
+  if (showcasePointsEl) showcasePointsEl.textContent = `+${toPersianNum(data.gained || 0)}`;
+
+  const isGoal = !!data.isNewTarget;
+  if (showcaseTagEl) {
+    showcaseTagEl.textContent = isGoal ? 'واژه معما' : data.piggyGain ? 'قلک +۱' : 'واژه جایزه';
+    showcaseTagEl.classList.toggle('is-goal', isGoal);
+    showcaseTagEl.classList.toggle('is-piggy', !isGoal);
+  }
+
+  const combo = data.combo || 1;
+  if (showcaseComboEl) {
+    showcaseComboEl.textContent = `🔥 ${toPersianNum(combo)}x`;
+    showcaseComboEl.classList.toggle('hidden', combo < 2);
+  }
+
+  if (showcaseTimer) clearTimeout(showcaseTimer);
+
+  // بازراه‌اندازی گذار ورود تا پاپ نرم از نو اجرا شود
+  showcaseEl.classList.remove('is-on');
+  void showcaseEl.offsetWidth;
+  showcaseEl.classList.add('is-on');
+
+  showcaseTimer = setTimeout(() => {
+    showcaseEl.classList.remove('is-on');
+    showcaseTimer = null;
+  }, SHOWCASE_HOLD_MS);
+}
+
+function hideWordShowcase() {
+  if (showcaseTimer) {
+    clearTimeout(showcaseTimer);
+    showcaseTimer = null;
+  }
+  if (showcaseEl) showcaseEl.classList.remove('is-on');
+}
+
+// کمبو فقط با درخشش گرم قاب چوبی نشان داده می‌شود؛ هیچ نشان شناوری
+// روی کارت هدف نمی‌نشیند (پیل نمایش واژه جای آن را گرفته است).
 function updateComboUI() {
-  const badge = document.getElementById('comboBadge');
   const frame = document.querySelector('.board-frame');
   const active = currentCombo >= 2 && activeScreen === 'game';
-  if (badge) {
-    if (active) badge.textContent = `کمبو ${toPersianNum(currentCombo)}x 🔥`;
-    badge.classList.toggle('is-on', active);
-    if (active) positionComboBadge();
-  }
   if (frame) frame.classList.toggle('combo-fever', active);
 }
 
-// نشان کمبو دقیقاً بالای کادر چوبی تخته می‌نشیند
-function positionComboBadge() {
-  const badge = document.getElementById('comboBadge');
-  const frame = document.querySelector('.board-frame');
-  if (!badge || !frame) return;
-  const rect = frame.getBoundingClientRect();
-  badge.style.bottom = `${Math.max(4, Math.round(window.innerHeight - rect.top + 6))}px`;
+// پالس ظریف ۱.۰۶× روی خود بوم تخته در ضربه‌ی «قفل شدن واژه»
+function pulseBoardCanvas(ms) {
+  if (!canvas) return;
+  const hold = ms || 750;
+  canvas.classList.remove('canvas-lock-pulse');
+  void canvas.offsetWidth;
+  canvas.classList.add('canvas-lock-pulse');
+  setTimeout(() => canvas.classList.remove('canvas-lock-pulse'), hold + 60);
 }
 
 
@@ -275,6 +332,7 @@ function fxBoardShake(amplitude = 2, dur = 150) {
 }
 
 function fxReset() {
+  hideWordShowcase();
   FX.pops.forEach(p => { if (p.tile) p.tile.scale = 1; });
   FX.pops.length = 0;
   FX.rings.length = 0;
@@ -919,6 +977,25 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   ctx.translate(cx, cy);
   if (tile.scale !== 1) ctx.scale(tile.scale, tile.scale);
 
+  // ۰. هاله‌ی گرم طلایی-زمردی کاشی‌های قفل‌شده‌ی واژه (ضربه‌ی ۱ آبشار).
+  //    بیرون از بدنه‌ی کاشی رسم می‌شود، پس رویه‌ی چوب بلوط عسلی
+  //    دست‌نخورده می‌ماند و فقط نور اطراف کاشی عوض می‌شود.
+  if (tile.matched) {
+    const haloR = size * 0.9;
+    const halo = ctx.createRadialGradient(0, 0, size * 0.16, 0, 0, haloR);
+    halo.addColorStop(0, 'rgba(255, 240, 190, 0.6)');
+    halo.addColorStop(0.5, 'rgba(245, 185, 66, 0.4)');
+    halo.addColorStop(1, 'rgba(245, 185, 66, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // در ضربه‌ی قفل (locked) رویه‌ی چوب دست‌نخورده می‌ماند و فقط هاله
+  // می‌درخشد؛ رویه‌ی طلاییِ «matched» مخصوص لحظه‌ی متلاشی شدن است.
+  const matchFace = tile.matched && !tile.locked;
+
   const x = -size / 2;
   const y = -size / 2;
   // رویه‌ی چوبی کمی بالاتر می‌نشیند تا لبه‌ی ضخامتِ گردویی در پایین دیده شود
@@ -937,13 +1014,13 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   ctx.fill();
 
   // ۲. بدنه و لبه‌ی ضخامت (گردویی تیره) — کل محدوده‌ی کاشی، هندسه دست‌نخورده
-  ctx.fillStyle = tile.matched ? '#d97706' : isHinted ? '#0284c7' : '#6E3E12';
+  ctx.fillStyle = matchFace ? '#d97706' : isHinted ? '#0284c7' : '#6E3E12';
   drawRoundedRect(x, y, size, size, radius);
   ctx.fill();
 
   // ۳. رویه‌ی چوب عسلی با گرادیان قطری (بالا-چپ روشن ← پایین-راست تیره)
   const grad = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
-  if (tile.matched) {
+  if (matchFace) {
     grad.addColorStop(0, '#fef08a');
     grad.addColorStop(0.5, '#facc15');
     grad.addColorStop(1, '#eab308');
@@ -977,9 +1054,17 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   }
 
   // ۴. کادر ظریف داخلی (لبه‌ی حکاکی)
-  ctx.strokeStyle = tile.matched ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(74, 38, 10, 0.5)';
+  ctx.strokeStyle = matchFace ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(74, 38, 10, 0.5)';
   ctx.lineWidth = isHinted ? 2.4 : 1.2;
   ctx.stroke();
+
+  // ۴.۰ لبه‌ی زمردی ظریف در ضربه‌ی قفل — نیمه‌ی دوم هاله‌ی «طلایی-زمردی»
+  if (tile.matched && tile.locked) {
+    ctx.strokeStyle = 'rgba(110, 231, 183, 0.6)';
+    ctx.lineWidth = Math.max(1.4, size * 0.026);
+    drawRoundedRect(fx + 1, fy + 1, fw - 2, fh - 2, Math.max(4, fr - 1));
+    ctx.stroke();
+  }
 
   // ۴.۱ هایلایت آفتاب‌خورده‌ی لبه‌ی بالا + سایه‌ی عمقِ حکاکی در پایین رویه
   const sunRGB = isHinted ? '255, 255, 255' : '255, 236, 198';
@@ -1040,7 +1125,7 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   const off = getGlyphOffset(tile.letter, fontSize);
   ctx.fillStyle = 'rgba(255, 224, 172, 0.45)';
   ctx.fillText(tile.letter, off.x, faceCY + off.y + 1);
-  ctx.fillStyle = tile.matched ? '#78350f' : '#230E03';
+  ctx.fillStyle = matchFace ? '#78350f' : '#230E03';
   ctx.fillText(tile.letter, off.x, faceCY + off.y);
 
   ctx.restore();

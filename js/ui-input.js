@@ -435,7 +435,6 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     fitBoardFrame();
     resizeCanvas();
-    positionComboBadge();
   });
 
   // پس از بارگذاری فونت، معیارهای نوری گلیف‌ها دوباره اندازه‌گیری شوند

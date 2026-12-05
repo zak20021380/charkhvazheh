@@ -124,7 +124,7 @@ test('actual match scoring fills the bank only for unique bonus words', () => {
     state.targetWords = ['ابر'];
     const target = { word: 'ابر', length: 3, cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2}] };
     const bonus = { ...target, word: 'باد' };
-    scoreMatches([target, bonus, bonus], 1);`);
+    scoreMatch(target, 1); scoreMatch(bonus, 1); scoreMatch(bonus, 1);`);
   assert.equal(g.run('state.piggyCount'), 1);
   assert.equal(g.run('state.foundTargets.size'), 1);
   assert.equal(g.run('state.claimedWords.size'), 2);

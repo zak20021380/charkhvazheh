@@ -4,7 +4,8 @@
  *  چرخ‌واژه — split stylesheet (verbatim extraction; cascade order preserved).
  *  Load order in index.html: theme.css → game.css → menu.css → modals.css
  *  Contents: HUD pills · objective card & carved slots · board frame & rivets ·
- *  bomb banner · juice layer · power-up dock · viewport guards.
+ *  bomb banner · word-discovery showcase pill · juice layer · power-up dock ·
+ *  viewport guards.
  * ==========================================================================*/
 
 .board-frame {
@@ -59,6 +60,7 @@ canvas#boardCanvas {
   display: block;
   cursor: grab;
   touch-action: none;
+  transform-origin: center center;
 }
 canvas#boardCanvas:active {
   cursor: grabbing;
@@ -585,52 +587,129 @@ canvas#boardCanvas:active {
   z-index: 999;
 }
 
-#comboBadge {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 50%;
-  margin: 0 auto;
-  width: max-content;
-  z-index: 998;
-  pointer-events: none;
-  padding: 3px 12px;
+/* ================================================================
+   WORD DISCOVERY SHOWCASE — پیل شیشه‌ای آبنوس-طلایی
+   داخل .board-stage و همیشه زیر کارت هدف می‌نشیند، پس هرگز روی
+   #hudGoalSlots نمی‌افتد. فقط ۸۰۰ms می‌ماند و در ۱۸۰ms محو می‌شود؛
+   هیچ نشانگر ماندگاری روی صفحه باقی نمی‌ماند.
+   ================================================================ */
+.word-showcase {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 1.6vw, 8px);
+  direction: rtl;
+  max-width: calc(100% - 8px);
+  padding: 5px clamp(9px, 2.8vw, 13px) 6px;
   border-radius: 999px;
-  font-size: clamp(11px, 3.4vw, 15px);
-  font-weight: 900;
-  line-height: 1.5;
+  pointer-events: none;
   white-space: nowrap;
-  color: #3b1e02;
-  background: linear-gradient(180deg, #fff7c2 0%, #fbbf24 46%, #f97316 100%);
-  border: 1.5px solid #fff7d6;
+  /* بدنه‌ی شیشه‌ای آبنوس با لبه‌ی برنجی */
+  background: linear-gradient(180deg, rgba(41, 45, 49, 0.97) 0%, rgba(13, 15, 17, 0.98) 100%);
+  border: 1.5px solid rgba(226, 184, 106, 0.72);
   box-shadow:
-    0 0 14px rgba(249, 115, 22, 0.8),
-    0 4px 12px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    0 12px 26px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(245, 185, 66, 0.22),
+    inset 0 1px 0 rgba(255, 238, 200, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.7);
   opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: translateX(-50%) translateY(-7px) scale(0.86);
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity, transform;
 }
-#comboBadge.is-on {
+.word-showcase.is-on {
   opacity: 1;
-  transform: scale(1);
-  animation: comboFlicker 0.85s ease-in-out infinite alternate;
+  transform: translateX(-50%) translateY(0) scale(1);
+  transition: opacity 110ms ease-out, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-@keyframes comboFlicker {
-  0% {
-    filter: brightness(1);
-    box-shadow:
-      0 0 12px rgba(249, 115, 22, 0.7),
-      0 4px 12px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+.ws-word {
+  font-size: clamp(15px, 4.7vw, 20px);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0.3px;
+  color: #FFF7DC;
+  text-shadow:
+    0 0 10px rgba(245, 185, 66, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.ws-tag {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: clamp(8.5px, 2.5vw, 10px);
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ws-tag.is-goal {
+  color: #FFE9A3;
+  background: rgba(245, 185, 66, 0.14);
+  border: 1px solid rgba(245, 185, 66, 0.42);
+}
+.ws-tag.is-piggy {
+  color: #FCD34D;
+  background: rgba(251, 146, 60, 0.16);
+  border: 1px solid rgba(251, 146, 60, 0.45);
+}
+
+.ws-points {
+  flex: 0 0 auto;
+  font-size: clamp(12px, 3.6vw, 15px);
+  font-weight: 900;
+  line-height: 1.3;
+  color: #FFD66B;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.ws-combo {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: clamp(8.5px, 2.5vw, 10px);
+  font-weight: 900;
+  line-height: 1.4;
+  color: #FFEDD5;
+  background: linear-gradient(180deg, #F97316 0%, #C2410C 100%);
+  border: 1px solid rgba(255, 237, 213, 0.55);
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
+}
+
+/* ضربه‌ی ۱ آبشار: پالس ظریف ۱.۰۶ برابر روی خود بوم تخته */
+canvas#boardCanvas.canvas-lock-pulse {
+  animation: canvasLockPulse 750ms cubic-bezier(0.36, 0.12, 0.24, 1) both;
+}
+@keyframes canvasLockPulse {
+  0% { transform: scale(1); }
+  34% { transform: scale(1.06); }
+  62% { transform: scale(1.058); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  canvas#boardCanvas.canvas-lock-pulse { animation: none; }
+  .word-showcase { transition-duration: 60ms; }
+  .word-showcase.is-on { transition-duration: 60ms; }
+}
+
+/* صفحه‌های کوتاه: پیل جمع‌وجورتر می‌شود تا کمترین سطح تخته را بپوشاند */
+@media (max-height: 700px) {
+  .word-showcase {
+    top: 1px;
+    gap: 5px;
+    padding: 3px 9px 4px;
   }
-  100% {
-    filter: brightness(1.14);
-    box-shadow:
-      0 0 26px rgba(251, 191, 36, 0.95),
-      0 4px 12px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  }
+  .ws-word { font-size: clamp(14px, 4.2vw, 17px); }
+  .ws-points { font-size: clamp(11px, 3.2vw, 13px); }
 }
 
 /* درخشش گرم و متحرک روی قاب آبنوس/برنجی تخته هنگام فعال بودن کمبو

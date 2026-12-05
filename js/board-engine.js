@@ -62,8 +62,11 @@ function displayWord(word) {
 /********************************************************************
  * ۶. تشخیص واژه‌ها (افقی راست‌به‌چپ + عمودی بالا‌به‌پایین)
  *    در هر خط، همه‌ی زیررشته‌های معتبر ۳ تا ۵ حرفی جستجو می‌شوند.
+ *    هر خط دقیقاً یک ردیف یا یک ستون است، پس هیچ مسیر L یا قطری
+ *    هرگز ساخته نمی‌شود؛ ممیزی نهایی `isStraightMatch` هم همین را
+ *    به‌صورت سخت تضمین می‌کند.
  ********************************************************************/
-function findWordsInLine(lineCells) {
+function findWordsInLine(lineCells, axis) {
   const maxLen = Math.min(5, lineCells.length);
   const matches = [];
 
@@ -81,11 +84,42 @@ function findWordsInLine(lineCells) {
       }
 
       if (valid && DICT_SET.has(candidate)) {
-        matches.push({ word: candidate, cells: subset, length: len });
+        matches.push({ word: candidate, cells: subset, length: len, axis: axis || 'ROW' });
       }
     }
   }
   return matches;
+}
+
+// محور یک واژه از روی خانه‌هایش: همه در یک ردیف ⇒ افقی، همه در یک ستون ⇒ عمودی
+function matchAxis(match) {
+  const cells = (match && match.cells) || [];
+  if (!cells.length) return null;
+  const row = cells[0].r;
+  const col = cells[0].c;
+  if (cells.every(cell => cell.r === row)) return 'ROW';
+  if (cells.every(cell => cell.c === col)) return 'COL';
+  return null;
+}
+
+// ممیزی سخت: خط راست و پیوسته، بدون گوشه، بدون پرش و بدون قطر.
+// هر واژه‌ای که این آزمون را رد نکند اجازه‌ی ورود به آبشار ندارد.
+function isStraightMatch(match) {
+  const axis = matchAxis(match);
+  if (!axis) return false;
+  if (match.axis && match.axis !== axis) return false;
+
+  const ordered = match.cells
+    .slice()
+    .sort((a, b) => (axis === 'ROW' ? a.c - b.c : a.r - b.r));
+
+  for (let i = 1; i < ordered.length; i++) {
+    const step = axis === 'ROW'
+      ? ordered[i].c - ordered[i - 1].c
+      : ordered[i].r - ordered[i - 1].r;
+    if (step !== 1) return false;
+  }
+  return true;
 }
 
 // اسکن هر ردیف (راست→چپ) و هر ستون (بالا→پایین)
@@ -93,23 +127,25 @@ function scanLetterMatrix(letterMatrix) {
   const N = letterMatrix.length;
   const foundWords = [];
 
+  // ردیف‌ها: راست‌به‌چپ، فقط خانه‌های پیوسته‌ی همان ردیف
   for (let r = 0; r < N; r++) {
     const rowCells = [];
     for (let c = N - 1; c >= 0; c--) {
       rowCells.push({ r, c, letter: letterMatrix[r][c] });
     }
-    foundWords.push(...findWordsInLine(rowCells));
+    foundWords.push(...findWordsInLine(rowCells, 'ROW'));
   }
 
+  // ستون‌ها: بالا‌به‌پایین، فقط خانه‌های پیوسته‌ی همان ستون
   for (let c = 0; c < N; c++) {
     const colCells = [];
     for (let r = 0; r < N; r++) {
       colCells.push({ r, c, letter: letterMatrix[r][c] });
     }
-    foundWords.push(...findWordsInLine(colCells));
+    foundWords.push(...findWordsInLine(colCells, 'COL'));
   }
 
-  return foundWords;
+  return foundWords.filter(isStraightMatch);
 }
 
 function findMatchesInGridMatrix(letterMatrix) {
@@ -180,12 +216,24 @@ function resetCombo() {
 }
 
 
-// ۷.۳ — شکستن کاشی‌ها، سقوط گرانشی، پر شدن از بالا و آبشار زنجیره‌ای
-//        (Candy Crush Cascade). چرخه‌ی کامل:
-//        اسکن ← امتیازدهی ← شکستن کاشی‌های واژه ← سقوط و پر شدن ← اسکن دوباره
+// ۷.۳ — آبشار سه‌ضربه‌ای (Candy Crush Cascade) با ضرب‌آهنگ خوانا
+//        ضربه ۱ — قفل و نمایش واژه (۷۵۰ms): گرانش متوقف است، کاشی‌های
+//                  واژه هاله‌ی طلایی-زمردی می‌گیرند، بوم ۱.۰۶× پالس
+//                  می‌زند و پیل نمایش واژه، واژه و امتیازش را نشان می‌دهد.
+//        ضربه ۲ — متلاشی شدن و پرتاب گوی (۳۲۰ms): ترکش چوب + جرقه‌ی
+//                  طلایی، هم‌زمان با پرتاب گوی پاداش به خانه‌های هدف
+//                  (#hudGoalSlots) یا قلک (#piggyBtn).
+//        ضربه ۳ — سقوط نرم و پر شدن (۴۲۰ms): کاشی‌های بازمانده با
+//                  شتاب ملایم پایین می‌آیند، بعد کاشی‌های تازه از بالای
+//                  تخته وارد می‌شوند؛ تنها پس از آن موج بعدی اسکن می‌شود.
+//        هر واژه‌ی یک موج جداگانه اجرا می‌شود، پس واژه‌ی افقی و واژه‌ی
+//        عمودی هرگز مثل یک خوشه‌ی L به نظر نمی‌رسند.
 const MAX_CASCADE_DEPTH = 6;   // سقف ایمنی چرخه‌های آبشار (هرگز حلقه‌ی بی‌پایان نمی‌شود)
-const SHATTER_MS = 110;        // درخشش طلایی + بزرگ‌نمایی پیش از متلاشی شدن
+const MATCH_LOCK_MS = 750;     // ضربه ۱ — قفل، هاله و نمایش واژه
+const SHATTER_MS = 320;        // ضربه ۲ — بزرگ‌نمایی و متلاشی شدن
+const GRAVITY_MS = 420;        // ضربه ۳ — سقوط نرم و پر شدن از بالا
 const SHATTER_SCALE = 1.14;    // بیشینه‌ی بزرگ‌نمایی کاشی در لحظه‌ی شکستن
+const LOCK_PULSE_SCALE = 1.06; // پالس ظریف کاشی در ضربه‌ی قفل
 
 // قفل موقت ورودی تخته (فقط در حین شکستن/سقوط) و باز کردن فوری پس از نشستن
 function lockBoardInput() {
@@ -209,82 +257,114 @@ function collectNewMatches() {
   });
 }
 
-// امتیازدهی، قلک، کمبو و جشن بصری واژه‌های تازه؛ خانه‌های یکتای واژه‌ها برمی‌گردند
-function scoreMatches(matches, cascadeDepth) {
-  let targetChimeIndex = 0;
-  let celebrateIndex = 0;
-  const cells = [];
-  const seen = new Set();
-  const cascadeMult = Math.max(1, cascadeDepth);   // ضریب پله‌ای آبشار
-
-  matches.forEach(match => {
-    // ── قفل یکتایی مرحله (کلید: رشته‌ی نرمال‌شده، هرگز مختصات خانه) ──
-    // واژه‌ی تکراری کاملاً نادیده گرفته می‌شود: نه شکستن، نه امتیاز،
-    // نه قلک، نه کمبو و نه پیل تازه.
-    const wordKey = normalizeWord(match.word);
-    if (state.claimedWords.has(wordKey)) return;
-    state.claimedWords.add(wordKey);
-
-    state.scoredSignatures.add(matchSignature(match));
-
-    const isTargetWord = state.targetWords.indexOf(match.word) !== -1;
-    const isNewTarget = isTargetWord && !state.foundTargets.has(match.word);
-    if (isNewTarget) {
-      state.foundTargets.add(match.word);
-    }
-
-    // کمبو و امتیاز اضافه‌ی زنجیره (ضریب آبشار روی کمبو سوار می‌شود)
-    const combo = registerWordDiscovery();
-    const comboBonus = combo >= 2 ? COMBO_STEP_BONUS * (combo - 1) : 0;
-
-    const base = match.length >= 5 ? 260 : match.length === 4 ? 160 : 90;
-    const gained = Math.round(base * (isNewTarget ? 1.6 : 1) * Math.max(1, combo) * cascadeMult) + comboBonus;
-
-    state.levelScore += gained;
-    state.levelWords += 1;
-    if (match.length >= 4) state.levelLongWords += 1;
-
-    // Only bonus words fill the bank; a full bank waits for a manual claim.
-    if (!isTargetWord) storePiggyBonusWord();
-
-    addDiscoveredWordPill(displayWord(match.word), gained);
-
-    // جشن لایه‌ی Juice روی بوم غیرمسدودکننده
-    celebrateWord(match, {
-      gained,
-      combo,
-      isNewTarget,
-      stack: celebrateIndex++,
-      shatter: true,
-      cascade: cascadeDepth,
-      multiplier: cascadeMult
-    });
-    if (isNewTarget) {
-      SFX.targetChime(combo, targetChimeIndex * 0.14);
-      targetChimeIndex++;
-    }
-
-    match.cells.forEach(cell => {
-      const key = `${cell.r}.${cell.c}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      cells.push({ r: cell.r, c: cell.c });
-    });
+// آیا همه‌ی خانه‌های این واژه هنوز همان حروف را روی تخته دارند؟
+// اگر واژه‌ی دیگری در همین موج یکی از خانه‌های مشترک را برده باشد،
+// این واژه دیگر وجود ندارد و باید کنار گذاشته شود (تضمین نبود خوشه‌ی L).
+function matchStillOnBoard(match) {
+  return match.cells.every((cell, k) => {
+    const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
+    return !!tile && tile.letter === match.word[k];
   });
-
-  return cells;
 }
 
-// شکستن و محو شدن کاشی‌های واژه: بزرگ‌نمایی ۱.۱۴ برابر با درخشش طلایی،
-// سپس متلاشی شدن به ذرات عاجی/طلایی روی #fx-canvas و خالی شدن خانه‌ها
+// امتیاز، قلک، کمبو و تاریخچه‌ی یک واژه‌ی تازه؛ واژه‌ی تکراری ⇒ null
+function scoreMatch(match, cascadeDepth) {
+  // ── قفل یکتایی مرحله (کلید: رشته‌ی نرمال‌شده، هرگز مختصات خانه) ──
+  // واژه‌ی تکراری کاملاً نادیده گرفته می‌شود: نه شکستن، نه امتیاز،
+  // نه قلک، نه کمبو و نه پیل تازه.
+  const wordKey = normalizeWord(match.word);
+  if (state.claimedWords.has(wordKey)) return null;
+  state.claimedWords.add(wordKey);
+
+  state.scoredSignatures.add(matchSignature(match));
+
+  const isTargetWord = state.targetWords.indexOf(match.word) !== -1;
+  const isNewTarget = isTargetWord && !state.foundTargets.has(match.word);
+  if (isNewTarget) state.foundTargets.add(match.word);
+
+  // کمبو و امتیاز اضافه‌ی زنجیره (ضریب آبشار روی کمبو سوار می‌شود)
+  const combo = registerWordDiscovery();
+  const comboBonus = combo >= 2 ? COMBO_STEP_BONUS * (combo - 1) : 0;
+
+  const base = match.length >= 5 ? 260 : match.length === 4 ? 160 : 90;
+  const cascadeMult = Math.max(1, cascadeDepth);   // ضریب پله‌ای آبشار
+  const gained = Math.round(base * (isNewTarget ? 1.6 : 1) * Math.max(1, combo) * cascadeMult) + comboBonus;
+
+  state.levelScore += gained;
+  state.levelWords += 1;
+  if (match.length >= 4) state.levelLongWords += 1;
+
+  // Only bonus words fill the bank; a full bank waits for a manual claim.
+  const piggyBefore = state.piggyCount;
+  if (!isTargetWord) storePiggyBonusWord();
+
+  addDiscoveredWordPill(displayWord(match.word), gained);
+
+  return {
+    gained,
+    combo,
+    isNewTarget,
+    isTargetWord,
+    piggyGain: state.piggyCount > piggyBefore
+  };
+}
+
+// قفل کردن کاشی‌های واژه برای ضربه‌ی ۱ (هاله + پالس ملایم)
+function lockMatchCells(cells) {
+  const items = [];
+  const seen = new Set();
+
+  cells.forEach(cell => {
+    const key = `${cell.r}.${cell.c}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
+    if (!tile) return;
+    tile.matched = true;
+    tile.locked = true;   // رویه‌ی چوب می‌ماند؛ فقط هاله می‌درخشد
+    tile.flash = 0.18;
+    tile.scale = 1;
+    items.push({ cell, tile });
+  });
+
+  return items;
+}
+
+// ضربه ۱ — قفل و نمایش واژه: هاله‌ی طلایی-زمردی + نفس ۱.۰۶×
+function playMatchLock(cells, onDone) {
+  const items = lockMatchCells(cells);
+  pulseBoardCanvas(MATCH_LOCK_MS);
+
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / MATCH_LOCK_MS);
+    const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
+
+    items.forEach(item => {
+      item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
+      item.tile.flash = 0.18 + 0.3 * breath;
+    });
+
+    if (p < 1) {
+      requestAnimationFrame(step);
+      return;
+    }
+    onDone();
+  }
+
+  requestAnimationFrame(step);
+}
+
+// ضربه ۲ — شکستن و محو شدن کاشی‌های واژه: بزرگ‌نمایی ۱.۱۴ برابر با
+// درخشش طلایی، سپس متلاشی شدن به ترکش چوب و جرقه‌ی طلایی روی #fx-canvas
 function shatterMatchedCells(cells, onDone) {
   const items = [];
   cells.forEach(cell => {
     const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
     if (!tile || items.some(item => item.tile === tile)) return;
     tile.matched = true;
-    tile.flash = 1;
-    tile.scale = 1;
+    tile.locked = false;   // از این لحظه رویه‌ی طلاییِ شکستن نمایان می‌شود
     items.push({ cell, tile });
   });
 
@@ -298,7 +378,7 @@ function shatterMatchedCells(cells, onDone) {
     const scale = 1 + (SHATTER_SCALE - 1) * easeOutCubic(p);
     items.forEach(item => {
       item.tile.scale = scale;
-      item.tile.flash = 1 - 0.3 * p;
+      item.tile.flash = 0.45 + 0.55 * p;
     });
 
     if (p < 1) {
@@ -312,7 +392,8 @@ function shatterMatchedCells(cells, onDone) {
         L.x + item.cell.c * L.pitch + L.tile / 2,
         L.y + item.cell.r * L.pitch + L.tile / 2
       );
-      fxShards(center.x, center.y, L.tile * center.s);
+      fxShards(center.x, center.y, L.tile * center.s);   // ترکش چوب
+      fxSparks(center.x, center.y, 7, 0.62);             // جرقه‌ی طلایی
       if (state.grid[item.cell.r][item.cell.c] === item.tile) {
         state.grid[item.cell.r][item.cell.c] = null;
       }
@@ -338,7 +419,81 @@ function announceCascade(depth) {
   fxBoardShake(2 + Math.min(depth, 3), 170);
 }
 
-// یک چرخه‌ی آبشار: اسکن تخته، و در صورت وجود واژه‌ی تازه، شکستن + سقوط + پر شدن
+// یک موج آبشار: واژه‌ها یکی پس از دیگری ضربه‌ی ۱ و ۲ را می‌گیرند
+// (بدون سقوط میان‌شان، تا تخته ثابت بماند) و در پایان موج، یک بار
+// ضربه‌ی ۳ (سقوط و پر شدن) اجرا می‌شود.
+function playMatchSequence(matches, depth) {
+  const queue = matches.slice();
+  const cleared = [];
+  const clearedKeys = new Set();
+  let index = 0;
+
+  function playNext() {
+    if (index >= queue.length) {
+      if (!cleared.length) {
+        finishCascade();
+        return;
+      }
+      applyGravityAndRefill(null, { quiet: depth >= MAX_CASCADE_DEPTH });
+      return;
+    }
+
+    const match = queue[index];
+    const stack = index;
+    index += 1;
+
+    // واژه‌ای که واژه‌ی قبلی یکی از خانه‌هایش را برده، دیگر وجود ندارد
+    if (!matchStillOnBoard(match)) {
+      playNext();
+      return;
+    }
+
+    const info = scoreMatch(match, depth);
+    if (!info) {
+      playNext();
+      return;
+    }
+
+    updateHUD();
+    saveProgress();
+
+    state.mode = 'POPPING';
+    state.hint = null;
+    lockBoardInput();
+
+    // ضربه ۱ — قفل، هاله و پیل نمایش واژه
+    showWordShowcase(displayWord(match.word), info);
+
+    playMatchLock(match.cells, () => {
+      // ضربه ۲ — متلاشی شدن کاشی‌ها + پرتاب گوی پاداش
+      celebrateWord(match, {
+        gained: info.gained,
+        combo: info.combo,
+        isNewTarget: info.isNewTarget,
+        stack,
+        shatter: true,
+        cascade: depth,
+        multiplier: Math.max(1, depth)
+      });
+
+      if (info.isNewTarget) SFX.targetChime(info.combo, 0);
+
+      shatterMatchedCells(match.cells, () => {
+        match.cells.forEach(cell => {
+          const key = `${cell.r}.${cell.c}`;
+          if (clearedKeys.has(key)) return;
+          clearedKeys.add(key);
+          cleared.push({ r: cell.r, c: cell.c });
+        });
+        playNext();
+      });
+    });
+  }
+
+  playNext();
+}
+
+// یک چرخه‌ی آبشار: اسکن تخته، و در صورت وجود واژه‌ی تازه، ضربه‌های ۱ تا ۳
 function runCascadeCycle(depth) {
   state.cascadeDepth = depth;
 
@@ -364,13 +519,7 @@ function runCascadeCycle(depth) {
   // واژه‌ی تازه پس از سقوط کاشی‌ها شکل گرفته است ⇒ واکنش زنجیره‌ای خودکار
   if (depth >= 1) announceCascade(depth);
 
-  const cells = scoreMatches(matches, depth);
-  updateHUD();
-  saveProgress();
-
-  shatterMatchedCells(cells, () => {
-    applyGravityAndRefill(null, { quiet: depth >= MAX_CASCADE_DEPTH });
-  });
+  playMatchSequence(matches, depth);
 }
 
 // تخته به حالت پایدار رسید: ورودی فوراً آزاد می‌شود
@@ -389,10 +538,14 @@ function resolveBoardScan(isChain = false) {
 
 
 // ۷.۴ — سقوط گرانشی، پر شدن از بالا و تضمین حل‌پذیری پس از هر شکستن
-const REFILL_STAGGER_MS = 25;   // تأخیر هر ستون (راست‌به‌چپ)
-const FALL_TIME_MS = 175;       // زمان سقوط بلندترین مسیر ممکن
-const BOUNCE_MS = 125;          // زمان جهش میرای فرود
-const BOUNCE_MAX_PX = 4;        // بیشینه‌ی جهش فرود (~۴ پیکسل)
+//        کل ضربه‌ی ۳ در GRAVITY_MS جمع می‌شود: نخست کاشی‌های بازمانده با
+//        شتاب ملایم می‌نشینند، سپس کاشی‌های تازه از بالای تخته می‌آیند.
+const REFILL_STAGGER_MS = 6;                              // تأخیر هر ستون (راست‌به‌چپ)
+const DROP_SURVIVOR_MS = Math.round(GRAVITY_MS * 0.45);    // سقوط کاشی‌های بازمانده
+const DROP_NEW_DELAY_MS = Math.round(GRAVITY_MS * 0.39);   // شروع ورود کاشی‌های تازه
+const DROP_NEW_MS = Math.round(GRAVITY_MS * 0.39);         // سقوط کاشی‌های تازه
+const DROP_BOUNCE_MS = Math.round(GRAVITY_MS * 0.14);      // جهش میرای فرود
+const DROP_BOUNCE_PX = 3;                                  // بیشینه‌ی جهش فرود (~۳ پیکسل)
 
 // منحنی جهش میرا: یک جهش اصلی و یک جهش کوچک‌تر (فنر خاموش‌شونده)
 function bounceCurve(p) {
@@ -594,7 +747,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
 }
 
 // سقوط کاشی‌های بالایی به پایین، ورود کاشی‌های تازه از بالای لبه‌ی تخته
-// (با تأخیر ستونی) و جهش میرای فرود
+// و جهش میرای فرود — همه درون ضربه‌ی سومِ ۴۲۰ میلی‌ثانیه‌ای
 function applyGravityAndRefill(onSettled, options) {
   const opts = options || {};
   const N = gridSize;
@@ -621,11 +774,26 @@ function applyGravityAndRefill(onSettled, options) {
         state.grid[r][c] = null;
         tile.r = writeRow;
         tile.c = c;
-        tile.yOffset = -(writeRow - r) * pitch;
-        tile.vy = 0;
-        tile.fallDelay = colDelay(c);
-        tile.bounceT = -1;
+
+        // مسیر سقوط، تأخیر ستونی و زمان متناسب با همان مسیر
+        const dropRows = writeRow - r;
+        tile.yOffset = -dropRows * pitch;
+        tile.dropFrom = tile.yOffset;
+        tile.dropDelay = colDelay(c);
+        tile.dropDur = DROP_SURVIVOR_MS * (0.62 + 0.38 * (dropRows / N));
+        tile.bounceAt = -1;
+        tile.bounceAmp = 0;
+        tile.scale = 1;
+        tile.matched = false;
+        tile.locked = false;
+        tile.flash = 0;
+      } else {
+        tile.dropFrom = 0;
+        tile.bounceAt = -1;
+        tile.scale = 1;
+        tile.locked = false;
       }
+
       baseCells[writeRow][c] = {
         letter: tile.letter,
         isTarget: tile.isTarget
@@ -654,64 +822,65 @@ function applyGravityAndRefill(onSettled, options) {
     const tile = createTile(letters[slot.r][slot.c], slot.r, slot.c);
     tile.isTarget = planned[slot.r][slot.c].isTarget;
     tile.yOffset = -(slot.r + 1) * pitch;
-    tile.vy = 0;
-    tile.fallDelay = colDelay(slot.c);
-    tile.bounceT = -1;
+    tile.dropFrom = tile.yOffset;
+    tile.dropDelay = DROP_NEW_DELAY_MS + colDelay(slot.c);
+    tile.dropDur = DROP_NEW_MS;
+    tile.bounceAt = -1;
+    tile.bounceAmp = 0;
     state.grid[slot.r][slot.c] = tile;
   });
 
-  // ۴) فیزیک سقوط: شتاب واقعی رو به پایین + جهش میرای فرود + تیک ستونی
-  const gravity = (2 * N * pitch) / (FALL_TIME_MS * FALL_TIME_MS);   // px/ms²
+  // ۴) فیزیک سقوط: زمان‌محور با شتاب ملایم جاذبه (p²) + جهش میرای فرود
   const pending = new Array(N).fill(0);
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       const tile = state.grid[r][c];
-      if (tile && tile.yOffset < 0) pending[c]++;
+      if (tile && tile.dropFrom < 0) pending[c]++;
     }
   }
 
-  let lastNow = 0;
+  const t0 = performance.now();
+
   function stepGravity(now) {
-    const dt = lastNow ? Math.min(40, now - lastNow) : 16;
-    lastNow = now;
+    const elapsed = now - t0;
     let moving = false;
 
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const tile = state.grid[r][c];
-        if (!tile) continue;
+        if (!tile || !(tile.dropFrom < 0)) continue;
 
-        if (tile.fallDelay > 0) {
-          tile.fallDelay -= dt;
+        // ستون هنوز در نوبت خودش است (تأخیر ظریف راست‌به‌چپ)
+        if (elapsed < tile.dropDelay) {
           moving = true;
-          if (tile.fallDelay > 0) continue;
+          continue;
         }
 
-        if (tile.bounceT >= 0) {
-          // جهش میرای فرود (فنر خاموش‌شونده)
-          tile.bounceT += dt;
-          const p = tile.bounceT / BOUNCE_MS;
-          if (p >= 1) {
-            tile.bounceT = -1;
+        // جهش میرای فرود (فنر خاموش‌شونده)
+        if (tile.bounceAt >= 0) {
+          const bp = (elapsed - tile.bounceAt) / DROP_BOUNCE_MS;
+          if (bp >= 1) {
+            tile.bounceAt = -1;
             tile.yOffset = 0;
+            tile.dropFrom = 0;
           } else {
-            tile.yOffset = -tile.bounceAmp * bounceCurve(p);
+            tile.yOffset = -tile.bounceAmp * bounceCurve(bp);
             moving = true;
           }
-        } else if (tile.yOffset < 0) {
-          tile.vy += gravity * dt;   // شتاب جاذبه
-          tile.yOffset += tile.vy * dt;
-          if (tile.yOffset >= 0) {
-            const impact = tile.vy;
-            tile.yOffset = 0;
-            tile.vy = 0;
-            tile.bounceT = 0;
-            tile.bounceAmp = Math.max(1.6, Math.min(BOUNCE_MAX_PX, impact * 0.9));
-            pending[c]--;
-            if (pending[c] === 0) SFX.landTick(N - 1 - c);   // ستون نشست
-          }
-          moving = true;
+          continue;
         }
+
+        // سقوط با شتاب ملایم: p² حس جاذبه می‌دهد بدون پرش یک‌باره
+        const p = Math.min(1, (elapsed - tile.dropDelay) / tile.dropDur);
+        tile.yOffset = tile.dropFrom * (1 - p * p);
+
+        if (p >= 1) {
+          tile.yOffset = 0;
+          tile.bounceAt = elapsed;
+          tile.bounceAmp = Math.min(DROP_BOUNCE_PX, 1.2 + tile.dropDur * 0.01);
+          if (--pending[c] === 0) SFX.landTick(N - 1 - c);   // ستون نشست
+        }
+        moving = true;
       }
     }
 

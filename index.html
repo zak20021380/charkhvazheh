@@ -371,6 +371,16 @@
           <canvas id="boardCanvas"></canvas>
         </div>
       </div>
+
+      <!-- پیل نمایش کشف واژه: شیشه‌ای آبنوس-طلایی، غیرمسدودکننده.
+           داخل .board-stage و زیر کارت هدف می‌نشیند تا هرگز روی خانه‌های
+           واژه نیفتد؛ فقط ۸۰۰ms می‌ماند و بعد محو می‌شود. -->
+      <div id="wordShowcase" class="word-showcase" role="status" aria-live="polite" aria-atomic="true">
+        <span id="wsWord" class="ws-word"></span>
+        <span id="wsTag" class="ws-tag is-goal"></span>
+        <span id="wsPoints" class="ws-points"></span>
+        <span id="wsCombo" class="ws-combo hidden"></span>
+      </div>
     </main>
 
     <!-- ================= BOTTOM POWER-UP DOCK ================= -->
@@ -650,9 +660,8 @@
 
   </div>
 
-  <!-- لایه‌ی جشن بصری (Juice): بوم تمام‌صفحه‌ی غیرمسدودکننده + نشان کمبو -->
+  <!-- لایه‌ی جشن بصری (Juice): بوم تمام‌صفحه‌ی غیرمسدودکننده -->
   <canvas id="fx-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999;"></canvas>
-  <div id="comboBadge" aria-hidden="true"></div>
 
   <!-- بانک واژگان فارسی (باید پیش از موتور بازی بارگذاری شود) -->
   <script src="words.js"></script>

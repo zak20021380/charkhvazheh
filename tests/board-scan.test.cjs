@@ -35,7 +35,7 @@ function game() {
   run(`state.soundOn = false;
     celebrateWord = () => {}; addDiscoveredWordPill = () => {};
     updateHUD = () => {}; saveProgress = () => {}; checkLevelCompletion = () => {};
-    fxShards = () => {}; announceCascade = () => {}; SFX.landTick = () => {};
+    fxShards = () => {}; fxSparks = () => {}; announceCascade = () => {}; SFX.landTick = () => {};
     planSolvableRefill = cells => cells.map(row => row.map(cell =>
       ({ ...cell, letter: cell.letter || 'ژ' })));`);
   return {
@@ -125,6 +125,57 @@ test('a claimed longer word cannot hide a fresh substring', () => {
   assert.deepEqual(g.json('collectNewMatches().map(match => match.word)'), ['کاه', 'اهو']);
 });
 
+test('scan output is always one straight row or column — never L-shaped or diagonal', () => {
+  const g = game();
+
+  // خوشه‌ی L: «کاه» افقی در ردیف ۰ و «کوه» عمودی در ستون ۴، با خانه‌ی مشترک (۰،۴)
+  const matrix = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
+  matrix[0][4] = 'ک'; matrix[0][3] = 'ا'; matrix[0][2] = 'ه';
+  matrix[1][4] = 'و'; matrix[2][4] = 'ه';
+
+  const matches = g.scan(matrix);
+  const words = matches.map(match => match.word);
+  assert.ok(words.includes('کاه'), 'horizontal word is found');
+  assert.ok(words.includes('کوه'), 'vertical word is found');
+
+  for (const match of matches) {
+    const rows = new Set(match.cells.map(cell => cell.r));
+    const cols = new Set(match.cells.map(cell => cell.c));
+    assert.ok(rows.size === 1 || cols.size === 1, `${match.word} must lie on one line`);
+    assert.equal(match.axis, rows.size === 1 ? 'ROW' : 'COL');
+    assert.equal(g.run(`isStraightMatch(${JSON.stringify(match)})`), true, `${match.word} passes the audit`);
+  }
+
+  // چیدمان قطری هرگز واژه نمی‌سازد
+  const diagonal = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
+  'کاه'.split('').forEach((letter, k) => { diagonal[k][4 - k] = letter; });
+  assert.equal(g.scan(diagonal).some(match => match.word === 'کاه'), false);
+});
+
+test('an L-shaped pair resolves one straight word at a time', () => {
+  const g = game();
+  const matrix = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
+  matrix[0][4] = 'ک'; matrix[0][3] = 'ا'; matrix[0][2] = 'ه';
+  matrix[1][4] = 'و'; matrix[2][4] = 'ه';
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 5; state.targetWords = ['کوه'];
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    const originalGravity = applyGravityAndRefill;
+    applyGravityAndRefill = (...args) => {
+      globalThis.clearedCells = state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile ? [] : [{r, c}]));
+      globalThis.claimedAtShatter = Array.from(state.claimedWords);
+      originalGravity(...args);
+    };`);
+
+  g.run('resolveBoardScan()');
+  g.frame(760);   // ضربه ۱ — قفل و نمایش
+  g.frame(330);   // ضربه ۲ — متلاشی شدن
+
+  // فقط واژه‌ی افقی (ردیف ۰) شکست؛ خانه‌ی مشترک رفته و واژه‌ی عمودی کنار گذاشته شد
+  assert.deepEqual(g.json('clearedCells').map(cell => `${cell.r}.${cell.c}`).sort(), ['0.2', '0.3', '0.4']);
+  assert.deepEqual(g.json('claimedAtShatter'), ['کاه']);
+});
+
 for (const size of [4, 5]) {
   for (const axis of ['ROW', 'COL']) {
     for (const start of [0, 1]) {
@@ -150,7 +201,10 @@ for (const size of [4, 5]) {
         const marked = g.json('state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile.matched ? [{r, c}] : []))');
         assert.deepEqual(sorted(marked), sorted(cells));
         assert.equal(before[extra.r][extra.c].matched, false);
-        g.frame(110);
+        // ضربه ۱ (۷۵۰ms) قفل/هاله، ضربه ۲ (۳۲۰ms) متلاشی شدن
+        g.frame(760);
+        assert.equal(g.run(`state.mode === 'POPPING' && state.inputLocked`), true);
+        g.frame(330);
         assert.deepEqual(sorted(g.json('cleared')), sorted(cells));
         for (let i = 0; g.pendingFrames && i < 100; i++) g.frame(16);
         assert.equal(g.pendingFrames, 0);
