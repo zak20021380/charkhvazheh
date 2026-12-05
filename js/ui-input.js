@@ -378,6 +378,53 @@ function checkLevelCompletion() {
   victoryTimer = setTimeout(openVictoryModal, VICTORY_PAUSE_MS);
 }
 
+// ستایش‌های فارسیِ متناسب با عملکرد بازیکن؛ هر دسته لحن خودش را دارد:
+// واژه‌های اضافه‌ی زیاد → نبوغ واژگانی، امتیاز بالا → تیزی ذهن، پاک‌سازی معمولی → تسلط.
+const VICTORY_PRAISE = {
+  bonus: [
+    'ذهن تیزبین تو هیچ واژه‌ای رو از قلم ننداخت؛ فراتر از انتظار درخشیدی!',
+    'هوش کلامی فوق‌العاده‌ای داری؛ واژه‌های پنهان مثل آهنربا جذبت می‌شن!',
+    'کمتر کسی با این دقت سراغ واژه‌های اضافه می‌ره؛ واقعاً تحسین‌برانگیزه!',
+    'دایره واژگان و سرعت کشف تو توی این مرحله بی‌نظیر بود!'
+  ],
+  highScore: [
+    'تمرکز و سرعت عملت فوق‌العاده‌ست؛ چیدمان حروف رو مثل یک استاد واقعی خوندی!',
+    'الگوی ذهنی‌ت بی‌نقص کار می‌کنه؛ در کمترین زمان بهترین واژه‌ها رو شکار کردی!',
+    'هوش تحلیلی و دقت بالات این مرحله رو به یک نمایش درخشان تبدیل کرد!'
+  ],
+  clean: [
+    'دقت و هوشمندی‌ت توی پیدا کردن واژه‌ها واقعاً چشم‌گیره؛ یک قدم بزرگ جلو افتادی!',
+    'ذهن خلاق تو از دل حروف پراکنده نظم ساخت؛ کارت بی‌نقص بود!',
+    'تسلطت روی واژه‌های فارسی واقعاً تحسین‌برانگیزه؛ آماده‌ی چالش بعدی هستی!',
+    'نگاه تیزبین و تمرکز بالات این مرحله رو به سادگی فتح کرد!',
+    'هر مرحله با هوشمندی بیشتری جلو می‌ری؛ این پیروزی کاملاً حق تو بود!'
+  ]
+};
+let lastVictoryQuotePool = null;
+let lastVictoryQuoteIndex = -1;
+
+// انتخاب ستایش بدون تکرار پشت‌سرهم: اگر دسته همان دسته‌ی قبلی باشد،
+// جمله‌ی قبلی کنار گذاشته می‌شود تا دو مرحله‌ی پیاپی هم‌متن نباشند.
+function pickVictoryPraise({ bonusCount, levelScore, level }) {
+  const pool = bonusCount >= 2 ? VICTORY_PRAISE.bonus
+    : levelScore >= 600 ? VICTORY_PRAISE.highScore
+    : VICTORY_PRAISE.clean;
+  let index = Math.floor(Math.random() * pool.length);
+  if (pool === lastVictoryQuotePool && index === lastVictoryQuoteIndex) {
+    index = (index + 1) % pool.length;
+  }
+  lastVictoryQuotePool = pool;
+  lastVictoryQuoteIndex = index;
+  return pool[index];
+}
+
+// نشان رتبه‌ی مرحله: عنوان طلایی متناسب با کیفیت عملکرد
+function victoryRankTitle(bonusCount, levelScore) {
+  if (bonusCount >= 2) return '👑 نابغه واژه‌ها';
+  if (levelScore >= 600) return '⚡ ذهن تیزبین';
+  return '✨ استاد چرخ‌واژه';
+}
+
 // پر کردن مودال پیروزی و باز کردن نرم آن (پس از پایان مکث جشن)
 function openVictoryModal() {
   victoryTimer = null;
@@ -388,8 +435,13 @@ function openVictoryModal() {
   state.mode = 'VICTORY';
 
   document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(summary.level)} تکمیل شد!`;
-  document.getElementById('victoryScore').textContent = toPersianNum(summary.score);
   document.getElementById('victoryCoins').textContent = `+${toPersianNum(summary.reward)} سکه`;
+  document.getElementById('victoryRankBadge').textContent = victoryRankTitle(summary.bonus, summary.score);
+  document.getElementById('victoryPraise').textContent = pickVictoryPraise({
+    bonusCount: summary.bonus,
+    levelScore: summary.score,
+    level: summary.level
+  });
 
   // ردیف قرص‌های خلاصه‌ی مرحله
   document.getElementById('sumTargets').textContent =
