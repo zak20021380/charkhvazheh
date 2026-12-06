@@ -11,8 +11,8 @@
    می‌کند)؛ به‌جایش پرده‌ی نیمه‌شفافِ غنی با گرادیان شعاعی + خطی */
 .modal-backdrop {
   background:
-    radial-gradient(circle at 50% 38%, rgba(12, 62, 72, 0.5) 0%, rgba(3, 22, 26, 0) 62%),
-    linear-gradient(180deg, rgba(3, 26, 31, 0.86) 0%, rgba(2, 14, 18, 0.9) 100%);
+    radial-gradient(circle at 50% 38%, rgba(18, 42, 100, 0.5) 0%, rgba(5, 12, 32, 0) 62%),
+    linear-gradient(180deg, rgba(6, 14, 38, 0.86) 0%, rgba(4, 9, 26, 0.9) 100%);
 }
 .modal-card {
   max-height: calc(100dvh - 24px);

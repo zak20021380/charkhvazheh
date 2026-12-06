@@ -218,6 +218,10 @@ function fitBoardFrame() {
   frame.dataset.fitSize = String(size);
   frame.style.setProperty('--frame-size', `${size}px`);
 
+  // کرسی سنگی زیر تخته: کمی پهن‌تر از قاب، اما هرگز پهن‌تر از صحنه
+  const plinth = document.querySelector('.board-plinth');
+  if (plinth) plinth.style.width = `${Math.min(stageW, size + 44)}px`;
+
   // اندازه‌ی قاب عوض شد ⇒ معیارهای بوم و مستطیل آن باید از نو خوانده شوند
   invalidateBoardMetrics();
   syncCanvasBackingStore();

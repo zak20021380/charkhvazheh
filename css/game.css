@@ -158,7 +158,9 @@ canvas#boardCanvas:active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(3px, 1.1vw, 6px);
+  direction: ltr;
+  gap: 6px;
+  padding: 6px 10px;
   min-width: 0;
   /* به‌روزرسانی نشان‌های HUD هرگز چیدمان کل صفحه را دوباره محاسبه نمی‌کند */
   contain: layout style;
@@ -183,30 +185,12 @@ canvas#boardCanvas:active {
   flex: 0 1 auto;
   overflow: hidden;
 }
-.stage-star { display: flex; flex: 0 0 auto; }
-.stage-star svg {
-  width: clamp(15px, 4.6vw, 22px);
-  height: auto;
-  display: block;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
-}
 .stage-text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
   line-height: 1;
-}
-.stage-brand {
-  font-size: clamp(8px, 2vw, 9.5px);
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  color: #ffe6a8;
-  opacity: 0.92;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
 }
 .stage-level {
   margin-top: 2px;
@@ -913,9 +897,9 @@ canvas#boardCanvas:active {
   font-size: 11.5px; font-weight: 900; line-height: 1;
   font-variant-numeric: tabular-nums;
   color: #FFE9A3;
-  background: #32115E;
+  background: #0F2459;
   border: 1.5px solid #F5C249;
-  box-shadow: 0 3px 0 #1E093B, 0 6px 12px rgba(15, 5, 34, 0.5), inset 0 1px 0 rgba(255, 244, 199, 0.32);
+  box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, 0.5), inset 0 1px 0 rgba(255, 244, 199, 0.32);
 }
 .bonus-reward-pill.is-full {
   color: #FFF8EC;
@@ -1162,7 +1146,6 @@ canvas#boardCanvas.canvas-lock-pulse {
 @media (max-width: 345px) {
   .icon-btn { width: 32px; height: 32px; }
   .home-btn { width: 32px; height: 32px; }
-  .stage-star { display: none; }
   .piggy-label { display: none; }
 }
 
@@ -1206,30 +1189,41 @@ canvas#boardCanvas.canvas-lock-pulse {
 #game-screen .hud-top,
 #game-screen .objective-card,
 #game-screen .board-stage,
+#game-screen .board-plinth,
 #game-screen .power-dock {
   position: relative;
   z-index: 1;
 }
 
-/* Centered scalloped crest, jewel-like wallet capsules, settings popover */
+/* ================================================================
+   CARVED PERSEPOLIS PLINTH — کرسی ماسه‌ای زرین زیر تخته با
+   ردیف گل‌های نیلوفر ۱۲ پر حکاکی‌شده (SVG frieze)
+   ================================================================ */
+.board-plinth {
+  flex: 0 0 auto;
+  width: min(100%, 470px);
+  height: 22px;
+  margin: 0 auto;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #EBC488 0%, #C89D54 55%, #A97B36 100%);
+  border: 1.5px solid #8A5A1E;
+  box-shadow:
+    0 4px 0 #6B4526,
+    0 8px 14px rgba(40, 20, 5, .35),
+    inset 0 1px 0 rgba(255, 240, 198, .6);
+  overflow: hidden;
+}
+.plinth-frieze {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Ancient Persian royal regalia HUD: lapis capsules, lotus crest, chest pill */
 #game-screen .hud-top {
   position: relative;
   z-index: 20;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  direction: ltr;
-  gap: 6px;
-  min-height: 48px;
-}
-#game-screen .hud-wallet {
-  grid-column: 1;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  direction: rtl;
-  gap: 4px;
-  min-width: 0;
+  min-height: 62px;
 }
 #game-screen .coin-pill,
 #game-screen .piggy-pill {
@@ -1237,137 +1231,181 @@ canvas#boardCanvas.canvas-lock-pulse {
   height: 36px;
   flex: 0 0 auto;
   overflow: visible;
-  background: linear-gradient(180deg, #54258A 0%, #3B166B 55%, #280D50 100%);
-  border: 1.5px solid #F5C249;
-  box-shadow: 0 3px 0 #1E093B, 0 6px 12px rgba(33, 10, 55, .30), inset 0 1px 0 rgba(255, 246, 205, .38);
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, .32), inset 0 1px 0 rgba(255, 246, 205, .38);
 }
 #game-screen .coin-pill {
-  gap: 3px;
-  padding: 3px 4px 3px 6px;
+  gap: 4px;
+  padding: 2px 5px 2px 4px;
+  border-radius: 999px;
 }
 #game-screen .coin-ic {
-  width: 26px;
-  height: 26px;
-  margin-inline-start: -7px;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: -10px;
   overflow: visible;
-  filter: drop-shadow(0 2px 1px rgba(52, 23, 3, .42));
+  filter: drop-shadow(0 2px 1px rgba(30, 15, 3, .45));
 }
 #game-screen .coin-num {
   color: #FFFFFF;
-  font-size: 12px;
-  text-shadow: 0 2px 1px #1E093B;
+  font-size: 13px;
+  text-shadow: 0 2px 1px #071029;
 }
 #game-screen .coin-plus {
-  width: 16px;
-  height: 16px;
-  border-color: #FFF3C4;
-  box-shadow: 0 2px 0 #9C5704, inset 0 1px 0 #FFFFFF;
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(180deg, #8CE88F 0%, #2E9E3F 100%);
+  border: 1.5px solid #EAFBEA;
+  box-shadow: 0 2px 0 #1C6B2A, inset 0 1px 0 rgba(255, 255, 255, .8);
 }
 #game-screen .piggy-pill {
-  gap: 2px;
-  padding: 3px 5px 5px 4px;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
   border-radius: 999px;
 }
+#game-screen .piggy-ic { margin-top: -12px; }
 #game-screen .piggy-ic svg {
-  width: 26px;
-  height: 26px;
-  margin-inline-start: -4px;
+  width: 34px;
+  height: 34px;
+  margin-inline-start: -8px;
   overflow: visible;
-  filter: drop-shadow(0 2px 1px rgba(52, 23, 3, .35));
+  filter: drop-shadow(0 2px 1px rgba(30, 15, 3, .4));
 }
-#game-screen .piggy-label { color: #FFD9E2; font-size: 8px; }
-#game-screen .piggy-count { color: #FFFFFF; font-size: 11px; }
+#game-screen .piggy-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+#game-screen .piggy-count {
+  margin-top: 0;
+  color: #FFFFFF;
+  font-size: 11px;
+  text-shadow: 0 1px 1px #071029;
+}
 #game-screen .piggy-track {
-  inset-inline: 10px;
-  bottom: 3px;
-  background: rgba(18, 4, 42, .58);
+  position: static;
+  width: 46px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(7, 16, 41, .8);
+  border: 1px solid rgba(245, 194, 73, .6);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5);
 }
 #game-screen .piggy-track > i {
-  background: linear-gradient(90deg, #FF4B5C, #FFD24C);
+  background: linear-gradient(180deg, #FFE082 0%, #D4952A 100%);
+  box-shadow: 0 0 6px rgba(255, 210, 76, .8);
 }
 
 #game-screen .stage-badge {
-  grid-column: 2;
   position: relative;
   isolation: isolate;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  width: 92px;
-  min-height: 43px;
-  padding: 5px 10px;
+  width: 80px;
+  height: 60px;
+  padding: 0;
   overflow: visible;
-  border: 2px solid #F5C249;
-  border-radius: 18px 18px 21px 21px;
-  background: linear-gradient(180deg, #55258A 0%, #321157 100%);
-  box-shadow: 0 4px 0 #1E093B, 0 7px 13px rgba(32, 8, 53, .34), inset 0 1px 0 rgba(255, 240, 190, .42);
-  direction: rtl;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-#game-screen .stage-badge::before {
-  content: '';
+#game-screen .stage-lotus {
   position: absolute;
-  inset: -5px -6px;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(0 3px 3px rgba(7, 16, 41, .45));
+}
+#game-screen .stage-homa {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 46px;
+  height: 22px;
+  z-index: 2;
+  filter: drop-shadow(0 2px 2px rgba(30, 15, 3, .5));
+}
+#game-screen .stage-accent {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  z-index: 1;
+  filter: drop-shadow(0 1px 1px rgba(7, 16, 41, .5));
+}
+#game-screen .stage-accent--l { left: -2px; }
+#game-screen .stage-accent--r { right: -2px; }
+/* دنباله‌های روبانی لاجوردی-زرین زیر نشان */
+#game-screen .stage-tail {
+  position: absolute;
+  bottom: -11px;
+  width: 15px;
+  height: 19px;
   z-index: -1;
-  background: linear-gradient(180deg, #FFF0A6, #D4952A);
-  clip-path: polygon(50% 0, 60% 6%, 72% 3%, 81% 10%, 93% 12%, 95% 25%, 100% 38%, 96% 50%, 100% 62%, 95% 75%, 93% 88%, 81% 90%, 72% 97%, 60% 94%, 50% 100%, 40% 94%, 28% 97%, 19% 90%, 7% 88%, 5% 75%, 0 62%, 4% 50%, 0 38%, 5% 25%, 7% 12%, 19% 10%, 28% 3%, 40% 6%);
+  background: linear-gradient(180deg, #F5C249, #B87711);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
 }
-#game-screen .stage-ribbon {
-  position: absolute;
-  inset: 5px -14px auto;
-  height: 30px;
-  z-index: -2;
-  pointer-events: none;
-}
-#game-screen .stage-ribbon::before,
-#game-screen .stage-ribbon::after {
+#game-screen .stage-tail::before {
   content: '';
   position: absolute;
-  top: 5px;
-  width: 24px;
-  height: 25px;
-  background: linear-gradient(180deg, #D93750, #84172B);
-  border: 1px solid #F5C249;
+  inset: 1.5px 1.5px 2px;
+  background: linear-gradient(180deg, #1B3B82, #0C1C45);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
 }
-#game-screen .stage-ribbon::before {
-  right: 0;
-  clip-path: polygon(0 0, 100% 13%, 78% 52%, 100% 100%, 0 82%);
+#game-screen .stage-tail--l { left: 17px; }
+#game-screen .stage-tail--r { right: 17px; }
+#game-screen .stage-text {
+  position: relative;
+  z-index: 2;
+  align-items: center;
+  line-height: 1;
+  margin-top: 2px;
 }
-#game-screen .stage-ribbon::after {
-  left: 0;
-  clip-path: polygon(100% 0, 0 13%, 22% 52%, 0 100%, 100% 82%);
+#game-screen .stage-word {
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFE082;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(7, 16, 41, .8);
 }
-#game-screen .stage-star svg {
-  width: 20px;
-  height: 20px;
-  filter: drop-shadow(0 2px 1px rgba(24, 5, 48, .55));
+#game-screen .stage-level {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 2px 2px rgba(7, 16, 41, .85);
 }
-#game-screen .stage-text { align-items: center; }
-#game-screen .stage-brand { color: #FFE7A0; font-size: 8px; }
-#game-screen .stage-level { color: #FFFFFF; font-size: 12px; }
 
 #game-screen .settings-wrap {
-  grid-column: 3;
-  justify-self: end;
   position: relative;
+  flex: 0 0 auto;
   direction: rtl;
 }
 #game-screen .icon-btn,
 #game-screen .home-btn {
-  width: 38px;
-  height: 38px;
-  color: #FFF0B5;
-  background: linear-gradient(180deg, #67349A 0%, #3B166B 62%, #280D50 100%);
-  border: 1.5px solid #F5C249;
-  box-shadow: 0 3px 0 #1E093B, 0 6px 12px rgba(33, 10, 55, .30), inset 0 1px 0 rgba(255, 255, 255, .30);
+  width: 36px;
+  height: 36px;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, .30), inset 0 1px 0 rgba(255, 255, 255, .30);
 }
 #game-screen .settings-btn {
-  width: 42px;
-  height: 42px;
-  border-width: 2px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
 }
-#game-screen .settings-btn svg { width: 22px; height: 22px; }
+#game-screen .settings-btn svg { width: 20px; height: 20px; }
 #game-screen .settings-btn[aria-expanded="true"] { filter: brightness(1.16); }
 #game-screen .settings-popover {
   position: absolute;
@@ -1379,8 +1417,8 @@ canvas#boardCanvas.canvas-lock-pulse {
   padding: 7px;
   border: 1.5px solid #F5C249;
   border-radius: 999px;
-  background: linear-gradient(180deg, #4B207C, #280D50);
-  box-shadow: 0 5px 0 #1E093B, 0 12px 24px rgba(25, 6, 45, .42), inset 0 1px 0 rgba(255, 255, 255, .25);
+  background: linear-gradient(180deg, #16307A, #0C1C45);
+  box-shadow: 0 5px 0 #071029, 0 12px 24px rgba(7, 16, 41, .42), inset 0 1px 0 rgba(255, 255, 255, .25);
   animation: settingsPopoverIn 160ms cubic-bezier(.34, 1.56, .64, 1);
 }
 #game-screen .settings-popover .icon-btn { width: 34px; height: 34px; }
@@ -1390,77 +1428,95 @@ canvas#boardCanvas.canvas-lock-pulse {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Sculpted royal-plum objective banner with clean ceramic word tiles */
+/* Carved gold & lapis-lazuli cuneiform tablet with ceramic word tiles */
 #game-screen .objective-card {
-  padding: 9px 14px 11px;
-  border: 2px solid #F5C249;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #431D78 0%, #260E4B 100%);
-  box-shadow: 0 8px 20px rgba(15, 5, 34, .45), inset 0 1px 0 rgba(255, 236, 179, .45);
+  padding: 13px 14px 12px;
+  border: 2.5px solid #E8B84B;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 18% 30%, rgba(64, 110, 205, .35) 0%, transparent 42%),
+    radial-gradient(circle at 82% 64%, rgba(28, 60, 140, .5) 0%, transparent 46%),
+    linear-gradient(180deg, #1A3C8A 0%, #0C1E4D 100%);
+  box-shadow: 0 8px 20px rgba(7, 16, 41, .45), inset 0 1px 0 rgba(255, 236, 179, .4), inset 0 0 0 1px rgba(12, 30, 77, .6);
   overflow: visible;
 }
+/* کتیبه‌ی خط میخی زرین روی لبه‌ی بالایی */
 #game-screen .obj-filigree {
   position: absolute;
-  inset: 0;
+  top: 4px;
+  left: 12px;
   z-index: 0;
-  width: 100%;
-  height: 100%;
+  width: calc(100% - 24px);
+  height: 9px;
   pointer-events: none;
-  opacity: .78;
+  opacity: .8;
 }
+/* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی */
+#game-screen .obj-corner {
+  position: absolute;
+  bottom: 3px;
+  z-index: 0;
+  width: 34px;
+  height: 26px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(7, 16, 41, .5));
+}
+#game-screen .obj-corner--l { left: 5px; transform: scaleX(-1); }
+#game-screen .obj-corner--r { right: 5px; }
 #game-screen .obj-topline,
 #game-screen .obj-slots { position: relative; z-index: 1; }
 #game-screen .obj-topline {
   min-height: 18px;
   padding-bottom: 6px;
   margin-bottom: 7px;
-  border-bottom-color: rgba(245, 194, 73, .30);
+  border-bottom-color: rgba(232, 184, 75, .30);
 }
 #game-screen .obj-title { color: #FFF8EC; }
 #game-screen .obj-count {
   color: #FFE682;
-  background: rgba(20, 5, 46, .40);
-  border-color: rgba(245, 194, 73, .55);
+  background: rgba(6, 15, 40, .72);
+  border: 1px solid rgba(245, 194, 73, .5);
 }
 #game-screen .obj-score {
   color: #FFF4CE;
-  background: linear-gradient(180deg, rgba(255, 226, 130, .23), rgba(245, 166, 35, .12));
-  border-color: rgba(245, 194, 73, .58);
+  background: rgba(6, 15, 40, .72);
+  border: 1px solid rgba(245, 194, 73, .5);
 }
 #game-screen .obj-score b { color: #FFE682; }
 #game-screen .obj-word {
   gap: 3px;
   padding: 3px;
   border-radius: 11px;
-  background: rgba(18, 5, 42, .26);
-  border: 1px solid rgba(245, 194, 73, .24);
-  box-shadow: inset 0 1px 2px rgba(10, 2, 28, .30);
+  background: rgba(6, 15, 40, .35);
+  border: 1px solid rgba(232, 184, 75, .28);
+  box-shadow: inset 0 1px 2px rgba(6, 15, 40, .35);
 }
+/* خانه‌ی حل‌نشده: کاشی سرامیکی کرم گرم با پخ ۳ پیکسلی */
 #game-screen .obj-slot {
   width: clamp(25px, 6.8vw, 32px);
   height: clamp(29px, 7.4vw, 35px);
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   color: transparent;
-  background: linear-gradient(180deg, #FFF8EC 0%, #EAD9BE 100%);
-  box-shadow: 0 3px 0 #C4AE8D, 0 5px 8px rgba(12, 3, 30, .28), inset 0 1px 0 #FFFFFF;
+  background: linear-gradient(180deg, #FFF7E8 0%, #E4D1B3 100%);
+  box-shadow: 0 3px 0 #BFA886, 0 5px 8px rgba(7, 16, 41, .3), inset 0 1px 0 #FFFFFF;
   font-size: clamp(15px, 4.2vw, 19px);
   text-shadow: none;
 }
 #game-screen .obj-slot::after { content: none; }
+/* خانه‌ی حل‌شده: کاشی لعاب‌دار کهربایی-زرین با حروف لاجوردی تیره */
 #game-screen .obj-slot.is-filled {
-  color: #260E4B;
-  border: 1px solid #FFF0A6;
-  background: linear-gradient(180deg, #FFE46B 0%, #F5A623 100%);
-  box-shadow: 0 3px 0 #B86B09, 0 5px 9px rgba(12, 3, 30, .30), inset 0 1px 0 #FFF8D6;
-  text-shadow: 0 1px 0 rgba(255, 244, 177, .52);
+  color: #0E1F47;
+  border: 0;
+  background: linear-gradient(180deg, #FFE366 0%, #F2A318 100%);
+  box-shadow: 0 3px 0 #AD6507, 0 5px 9px rgba(7, 16, 41, .32), inset 0 1px 0 #FFF8D6;
+  text-shadow: 0 1px 0 rgba(255, 244, 177, .5);
 }
 #game-screen .obj-word.is-done {
   background: rgba(255, 210, 76, .10);
   border-color: rgba(255, 228, 107, .62);
   box-shadow: 0 0 12px rgba(255, 210, 76, .16);
 }
-#game-screen .obj-word.is-done .obj-slot { border-color: #FFF0A6; }
 #game-screen .obj-spark {
   position: absolute;
   z-index: 2;
@@ -1508,15 +1564,15 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 #game-screen .board-frame.combo-fever { border-color: transparent; }
 #game-screen .word-showcase {
-  background: linear-gradient(180deg, rgba(82, 36, 137, .98), rgba(38, 14, 75, .98));
+  background: linear-gradient(180deg, rgba(27, 59, 130, .98), rgba(12, 28, 69, .98));
   border-color: #F5C249;
-  box-shadow: 0 5px 0 #1E093B, 0 12px 26px rgba(24, 6, 45, .42), 0 0 20px rgba(255, 210, 76, .28), inset 0 1px 0 rgba(255, 244, 199, .38);
+  box-shadow: 0 5px 0 #071029, 0 12px 26px rgba(7, 16, 41, .42), 0 0 20px rgba(255, 210, 76, .28), inset 0 1px 0 rgba(255, 244, 199, .38);
 }
 #game-screen .bomb-banner {
   color: #FFF8EC;
-  background: linear-gradient(180deg, #5A288D, #321157);
+  background: linear-gradient(180deg, #1B3B82, #0C1C45);
   border: 1px solid #F5C249;
-  box-shadow: 0 4px 0 #1E093B, 0 8px 18px rgba(15, 5, 34, .40), inset 0 1px 0 rgba(255, 255, 255, .26);
+  box-shadow: 0 4px 0 #071029, 0 8px 18px rgba(7, 16, 41, .40), inset 0 1px 0 rgba(255, 255, 255, .26);
 }
 #game-screen .bomb-banner > button { color: #FFE46B; }
 
@@ -1588,19 +1644,19 @@ canvas#boardCanvas.canvas-lock-pulse {
   filter: drop-shadow(0 2px 1px rgba(21, 8, 43, .52)) drop-shadow(0 0 2px rgba(255, 255, 255, .22));
 }
 #game-screen #btnShuffle .power-ic {
-  color: #0E6311;
-  border-color: #8AF77A;
-  background: radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .46), transparent 32%), linear-gradient(180deg, #52E03A 0%, #17961B 100%);
+  color: #056473;
+  border-color: #F5C249;
+  background: radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .46), transparent 32%), linear-gradient(180deg, #28E0EC 0%, #0B96A6 100%);
 }
 #game-screen #btnHint .power-ic {
-  color: #B56B04;
-  border-color: #FFF3A6;
-  background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255, 255, 255, .13) 0deg 7deg, transparent 7deg 22.5deg), radial-gradient(circle at 35% 22%, rgba(255, 255, 255, .55), transparent 34%), linear-gradient(180deg, #FFE853 0%, #F39C12 100%);
+  color: #A8650A;
+  border-color: #F5C249;
+  background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255, 255, 255, .13) 0deg 7deg, transparent 7deg 22.5deg), radial-gradient(circle at 35% 22%, rgba(255, 255, 255, .55), transparent 34%), linear-gradient(180deg, #FFE75E 0%, #EB980E 100%);
 }
 #game-screen #btnBomb .power-ic {
-  color: #7D0D16;
-  border-color: #FF9AA4;
-  background: radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .42), transparent 32%), linear-gradient(180deg, #FF4B5C 0%, #BF1926 100%);
+  color: #6E0A13;
+  border-color: #F5C249;
+  background: radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .42), transparent 32%), linear-gradient(180deg, #F23847 0%, #A81320 100%);
 }
 #game-screen .power-tag {
   left: -5px;
@@ -1616,32 +1672,47 @@ canvas#boardCanvas.canvas-lock-pulse {
   z-index: 3;
   min-width: 74px;
   margin-top: -3px;
-  padding: 2px 11px 3px;
-  border: 1.5px solid;
+  padding: 2px 13px 3px;
+  border: 1.5px solid #F5C249;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 900;
   line-height: 15px;
-  text-shadow: 0 1px 1px rgba(25, 6, 40, .35);
+  text-shadow: 0 1px 1px rgba(7, 16, 41, .35);
 }
+/* تریم نیلوفر زرین دو سر روبان */
+#game-screen .power-title::before,
+#game-screen .power-title::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  transform: translateY(-50%) rotate(45deg);
+  border-radius: 1px;
+  background: #FFE082;
+  box-shadow: 0 0 3px rgba(255, 224, 130, .8);
+}
+#game-screen .power-title::before { left: 4px; }
+#game-screen .power-title::after { right: 4px; }
 #game-screen #btnShuffle .power-title {
   color: #FFFFFF;
-  border-color: #7BF06B;
-  background: linear-gradient(180deg, #43CC31, #148517);
-  box-shadow: 0 3px 0 #0E6311, 0 5px 8px rgba(20, 50, 20, .26), inset 0 1px 0 rgba(255, 255, 255, .34);
+  background: linear-gradient(180deg, #17B8C9, #0A7E8C);
+  box-shadow: 0 3px 0 #056473, 0 5px 8px rgba(5, 60, 70, .26), inset 0 1px 0 rgba(255, 255, 255, .34);
 }
 #game-screen #btnHint .power-title {
-  color: #5A2B05;
+  color: #0E1F47;
   border-color: #FFF0A0;
-  background: linear-gradient(180deg, #FFE853, #EFA016);
-  box-shadow: 0 3px 0 #B56B04, 0 5px 8px rgba(70, 38, 5, .24), inset 0 1px 0 rgba(255, 255, 255, .48);
+  background: linear-gradient(180deg, #FFE082, #E5A93B);
+  box-shadow: 0 3px 0 #A8650A, 0 5px 8px rgba(70, 38, 5, .24), inset 0 1px 0 rgba(255, 255, 255, .48);
   text-shadow: 0 1px 0 rgba(255, 248, 193, .55);
 }
+#game-screen #btnHint .power-title::before,
+#game-screen #btnHint .power-title::after { background: #8A4F04; box-shadow: none; }
 #game-screen #btnBomb .power-title {
   color: #FFFFFF;
-  border-color: #FF98A2;
-  background: linear-gradient(180deg, #F23C4E, #B71724);
-  box-shadow: 0 3px 0 #7D0D16, 0 5px 8px rgba(65, 8, 20, .28), inset 0 1px 0 rgba(255, 255, 255, .32);
+  background: linear-gradient(180deg, #E1273A, #9E1220);
+  box-shadow: 0 3px 0 #6E0A13, 0 5px 8px rgba(65, 8, 20, .28), inset 0 1px 0 rgba(255, 255, 255, .32);
 }
 #game-screen .cost-badge {
   position: relative;
@@ -1650,13 +1721,13 @@ canvas#boardCanvas.canvas-lock-pulse {
   gap: 3px;
   padding: 1px 8px 2px;
   color: #FFFFFF;
-  background: linear-gradient(180deg, #54258A, #3B166B);
-  border: 1.5px solid #F6C549;
+  background: linear-gradient(180deg, #1B3B82, #0C1C45);
+  border: 1.5px solid #F5C249;
   border-radius: 999px;
-  box-shadow: 0 2px 0 #1E093B, 0 4px 7px rgba(22, 5, 42, .28), inset 0 1px 0 rgba(255, 255, 255, .24);
+  box-shadow: 0 2px 0 #071029, 0 4px 7px rgba(7, 16, 41, .28), inset 0 1px 0 rgba(255, 255, 255, .24);
   font-size: 11px;
   line-height: 14px;
-  text-shadow: 0 1px 1px #1E093B;
+  text-shadow: 0 1px 1px #071029;
 }
 #game-screen .cost-badge .coin-mini {
   width: 13px;
@@ -1665,34 +1736,42 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 
 @media (max-width: 380px) {
-  #game-screen .hud-top { gap: 4px; }
-  #game-screen .hud-wallet { gap: 2px; }
-  #game-screen .coin-pill { gap: 1px; padding: 2px 3px; }
-  #game-screen .coin-ic,
-  #game-screen .piggy-ic svg { width: 22px; height: 22px; }
-  #game-screen .coin-num { font-size: 11px; }
-  #game-screen .coin-plus { width: 12px; height: 12px; }
-  #game-screen .piggy-pill { gap: 0; padding: 2px 4px 4px; }
+  #game-screen .hud-top { gap: 4px; padding-inline: 6px; }
+  #game-screen .coin-pill { gap: 2px; padding: 2px 4px 2px 3px; }
+  #game-screen .coin-ic { width: 30px; height: 30px; margin-inline-start: -8px; }
+  #game-screen .piggy-ic svg { width: 30px; height: 30px; }
+  #game-screen .coin-num { font-size: 12px; }
+  #game-screen .coin-plus { width: 20px; height: 20px; }
+  #game-screen .piggy-pill { gap: 3px; padding: 2px 6px 2px 3px; }
   #game-screen .piggy-count { font-size: 10px; }
-  #game-screen .stage-badge { width: 82px; padding-inline: 7px; }
-  #game-screen .settings-btn { width: 38px; height: 38px; }
+  #game-screen .piggy-track { width: 40px; }
+  #game-screen .stage-badge { width: 72px; height: 56px; }
+  #game-screen .stage-lotus { width: 56px; height: 56px; }
+  #game-screen .settings-btn { width: 34px; height: 34px; }
   #game-screen .objective-card { padding-inline: 10px; }
   #game-screen .obj-slots { gap: 5px 6px; }
-  #game-screen .power-title { min-width: 69px; padding-inline: 9px; }
+  #game-screen .power-title { min-width: 69px; padding-inline: 12px; }
 }
 @media (max-width: 345px) {
-  #game-screen .hud-wallet { gap: 1px; }
-  #game-screen .stage-badge { width: 76px; }
-  #game-screen .piggy-label { display: none; }
+  #game-screen .stage-badge { width: 66px; height: 52px; }
+  #game-screen .stage-lotus { width: 52px; height: 52px; }
+  #game-screen .stage-level { font-size: 16px; }
   #game-screen .coin-pill { padding-inline: 2px; }
   #game-screen .piggy-pill { padding-inline: 3px; }
-  #game-screen .coin-plus { width: 12px; height: 12px; }
+  #game-screen .coin-plus { width: 18px; height: 18px; }
+  #game-screen .piggy-track { width: 36px; }
 }
 @media (max-height: 640px) {
-  #game-screen .hud-top { min-height: 43px; }
-  #game-screen .objective-card { padding: 6px 10px 8px; }
+  #game-screen .hud-top { min-height: 43px; padding-block: 3px; }
+  #game-screen .stage-badge { width: 64px; height: 50px; }
+  #game-screen .stage-lotus { width: 50px; height: 50px; }
+  #game-screen .stage-homa { top: -10px; width: 38px; height: 18px; }
+  #game-screen .stage-level { font-size: 15px; }
+  #game-screen .stage-word { font-size: 9.5px; }
+  #game-screen .objective-card { padding: 10px 10px 8px; }
   #game-screen .obj-topline { padding-bottom: 4px; margin-bottom: 5px; }
   #game-screen .obj-slot { width: 24px; height: 27px; font-size: 15px; }
+  .board-plinth { height: 17px; }
   #game-screen .power-dock { padding-top: 0; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
   #game-screen .power-btn { min-height: 91px; }
   #game-screen .power-title { font-size: 11px; }

@@ -1408,7 +1408,7 @@ function tileFaceGeometry(size) {
   const radius = Math.max(8, size * 0.23);
   const x = -size / 2;
   const y = -size / 2;
-  // رویه‌ی چوبی کمی بالاتر می‌نشیند تا لبه‌ی ضخامتِ گردویی در پایین دیده شود
+  // رویه‌ی سرامیکی کمی بالاتر می‌نشیند تا پخ ضخیم لعاب‌دار در پایین دیده شود
   const rimTop = Math.max(1.2, size * 0.024);
   const rimBottom = Math.max(4, size * 0.062);
   const fx = x + bevel;
@@ -1447,25 +1447,25 @@ function paintTileBase(g, size, flags) {
   ctx.shadowColor = 'rgba(35, 13, 59, 0.30)';
   ctx.shadowBlur = size * 0.11;
   ctx.shadowOffsetY = size * 0.055;
-  ctx.fillStyle = matchFace ? '#B86B09' : isHinted ? '#B56B04' : turquoise ? '#067282' : '#C4AE8F';
+  ctx.fillStyle = matchFace ? '#AD6507' : isHinted ? '#B56B04' : turquoise ? '#056473' : '#BFA884';
   drawRoundedRect(ctx, x, y, size, size, radius);
   ctx.fill();
   ctx.restore();
 
-  // رویه‌ی برجسته‌ی بالش‌مانند: عاج گرم یا فیروزه‌ی جواهری در الگوی شطرنجی
+  // رویه‌ی برجسته‌ی بالش‌مانند: سرامیک لعاب‌دار عاج گرم یا فیروزه‌ی شوش در الگوی شطرنجی
   const grad = ctx.createLinearGradient(0, fy, 0, fy + fh);
   if (matchFace) {
-    grad.addColorStop(0, '#FFE46B');
-    grad.addColorStop(1, '#F5A623');
+    grad.addColorStop(0, '#FFE366');
+    grad.addColorStop(1, '#F2A318');
   } else if (isHinted) {
     grad.addColorStop(0, '#FFF3A6');
     grad.addColorStop(1, '#FFD24C');
   } else if (turquoise) {
-    grad.addColorStop(0, '#2BE3F2');
-    grad.addColorStop(1, '#0BA6BA');
+    grad.addColorStop(0, '#20D5E6');
+    grad.addColorStop(1, '#0996A8');
   } else {
-    grad.addColorStop(0, '#FFF9F0');
-    grad.addColorStop(1, '#E7D5BC');
+    grad.addColorStop(0, '#FFF8EC');
+    grad.addColorStop(1, '#E5D2B5');
   }
   ctx.fillStyle = grad;
   drawRoundedRect(ctx, fx, fy, fw, fh, fr);
@@ -1494,7 +1494,7 @@ function paintTileBase(g, size, flags) {
 
   const depth = ctx.createLinearGradient(0, fy + fh * 0.62, 0, fy + fh);
   depth.addColorStop(0, 'rgba(21, 37, 75, 0)');
-  depth.addColorStop(1, turquoise ? 'rgba(6, 114, 130, 0.22)' : 'rgba(86, 55, 48, 0.13)');
+  depth.addColorStop(1, turquoise ? 'rgba(5, 100, 115, 0.22)' : 'rgba(120, 90, 60, 0.13)');
   ctx.fillStyle = depth;
   ctx.fillRect(fx, fy + fh * 0.62, fw, fh * 0.38);
   ctx.restore();
@@ -1536,7 +1536,7 @@ function paintTileOverlay(g, size, kind) {
 }
 
 // ۵. حرف فارسی پررنگ با جوهر سرمه‌ای عمیق و برق بسیار ظریف زیرین
-function paintTileGlyph(g, letter, size, matchFace) {
+function paintTileGlyph(g, letter, size) {
   const { fw, fh, faceCY } = tileFaceGeometry(size);
   const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.60));
   g.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
@@ -1545,7 +1545,7 @@ function paintTileGlyph(g, letter, size, matchFace) {
   const off = getGlyphOffset(letter, fontSize);
   g.fillStyle = 'rgba(255, 255, 255, 0.34)';
   g.fillText(letter, off.x, faceCY + off.y + 1);
-  g.fillStyle = matchFace ? '#260E4B' : '#15254B';
+  g.fillStyle = '#0E1F47';
   g.fillText(letter, off.x, faceCY + off.y);
 }
 
@@ -1571,12 +1571,12 @@ function getTileSprite(key, px, py, size, letter, flags) {
   return cacheSet(tileSpriteCache, fullKey, sprite);
 }
 
-function getTileGlyphSprite(key, px, py, size, letter, matchFace) {
-  const fullKey = `g|${key}|${letter}|${matchFace ? 1 : 0}`;
+function getTileGlyphSprite(key, px, py, size, letter) {
+  const fullKey = `g|${key}|${letter}`;
   let sprite = tileSpriteCache.get(fullKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
-  paintTileGlyph(sprite.g, letter, size, matchFace);
+  paintTileGlyph(sprite.g, letter, size);
   return cacheSet(tileSpriteCache, fullKey, sprite);
 }
 
@@ -1605,9 +1605,9 @@ function stampSprite(sprite, cx, cy, scale) {
   ctx.drawImage(sprite.canvas, 0, 0, sprite.w, sprite.h);
 }
 
-// رسم یک کاشی سه‌بعدی «چوب بلوط عسلیِ حکاکی‌شده» با حروف فارسی
+// رسم یک کاشی سه‌بعدی «سرامیک لعاب‌دار شوش» با حروف فارسی
 // drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
-// بدنه، رویه و لبه‌ی ضخامتِ گردویی همگی کاملاً داخل همین اندازه می‌مانند
+// بدنه، رویه و پخ ضخیم لعاب‌دار همگی کاملاً داخل همین اندازه می‌مانند
 // تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند. کل کاشی از اسپرایت‌های کش‌شده
 // مُهر می‌شود: هاله ← بدنه ← روکش‌های متحرک ← حرف.
 const tileFlags = { alt: false, sel: false, lock: false, hint: false, code: 0 };
@@ -1649,7 +1649,7 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   ctx.globalAlpha = 1;
 
   if (tile.letter) {
-    stampSprite(getTileGlyphSprite(key, px, py, paintSize, tile.letter, tileFlags.sel), cx, cy, scale);
+    stampSprite(getTileGlyphSprite(key, px, py, paintSize, tile.letter), cx, cy, scale);
   }
 }
 
