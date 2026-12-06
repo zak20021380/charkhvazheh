@@ -7,17 +7,21 @@
  *  rewarded-ad preview · toasts.
  * ==========================================================================*/
 
-/* Modal Backdrop */
+/* Modal Backdrop — بدون backdrop-filter (در Android WebView رندر را متوقف
+   می‌کند)؛ به‌جایش پرده‌ی نیمه‌شفافِ غنی با گرادیان شعاعی + خطی */
 .modal-backdrop {
-  background: rgba(3, 22, 26, 0.78);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(12, 62, 72, 0.5) 0%, rgba(3, 22, 26, 0) 62%),
+    linear-gradient(180deg, rgba(3, 26, 31, 0.86) 0%, rgba(2, 14, 18, 0.9) 100%);
 }
 .modal-card {
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* کارت‌های .persian-card روی پرده‌ی بازی هم شیشه‌ی ماتِ بدون blur می‌گیرند */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .modal-card::-webkit-scrollbar { display: none; }
 
@@ -31,32 +35,23 @@
   to { opacity: 1; }
 }
 
-/* مکث جشن پایان مرحله: درخشش طلایی گرم کارت هدف (۱۲۰۰ms، دو تپش خوانا) */
-.objective-card.fx-stage-clear { animation: stageClearGlow 1200ms ease-in-out both; }
+/* مکث جشن پایان مرحله: درخشش طلایی گرم کارت هدف (۱۲۰۰ms، دو تپش خوانا)
+   فقط transform + opacity لایه‌ی هاله (بدون box-shadow انیمیشنی) */
+.objective-card.fx-stage-clear {
+  animation: stageClearScale 1200ms ease-in-out both;
+}
+.objective-card.fx-stage-clear::after {
+  animation: stageClearGlow 1200ms ease-in-out both;
+}
+@keyframes stageClearScale {
+  0%, 100% { transform: scale(1); }
+  22%, 62% { transform: scale(1.018); }
+  42% { transform: scale(1.006); }
+}
 @keyframes stageClearGlow {
-  0%, 100% {
-    border-color: rgba(246, 204, 108, 0.72);
-    box-shadow:
-      0 8px 20px rgba(6, 36, 42, 0.35),
-      inset 0 1px 0 rgba(255, 248, 214, 0.45);
-    transform: scale(1);
-  }
-  22%, 62% {
-    border-color: rgba(255, 224, 145, 0.95);
-    box-shadow:
-      0 0 0 2px rgba(245, 185, 66, 0.8),
-      0 0 26px rgba(245, 185, 66, 0.68),
-      inset 0 1px 0 rgba(255, 246, 207, 0.42);
-    transform: scale(1.018);
-  }
-  42% {
-    border-color: rgba(232, 186, 126, 0.8);
-    box-shadow:
-      0 0 0 1px rgba(245, 185, 66, 0.45),
-      0 0 14px rgba(245, 185, 66, 0.4),
-      inset 0 1px 0 rgba(255, 246, 207, 0.26);
-    transform: scale(1.006);
-  }
+  0%, 100% { opacity: 0; }
+  22%, 62% { opacity: 1; }
+  42% { opacity: 0.55; }
 }
 
 /* ================================================================
@@ -177,6 +172,7 @@
 
 /* بنر قهرمانانه‌ی پاداش سکه: قرص طلای آفتابی با تپش ورود */
 .victory-coin-banner {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -188,8 +184,19 @@
   background: linear-gradient(180deg, #FFE9A3 0%, #F5B942 55%, #E09A22 100%);
   border: 1.5px solid #FFF6D6;
   box-shadow: 0 6px 16px rgba(245, 185, 66, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  animation: coinBannerIn 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    coinBannerGlow 2.6s ease-in-out 620ms infinite;
+  animation: coinBannerIn 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* تپش درخشش بنر سکه: لایه‌ی جدا با انیمیشن opacity (بدون box-shadow انیمیشنی) */
+.victory-coin-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 6px 22px rgba(255, 214, 102, 0.6);
+  will-change: opacity;
+  animation: coinBannerGlow 2.6s ease-in-out 620ms infinite;
 }
 .victory-coin-banner #victoryCoins {
   font-size: 16px;
@@ -204,8 +211,8 @@
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes coinBannerGlow {
-  0%, 100% { box-shadow: 0 6px 16px rgba(245, 185, 66, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
-  50% { box-shadow: 0 6px 22px rgba(255, 214, 102, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 /* ردیف صندوقچه‌ی ۵ مرحله‌ای (فقط در مراحل milestone دیده می‌شود) */
@@ -288,13 +295,15 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(3, 22, 26, 0.72);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  /* بدون backdrop-filter: پرده‌ی نیمه‌شفافِ غنی با گرادیان */
+  background:
+    radial-gradient(circle at 50% 40%, rgba(14, 70, 80, 0.45) 0%, rgba(3, 22, 26, 0) 60%),
+    linear-gradient(180deg, rgba(3, 26, 31, 0.84) 0%, rgba(2, 14, 18, 0.9) 100%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+  will-change: opacity;
 }
 .q-modal.is-open {
   opacity: 1;
@@ -314,6 +323,7 @@
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transform: translateY(14px) scale(0.96);
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 .q-card::-webkit-scrollbar { display: none; }
 .q-modal.is-open .q-card { transform: none; }
@@ -336,7 +346,7 @@
   color: #ffe6a8;
   background: rgba(2, 20, 26, 0.55);
   border: 1px solid rgba(255, 215, 100, 0.25);
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease;
 }
 .q-close:active { transform: scale(0.92); filter: brightness(1.2); }
 .q-close svg { width: 16px; height: 16px; }

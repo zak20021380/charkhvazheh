@@ -337,6 +337,8 @@ function lockMatchCells(cells) {
 }
 
 // ضربه ۱ — قفل و نمایش واژه: هاله‌ی طلایی-زمردی + نفس ۱.۰۶×
+// (زمان‌محورِ مطلق: ضرب‌آهنگ ۷۵۰ms یک قراردادِ آزمون‌شده است و نباید با
+//  گام زمانی انباشتی جایگزین شود؛ پرشِ فریم فقط انیمیشن را جلو می‌برد.)
 function playMatchLock(cells, onDone) {
   const items = lockMatchCells(cells);
   pulseBoardCanvas(MATCH_LOCK_MS);

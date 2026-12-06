@@ -13,16 +13,16 @@
 /********************************************************************
  * ۸. سیستم کشیدن نوار نقاله (Live Pixel-by-Pixel Conveyor Drag)
  ********************************************************************/
+// مستطیل بوم از کش خوانده می‌شود (fitBoardFrame / resize / scroll آن را
+// تازه می‌کنند) تا pointermove و touchmove هیچ layout read نداشته باشند.
 function getPointerPos(e) {
-  const rect = canvas.getBoundingClientRect();
+  const r = getBoardRect();
   const clientX = e.touches ? e.touches[0].clientX : e.clientX;
   const clientY = e.touches ? e.touches[0].clientY : e.clientY;
   // تبدیل مختصات بصری به مختصات چیدمان بوم (مستقل از transform والدین)
-  const sx = rect.width ? canvas.clientWidth / rect.width : 1;
-  const sy = rect.height ? canvas.clientHeight / rect.height : 1;
   return {
-    x: (clientX - rect.left) * sx,
-    y: (clientY - rect.top) * sy
+    x: (clientX - r.left) / r.sx,
+    y: (clientY - r.top) / r.sy
   };
 }
 
@@ -40,6 +40,10 @@ function getCellAtPoint(pos) {
 function onPointerDown(e) {
   // قفل موقت: فقط در حین شکستن/سقوط کاشی‌ها (بلافاصله پس از نشستن آزاد می‌شود)
   if (state.inputLocked) return;
+
+  // یک‌بار در شروع لمس، مستطیل بوم تازه می‌شود تا کل حرکتِ انگشت بدون
+  // هیچ خواندنی از چیدمان (و بدون reflow) روی مختصات دقیق بنشیند
+  refreshBoardRect();
 
   if (state.mode === 'BOMB_TARGET') {
     const pos = getPointerPos(e);
@@ -69,7 +73,8 @@ function onPointerDown(e) {
 
 function onPointerMove(e) {
   if (!state.drag.active || state.inputLocked) return;
-  if (e.cancelable) e.preventDefault();
+  // فقط لمس باید اسکرول صفحه را متوقف کند؛ شنونده‌ی ماوس passive است
+  if (e.type === 'touchmove' && e.cancelable) e.preventDefault();
 
   const pos = getPointerPos(e);
   const dx = pos.x - state.drag.startX;
@@ -116,11 +121,15 @@ function onPointerUp() {
   const startPx = state.drag.offsetPx;
 
   state.mode = 'SNAPPING';
-  const snapStart = performance.now();
   const snapDuration = 150;
+  let snapElapsed = 0;
+  let snapLast = 0;
 
   function animateSnap(now) {
-    const t = Math.min(1, (now - snapStart) / snapDuration);
+    // گام زمانی محدود به ۵۰ms تا هیچ hiccup سیستم‌عاملی پرش ناگهانی نسازد
+    snapElapsed += snapLast ? Math.min(50, now - snapLast) : 16;
+    snapLast = now;
+    const t = Math.min(1, snapElapsed / snapDuration);
     const ease = 1 - Math.pow(1 - t, 3);
     state.drag.offsetPx = startPx + (targetPx - startPx) * ease;
 
@@ -208,6 +217,11 @@ function fitBoardFrame() {
   if (frame.dataset.fitSize === String(size)) return;
   frame.dataset.fitSize = String(size);
   frame.style.setProperty('--frame-size', `${size}px`);
+
+  // اندازه‌ی قاب عوض شد ⇒ معیارهای بوم و مستطیل آن باید از نو خوانده شوند
+  invalidateBoardMetrics();
+  syncCanvasBackingStore();
+  refreshBoardRect();
 }
 
 // ساخت/همگام‌سازی گروه‌های خانه بر اساس واژه‌های هدف همین مرحله.
@@ -531,12 +545,19 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     fitBoardFrame();
     resizeCanvas();
+    markFxViewDirty();
   });
 
-  // پس از بارگذاری فونت، معیارهای نوری گلیف‌ها دوباره اندازه‌گیری شوند
+  // اسکرول/تغییر نوار آدرس موبایل ⇒ مستطیل بوم و ابعاد بوم جشن تازه می‌شوند
+  window.addEventListener('scroll', () => {
+    refreshBoardRect();
+    markFxViewDirty();
+  }, { passive: true });
+
+  // پس از بارگذاری فونت، معیارهای نوری گلیف‌ها و اسپرایت‌های کاشی دوباره ساخته شوند
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      glyphOffsetCache.clear();
+      clearSpriteCaches();
       fitBoardFrame();
       resizeCanvas();
     });
@@ -555,18 +576,22 @@ function bindEvents() {
     }
   }
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', resizeCanvas);
+    window.visualViewport.addEventListener('resize', () => {
+      resizeCanvas();
+      markFxViewDirty();
+    }, { passive: true });
+    window.visualViewport.addEventListener('scroll', refreshBoardRect, { passive: true });
   }
 
-  // رویدادهای لمسی و ماوس روی بوم ۵×۵
+  // رویدادهای لمسی و ماوس روی بوم ۵×۵؛ حرکتِ انگشت هیچ layout read ندارد
   canvas.addEventListener('mousedown', onPointerDown);
-  window.addEventListener('mousemove', onPointerMove);
-  window.addEventListener('mouseup', onPointerUp);
+  window.addEventListener('mousemove', onPointerMove, { passive: true });
+  window.addEventListener('mouseup', onPointerUp, { passive: true });
 
   canvas.addEventListener('touchstart', onPointerDown, { passive: false });
   window.addEventListener('touchmove', onPointerMove, { passive: false });
-  window.addEventListener('touchend', onPointerUp);
-  window.addEventListener('touchcancel', onPointerUp);
+  window.addEventListener('touchend', onPointerUp, { passive: true });
+  window.addEventListener('touchcancel', onPointerUp, { passive: true });
 
   // دکمه‌های قدرت کمکی
   document.getElementById('btnBomb').addEventListener('click', toggleBombMode);

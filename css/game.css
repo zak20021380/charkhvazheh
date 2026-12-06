@@ -58,8 +58,13 @@ canvas#boardCanvas {
   height: 100%;
   display: block;
   cursor: grab;
+  /* کشیدن نوار نقاله هرگز اسکرول/انتخاب متن راه نمی‌اندازد و هیچ reflow
+     در حین حرکت انگشت رخ نمی‌دهد */
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   transform-origin: center center;
+  will-change: transform;
 }
 canvas#boardCanvas:active {
   cursor: grabbing;
@@ -88,7 +93,9 @@ canvas#boardCanvas:active {
     inset 0 1px 0 rgba(255, 246, 208, 0.42),
     0 5px 0 #08323B,
     0 10px 18px rgba(0, 0, 0, 0.38);
-  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, border-color 0.2s ease;
+  /* فقط transform روی GPU کامپوزیت می‌شود؛ box-shadow در فشار آنی عوض می‌شود */
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
 }
 .power-btn:active:not(:disabled) {
   transform: translateY(3px);
@@ -96,6 +103,17 @@ canvas#boardCanvas:active {
     inset 0 1px 0 rgba(255, 246, 208, 0.42),
     0 2px 0 #08323B,
     0 4px 8px rgba(0, 0, 0, 0.32);
+}
+/* هاله‌ی کهربایی-طلایی تپنده: لایه‌ی جدا که فقط opacity آن (GPU) انیمیت می‌شود */
+.power-btn::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;          /* هم‌تراز با جعبه‌ی حاشیه، مثل box-shadow بیرونیِ پیشین */
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 26px rgba(255, 193, 7, 0.85);
+  will-change: opacity;
 }
 /* حالت فعال بمب: هاله‌ی کهربایی-طلایی تپنده هنگام هدف‌گیری خانه‌ی ۳×۳ */
 .power-btn.active-mode,
@@ -105,6 +123,9 @@ canvas#boardCanvas:active {
     inset 0 1px 0 rgba(255, 246, 208, 0.42),
     0 0 16px rgba(255, 193, 7, 0.55),
     0 5px 0 #7C4D0B;
+}
+.power-btn.active-mode::after,
+.power-btn.is-active::after {
   animation: powerAura 1.1s ease-in-out infinite alternate;
 }
 .power-btn:disabled {
@@ -118,18 +139,8 @@ canvas#boardCanvas:active {
 }
 
 @keyframes powerAura {
-  0% {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 246, 208, 0.42),
-      0 0 16px rgba(255, 193, 7, 0.55),
-      0 5px 0 #7C4D0B;
-  }
-  100% {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 246, 208, 0.42),
-      0 0 26px rgba(255, 193, 7, 0.85),
-      0 5px 0 #7C4D0B;
-  }
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 
@@ -149,17 +160,19 @@ canvas#boardCanvas:active {
   justify-content: space-between;
   gap: clamp(3px, 1.1vw, 6px);
   min-width: 0;
+  /* به‌روزرسانی نشان‌های HUD هرگز چیدمان کل صفحه را دوباره محاسبه نمی‌کند */
+  contain: layout style;
 }
 
 .hud-chip {
   display: flex;
   align-items: center;
   min-width: 0;
-  background: var(--glass-bg);
+  /* بدون backdrop-filter: در Android WebView رندر را متوقف می‌کند؛
+     به‌جایش شیشه‌ی ماتِ غنی‌تر با گرادیان نیمه‌شفاف */
+  background: linear-gradient(180deg, rgba(24, 112, 124, 0.88) 0%, rgba(8, 58, 66, 0.95) 100%);
   border: var(--glass-line);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 /* 1) Stage badge (right edge) */
@@ -212,7 +225,7 @@ canvas#boardCanvas:active {
   border-radius: 14px;
   flex: 0 1 auto;
   overflow: hidden;
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease;
 }
 .piggy-pill:active { transform: scale(0.95); filter: brightness(1.12); }
 .piggy-ic { display: flex; flex: 0 0 auto; }
@@ -300,7 +313,7 @@ canvas#boardCanvas:active {
   background: linear-gradient(180deg, #ffe9a3 0%, #eda21f 100%);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: 0 0 7px rgba(245, 185, 66, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease;
 }
 .coin-plus:active { transform: scale(0.88); filter: brightness(1.15); }
 .coin-plus svg { width: 62%; height: 62%; display: block; }
@@ -319,12 +332,10 @@ canvas#boardCanvas:active {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  background: linear-gradient(180deg, rgba(22, 110, 124, 0.78) 0%, rgba(7, 50, 58, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(22, 110, 124, 0.86) 0%, rgba(7, 50, 58, 0.95) 100%);
   border: 1px solid rgba(255, 215, 100, 0.28);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease;
 }
 .icon-btn:active { transform: scale(0.92); filter: brightness(1.15); }
 .icon-btn svg {
@@ -341,6 +352,7 @@ canvas#boardCanvas:active {
    سرصفحه‌ی باریک با خط مویی طلایی + سینی خانه‌ها، بدون فضای مرده.
    ================================================================ */
 .objective-card {
+  position: relative;
   width: 100%;
   flex: 0 0 auto;
   padding: 7px 12px 9px;
@@ -356,6 +368,22 @@ canvas#boardCanvas:active {
     inset 0 1px 0 rgba(255, 248, 214, 0.45);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  /* پر شدن خانه‌های واژه هرگز چیدمان کل صفحه را دوباره محاسبه نمی‌کند */
+  contain: layout style;
+}
+/* هاله‌ی طلایی کارت هدف: لایه‌ی جدا که فقط opacity آن انیمیت می‌شود (بدون
+   box-shadow انیمیشنی ⇒ بدون repaint در هر فریم) */
+.objective-card::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;          /* هم‌تراز با جعبه‌ی حاشیه، مثل box-shadow بیرونیِ پیشین */
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 0 0 2px rgba(255, 226, 138, 0.9),
+    0 0 24px rgba(246, 204, 108, 0.7);
+  will-change: opacity;
 }
 
 /* — طبقه‌ی ۱: سرصفحه‌ی باریک (عنوان راست، امتیاز چپ) — */
@@ -465,7 +493,7 @@ canvas#boardCanvas:active {
   overflow: hidden;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 120ms ease;
+  transition: background 180ms ease, border-color 180ms ease, color 120ms ease;
 }
 /* نقطه‌ی طلایی محوِ مرکز: «حرفی که هنوز رو نشده» */
 .obj-slot::after {
@@ -493,27 +521,42 @@ canvas#boardCanvas:active {
   animation: slotTilePop 460ms cubic-bezier(0.2, 1.3, 0.36, 1) backwards;
 }
 .obj-slot.is-filled::after { opacity: 0; }
+/* برقِ روشنِ لحظه‌ی نشستن حرف: روکشِ سفید-طلایی که فقط opacity آن انیمیت
+   می‌شود (جایگزینِ filter: brightness که هر فریم repaint می‌کرد) */
+.obj-slot.is-filled::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #FFF7D6;
+  opacity: 0;
+  pointer-events: none;
+  animation: slotTileFlash 460ms cubic-bezier(0.2, 1.3, 0.36, 1) both;
+}
+@keyframes slotTileFlash {
+  0% { opacity: 0.62; }
+  38% { opacity: 0.5; }
+  58% { opacity: 0.22; }
+  79% { opacity: 0.05; }
+  100% { opacity: 0; }
+}
 
 /* چرخش-فنری سه‌بعدی کاشی هنگام نشستن گوی طلایی (پله‌ای، حرف‌به‌حرف) */
 @keyframes slotTilePop {
   0% {
     opacity: 0;
     transform: perspective(150px) rotateY(-92deg) scale(0.72);
-    filter: brightness(2.1);
   }
   38% { opacity: 1; }
   58% {
     transform: perspective(150px) rotateY(11deg) scale(1.12);
-    filter: brightness(1.32);
   }
   79% {
     transform: perspective(150px) rotateY(-4deg) scale(0.975);
-    filter: brightness(1.06);
   }
   100% {
     opacity: 1;
     transform: perspective(150px) rotateY(0deg) scale(1);
-    filter: brightness(1);
   }
 }
 /* واژه‌ی کامل‌شده: هاله‌ی جشن زمردی-طلایی دور سینی، پاداشی درخشان در کنار کاشی‌های بلوط عسلی */
@@ -529,22 +572,13 @@ canvas#boardCanvas:active {
   .obj-slot.is-filled { animation: none; }
 }
 
-/* پالس طلایی کارت هدف در لحظه‌ی نشستن گوی روی خانه‌ها */
-.fx-goal-pulse {
+/* پالس طلایی کارت هدف در لحظه‌ی نشستن گوی روی خانه‌ها (فقط opacity) */
+.fx-goal-pulse::after {
   animation: goalCardPulse 620ms ease-out;
 }
 @keyframes goalCardPulse {
-  0%, 100% {
-    box-shadow:
-      0 8px 20px rgba(6, 36, 42, 0.35),
-      inset 0 1px 0 rgba(255, 248, 214, 0.45);
-  }
-  32% {
-    box-shadow:
-      0 0 0 2px rgba(255, 226, 138, 0.9),
-      0 0 24px rgba(246, 204, 108, 0.7),
-      inset 0 1px 0 rgba(255, 250, 224, 0.6);
-  }
+  0%, 100% { opacity: 0; }
+  32% { opacity: 1; }
 }
 
 /* ================================================================
@@ -600,6 +634,9 @@ canvas#boardCanvas:active {
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 /* هاله‌ی نرم پشت تخته تا فضای تنفس صفحه‌های بلند پر و هدفمند دیده شود */
 .board-stage::before {
@@ -758,6 +795,7 @@ canvas#boardCanvas:active {
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(245, 194, 86, 0.28), inset 0 1px 0 #ffe6a980, inset 0 0 16px #f2c66618;
   transform: translate(-50%, -50%) scale(.78);
   transition: opacity 260ms ease, transform 260ms ease, visibility 260ms;
+  will-change: transform, opacity;
 }
 .bonus-word-popup.is-on {
   opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1);
@@ -786,10 +824,14 @@ canvas#boardCanvas:active {
   font-size: 11px; font-weight: 900;
 }
 .bonus-word-score { color: #ffe59c; font-size: 12px; font-weight: 900; text-shadow: 0 0 9px #f2c66680; }
-#piggyBtn.bonus-piggy-impact { animation: bonusPiggyImpact 420ms ease-out; }
+#piggyBtn.bonus-piggy-impact {
+  /* هاله‌ی برخورد به‌صورت ثابت (نه انیمیشنی)؛ فقط transform روی GPU حرکت می‌کند */
+  box-shadow: 0 0 22px rgba(242, 198, 102, 0.6), 0 0 12px rgba(223, 84, 124, 0.53);
+  animation: bonusPiggyImpact 420ms ease-out;
+}
 @keyframes bonusPiggyImpact {
   0%, 100% { transform: scale(1); }
-  35% { transform: scale(1.13); filter: brightness(1.25); box-shadow: 0 0 22px #f2c66699, 0 0 12px #df547c88; }
+  35% { transform: scale(1.13); }
   65% { transform: scale(.97); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -845,35 +887,38 @@ canvas#boardCanvas.canvas-lock-pulse {
   background-size: 260% 100%;
   background-repeat: no-repeat;
   background-position: 100% 0;
+  /* لایه‌ی مستقل تا repaintِ درخشش فقط همین حلقه‌ی باریکِ قاب را بازترسیم کند */
+  will-change: transform, opacity;
+}
+/* هاله‌ی کمبو: لایه‌ی جدا که فقط opacity آن (GPU) تپش می‌کند — جایگزینِ
+   انیمیشن box-shadow که در هر فریم کل قاب را دوباره رنگ می‌کرد */
+.board-frame::after {
+  content: '';
+  position: absolute;
+  inset: -2.5px;          /* هم‌تراز با جعبه‌ی حاشیه، مثل box-shadow بیرونیِ پیشین */
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 22px 2px rgba(251, 191, 36, 0.7);
+  will-change: opacity;
 }
 .board-frame.combo-fever::before {
   opacity: 1;
   animation: comboShimmer 1.5s linear infinite;
 }
-.board-frame.combo-fever {
+.board-frame.combo-fever::after {
   animation: comboFrameGlow 0.9s ease-in-out infinite alternate;
+}
+.board-frame.combo-fever {
+  border-color: #F6DFAE;
 }
 @keyframes comboShimmer {
   from { background-position: 100% 0; }
   to { background-position: 0% 0; }
 }
 @keyframes comboFrameGlow {
-  0% {
-    border-color: #DFB25A;
-    box-shadow:
-      0 16px 34px rgba(0, 0, 0, 0.6),
-      0 0 0 0 rgba(251, 191, 36, 0),
-      inset 0 1px 0 rgba(255, 240, 198, 0.42),
-      inset 0 -1px 0 rgba(66, 44, 14, 0.85);
-  }
-  100% {
-    border-color: #F6DFAE;
-    box-shadow:
-      0 16px 34px rgba(0, 0, 0, 0.6),
-      0 0 22px 2px rgba(251, 191, 36, 0.7),
-      inset 0 1px 0 rgba(255, 240, 198, 0.6),
-      inset 0 -1px 0 rgba(66, 44, 14, 0.85);
-  }
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 /* پالس‌های ضربه‌ای روی پیل واژه و قلک */
@@ -892,12 +937,7 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 @keyframes fxPulse {
   0% { transform: scale(1); }
-  35% {
-    transform: scale(1.2);
-    box-shadow:
-      0 0 0 3px rgba(253, 224, 71, 0.95),
-      0 0 18px rgba(52, 211, 153, 0.95);
-  }
+  35% { transform: scale(1.2); }
   100% { transform: scale(1); }
 }
 
@@ -911,6 +951,8 @@ canvas#boardCanvas.canvas-lock-pulse {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  /* تغییر حالت دکمه‌های قدرت هرگز چیدمان کل صفحه را دوباره محاسبه نمی‌کند */
+  contain: layout style;
 }
 /* طبقه‌ی ۱ — مدالیون دایره‌ای فرورفته‌ی آیکون */
 .power-ic {

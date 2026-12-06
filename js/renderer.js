@@ -221,26 +221,64 @@ const easeOutBack = t => {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 };
 
+/* ── سقف DPR برای موبایل ────────────────────────────────────────────────
+ * بوم تخته تا ۲× و بوم جشن تا ۱.۵×: پر شدن پیکسل‌های GPU روی گوشی‌های
+ * ۳× به‌شدت کم می‌شود اما کاشی‌های چوبی همچنان تیز می‌مانند.
+ * ======================================================================*/
+const BOARD_DPR_CAP = 2;
+const FX_DPR_CAP = 1.5;
+const boardDpr = () => Math.min(window.devicePixelRatio || 1, BOARD_DPR_CAP);
+const fxDpr = () => Math.min(window.devicePixelRatio || 1, FX_DPR_CAP);
+
+// ابعاد دید بوم جشن فقط در رویداد resize خوانده می‌شود، نه در هر فریم
+const FX_VIEW = { w: 0, h: 0, dpr: 0, dirty: true };
+
+function markFxViewDirty() {
+  FX_VIEW.dirty = true;
+}
+
 // همگام‌سازی بوم جشن با devicePixelRatio برای رندر نرم ۶۰ فریم
 function syncFxCanvas() {
-  const dpr = window.devicePixelRatio || 1;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const bw = Math.max(1, Math.round(w * dpr));
-  const bh = Math.max(1, Math.round(h * dpr));
-  if (fxCanvas.width !== bw || fxCanvas.height !== bh) {
-    fxCanvas.width = bw;
-    fxCanvas.height = bh;
+  if (FX_VIEW.dirty) {
+    FX_VIEW.w = window.innerWidth;
+    FX_VIEW.h = window.innerHeight;
+    FX_VIEW.dpr = fxDpr();
+    FX_VIEW.dirty = false;
+    const bw = Math.max(1, Math.round(FX_VIEW.w * FX_VIEW.dpr));
+    const bh = Math.max(1, Math.round(FX_VIEW.h * FX_VIEW.dpr));
+    if (fxCanvas.width !== bw || fxCanvas.height !== bh) {
+      fxCanvas.width = bw;
+      fxCanvas.height = bh;
+    }
   }
-  fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fxCtx.setTransform(FX_VIEW.dpr, 0, 0, FX_VIEW.dpr, 0, 0);
+}
+
+/* ── کش مستطیل بوم تخته (بدون layout thrash) ────────────────────────────
+ * getBoundingClientRect فقط در fitBoardFrame / resize / scroll بازخوانی
+ * می‌شود؛ در pointermove و touchmove هیچ خواندنی از چیدمان رخ نمی‌دهد.
+ * ======================================================================*/
+const boardRectCache = { left: 0, top: 0, sx: 1, sy: 1, valid: false };
+
+function refreshBoardRect() {
+  const rect = canvas.getBoundingClientRect();
+  boardRectCache.left = rect.left;
+  boardRectCache.top = rect.top;
+  // نسبت «بصری ← چیدمان» تا انیمیشن scale بوم، لمس را جابه‌جا نکند
+  boardRectCache.sx = canvas.clientWidth && rect.width ? rect.width / canvas.clientWidth : 1;
+  boardRectCache.sy = canvas.clientHeight && rect.height ? rect.height / canvas.clientHeight : 1;
+  boardRectCache.valid = true;
+  return boardRectCache;
+}
+
+function getBoardRect() {
+  return boardRectCache.valid ? boardRectCache : refreshBoardRect();
 }
 
 // تبدیل مختصات چیدمان بوم تخته به مختصات دید (Viewport)
 function boardToViewport(lx, ly) {
-  const rect = canvas.getBoundingClientRect();
-  const sx = canvas.clientWidth ? rect.width / canvas.clientWidth : 1;
-  const sy = canvas.clientHeight ? rect.height / canvas.clientHeight : 1;
-  return { x: rect.left + lx * sx, y: rect.top + ly * sy, s: sx };
+  const r = getBoardRect();
+  return { x: r.left + lx * r.sx, y: r.top + ly * r.sy, s: r.sx };
 }
 
 function fxRoundRect(x, y, w, h, r) {
@@ -275,6 +313,114 @@ function fxBezierPoint(o, t) {
   };
 }
 
+/* ── کش اسپرایت‌های درخشش (Glow Sprites) ────────────────────────────────
+ * هیچ گرادیان شعاعی و هیچ shadowBlur در حلقه‌ی فریم ساخته نمی‌شود: هاله‌ها
+ * یک‌بار روی بومِ خارج از صفحه پخته و بعد با drawImage و 'lighter' مُهر می‌شوند.
+ * ======================================================================*/
+const GLOW_SPRITE_PX = 96;
+const glowSpriteCache = new Map();
+
+function getGlowSprite(key, stops, innerRatio = 0) {
+  let sprite = glowSpriteCache.get(key);
+  if (sprite) return sprite;
+
+  const R = GLOW_SPRITE_PX / 2;
+  sprite = document.createElement('canvas');
+  sprite.width = GLOW_SPRITE_PX;
+  sprite.height = GLOW_SPRITE_PX;
+  const g = sprite.getContext('2d');
+  const grad = g.createRadialGradient(R, R, R * innerRatio, R, R, R);
+  stops.forEach(stop => grad.addColorStop(stop[0], stop[1]));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, GLOW_SPRITE_PX, GLOW_SPRITE_PX);
+  glowSpriteCache.set(key, sprite);
+  return sprite;
+}
+
+// هاله‌ی ذرات درخشان: مرکز سفید ← رنگ پالت ← محو
+const sparkSprite = rgb => getGlowSprite(`spark|${rgb}`, [
+  [0, 'rgba(255, 255, 255, 1)'],
+  [0.4, `rgba(${rgb}, 0.9)`],
+  [1, `rgba(${rgb}, 0)`]
+]);
+
+// دنباله‌ی گوی‌های پرنده (طلایی / یاقوتی)
+const trailSprite = rgb => getGlowSprite(`trail|${rgb}`, [
+  [0, 'rgba(255, 255, 255, 1)'],
+  [0.45, `rgba(${rgb}, 1)`],
+  [1, `rgba(${rgb}, 0)`]
+]);
+
+// هاله‌ی نرمِ جایگزینِ shadowBlur روی بدنه‌ی گوی
+const orbHaloSprite = rgb => getGlowSprite(`orb|${rgb}`, [
+  [0, `rgba(${rgb}, 1)`],
+  [0.5, `rgba(${rgb}, 0.42)`],
+  [1, `rgba(${rgb}, 0)`]
+]);
+
+// هاله‌ی طلاییِ موج پاپ کاشی‌ها (همان گرادیانِ پیشین، از پیش پخته‌شده)
+const popAuraSprite = () => getGlowSprite('popAura', [
+  [0, 'rgba(255, 231, 168, 0.55)'],
+  [0.55, 'rgba(245, 185, 66, 0.3)'],
+  [1, 'rgba(245, 185, 66, 0)']
+], 0.163);
+
+/* ── کش اسپرایت‌های متنی (Text Sprites) ─────────────────────────────────
+ * متن‌های شناور و حروفِ روی گوی‌ها یک‌بار با سایه‌ی نرم پخته می‌شوند و در
+ * حلقه‌ی فریم فقط مُهر می‌شوند (بدون shadowBlur و بدون fillText در هر فریم).
+ * ======================================================================*/
+const TEXT_SPRITE_SS = 2;          // نمونه‌برداری ۲ برابر تا مُهر در هر مقیاسی تیز بماند
+const TEXT_SPRITE_MAX = 40;
+const textSpriteCache = new Map();
+
+function clearTextSpriteCache() {
+  textSpriteCache.clear();
+}
+
+function getTextSprite(text, fontSize, color, glow, stroke) {
+  const key = `${text}|${fontSize}|${color}|${glow || ''}|${stroke ? stroke.width : 0}`;
+  let sprite = textSpriteCache.get(key);
+  if (sprite) return sprite;
+
+  const font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+  const pad = Math.ceil(fontSize * 0.5 + (stroke ? stroke.width : 0) + 18);
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = font;
+  const w = Math.ceil(probe.measureText(text).width) + pad * 2;
+  const h = Math.ceil(fontSize * 1.6) + pad * 2;
+
+  const off = document.createElement('canvas');
+  off.width = w * TEXT_SPRITE_SS;
+  off.height = h * TEXT_SPRITE_SS;
+  const g = off.getContext('2d');
+  g.scale(TEXT_SPRITE_SS, TEXT_SPRITE_SS);
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  if (stroke) {
+    g.lineWidth = stroke.width;
+    g.strokeStyle = stroke.color;
+    g.strokeText(text, w / 2, h / 2);
+  }
+  if (glow) {
+    g.shadowColor = glow;
+    g.shadowBlur = 14;
+  }
+  g.fillStyle = color;
+  g.fillText(text, w / 2, h / 2);
+
+  sprite = { canvas: off, w, h };
+  textSpriteCache.set(key, sprite);
+  if (textSpriteCache.size > TEXT_SPRITE_MAX) {
+    textSpriteCache.delete(textSpriteCache.keys().next().value);
+  }
+  return sprite;
+}
+
+// حلقه‌ی #fx-canvas کاملاً «به‌درخواست» است: تا هیچ ذره/گوی/حلقه‌ای زنده
+// نباشد هیچ requestAnimationFrame اجرا نمی‌شود و به محض خالی شدن آرایه‌ها
+// حلقه می‌خوابد؛ هر افکت تازه با fxKick آن را بیدار می‌کند.
 function fxKick() {
   if (FX.running) return;
   FX.running = true;
@@ -332,6 +478,22 @@ function fxRing(x, y, r0, r1, rgb = '253, 224, 71', dur = 620) {
 const SPARK_GOLD = ['253, 224, 71', '255, 236, 179'];
 const SPARK_RUBY_GOLD = ['253, 224, 71', '251, 113, 133'];
 
+// پیش‌پختِ یک‌باره‌ی همه‌ی هاله‌ها: از این پس هیچ گرادیان شعاعی و هیچ
+// shadowBlur درون حلقه‌ی فریم ساخته نمی‌شود (فقط drawImage)
+function warmGlowSprites() {
+  try {
+    SPARK_GOLD.concat(SPARK_RUBY_GOLD).forEach(rgb => {
+      sparkSprite(rgb);
+      trailSprite(rgb);
+      orbHaloSprite(rgb);
+    });
+    popAuraSprite();
+  } catch (err) {
+    // محیط‌های بدون بومِ واقعی (آزمون‌های Node) — کشِ هاله خالی می‌ماند
+  }
+}
+if (typeof document.createElement === 'function') warmGlowSprites();
+
 function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD) {
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
@@ -377,6 +539,13 @@ function fxShards(x, y, size) {
 }
 
 function fxCallout(x, y, lines, dur = 1400) {
+  // متن‌ها همین‌جا (بیرون از حلقه‌ی فریم) پخته می‌شوند تا fxFrame فقط مُهر بزند
+  lines.forEach(line => {
+    getTextSprite(line.text, line.size, line.color, line.glow, {
+      width: Math.max(3, line.size * 0.22),
+      color: 'rgba(5, 25, 32, 0.92)'
+    });
+  });
   FX.callouts.push({ x, y, lines, t0: performance.now(), dur });
   fxKick();
 }
@@ -387,6 +556,8 @@ function fxOrb(from, to, kind, onImpact, duration = 640, opts) {
   const extra = opts || {};
   const cx = (from.x + to.x) / 2;
   const cy = Math.min(from.y, to.y) - Math.max(60, Math.abs(to.x - from.x) * 0.35);
+  // حرفِ روی گوی همین‌جا پخته می‌شود (بیرون از حلقه‌ی فریم)
+  if (extra.letter) getTextSprite(extra.letter, 15, '#ffe9a3', 'rgba(255, 233, 163, 0.95)', null);
   FX.orbs.push({
     x0: from.x,
     y0: from.y,
@@ -465,16 +636,18 @@ function fxReset() {
   FX.confetti.length = 0;
   FX.shake = null;
   if (boardFrameEl) boardFrameEl.style.transform = '';
+  markFxViewDirty();
   syncFxCanvas();
-  fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  fxCtx.clearRect(0, 0, FX_VIEW.w, FX_VIEW.h);
 }
 
 function fxFrame(now) {
   syncFxCanvas();
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const W = FX_VIEW.w;
+  const H = FX_VIEW.h;
   fxCtx.clearRect(0, 0, W, H);
 
+  // گام زمانی محدود به ۵۰ms: هیچ hiccup سیستم‌عاملی پرش ناگهانی نمی‌سازد
   const dt = FX.lastNow ? Math.min(0.05, (now - FX.lastNow) / 1000) : 0.016;
   FX.lastNow = now;
   let alive = false;
@@ -498,14 +671,10 @@ function fxFrame(now) {
 
     fxCtx.save();
     fxCtx.globalCompositeOperation = 'lighter';
-    const aura = fxCtx.createRadialGradient(p.x, p.y, size * 0.15, p.x, p.y, size * 0.92);
-    aura.addColorStop(0, `rgba(255, 231, 168, ${0.55 * k})`);
-    aura.addColorStop(0.55, `rgba(245, 185, 66, ${0.3 * k})`);
-    aura.addColorStop(1, 'rgba(245, 185, 66, 0)');
-    fxCtx.fillStyle = aura;
-    fxCtx.beginPath();
-    fxCtx.arc(p.x, p.y, size * 0.92, 0, Math.PI * 2);
-    fxCtx.fill();
+    // هاله‌ی طلایی از اسپرایتِ از پیش پخته‌شده (بدون گرادیان شعاعی در هر فریم)
+    fxCtx.globalAlpha = clamp01(k);
+    fxCtx.drawImage(popAuraSprite(), p.x - size * 0.92, p.y - size * 0.92, size * 1.84, size * 1.84);
+    fxCtx.globalAlpha = 1;
 
     fxCtx.globalCompositeOperation = 'source-over';
     fxCtx.strokeStyle = `rgba(253, 224, 71, ${0.9 * k})`;
@@ -548,15 +717,11 @@ function fxFrame(now) {
     s.y += s.vy * dt;
 
     const a = 1 - s.age / s.life;
-    const glow = fxCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3.2);
-    glow.addColorStop(0, `rgba(255, 255, 255, ${a})`);
-    glow.addColorStop(0.4, `rgba(${s.rgb}, ${a * 0.9})`);
-    glow.addColorStop(1, `rgba(${s.rgb}, 0)`);
-    fxCtx.fillStyle = glow;
-    fxCtx.beginPath();
-    fxCtx.arc(s.x, s.y, s.r * 3.2, 0, Math.PI * 2);
-    fxCtx.fill();
+    const rad = s.r * 3.2;
+    fxCtx.globalAlpha = a;
+    fxCtx.drawImage(sparkSprite(s.rgb), s.x - rad, s.y - rad, rad * 2, rad * 2);
   }
+  fxCtx.globalAlpha = 1;
   fxCtx.restore();
 
   // ۳.۵) قطعات متلاشی‌شده‌ی کاشی (جاذبه + چرخش + محو تدریجی)
@@ -610,21 +775,16 @@ function fxFrame(now) {
 
     fxCtx.save();
     fxCtx.globalAlpha = clamp01(alpha);
-    fxCtx.textAlign = 'center';
-    fxCtx.textBaseline = 'middle';
-    fxCtx.lineJoin = 'round';
     c.lines.forEach(line => {
+      // متنِ شناور از اسپرایتِ پخته‌شده (حاشیه‌ی تیره + درخشش) مُهر می‌شود
+      const sprite = getTextSprite(line.text, line.size, line.color, line.glow, {
+        width: Math.max(3, line.size * 0.22),
+        color: 'rgba(5, 25, 32, 0.92)'
+      });
       fxCtx.save();
       fxCtx.translate(x, lineY);
       fxCtx.scale(spring, spring);
-      fxCtx.font = `900 ${line.size}px 'Vazirmatn', sans-serif`;
-      fxCtx.lineWidth = Math.max(3, line.size * 0.22);
-      fxCtx.strokeStyle = 'rgba(5, 25, 32, 0.92)';
-      fxCtx.strokeText(line.text, 0, 0);
-      fxCtx.shadowColor = line.glow;
-      fxCtx.shadowBlur = 14;
-      fxCtx.fillStyle = line.color;
-      fxCtx.fillText(line.text, 0, 0);
+      fxCtx.drawImage(sprite.canvas, -sprite.w / 2, -sprite.h / 2, sprite.w, sprite.h);
       fxCtx.restore();
       lineY += line.size * 0.95 + 4;
     });
@@ -649,27 +809,27 @@ function fxFrame(now) {
 
     fxCtx.save();
     fxCtx.globalCompositeOperation = 'lighter';
+    const trail = trailSprite(rgb);
     for (let k = 6; k >= 0; k--) {
       const tp = fxBezierPoint(o, Math.max(0, e - k * 0.035));
       const a = (1 - k / 7) * 0.55;
       const rad = (o.kind === 'piggy' ? 9 : 11) * (1 - k / 9) * 2.4;
-      const trail = fxCtx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, rad);
-      trail.addColorStop(0, `rgba(255, 255, 255, ${a})`);
-      trail.addColorStop(0.45, `rgba(${rgb}, ${a})`);
-      trail.addColorStop(1, `rgba(${rgb}, 0)`);
-      fxCtx.fillStyle = trail;
-      fxCtx.beginPath();
-      fxCtx.arc(tp.x, tp.y, rad, 0, Math.PI * 2);
-      fxCtx.fill();
+      fxCtx.globalAlpha = a;
+      fxCtx.drawImage(trail, tp.x - rad, tp.y - rad, rad * 2, rad * 2);
     }
+    fxCtx.restore();
+
+    // هاله‌ی نرمِ جایگزینِ shadowBlur روی بدنه‌ی گوی
+    const body = o.letter ? 12 : 10;
+    const halo = body + 22;
+    fxCtx.save();
+    fxCtx.globalAlpha = 0.95;
+    fxCtx.drawImage(orbHaloSprite(rgb), pos.x - halo, pos.y - halo, halo * 2, halo * 2);
     fxCtx.restore();
 
     fxCtx.save();
     fxCtx.translate(pos.x, pos.y);
-    fxCtx.shadowColor = `rgba(${rgb}, 0.95)`;
-    fxCtx.shadowBlur = 18;
     if (o.kind === 'piggy') {
-      const body = o.letter ? 12 : 10;
       fxCtx.beginPath();
       fxCtx.arc(0, 0, body, 0, Math.PI * 2);
       fxCtx.fillStyle = '#e35b79';
@@ -679,13 +839,8 @@ function fxFrame(now) {
       fxCtx.stroke();
       if (o.letter) {
         // حرف طلاییِ کاشی، بدون چرخش تا در تمام مسیر خوانا بماند
-        fxCtx.font = "900 15px 'Vazirmatn', sans-serif";
-        fxCtx.textAlign = 'center';
-        fxCtx.textBaseline = 'middle';
-        fxCtx.shadowColor = 'rgba(255, 233, 163, 0.95)';
-        fxCtx.shadowBlur = 10;
-        fxCtx.fillStyle = '#ffe9a3';
-        fxCtx.fillText(o.letter, 0, 1);
+        const glyph = getTextSprite(o.letter, 15, '#ffe9a3', 'rgba(255, 233, 163, 0.95)', null);
+        fxCtx.drawImage(glyph.canvas, -glyph.w / 2, -glyph.h / 2 + 1, glyph.w, glyph.h);
       } else {
         fxCtx.rotate(t * Math.PI * 2.2);
         fxStarPath(0, 0, 5, 5, 2.3);
@@ -927,10 +1082,25 @@ function spawnFloatingText(text, x, y, color = '#fde047') {
 const BOARD_PAD_RATIO = 0.030;  // ۳٪ ضلع تخته، از هر چهار سمت
 const BOARD_GAP_RATIO = 0.021;  // ۲.۱٪ ضلع تخته، بین هر دو کاشی مجاور
 
+// اندازه‌ی چیدمان بوم یک‌بار در resize/fit خوانده و کش می‌شود؛ حلقه‌ی ۶۰
+// فریم و handlerهای لمسی دیگر هیچ خواندنی از چیدمان (clientWidth) ندارند.
+let boardCssSize = null;
+
+function invalidateBoardMetrics() {
+  boardCssSize = null;
+}
+
+function getBoardMetrics() {
+  if (!boardCssSize) {
+    const W = canvas.clientWidth || 0;
+    boardCssSize = { W, H: canvas.clientHeight || W };
+  }
+  return boardCssSize;
+}
+
 function getBoardLayout() {
   const N = gridSize || 3;
-  const W = canvas.clientWidth || 0;
-  const H = canvas.clientHeight || W;
+  const { W, H } = getBoardMetrics();
   const S = Math.min(W, H);
   const pad = S * BOARD_PAD_RATIO;
   const gap = S * BOARD_GAP_RATIO;
@@ -980,39 +1150,46 @@ function getGlyphOffset(letter, fontSize) {
 // اندازه‌ی بیت‌مپ از جعبه‌ی چیدمان (clientWidth) گرفته می‌شود، نه از
 // getBoundingClientRect که هنگام انیمیشن scale صفحه، اندازه‌ی کوچک‌تر
 // را برمی‌گرداند و باعث بریدگی ستون راست و سطر پایین می‌شد.
-function syncCanvasBackingStore() {
-  const dpr = window.devicePixelRatio || 1;
-  const cssW = canvas.clientWidth;
-  const cssH = canvas.clientHeight;
-  if (!cssW || !cssH) return;
+const renderScale = { sx: 1, sy: 1 };
 
+function syncCanvasBackingStore() {
+  const { W: cssW, H: cssH } = getBoardMetrics();
+  if (!cssW || !cssH) return false;
+
+  const dpr = boardDpr();
   const bw = Math.max(1, Math.round(cssW * dpr));
   const bh = Math.max(1, Math.round(cssH * dpr));
   if (canvas.width !== bw || canvas.height !== bh) {
     canvas.width = bw;
     canvas.height = bh;
-    glyphOffsetCache.clear();
+    // اسپرایت‌های کاشی با اندازه/DPR قبلی دیگر معتبر نیستند
+    clearSpriteCaches();
   }
   // نگاشت دقیق مختصات CSS به بیت‌مپ، مستقل از transform والدین
-  ctx.setTransform(bw / cssW, 0, 0, bh / cssH, 0, 0);
+  renderScale.sx = bw / cssW;
+  renderScale.sy = bh / cssH;
+  ctx.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
+  return true;
 }
 
 function resizeCanvas() {
+  invalidateBoardMetrics();
   syncCanvasBackingStore();
+  refreshBoardRect();
 }
 
-function drawRoundedRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
+function drawRoundedRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.lineTo(x + w - r, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r);
+  g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r);
+  g.quadraticCurveTo(x, y, x + r, y);
+  g.closePath();
 }
 
 // ── بافت رگه‌ی چوب بلوط عسلی (رویه‌ای، بدون هیچ فایل تصویری بیرونی) ──────
@@ -1095,41 +1272,51 @@ function getWoodGrainPattern() {
   return woodGrainPattern;
 }
 
-// رسم یک کاشی سه‌بعدی «چوب بلوط عسلیِ حکاکی‌شده» با حروف فارسی
-// drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
-// بدنه، رویه و لبه‌ی ضخامتِ گردویی همگی کاملاً داخل همین اندازه می‌مانند
-// تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند.
-function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
-  if (!(size > 0)) return;
+/* ── کش اسپرایت کاشی‌ها (Offscreen Tile Sprite Cache) ───────────────────
+ * هر کاشی چوبی یک‌بار روی بومِ خارج از صفحه رندر می‌شود (بدنه، رویه، رگه‌ی
+ * چوب، لبه‌ها و حرف حکاکی‌شده) و در حلقه‌ی ۶۰ فریم فقط با drawImage روی
+ * #boardCanvas مُهر می‌شود؛ هیچ گرادیان/الگو/مسیر/سایه‌ای در هر فریم دوباره
+ * محاسبه نمی‌شود. کلید کش: (اندازه‌ی پیکسلی، مقیاس بیت‌مپ، حرف، وضعیت‌ها).
+ * ======================================================================*/
+const TILE_SPRITE_PAD = 0.09;     // حاشیه‌ی امنِ سایه و درخشش (نسبت به ضلع کاشی)
+const TILE_SPRITE_MAX = 240;      // سقف تعداد اسپرایت‌ها (تخلیه‌ی FIFO)
+const tileSpriteCache = new Map();
+const tileHaloCache = new Map();
+const tileOverlayCache = new Map();
+let boardBackdropKey = '';
+let boardBackdropSprite = null;
 
-  const cx = drawX + size / 2;
-  const cy = drawY + size / 2 + (tile.yOffset || 0);
+// باطل‌سازی تمیزِ همه‌ی کش‌های رندر (resize، تغییر DPR، بارگذاری مرحله، فونت)
+function clearSpriteCaches() {
+  glyphOffsetCache.clear();
+  tileSpriteCache.clear();
+  tileHaloCache.clear();
+  tileOverlayCache.clear();
+  clearTextSpriteCache();
+  boardBackdropKey = '';
+  boardBackdropSprite = null;
+}
+
+function cacheSet(map, key, value) {
+  map.set(key, value);
+  if (map.size > TILE_SPRITE_MAX) map.delete(map.keys().next().value);
+  return value;
+}
+
+// بومِ خارج از صفحه با مبدأ در مرکز کاشی و مقیاس دقیقِ بیت‌مپ (مُهرِ ۱:۱)
+function createTileSpriteCanvas(px, py, padPx, padPy) {
+  const c = document.createElement('canvas');
+  c.width = px + padPx * 2;
+  c.height = py + padPy * 2;
+  const g = c.getContext('2d');
+  g.setTransform(renderScale.sx, 0, 0, renderScale.sy, padPx + px / 2, padPy + py / 2);
+  return { canvas: c, g, w: c.width / renderScale.sx, h: c.height / renderScale.sy };
+}
+
+// هندسه‌ی مشترک کاشی (بدنه، رویه و لبه‌ی ضخامت) — دقیقاً بدون هیچ تغییر
+function tileFaceGeometry(size) {
   const bevel = Math.max(1.6, size * 0.032);
   const radius = Math.max(8, size * 0.23);
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  if (tile.scale !== 1) ctx.scale(tile.scale, tile.scale);
-
-  // ۰. هاله‌ی گرم طلایی-زمردی کاشی‌های قفل‌شده‌ی واژه (ضربه‌ی ۱ آبشار).
-  //    بیرون از بدنه‌ی کاشی رسم می‌شود، پس رویه‌ی چوب بلوط عسلی
-  //    دست‌نخورده می‌ماند و فقط نور اطراف کاشی عوض می‌شود.
-  if (tile.matched) {
-    const haloR = size * 0.9;
-    const halo = ctx.createRadialGradient(0, 0, size * 0.16, 0, 0, haloR);
-    halo.addColorStop(0, 'rgba(255, 240, 190, 0.6)');
-    halo.addColorStop(0.5, 'rgba(245, 185, 66, 0.4)');
-    halo.addColorStop(1, 'rgba(245, 185, 66, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, haloR, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // در ضربه‌ی قفل (locked) رویه‌ی چوب دست‌نخورده می‌ماند و فقط هاله
-  // می‌درخشد؛ رویه‌ی طلاییِ «matched» مخصوص لحظه‌ی متلاشی شدن است.
-  const matchFace = tile.matched && !tile.locked;
-
   const x = -size / 2;
   const y = -size / 2;
   // رویه‌ی چوبی کمی بالاتر می‌نشیند تا لبه‌ی ضخامتِ گردویی در پایین دیده شود
@@ -1140,16 +1327,42 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   const fw = size - bevel * 2;
   const fh = size - rimTop - rimBottom;
   const fr = Math.max(6, radius - bevel);
-  const faceCY = fy + fh / 2;
+  return { bevel, radius, x, y, rimTop, rimBottom, fx, fy, fw, fh, fr, faceCY: fy + fh / 2 };
+}
+
+// ۰. هاله‌ی گرم طلایی-زمردی کاشی‌های قفل‌شده‌ی واژه (ضربه‌ی ۱ آبشار).
+//    بیرون از بدنه‌ی کاشی رسم می‌شود، پس رویه‌ی چوب بلوط عسلی
+//    دست‌نخورده می‌ماند و فقط نور اطراف کاشی عوض می‌شود.
+function paintTileHalo(g, size) {
+  const haloR = size * 0.9;
+  const halo = g.createRadialGradient(0, 0, size * 0.16, 0, 0, haloR);
+  halo.addColorStop(0, 'rgba(255, 240, 190, 0.6)');
+  halo.addColorStop(0.5, 'rgba(245, 185, 66, 0.4)');
+  halo.addColorStop(1, 'rgba(245, 185, 66, 0)');
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(0, 0, haloR, 0, Math.PI * 2);
+  g.fill();
+}
+
+// بدنه‌ی ثابتِ کاشی (بدون حرف و بدون درخشش‌های متحرک) روی بوم اسپرایت
+function paintTileBase(g, size, flags) {
+  const ctx = g;   // سایه‌ی محلی: بدنه‌ی نقاش بدون تغییر روی بوم اسپرایت می‌کشد
+
+  // در ضربه‌ی قفل (locked) رویه‌ی چوب دست‌نخورده می‌ماند و فقط هاله
+  // می‌درخشد؛ رویه‌ی طلاییِ «matched» مخصوص لحظه‌ی متلاشی شدن است.
+  const matchFace = flags.sel;
+  const isHinted = flags.hint;
+  const { bevel, radius, x, y, fx, fy, fw, fh, fr } = tileFaceGeometry(size);
 
   // ۱. سایه زیرین کاشی روی بستر ذغالی
   ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
-  drawRoundedRect(x, y + Math.max(3, size * 0.06), size, size, radius);
+  drawRoundedRect(ctx, x, y + Math.max(3, size * 0.06), size, size, radius);
   ctx.fill();
 
   // ۲. بدنه و لبه‌ی ضخامت (گردویی تیره) — کل محدوده‌ی کاشی، هندسه دست‌نخورده
   ctx.fillStyle = matchFace ? '#d97706' : isHinted ? '#0284c7' : '#6E3E12';
-  drawRoundedRect(x, y, size, size, radius);
+  drawRoundedRect(ctx, x, y, size, size, radius);
   ctx.fill();
 
   // ۳. رویه‌ی چوب عسلی با گرادیان قطری (بالا-چپ روشن ← پایین-راست تیره)
@@ -1168,17 +1381,17 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   }
 
   ctx.fillStyle = grad;
-  drawRoundedRect(fx, fy, fw, fh, fr);
+  drawRoundedRect(ctx, fx, fy, fw, fh, fr);
   ctx.fill();
 
   // ۳.۵ رگه‌های چوب (الگوی کش‌شده)؛ هر حرف ناحیه‌ی متفاوتی از بافت را می‌گیرد
   if (!isHinted) {
     const grain = getWoodGrainPattern();
     if (grain) {
-      const code = tile.letter ? tile.letter.charCodeAt(0) : 0;
+      const code = flags.code || 0;
       const m = 200 + size;
       ctx.save();
-      drawRoundedRect(fx, fy, fw, fh, fr);
+      drawRoundedRect(ctx, fx, fy, fw, fh, fr);
       ctx.clip();
       ctx.translate(-((code * 53) % 200), -((code * 97) % 200));
       ctx.fillStyle = grain;
@@ -1193,17 +1406,17 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   ctx.stroke();
 
   // ۴.۰ لبه‌ی زمردی ظریف در ضربه‌ی قفل — نیمه‌ی دوم هاله‌ی «طلایی-زمردی»
-  if (tile.matched && tile.locked) {
+  if (flags.lock) {
     ctx.strokeStyle = 'rgba(110, 231, 183, 0.6)';
     ctx.lineWidth = Math.max(1.4, size * 0.026);
-    drawRoundedRect(fx + 1, fy + 1, fw - 2, fh - 2, Math.max(4, fr - 1));
+    drawRoundedRect(ctx, fx + 1, fy + 1, fw - 2, fh - 2, Math.max(4, fr - 1));
     ctx.stroke();
   }
 
   // ۴.۱ هایلایت آفتاب‌خورده‌ی لبه‌ی بالا + سایه‌ی عمقِ حکاکی در پایین رویه
   const sunRGB = isHinted ? '255, 255, 255' : '255, 236, 198';
   ctx.save();
-  drawRoundedRect(fx, fy, fw, fh, fr);
+  drawRoundedRect(ctx, fx, fy, fw, fh, fr);
   ctx.clip();
   const sun = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.34);
   sun.addColorStop(0, `rgba(${sunRGB}, 0.55)`);
@@ -1225,48 +1438,178 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   ctx.moveTo(fx + fr * 0.9, fy + ctx.lineWidth / 2);
   ctx.lineTo(fx + fw - fr * 0.9, fy + ctx.lineWidth / 2);
   ctx.stroke();
+}
 
-  // ۴.۵ هایلایت ملایم واژه‌ی تازه‌یافته یا حرفِ بازکاشت‌شده
+// ۴.۵ / ۴.۶ — روکش‌های متحرک (پالس واژه‌ی تازه و درخشش لحظه‌ی شکستن) به‌صورت
+// اسپرایتِ جداگانه که با globalAlpha مُهر می‌شود (بدون مسیر در هر فریم).
+// آلفاهای نسبی (۰.۱۶/۰.۸۵ و ۰.۴۲/۰.۹۵) داخل اسپرایت پخته شده‌اند.
+function paintTileOverlay(g, size, kind) {
+  const { fx, fy, fw, fh, fr } = tileFaceGeometry(size);
+  if (kind === 'pulse') {
+    g.fillStyle = 'rgba(251, 191, 36, 0.188)';
+    drawRoundedRect(g, fx, fy, fw, fh, fr);
+    g.fill();
+    g.strokeStyle = 'rgba(253, 224, 71, 1)';
+    g.lineWidth = Math.max(1.6, size * 0.032);
+    g.stroke();
+  } else {
+    g.fillStyle = 'rgba(251, 191, 36, 0.442)';
+    drawRoundedRect(g, fx, fy, fw, fh, fr);
+    g.fill();
+    g.strokeStyle = 'rgba(255, 247, 214, 1)';
+    g.lineWidth = Math.max(2, size * 0.05);
+    g.stroke();
+  }
+}
+
+// ۵. حرف فارسی با حکاکی لیزری: هایلایت روشنِ زیرین + جوهر تیره‌ی عمیق
+function paintTileGlyph(g, letter, size, matchFace) {
+  const { fw, fh, faceCY } = tileFaceGeometry(size);
+  const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.58));
+  g.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  const off = getGlyphOffset(letter, fontSize);
+  g.fillStyle = 'rgba(255, 224, 172, 0.45)';
+  g.fillText(letter, off.x, faceCY + off.y + 1);
+  g.fillStyle = matchFace ? '#78350f' : '#230E03';
+  g.fillText(letter, off.x, faceCY + off.y);
+}
+
+/* ── ساخت و بازیابی اسپرایت‌ها ─────────────────────────────────────────*/
+function tileSpriteKey(px, py) {
+  return `${px}x${py}|${renderScale.sx.toFixed(4)}|${renderScale.sy.toFixed(4)}`;
+}
+
+function getTileHaloSprite(key, px, py, size) {
+  let sprite = tileHaloCache.get(key);
+  if (sprite) return sprite;
+  sprite = createTileSpriteCanvas(px, py, Math.ceil(px * 0.42), Math.ceil(py * 0.42));
+  paintTileHalo(sprite.g, size);
+  return cacheSet(tileHaloCache, key, sprite);
+}
+
+function getTileSprite(key, px, py, size, letter, flags) {
+  const fullKey = `${key}|${letter}|${flags.sel ? 1 : 0}${flags.lock ? 1 : 0}${flags.hint ? 1 : 0}`;
+  let sprite = tileSpriteCache.get(fullKey);
+  if (sprite) return sprite;
+  sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
+  paintTileBase(sprite.g, size, flags);
+  return cacheSet(tileSpriteCache, fullKey, sprite);
+}
+
+function getTileGlyphSprite(key, px, py, size, letter, matchFace) {
+  const fullKey = `g|${key}|${letter}|${matchFace ? 1 : 0}`;
+  let sprite = tileSpriteCache.get(fullKey);
+  if (sprite) return sprite;
+  sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
+  paintTileGlyph(sprite.g, letter, size, matchFace);
+  return cacheSet(tileSpriteCache, fullKey, sprite);
+}
+
+function getTileOverlaySprite(key, px, py, size, kind) {
+  const fullKey = `o|${kind}|${key}`;
+  let sprite = tileOverlayCache.get(fullKey);
+  if (sprite) return sprite;
+  sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
+  paintTileOverlay(sprite.g, size, kind);
+  return cacheSet(tileOverlayCache, fullKey, sprite);
+}
+
+// مُهر یک اسپرایت حول مرکز (cx, cy) با transform صریح: بدون save/restore و
+// هم‌تراز با شبکه‌ی پیکسل، تا drawImage دقیقاً ۱:۱ و بدون تاری انجام شود
+function stampSprite(sprite, cx, cy, scale) {
+  const { sx, sy } = renderScale;
+  const w = sprite.w * scale;
+  const h = sprite.h * scale;
+  let dx = cx - w / 2;
+  let dy = cy - h / 2;
+  if (scale === 1) {
+    dx = Math.round(dx * sx) / sx;
+    dy = Math.round(dy * sy) / sy;
+  }
+  ctx.setTransform(sx * scale, 0, 0, sy * scale, dx * sx, dy * sy);
+  ctx.drawImage(sprite.canvas, 0, 0, sprite.w, sprite.h);
+}
+
+// رسم یک کاشی سه‌بعدی «چوب بلوط عسلیِ حکاکی‌شده» با حروف فارسی
+// drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
+// بدنه، رویه و لبه‌ی ضخامتِ گردویی همگی کاملاً داخل همین اندازه می‌مانند
+// تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند. کل کاشی از اسپرایت‌های کش‌شده
+// مُهر می‌شود: هاله ← بدنه ← روکش‌های متحرک ← حرف.
+const tileFlags = { sel: false, lock: false, hint: false, code: 0 };
+
+function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
+  if (!(size > 0)) return;
+
+  const { sx, sy } = renderScale;
+  const cx = drawX + size / 2;
+  const cy = drawY + size / 2 + (tile.yOffset || 0);
+  const scale = tile.scale === undefined ? 1 : tile.scale;
+  const matched = !!tile.matched;
+  const locked = matched && !!tile.locked;
+
+  tileFlags.sel = matched && !locked;
+  tileFlags.lock = locked;
+  tileFlags.hint = !!isHinted;
+  tileFlags.code = tile.letter ? tile.letter.charCodeAt(0) : 0;
+
+  const px = Math.max(2, Math.round(size * sx));
+  const py = Math.max(2, Math.round(size * sy));
+  const key = tileSpriteKey(px, py);
+  const paintSize = px / sx;   // اندازه‌ی دقیقِ منطبق با کلید کش
+
+  if (matched) stampSprite(getTileHaloSprite(key, px, py, paintSize), cx, cy, scale);
+  stampSprite(getTileSprite(key, px, py, paintSize, tile.letter || '', tileFlags), cx, cy, scale);
+
   const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
   if (pulse > 0.01) {
-    ctx.fillStyle = `rgba(251, 191, 36, ${0.16 * pulse})`;
-    drawRoundedRect(fx, fy, fw, fh, fr);
-    ctx.fill();
-
-    ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * pulse})`;
-    ctx.lineWidth = Math.max(1.6, size * 0.032);
-    drawRoundedRect(fx, fy, fw, fh, fr);
-    ctx.stroke();
+    ctx.globalAlpha = 0.85 * pulse;
+    stampSprite(getTileOverlaySprite(key, px, py, paintSize, 'pulse'), cx, cy, scale);
   }
-
-  // ۴.۶ درخشش طلایی گرم لحظه‌ی شکستن کاشی
   const flash = tile.flash || 0;
   if (flash > 0.01) {
-    ctx.fillStyle = `rgba(251, 191, 36, ${0.42 * flash})`;
-    drawRoundedRect(fx, fy, fw, fh, fr);
-    ctx.fill();
+    ctx.globalAlpha = 0.95 * flash;
+    stampSprite(getTileOverlaySprite(key, px, py, paintSize, 'flash'), cx, cy, scale);
+  }
+  ctx.globalAlpha = 1;
 
-    ctx.strokeStyle = `rgba(255, 247, 214, ${0.95 * flash})`;
-    ctx.lineWidth = Math.max(2, size * 0.05);
-    ctx.stroke();
+  if (tile.letter) {
+    stampSprite(getTileGlyphSprite(key, px, py, paintSize, tile.letter, tileFlags.sel), cx, cy, scale);
+  }
+}
+
+/* ── اسپرایتِ پس‌زمینه‌ی تخته (سوکت‌های حکاکی‌شده) ─────────────────────
+ * لایه‌ی ثابتِ پشت کاشی‌ها یک‌بار پخته می‌شود و هر فریم با یک drawImage
+ * روی #boardCanvas می‌نشیند (به‌جای ۲۵ مسیر fill+stroke در هر فریم).
+ * ======================================================================*/
+function getBoardBackdropSprite(L, cellRadius) {
+  const key = `${canvas.width}x${canvas.height}|${gridSize}|${cellRadius.toFixed(2)}`;
+  if (boardBackdropSprite && boardBackdropKey === key) return boardBackdropSprite;
+
+  const off = document.createElement('canvas');
+  off.width = canvas.width;
+  off.height = canvas.height;
+  const g = off.getContext('2d');
+  g.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
+  g.fillStyle = 'rgba(7, 34, 40, 0.34)';
+  g.strokeStyle = 'rgba(246, 204, 108, 0.18)';
+  g.lineWidth = 1;
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      drawRoundedRect(g, L.x + c * L.pitch, L.y + r * L.pitch, L.tile, L.tile, cellRadius);
+      g.fill();
+      g.stroke();
+    }
   }
 
-  // ۵. حرف فارسی با حکاکی لیزری: هایلایت روشنِ زیرین + جوهر تیره‌ی عمیق
-  const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.58));
-  ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  const off = getGlyphOffset(tile.letter, fontSize);
-  ctx.fillStyle = 'rgba(255, 224, 172, 0.45)';
-  ctx.fillText(tile.letter, off.x, faceCY + off.y + 1);
-  ctx.fillStyle = matchFace ? '#78350f' : '#230E03';
-  ctx.fillText(tile.letter, off.x, faceCY + off.y);
-
-  ctx.restore();
+  boardBackdropKey = key;
+  boardBackdropSprite = { canvas: off, w: L.W, h: L.H };
+  return boardBackdropSprite;
 }
 
 function renderBoard(now) {
-  // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان در هر فریم (ضد بریدگی لبه‌ها)
+  // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان (بدون خواندن چیدمان در هر فریم)
   syncCanvasBackingStore();
 
   const L = getBoardLayout();
@@ -1276,10 +1619,17 @@ function renderBoard(now) {
     return;
   }
 
+  // بارگذاری مرحله‌ی تازه ⇒ اسپرایت‌های کاشیِ مرحله‌ی قبلی باطل می‌شوند
+  const levelKey = `${state.level}|${state.boardNonce}|${gridSize}`;
+  if (renderBoard._levelKey !== levelKey) {
+    renderBoard._levelKey = levelKey;
+    clearSpriteCaches();
+  }
+
   ctx.clearRect(0, 0, W, H);
 
-  // محو شدن تدریجی هایلایت واژه‌های یافته‌شده
-  const dt = renderBoard._lastNow ? Math.min(80, now - renderBoard._lastNow) : 16;
+  // محو شدن تدریجی هایلایت واژه‌های یافته‌شده (گام زمانی محدود به ۵۰ms)
+  const dt = renderBoard._lastNow ? Math.min(50, now - renderBoard._lastNow) : 16;
   renderBoard._lastNow = now;
   const pulseDecay = dt / 1700;
   for (let r = 0; r < gridSize; r++) {
@@ -1297,16 +1647,9 @@ function renderBoard(now) {
   const cellRadius = Math.max(7, tile * 0.19);
 
   // ۱. سوکت‌های حکاکی‌شده‌ی فیروزه‌ای-طلایی پشت هر خانه (هم‌اندازه و هم‌مکان کاشی‌ها)
-  ctx.fillStyle = 'rgba(7, 34, 40, 0.34)';
-  ctx.strokeStyle = 'rgba(246, 204, 108, 0.18)';
-  ctx.lineWidth = 1;
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
-      drawRoundedRect(gridX + c * pitch, gridY + r * pitch, tile, tile, cellRadius);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
+  //    کل لایه یک‌بار روی بومِ خارج از صفحه پخته و هر فریم با یک drawImage مُهر می‌شود
+  const backdrop = getBoardBackdropSprite(L, cellRadius);
+  ctx.drawImage(backdrop.canvas, 0, 0, backdrop.w, backdrop.h);
 
   // هایلایت ردیف یا ستون در حال کشیدن (هم‌مختصات با کاشی‌ها)
   if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {
@@ -1314,9 +1657,9 @@ function renderBoard(now) {
     if (i >= 0 && i < gridSize) {
       ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
       if (state.drag.axis === 'ROW') {
-        drawRoundedRect(gridX, gridY + i * pitch, span, tile, cellRadius);
+        drawRoundedRect(ctx, gridX, gridY + i * pitch, span, tile, cellRadius);
       } else {
-        drawRoundedRect(gridX + i * pitch, gridY, tile, span, cellRadius);
+        drawRoundedRect(ctx, gridX + i * pitch, gridY, tile, span, cellRadius);
       }
       ctx.fill();
     }
@@ -1378,6 +1721,9 @@ function renderBoard(now) {
     }
   }
 
+  // مُهرِ اسپرایت‌ها transform را جابه‌جا می‌کند؛ به transform پایه برگرد
+  ctx.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
+
   // ۳. رسم کادر راهنما روی ردیف یا ستون پیشنهاد شده
   if (state.hint) {
     const i = state.hint.index;
@@ -1387,9 +1733,9 @@ function renderBoard(now) {
       ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulse * 0.45})`;
       ctx.lineWidth = Math.max(2.5, tile * 0.055);
       if (state.hint.axis === 'ROW') {
-        drawRoundedRect(gridX, gridY + i * pitch, span, tile, cellRadius + 2);
+        drawRoundedRect(ctx, gridX, gridY + i * pitch, span, tile, cellRadius + 2);
       } else {
-        drawRoundedRect(gridX + i * pitch, gridY, tile, span, cellRadius + 2);
+        drawRoundedRect(ctx, gridX + i * pitch, gridY, tile, span, cellRadius + 2);
       }
       ctx.stroke();
       ctx.restore();
