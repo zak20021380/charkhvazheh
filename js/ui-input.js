@@ -1253,6 +1253,18 @@ function initMenuDust() {
     dot.style.setProperty('--dx', `${(i % 2 ? 1 : -1) * (6 + (i % 5) * 4)}px`);
     frag.appendChild(dot);
   }
+  // گوی‌های نورانی درشت‌تر (bokeh): لایه‌ی دوم برای عمق بیشتر روی تصویر کاخ
+  for (let i = 0; i < 6; i++) {
+    const ember = document.createElement('i');
+    ember.className = 'is-ember';
+    ember.style.setProperty('--x', `${(((i * 53) % 100) * 0.86 + 7).toFixed(1)}%`);
+    ember.style.setProperty('--s', `${14 + (i % 3) * 8}px`);
+    ember.style.setProperty('--d', `${(15 + (i % 4) * 3.2).toFixed(1)}s`);
+    ember.style.setProperty('--delay', `${(-(i * 2.9)).toFixed(1)}s`);
+    ember.style.setProperty('--o', (0.16 + (i % 3) * 0.07).toFixed(2));
+    ember.style.setProperty('--dx', `${(i % 2 ? 1 : -1) * (10 + (i % 4) * 6)}px`);
+    frag.appendChild(ember);
+  }
   host.appendChild(frag);
 }
 

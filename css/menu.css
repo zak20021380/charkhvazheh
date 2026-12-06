@@ -13,11 +13,17 @@
  * ==========================================================================*/
 
 /* ================================================================
-   MENU — GOLDEN-HOUR SANDSTONE & ROYAL LAPIS BACKDROP
+   MENU — FULL-BLEED ILLUSTRATED PALACE BACKDROP
+   تصویر کاخ شاهانه‌ی تمام‌عرض + پرده‌ی وینیت بالا/پایین تا نوار وضعیت و
+   داک ناوبری روی تصویر کاملاً خوانا بمانند. اگر تصویر بارگذاری نشود،
+   گرادیان کهربایی-یاقوتی زیرین جای آن را می‌گیرد.
    ================================================================ */
 #menu-screen {
   isolation: isolate;
-  background: linear-gradient(180deg, #162B5C 0%, #2B1F47 38%, #8F5629 78%, #C98242 100%);
+  background:
+    linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0.06) 25%, rgba(10, 16, 38, 0.08) 74%, rgba(12, 16, 32, 0.48) 100%),
+    url('../assets/bg-menu.jpg') center 20% / cover no-repeat,
+    linear-gradient(180deg, #C98242 0%, #1E2C5E 100%);
 }
 /* پس‌زمینه‌ی تمام‌عرض برای نمایشگرهای پهن (ستون بازی ۴۴۰ پیکسل است) */
 #menu-screen::before {
@@ -26,7 +32,10 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, #162B5C 0%, #2B1F47 38%, #8F5629 78%, #C98242 100%);
+  background:
+    linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0.06) 25%, rgba(10, 16, 38, 0.08) 74%, rgba(12, 16, 32, 0.48) 100%),
+    url('../assets/bg-menu.jpg') center 20% / cover no-repeat,
+    linear-gradient(180deg, #C98242 0%, #1E2C5E 100%);
 }
 /* قاب معماری ظریف: خط زرین نازک + ستون‌های شیاردار در دو لبه */
 #menu-screen::after {
@@ -59,6 +68,10 @@
   background: radial-gradient(circle, #FFF3CF 0%, rgba(255, 210, 76, 0.65) 55%, rgba(255, 210, 76, 0) 100%);
   opacity: 0;
   animation: dustRise var(--d) linear var(--delay) infinite;
+}
+/* گوی‌های نورانی درشت (bokeh): لایه‌ی دوم برای عمق بیشتر روی تصویر کاخ */
+.menu-dust i.is-ember {
+  background: radial-gradient(circle, rgba(255, 240, 186, 0.7) 0%, rgba(245, 194, 73, 0.26) 46%, rgba(245, 194, 73, 0) 74%);
 }
 @keyframes dustRise {
   0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
@@ -273,9 +286,17 @@
   border-radius: 18px;
   text-align: center;
   overflow: hidden;
-  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
-  border: 2px solid #F5C249;
-  box-shadow: 0 4px 0 #071029, 0 10px 20px rgba(7, 16, 41, 0.4), inset 0 1px 0 rgba(255, 246, 205, 0.38);
+  /* کارتوش سلطنتی لاجورد و زر چکش‌خورده: درخشش زرین درونی + پخ ضخیم طلایی */
+  background:
+    radial-gradient(120% 96% at 50% 0%, rgba(245, 194, 73, 0.34) 0%, rgba(245, 194, 73, 0.1) 44%, rgba(245, 194, 73, 0) 70%),
+    linear-gradient(180deg, #1F4AA6 0%, #142E6E 52%, #0A1738 100%);
+  border: 3px solid #F5C249;
+  box-shadow:
+    0 4px 0 #8F5B12,
+    0 12px 24px rgba(5, 10, 28, 0.6),
+    inset 0 1px 0 #FFF0A6,
+    inset 0 0 0 4px rgba(5, 10, 28, 0.28),
+    inset 0 -3px 8px rgba(5, 10, 28, 0.45);
 }
 .crest-title {
   position: relative;
@@ -289,7 +310,8 @@
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 2px rgba(7, 16, 41, 0.7));
+  /* تایپوگرافی زرین برجسته با هاله‌ی درخشان */
+  filter: drop-shadow(0 2px 2px rgba(5, 10, 28, 0.78)) drop-shadow(0 0 10px rgba(245, 194, 73, 0.45));
 }
 .crest-shimmer {
   position: absolute;
@@ -326,20 +348,58 @@
 .era-card {
   position: relative;
   width: 100%;
-  padding: 18px 14px 12px;
+  padding: 18px 14px 20px;
   border-radius: 150px 150px 20px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(180deg, #1B3B82 0%, #122A63 55%, #0C1C45 100%);
-  border: 2px solid #F5C249;
+  /* درون‌مایه‌ی لاجورد و فیروزه‌ی جواهرنشان: هاله‌ی زرین-فیروزه‌ای درست پشت پرتره‌ی شاه */
+  background: radial-gradient(circle at 50% 28%, rgba(36, 212, 230, 0.24) 0%, rgba(245, 194, 73, 0.14) 36%, #132A63 68%, #091536 100%);
+  /* قاب سه‌بعدی زر چکش‌خورده و ماسه‌سنگ حکاکی‌شده */
+  border: 3px solid #F5C249;
   box-shadow:
-    0 5px 0 #071029,
-    0 16px 30px rgba(7, 16, 41, 0.45),
-    inset 0 1px 0 rgba(255, 246, 205, 0.35),
-    inset 0 0 0 4px rgba(245, 194, 73, 0.12);
+    0 8px 24px rgba(5, 10, 28, 0.65),
+    0 4px 0 #8F5B12,
+    inset 0 1px 0 #FFF0A6;
 }
+/* خط حکاکی ماسه‌سنگی درونی: پخ دوم قاب برای حس کنده‌کاری + سایه‌ی فرورفتگی لبه‌ها */
+.era-card::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 145px 145px 15px 15px;
+  border: 1px solid rgba(232, 184, 75, 0.3);
+  box-shadow: inset 0 0 14px rgba(5, 10, 28, 0.5);
+}
+/* کتیبه‌ی خط میخی زرین روی پایه‌ی لوح (میان دو پیچک نیلوفر) */
+.era-filigree {
+  position: absolute;
+  left: 50px;
+  bottom: 7px;
+  width: calc(100% - 100px);
+  height: 9px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.85;
+}
+/* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی */
+.era-corner {
+  position: absolute;
+  bottom: 9px;
+  width: 38px;
+  height: 29px;
+  z-index: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(5, 10, 28, 0.55));
+}
+.era-corner--l { left: 10px; transform: scaleX(-1); }
+.era-corner--r { right: 10px; }
+.era-portrait,
+.era-meta,
+.era-dots { position: relative; z-index: 1; }
 
 /* قاب پرتره‌ی ۱۵۶ پیکسلی زر و فیروزه */
 .era-portrait {
@@ -357,7 +417,13 @@
   overflow: hidden;
   border: 3px solid #F5C249;
   background: radial-gradient(circle at 50% 32%, #23479B 0%, #0C1C45 100%);
-  box-shadow: 0 0 0 4px #0C1C45, 0 0 0 6px #17B8C9, 0 6px 14px rgba(7, 16, 41, 0.5);
+  /* حلقه‌ی دوگانه‌ی لاجورد-فیروزه + هاله‌ی زرین بیرونی و درخشش فیروزه‌ای درونی */
+  box-shadow:
+    0 0 0 4px #0C1C45,
+    0 0 0 6px #17B8C9,
+    0 0 22px rgba(245, 194, 73, 0.45),
+    inset 0 0 12px rgba(32, 213, 230, 0.35),
+    0 6px 14px rgba(7, 16, 41, 0.5);
 }
 .portrait-img { display: block; }
 .portrait-img.is-broken { display: none; }
@@ -656,7 +722,7 @@
 }
 
 /* ================================================================
-   MENU — LAPIS BOTTOM NAV
+   MENU — CARVED SANDSTONE-GOLD & LAPIS-TURQUOISE GLASS DOCK
    ================================================================ */
 .menu-dock {
   position: relative;
@@ -668,14 +734,25 @@
   gap: 6px;
   padding: 6px;
   border-radius: 20px;
-  background: linear-gradient(180deg, #173578 0%, #0B1A40 100%);
-  border: 2px solid #F5C249;
-  box-shadow: 0 4px 0 #071029, 0 10px 22px rgba(7, 16, 41, 0.45), inset 0 1px 0 rgba(255, 246, 205, 0.3);
+  /* شیشه‌ی عمیق لاجورد-فیروزه روی تصویر کاخ + ریم ماسه‌سنگی-زرین حکاکی‌شده */
+  background:
+    linear-gradient(180deg, rgba(255, 249, 219, 0.2) 0%, rgba(255, 249, 219, 0) 20%),
+    linear-gradient(180deg, rgba(32, 213, 230, 0.18) 0%, rgba(32, 213, 230, 0) 48%),
+    linear-gradient(180deg, rgba(24, 58, 124, 0.78) 0%, rgba(8, 20, 52, 0.9) 100%);
+  border: 2px solid #E8B84B;
+  box-shadow:
+    0 4px 0 #8F5B12,
+    0 12px 26px rgba(5, 10, 28, 0.6),
+    inset 0 1px 0 #FFF0A6,
+    inset 0 0 0 1px rgba(232, 184, 75, 0.32);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .dock-tab {
   position: relative;
   height: 48px;
   border-radius: 14px;
+  border: 2px solid transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -683,15 +760,25 @@
   gap: 3px;
   font-size: 10.5px;
   font-weight: 800;
-  color: rgba(255, 246, 220, 0.85);
+  color: rgba(255, 246, 220, 0.9);
+  text-shadow: 0 1px 2px rgba(5, 10, 28, 0.7);
   transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease;
 }
 .dock-tab svg { width: 20px; height: 20px; }
 .dock-tab:active { transform: scale(0.94); }
+/* قرص جواهر فیروزه‌ای-زرین: تب فعال (تالار پادشاهان) */
 .dock-tab.is-active {
-  color: #FFE49A;
-  background: linear-gradient(180deg, rgba(245, 194, 73, 0.24) 0%, rgba(245, 194, 73, 0.06) 100%);
-  box-shadow: inset 0 0 0 1px rgba(245, 194, 73, 0.4);
+  color: #FFFDF0;
+  background:
+    linear-gradient(180deg, rgba(255, 246, 214, 0.4) 0%, rgba(255, 246, 214, 0) 44%),
+    linear-gradient(180deg, #1FB6CC 0%, #0C8598 52%, #06596A 100%);
+  border-color: #F5C249;
+  box-shadow:
+    0 3px 0 #8F5B12,
+    0 0 12px rgba(32, 213, 230, 0.4),
+    inset 0 1px 0 rgba(255, 249, 219, 0.75),
+    inset 0 -2px 4px rgba(4, 43, 51, 0.45);
+  text-shadow: 0 1px 0 rgba(4, 43, 51, 0.6);
 }
 
 /* ================================================================
@@ -1084,7 +1171,7 @@
    SHORT VIEWPORTS · REDUCED MOTION
    ================================================================ */
 @media (max-height: 700px) {
-  .era-card { padding: 14px 12px 10px; gap: 8px; }
+  .era-card { padding: 14px 12px 18px; gap: 8px; }
   .crest-plaque { padding: 16px 20px 7px; }
   .menu-actions { gap: 6px; }
   .play-cta { min-height: 52px; }
