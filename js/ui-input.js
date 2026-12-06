@@ -630,6 +630,29 @@ function bindEvents() {
     if (state.soundOn) sound.playSnap();
   });
 
+  // منوی شناور تنظیمات؛ شنونده‌های اصلی خانه/راهنما/صدا دست‌نخورده می‌مانند
+  const gameSettingsBtn = document.getElementById('gameSettingsBtn');
+  const gameSettingsPopover = document.getElementById('gameSettingsPopover');
+  const setGameSettingsOpen = (open) => {
+    if (!gameSettingsBtn || !gameSettingsPopover) return;
+    gameSettingsPopover.classList.toggle('hidden', !open);
+    gameSettingsBtn.setAttribute('aria-expanded', String(open));
+  };
+  if (gameSettingsBtn && gameSettingsPopover) {
+    gameSettingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setGameSettingsOpen(gameSettingsPopover.classList.contains('hidden'));
+    });
+    gameSettingsPopover.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.target.closest('button')) setGameSettingsOpen(false);
+    });
+    window.addEventListener('click', () => setGameSettingsOpen(false));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setGameSettingsOpen(false);
+    });
+  }
+
   // مودال راهنما
   const helpModal = document.getElementById('helpModal');
   const openHelp = () => {

@@ -1278,7 +1278,7 @@ function getWoodGrainPattern() {
  * #boardCanvas مُهر می‌شود؛ هیچ گرادیان/الگو/مسیر/سایه‌ای در هر فریم دوباره
  * محاسبه نمی‌شود. کلید کش: (اندازه‌ی پیکسلی، مقیاس بیت‌مپ، حرف، وضعیت‌ها).
  * ======================================================================*/
-const TILE_SPRITE_PAD = 0.09;     // حاشیه‌ی امنِ سایه و درخشش (نسبت به ضلع کاشی)
+const TILE_SPRITE_PAD = 0.14;     // حاشیه‌ی امنِ سایه و درخشش (نسبت به ضلع کاشی)
 const TILE_SPRITE_MAX = 240;      // سقف تعداد اسپرایت‌ها (تخلیه‌ی FIFO)
 const tileSpriteCache = new Map();
 const tileHaloCache = new Map();
@@ -1321,7 +1321,7 @@ function tileFaceGeometry(size) {
   const y = -size / 2;
   // رویه‌ی چوبی کمی بالاتر می‌نشیند تا لبه‌ی ضخامتِ گردویی در پایین دیده شود
   const rimTop = Math.max(1.2, size * 0.024);
-  const rimBottom = Math.max(3.2, size * 0.068);
+  const rimBottom = Math.max(4, size * 0.062);
   const fx = x + bevel;
   const fy = y + rimTop;
   const fw = size - bevel * 2;
@@ -1345,95 +1345,79 @@ function paintTileHalo(g, size) {
   g.fill();
 }
 
-// بدنه‌ی ثابتِ کاشی (بدون حرف و بدون درخشش‌های متحرک) روی بوم اسپرایت
+// بدنه‌ی ثابتِ کاشی: همه‌ی گرادیان‌ها و سایه‌ها فقط هنگام ساخت اسپرایت کش می‌شوند
 function paintTileBase(g, size, flags) {
-  const ctx = g;   // سایه‌ی محلی: بدنه‌ی نقاش بدون تغییر روی بوم اسپرایت می‌کشد
-
-  // در ضربه‌ی قفل (locked) رویه‌ی چوب دست‌نخورده می‌ماند و فقط هاله
-  // می‌درخشد؛ رویه‌ی طلاییِ «matched» مخصوص لحظه‌ی متلاشی شدن است.
+  const ctx = g;
   const matchFace = flags.sel;
   const isHinted = flags.hint;
-  const { bevel, radius, x, y, fx, fy, fw, fh, fr } = tileFaceGeometry(size);
+  const turquoise = flags.alt && !matchFace && !isHinted;
+  const { radius, x, y, fx, fy, fw, fh, fr } = tileFaceGeometry(size);
 
-  // ۱. سایه زیرین کاشی روی بستر ذغالی
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
-  drawRoundedRect(ctx, x, y + Math.max(3, size * 0.06), size, size, radius);
-  ctx.fill();
-
-  // ۲. بدنه و لبه‌ی ضخامت (گردویی تیره) — کل محدوده‌ی کاشی، هندسه دست‌نخورده
-  ctx.fillStyle = matchFace ? '#d97706' : isHinted ? '#0284c7' : '#6E3E12';
+  // سایه‌ی نرم و لبه‌ی ۴ پیکسلیِ شناور؛ رنگ پخ با رنگ جنس کاشی هماهنگ است
+  ctx.save();
+  ctx.shadowColor = 'rgba(35, 13, 59, 0.30)';
+  ctx.shadowBlur = size * 0.11;
+  ctx.shadowOffsetY = size * 0.055;
+  ctx.fillStyle = matchFace ? '#B86B09' : isHinted ? '#B56B04' : turquoise ? '#067282' : '#C4AE8F';
   drawRoundedRect(ctx, x, y, size, size, radius);
   ctx.fill();
+  ctx.restore();
 
-  // ۳. رویه‌ی چوب عسلی با گرادیان قطری (بالا-چپ روشن ← پایین-راست تیره)
-  const grad = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+  // رویه‌ی برجسته‌ی بالش‌مانند: عاج گرم یا فیروزه‌ی جواهری در الگوی شطرنجی
+  const grad = ctx.createLinearGradient(0, fy, 0, fy + fh);
   if (matchFace) {
-    grad.addColorStop(0, '#fef08a');
-    grad.addColorStop(0.5, '#facc15');
-    grad.addColorStop(1, '#eab308');
+    grad.addColorStop(0, '#FFE46B');
+    grad.addColorStop(1, '#F5A623');
   } else if (isHinted) {
-    grad.addColorStop(0, '#e0f2fe');
-    grad.addColorStop(1, '#7dd3fc');
+    grad.addColorStop(0, '#FFF3A6');
+    grad.addColorStop(1, '#FFD24C');
+  } else if (turquoise) {
+    grad.addColorStop(0, '#2BE3F2');
+    grad.addColorStop(1, '#0BA6BA');
   } else {
-    grad.addColorStop(0, '#E8BA7E');
-    grad.addColorStop(0.5, '#CE934E');
-    grad.addColorStop(1, '#A66829');
+    grad.addColorStop(0, '#FFF9F0');
+    grad.addColorStop(1, '#E7D5BC');
   }
-
   ctx.fillStyle = grad;
   drawRoundedRect(ctx, fx, fy, fw, fh, fr);
   ctx.fill();
 
-  // ۳.۵ رگه‌های چوب (الگوی کش‌شده)؛ هر حرف ناحیه‌ی متفاوتی از بافت را می‌گیرد
-  if (!isHinted) {
-    const grain = getWoodGrainPattern();
-    if (grain) {
-      const code = flags.code || 0;
-      const m = 200 + size;
-      ctx.save();
-      drawRoundedRect(ctx, fx, fy, fw, fh, fr);
-      ctx.clip();
-      ctx.translate(-((code * 53) % 200), -((code * 97) % 200));
-      ctx.fillStyle = grain;
-      ctx.fillRect(fx - m, fy - m, fw + m * 2, fh + m * 2);
-      ctx.restore();
-    }
-  }
-
-  // ۴. کادر ظریف داخلی (لبه‌ی حکاکی)
-  ctx.strokeStyle = matchFace ? '#ffffff' : isHinted ? '#38bdf8' : 'rgba(74, 38, 10, 0.5)';
-  ctx.lineWidth = isHinted ? 2.4 : 1.2;
-  ctx.stroke();
-
-  // ۴.۰ لبه‌ی زمردی ظریف در ضربه‌ی قفل — نیمه‌ی دوم هاله‌ی «طلایی-زمردی»
-  if (flags.lock) {
-    ctx.strokeStyle = 'rgba(110, 231, 183, 0.6)';
-    ctx.lineWidth = Math.max(1.4, size * 0.026);
-    drawRoundedRect(ctx, fx + 1, fy + 1, fw - 2, fh - 2, Math.max(4, fr - 1));
-    ctx.stroke();
-  }
-
-  // ۴.۱ هایلایت آفتاب‌خورده‌ی لبه‌ی بالا + سایه‌ی عمقِ حکاکی در پایین رویه
-  const sunRGB = isHinted ? '255, 255, 255' : '255, 236, 198';
+  // برق شیشه‌ای بالای کاشی و عمق بسیار ملایم پایین آن
   ctx.save();
   drawRoundedRect(ctx, fx, fy, fw, fh, fr);
   ctx.clip();
-  const sun = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.34);
-  sun.addColorStop(0, `rgba(${sunRGB}, 0.55)`);
-  sun.addColorStop(1, `rgba(${sunRGB}, 0)`);
-  ctx.fillStyle = sun;
-  ctx.fillRect(fx, fy, fw, fh * 0.34);
+  const gloss = ctx.createRadialGradient(
+    fx + fw * 0.30, fy + fh * 0.08, 0,
+    fx + fw * 0.38, fy + fh * 0.26, fw * 0.82
+  );
+  gloss.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+  gloss.addColorStop(0.42, 'rgba(255, 255, 255, 0.20)');
+  gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = gloss;
+  ctx.fillRect(fx, fy, fw, fh);
+
+  const sheen = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.30);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+  sheen.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+  ctx.fillStyle = sheen;
+  drawRoundedRect(ctx, fx + fw * 0.10, fy + fh * 0.055, fw * 0.80, fh * 0.25, fr * 0.72);
+  ctx.fill();
 
   const depth = ctx.createLinearGradient(0, fy + fh * 0.62, 0, fy + fh);
-  depth.addColorStop(0, 'rgba(58, 28, 6, 0)');
-  depth.addColorStop(1, 'rgba(58, 28, 6, 0.3)');
+  depth.addColorStop(0, 'rgba(21, 37, 75, 0)');
+  depth.addColorStop(1, turquoise ? 'rgba(6, 114, 130, 0.22)' : 'rgba(86, 55, 48, 0.13)');
   ctx.fillStyle = depth;
   ctx.fillRect(fx, fy + fh * 0.62, fw, fh * 0.38);
   ctx.restore();
 
-  // خط روشن و نازکِ لبه‌ی بالای رویه
-  ctx.strokeStyle = `rgba(${sunRGB}, 0.55)`;
-  ctx.lineWidth = Math.max(1.2, size * 0.022);
+  // حاشیه‌ی روشن سرامیکی؛ انتخاب و قفل واژه با ریم طلایی مشخص می‌شوند
+  ctx.strokeStyle = matchFace || flags.lock ? '#FFD24C' : isHinted ? '#FFF3A6' : turquoise ? 'rgba(207, 252, 255, 0.72)' : 'rgba(255, 255, 255, 0.86)';
+  ctx.lineWidth = matchFace || flags.lock ? Math.max(2.4, size * 0.048) : isHinted ? 2.4 : 1.2;
+  drawRoundedRect(ctx, fx, fy, fw, fh, fr);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = Math.max(1.2, size * 0.020);
   ctx.beginPath();
   ctx.moveTo(fx + fr * 0.9, fy + ctx.lineWidth / 2);
   ctx.lineTo(fx + fw - fr * 0.9, fy + ctx.lineWidth / 2);
@@ -1462,17 +1446,17 @@ function paintTileOverlay(g, size, kind) {
   }
 }
 
-// ۵. حرف فارسی با حکاکی لیزری: هایلایت روشنِ زیرین + جوهر تیره‌ی عمیق
+// ۵. حرف فارسی پررنگ با جوهر سرمه‌ای عمیق و برق بسیار ظریف زیرین
 function paintTileGlyph(g, letter, size, matchFace) {
   const { fw, fh, faceCY } = tileFaceGeometry(size);
-  const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.58));
+  const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.60));
   g.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
   const off = getGlyphOffset(letter, fontSize);
-  g.fillStyle = 'rgba(255, 224, 172, 0.45)';
+  g.fillStyle = 'rgba(255, 255, 255, 0.34)';
   g.fillText(letter, off.x, faceCY + off.y + 1);
-  g.fillStyle = matchFace ? '#78350f' : '#230E03';
+  g.fillStyle = matchFace ? '#260E4B' : '#15254B';
   g.fillText(letter, off.x, faceCY + off.y);
 }
 
@@ -1490,7 +1474,7 @@ function getTileHaloSprite(key, px, py, size) {
 }
 
 function getTileSprite(key, px, py, size, letter, flags) {
-  const fullKey = `${key}|${letter}|${flags.sel ? 1 : 0}${flags.lock ? 1 : 0}${flags.hint ? 1 : 0}`;
+  const fullKey = `${key}|${letter}|${flags.alt ? 1 : 0}${flags.sel ? 1 : 0}${flags.lock ? 1 : 0}${flags.hint ? 1 : 0}`;
   let sprite = tileSpriteCache.get(fullKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
@@ -1537,7 +1521,7 @@ function stampSprite(sprite, cx, cy, scale) {
 // بدنه، رویه و لبه‌ی ضخامتِ گردویی همگی کاملاً داخل همین اندازه می‌مانند
 // تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند. کل کاشی از اسپرایت‌های کش‌شده
 // مُهر می‌شود: هاله ← بدنه ← روکش‌های متحرک ← حرف.
-const tileFlags = { sel: false, lock: false, hint: false, code: 0 };
+const tileFlags = { alt: false, sel: false, lock: false, hint: false, code: 0 };
 
 function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   if (!(size > 0)) return;
@@ -1549,6 +1533,7 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false) {
   const matched = !!tile.matched;
   const locked = matched && !!tile.locked;
 
+  tileFlags.alt = (((tile.r || 0) + (tile.c || 0)) % 2) === 1;
   tileFlags.sel = matched && !locked;
   tileFlags.lock = locked;
   tileFlags.hint = !!isHinted;
@@ -1592,20 +1577,47 @@ function getBoardBackdropSprite(L, cellRadius) {
   off.height = canvas.height;
   const g = off.getContext('2d');
   g.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
-  g.fillStyle = 'rgba(7, 34, 40, 0.34)';
-  g.strokeStyle = 'rgba(246, 204, 108, 0.18)';
-  g.lineWidth = 1;
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
-      drawRoundedRect(g, L.x + c * L.pitch, L.y + r * L.pitch, L.tile, L.tile, cellRadius);
-      g.fill();
-      g.stroke();
-    }
-  }
+  // شبکه بدون قاب و بدون سوکت است؛ کاشی‌های شناور مستقیم روی پس‌زمینه می‌نشینند
+  g.clearRect(0, 0, L.W, L.H);
 
   boardBackdropKey = key;
   boardBackdropSprite = { canvas: off, w: L.W, h: L.H };
   return boardBackdropSprite;
+}
+
+// تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم
+function drawMatchConnectors(L) {
+  const matched = (r, c) => !!(state.grid[r] && state.grid[r][c] && state.grid[r][c].matched);
+  let hasLinks = false;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      if (!matched(r, c)) continue;
+      const x1 = L.x + c * L.pitch + L.tile / 2;
+      const y1 = L.y + r * L.pitch + L.tile / 2;
+      if (c + 1 < gridSize && matched(r, c + 1)) {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + L.pitch, y1);
+        hasLinks = true;
+      }
+      if (r + 1 < gridSize && matched(r + 1, c)) {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1, y1 + L.pitch);
+        hasLinks = true;
+      }
+    }
+  }
+  if (hasLinks) {
+    ctx.strokeStyle = 'rgba(255, 210, 76, 0.24)';
+    ctx.lineWidth = Math.max(7, L.tile * 0.16);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 224, 112, 0.94)';
+    ctx.lineWidth = Math.max(2.5, L.tile * 0.055);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function renderBoard(now) {
@@ -1650,6 +1662,7 @@ function renderBoard(now) {
   //    کل لایه یک‌بار روی بومِ خارج از صفحه پخته و هر فریم با یک drawImage مُهر می‌شود
   const backdrop = getBoardBackdropSprite(L, cellRadius);
   ctx.drawImage(backdrop.canvas, 0, 0, backdrop.w, backdrop.h);
+  drawMatchConnectors(L);
 
   // هایلایت ردیف یا ستون در حال کشیدن (هم‌مختصات با کاشی‌ها)
   if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {

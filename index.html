@@ -35,6 +35,21 @@
         <stop offset="50%" stop-color="#E11D48"/>
         <stop offset="100%" stop-color="#881337"/>
       </linearGradient>
+      <linearGradient id="medalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFE484"/>
+        <stop offset="55%" stop-color="#F5A623"/>
+        <stop offset="100%" stop-color="#B86B09"/>
+      </linearGradient>
+      <linearGradient id="rubyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FF85A1"/>
+        <stop offset="50%" stop-color="#E11D48"/>
+        <stop offset="100%" stop-color="#881337"/>
+      </linearGradient>
+      <linearGradient id="coinG" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFF3B0"/>
+        <stop offset="45%" stop-color="#F7B731"/>
+        <stop offset="100%" stop-color="#B36A07"/>
+      </linearGradient>
       <!-- چوب بلوط عسلی (هم‌جنس کاشی‌های تخته) -->
       <linearGradient id="gOak" x1="0%" y1="0%" x2="0%" y2="100%">
         <stop offset="0%" stop-color="#E8BA7E"/>
@@ -306,105 +321,89 @@
     <!-- ================= TOP STATUS & NAVIGATION HUD ================= -->
     <header class="hud-top">
 
-      <!-- 1) Stage badge (right edge) -->
-      <div class="hud-chip stage-badge">
-        <span class="stage-star">
-          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="medalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FFE484"/>
-                <stop offset="55%" stop-color="#F5A623"/>
-                <stop offset="100%" stop-color="#B86B09"/>
-              </linearGradient>
-            </defs>
-            <polygon points="18,2 23,11 33,12.5 25.5,20 27.5,30 18,25 8.5,30 10.5,20 3,12.5 13,11" fill="url(#medalGrad)" stroke="#FFF7D6" stroke-width="1.5" stroke-linejoin="round"/>
-            <circle cx="18" cy="17" r="5" fill="#FFF7D6" fill-opacity="0.35"/>
+      <!-- Royal-plum wallet capsules -->
+      <div class="hud-wallet">
+        <div id="coinBox" class="coin-pill">
+          <svg class="coin-ic coin-crown" viewBox="0 0 36 36" aria-hidden="true">
+            <use href="#icoCoin"/>
+            <path d="M11 12 9 5l6 4 3-6 3 6 6-4-2 7Z" fill="url(#gGold)" stroke="#FFF3C4" stroke-width="1" stroke-linejoin="round"/>
           </svg>
-        </span>
+          <span id="hudCoins" class="coin-num">۱۵۰</span>
+          <button id="coinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#3b1e02" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="قلک کلمات اضافه • ۸ کلمه = ۲۸۰ سکه" aria-haspopup="dialog">
+          <span class="piggy-ic"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoPiggy"/></svg></span>
+          <span class="piggy-txt">
+            <span class="piggy-label">قلک</span>
+            <span id="hudPiggyText" class="piggy-count">۰/۸</span>
+          </span>
+          <span class="piggy-track"><i id="piggyFill"></i></span>
+        </button>
+      </div>
+
+      <!-- Center scalloped stage crest -->
+      <div class="hud-chip stage-badge">
+        <i class="stage-ribbon" aria-hidden="true"></i>
+        <span class="stage-star"><svg viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg></span>
         <span class="stage-text">
           <span class="stage-brand">چرخ‌واژه</span>
           <span class="stage-level">مرحله <span id="hudLevelNum">۱</span></span>
         </span>
       </div>
 
-      <!-- 2) Piggy bank (center-right) -->
-      <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="قلک کلمات اضافه • ۸ کلمه = ۲۸۰ سکه" aria-haspopup="dialog">
-        <span class="piggy-ic">
-          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="rubyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FF85A1"/>
-                <stop offset="50%" stop-color="#E11D48"/>
-                <stop offset="100%" stop-color="#881337"/>
-              </linearGradient>
-            </defs>
-            <rect x="5" y="11" width="26" height="19" rx="9" fill="url(#rubyGrad)" stroke="#FFE4E6" stroke-width="1.4"/>
-            <rect x="13" y="14" width="10" height="2.6" rx="1.3" fill="#4C0519"/>
-            <circle cx="18" cy="8" r="4.5" fill="#FBBF24" stroke="#FEF08A" stroke-width="1.2"/>
-            <path d="M10 17C10 15 12 14 14 14" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
-          </svg>
-        </span>
-        <span class="piggy-txt">
-          <span class="piggy-label">قلک</span>
-          <span id="hudPiggyText" class="piggy-count">۰/۸</span>
-        </span>
-        <span class="piggy-track"><i id="piggyFill"></i></span>
-      </button>
-
-      <!-- 3) Coin counter (center-left) -->
-      <div id="coinBox" class="coin-pill">
-        <svg class="coin-ic" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="coinG" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#FFF3B0"/>
-              <stop offset="45%" stop-color="#F7B731"/>
-              <stop offset="100%" stop-color="#B36A07"/>
-            </linearGradient>
-          </defs>
-          <circle cx="18" cy="18" r="14" fill="url(#coinG)" stroke="#FFF9DB" stroke-width="1.6"/>
-          <circle cx="18" cy="18" r="10.2" stroke="#9C5704" stroke-width="1.2" stroke-dasharray="3 2"/>
-          <path d="M18 11L22 18L18 25L14 18Z" fill="#FFF9DB" fill-opacity="0.85"/>
-        </svg>
-        <span id="hudCoins" class="coin-num">۱۵۰</span>
-        <button id="coinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
-          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#3b1e02" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
+      <!-- Floating settings popover; original control IDs and handlers remain unchanged -->
+      <div class="settings-wrap">
+        <button id="gameSettingsBtn" class="icon-btn settings-btn" type="button" aria-label="تنظیمات" aria-expanded="false" aria-controls="gameSettingsPopover">
+          <svg aria-hidden="true"><use href="#icoGear"/></svg>
         </button>
-      </div>
-
-      <!-- 4) Utility buttons (left edge) -->
-      <div class="hud-utils">
-        <button id="soundToggleBtn" class="icon-btn" type="button" aria-label="صدا">
-          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.28"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-          </svg>
-          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/>
-            <line x1="23" y1="9" x2="17" y2="15"/>
-            <line x1="17" y1="9" x2="23" y2="15"/>
-          </svg>
-        </button>
-
-        <button id="helpBtn" class="icon-btn" type="button" aria-label="راهنما">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.15"/>
-            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-            <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
-          </svg>
-        </button>
-
-        <!-- بازگشت به منوی اصلی و نقشه مراحل (بدون از دست رفتن وضعیت بازی) -->
-        <button id="homeBtn" class="icon-btn home-btn" type="button" aria-label="بازگشت به نقشه مراحل">
-          <svg aria-hidden="true"><use href="#icoHome"/></svg>
-        </button>
+        <div id="gameSettingsPopover" class="settings-popover hidden" role="group" aria-label="تنظیمات بازی">
+          <button id="homeBtn" class="icon-btn home-btn" type="button" aria-label="بازگشت به نقشه مراحل" title="نقشه مراحل">
+            <svg aria-hidden="true"><use href="#icoHome"/></svg>
+          </button>
+          <button id="helpBtn" class="icon-btn" type="button" aria-label="راهنما" title="راهنما">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.15"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
+            </svg>
+          </button>
+          <button id="soundToggleBtn" class="icon-btn" type="button" aria-label="صدا" title="صدا">
+            <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.28"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- ================= STAGE OBJECTIVE: EMPTY WORD SLOTS ================= -->
     <section class="objective-card persian-card" aria-label="هدف مرحله">
+      <svg class="obj-filigree" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="#F5C249" stroke-width="1.15" stroke-linecap="round" vector-effect="non-scaling-stroke">
+          <path d="M4 34V14Q4 4 14 4h22M4 22c13 0 20-7 20-18M10 30c8-2 13-7 15-15M396 34V14q0-10-10-10h-22M396 22c-13 0-20-7-20-18M390 30c-8-2-13-7-15-15"/>
+          <path d="M4 86v20q0 10 10 10h22M4 98c13 0 20 7 20 18M10 90c8 2 13 7 15 15M396 86v20q0 10-10 10h-22M396 98c-13 0-20 7-20 18M390 90c-8 2-13 7-15 15"/>
+          <path d="M14 14c7 0 10 3 10 8s-3 8-8 8-8-3-8-8M386 14c-7 0-10 3-10 8s3 8 8 8 8-3 8-8"/>
+        </g>
+        <g fill="#FFF3C4">
+          <path d="m32 8 1.5 4.5L38 14l-4.5 1.5L32 20l-1.5-4.5L26 14l4.5-1.5Z"/>
+          <path d="m368 100 1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5Z"/>
+        </g>
+      </svg>
+      <i class="obj-spark obj-spark--1" aria-hidden="true"></i>
+      <i class="obj-spark obj-spark--2" aria-hidden="true"></i>
+      <i class="obj-spark obj-spark--3" aria-hidden="true"></i>
       <!-- طبقه‌ی ۱ — سرصفحه‌ی باریک: عنوان سمت راست، امتیاز سمت چپ -->
       <div class="obj-topline">
         <span class="obj-title">واژه‌های معما <span class="obj-count"><span id="goalFoundCount">۰</span> / <span id="goalTotalCount">۰</span></span></span>
@@ -456,10 +455,10 @@
         <span class="power-ic">
           <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
             <defs>
-              <radialGradient id="pwBombSphere" cx="34%" cy="28%" r="72%">
-                <stop offset="0%" stop-color="#6B7280"/>
-                <stop offset="48%" stop-color="#1F2937"/>
-                <stop offset="100%" stop-color="#030712"/>
+              <radialGradient id="pwBombSphere" cx="32%" cy="24%" r="74%">
+                <stop offset="0%" stop-color="#7767B8"/>
+                <stop offset="42%" stop-color="#31265F"/>
+                <stop offset="100%" stop-color="#09061D"/>
               </radialGradient>
               <radialGradient id="pwFuseSpark" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stop-color="#FFFBEB"/>
@@ -489,10 +488,11 @@
         <span class="power-ic">
           <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
             <defs>
-              <radialGradient id="pwBulbGlow" cx="50%" cy="38%" r="62%">
-                <stop offset="0%" stop-color="#FFFDE7"/>
-                <stop offset="50%" stop-color="#FFD54F"/>
-                <stop offset="100%" stop-color="#E5A93B"/>
+              <radialGradient id="pwBulbGlow" cx="35%" cy="25%" r="72%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="35%" stop-color="#FFF9C4"/>
+                <stop offset="72%" stop-color="#FFD54F"/>
+                <stop offset="100%" stop-color="#E58A0B"/>
               </radialGradient>
             </defs>
             <g stroke="#FFE082" stroke-width="1.8" stroke-linecap="round" opacity="0.92">
@@ -503,7 +503,7 @@
               <path d="M3.6 21H6.6"/>
             </g>
             <path d="M20 8.6C14.9 8.6 11.2 12.4 11.2 17.4C11.2 20.6 12.8 23.2 15.1 25.2C16.3 26.3 16.9 27.4 16.9 28.6H23.1C23.1 27.4 23.7 26.3 24.9 25.2C27.2 23.2 28.8 20.6 28.8 17.4C28.8 12.4 25.1 8.6 20 8.6Z" fill="url(#pwBulbGlow)" stroke="#FFF3C4" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M17.6 21.6C18.4 19.3 19.3 19.3 20 21.6C20.7 19.3 21.6 19.3 22.4 21.6" stroke="#8A4F04" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M17.6 21.6C18.4 19.3 19.3 19.3 20 21.6C20.7 19.3 21.6 19.3 22.4 21.6" stroke="#FFFDF2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             <rect x="16.4" y="28.6" width="7.2" height="3" rx="1.2" fill="#C89D54" stroke="#F6DFAE" stroke-width="0.9"/>
             <rect x="17.6" y="31.8" width="4.8" height="2.4" rx="1.2" fill="#8A5A1C"/>
             <ellipse cx="16.6" cy="14.4" rx="2.4" ry="1.5" transform="rotate(-35 16.6 14.4)" fill="#FFFFFF" fill-opacity="0.7"/>
@@ -530,10 +530,13 @@
                 <stop offset="100%" stop-color="#14B8A6"/>
               </linearGradient>
             </defs>
-            <path d="M7 14.5H13.5C18 14.5 20.5 17.5 23 21C25.5 24.5 28 26.5 32.5 26.5" stroke="url(#pwShufGold)" stroke-width="3" stroke-linecap="round"/>
-            <path d="M28.8 22.6L33.4 26.5L28.8 30.4" stroke="url(#pwShufGold)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M7 26.5H13.5C18 26.5 20.5 23.5 23 20C25.5 16.5 28 14.5 32.5 14.5" stroke="url(#pwShufTeal)" stroke-width="3" stroke-linecap="round"/>
-            <path d="M28.8 10.6L33.4 14.5L28.8 18.4" stroke="url(#pwShufTeal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <g stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 14.5H13.5C18 14.5 20.5 17.5 23 21C25.5 24.5 28 26.5 32.5 26.5"/>
+              <path d="M28.8 22.6L33.4 26.5L28.8 30.4"/>
+              <path d="M7 26.5H13.5C18 26.5 20.5 23.5 23 20C25.5 16.5 28 14.5 32.5 14.5"/>
+              <path d="M28.8 10.6L33.4 14.5L28.8 18.4"/>
+            </g>
+            <path d="M9 13.2h4.5c4.6 0 7.2 3 9.8 6.5" stroke="#EFFFF2" stroke-width="1" stroke-linecap="round" opacity=".9"/>
           </svg>
         </span>
         <span class="power-title">بُر زدن</span>
