@@ -704,9 +704,10 @@ canvas#boardCanvas:active {
   transition: opacity 110ms ease-out, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* عبارت تحسین: متن طلایی آفتاب‌خورده روی ردیف نخست پیل */
+/* عبارت تحسین: همان خانواده‌ی طلاییِ دورخط‌دارِ پاپ‌آپ واژه‌ی اضافه، در مقیاس پیل */
 .ws-praise {
   flex: 1 0 100%;
+  display: grid;
   text-align: center;
   white-space: normal;
   text-wrap: balance;
@@ -714,12 +715,22 @@ canvas#boardCanvas:active {
   font-weight: 900;
   line-height: 1.35;
   letter-spacing: 0.2px;
-  background: linear-gradient(180deg, #FFF9E2 0%, #FFD166 100%);
+  filter: drop-shadow(0 2px 4px rgba(15, 4, 30, 0.75));
+}
+.ws-praise-stroke,
+.ws-praise-fill { grid-area: 1 / 1; }
+.ws-praise-stroke {
+  color: #230842;
+  -webkit-text-stroke: 2.5px #230842;
+  paint-order: stroke fill;
+  -webkit-text-fill-color: #230842;
+}
+.ws-praise-fill {
+  background: linear-gradient(180deg, #FFFBE0 0%, #FFD24C 55%, #F59E0B 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
 .ws-word {
@@ -784,16 +795,27 @@ canvas#boardCanvas:active {
   box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
 }
 
-/* Royal bonus plaque: absolutely positioned, never participates in board layout. */
+/* ── Floating 3-layer arcade callout ─────────────────────────────────────────
+   قابِ مستطیلیِ سنگین حذف شده است: پاپ‌آپ واژه‌ی اضافه بدون پس‌زمینه، بدون
+   حاشیه و بدون سایه‌ی کارت، سبک روی .board-stage شناور می‌ماند تا شبکه‌ی تخته
+   زیر آن دیده و لمس شود. سه لایه‌ی فشرده روی هم می‌نشینند: عبارت تحسینِ
+   طلاییِ بدون کادر، کاشی‌های سرامیکیِ سه‌بعدی، و قرص جواهرِ پاداش.
+   ─────────────────────────────────────────────────────────────────────────── */
 .bonus-word-popup {
   position: absolute; left: 50%; top: 50%; z-index: 12;
-  width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
-  padding: 14px 18px 16px; border-radius: 20px; pointer-events: none;
-  text-align: center; opacity: 0; visibility: hidden;
-  background: linear-gradient(180deg, rgba(34, 98, 108, 0.96) 0%, rgba(16, 54, 64, 0.98) 100%);
-  border: 2px solid #F2C666;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(245, 194, 86, 0.28), inset 0 1px 0 #ffe6a980, inset 0 0 16px #f2c66618;
-  transform: translate(-50%, -50%) scale(.78);
+  display: flex; flex-direction: column; align-items: center;
+  width: max-content; max-width: 90%; box-sizing: border-box;
+  /* قاب حذف‌شده: هیچ کارتی روی تخته نمی‌افتد و هیچ لمسی را نمی‌گیرد */
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  pointer-events: none;
+  text-align: center;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  opacity: 0; visibility: hidden;
+  /* خروج: شناوری رو به بالا + محو ۲۶۰ms */
+  transform: translate(-50%, calc(-50% - 18px)) scale(.86);
   transition: opacity 260ms ease, transform 260ms ease, visibility 260ms;
   will-change: transform, opacity;
 }
@@ -801,29 +823,113 @@ canvas#boardCanvas:active {
   opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1);
   transition: opacity 120ms ease, transform 360ms cubic-bezier(.34,1.56,.64,1), visibility 0ms;
 }
-.bonus-crown {
-  color: #3b260c; font-size: 13px; font-weight: 900; padding: 5px 12px;
-  border: 1px solid #fff0b5; border-radius: 7px 7px 12px 12px;
-  background: linear-gradient(180deg, #ffe6a0, #dba947);
-  box-shadow: inset 0 1px 0 #fff8dd, 0 3px 0 #805722; text-shadow: 0 1px #fff0b5;
+
+/* لایه ۱ — عبارت تحسین طلاییِ بدون کادر، با دورخطِ آلویی و دو ستاره‌ی چهارپر */
+.bonus-praise {
+  display: flex; align-items: center; justify-content: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  white-space: nowrap;
+  filter: drop-shadow(0 4px 8px rgba(15, 4, 30, 0.75));
 }
-.bonus-word-tiles { display: flex; direction: rtl; justify-content: center; gap: 6px; margin: 17px 0; }
+.bonus-praise-text {
+  display: inline-grid;
+  font-size: clamp(18px, 5.2vw, 20px);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+}
+.bonus-praise-stroke,
+.bonus-praise-fill { grid-area: 1 / 1; }
+/* لایه‌ی پشتی: دورخطِ آلوییِ سلطنتی (stroke) + پرِ هم‌رنگ تا گرادیان رویش بنشیند */
+.bonus-praise-stroke {
+  color: #230842;
+  -webkit-text-stroke: 3.5px #230842;
+  paint-order: stroke fill;
+  -webkit-text-fill-color: #230842;
+}
+/* لایه‌ی رویی: گرادیان طلاییِ آفتاب‌خورده، بریده‌شده روی گلیف‌ها */
+.bonus-praise-fill {
+  background: linear-gradient(180deg, #FFFBE0 0%, #FFD24C 55%, #F59E0B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.bonus-spark {
+  flex: 0 0 auto;
+  font-size: 13px;
+  line-height: 1;
+  color: #FFD24C;
+  text-shadow: 0 0 8px rgba(255, 210, 76, 0.95);
+  animation: bonusSparkTwinkle 780ms ease-in-out infinite alternate;
+}
+.bonus-spark--b { animation-delay: -390ms; }
+@keyframes bonusSparkTwinkle {
+  0%   { transform: scale(.7) rotate(-14deg); opacity: .5; }
+  100% { transform: scale(1.2) rotate(14deg); opacity: 1; }
+}
+
+/* لایه ۲ — کاشی‌های سرامیکیِ عاجی-کرمِ سه‌بعدی با قوس، تیلت و پاپِ فنریِ پلکانی */
+.bonus-word-tiles {
+  display: flex; direction: rtl; justify-content: center;
+  gap: 5px;
+  margin: 0; padding: 0;
+}
 .bonus-letter-tile {
-  display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 38px;
-  border-radius: 7px; border: 1px solid #eecb83; color: #563413;
-  font-size: 24px; font-weight: 900; line-height: 1;
-  background: repeating-linear-gradient(8deg, transparent 0 7px, #86552215 8px 9px, transparent 10px 15px), linear-gradient(135deg, #ffe1a0, #e8b968 55%, #c88a3e);
-  box-shadow: inset 0 2px 0 #fff0c9, inset 0 -2px 0 #a66a2a, 0 4px 0 #77471d, 0 6px 5px #0005;
-  text-shadow: 0 1px 0 #fff0bc, 0 -1px 0 #6b401a60;
+  display: grid; place-items: center;
+  flex: 0 0 34px; width: 34px; height: 38px; box-sizing: border-box;
+  border-radius: 9px;
+  border: 1.5px solid #F5C249;              /* لبه‌ی طلاییِ گرم */
+  color: #15254B;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: 22px; font-weight: 900; line-height: 1;
+  background: linear-gradient(180deg, #FFFDF8 0%, #F8EEDD 58%, #EADBC3 100%);
+  box-shadow:
+    inset 0 2px 0 #FFFFFF,
+    inset 0 -2px 0 rgba(196, 174, 141, 0.42),
+    0 3px 0 #C4AE8D,                       /* لبِ سرامیکیِ زیرین */
+    0 7px 10px rgba(15, 5, 34, 0.42);
+  text-shadow: 0 1px 0 #FFFFFF;
+  transform: rotate(var(--tilt, 0deg)) translateY(var(--arc, 0px));
+  animation: bonusTilePop 430ms cubic-bezier(.34, 1.56, .64, 1) both;
+  animation-delay: calc(var(--i, 0) * 65ms + 70ms);
 }
-.bonus-rewards { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
-.bonus-piggy-reward {
-  padding: 5px 10px; border: 1px solid #f2c666; border-radius: 999px;
-  color: #ffebad; background: linear-gradient(180deg, #a33c51, #602536);
-  box-shadow: inset 0 1px 0 #ffe8ba55, 0 0 14px #f2c66640;
-  font-size: 11px; font-weight: 900;
+@keyframes bonusTilePop {
+  0%   { transform: rotate(var(--tilt, 0deg)) translateY(var(--arc, 0px)) scale(.35); opacity: 0; }
+  58%  { transform: rotate(var(--tilt, 0deg)) translateY(var(--arc, 0px)) scale(1.1); opacity: 1; }
+  100% { transform: rotate(var(--tilt, 0deg)) translateY(var(--arc, 0px)) scale(1); opacity: 1; }
 }
-.bonus-word-score { color: #ffe59c; font-size: 12px; font-weight: 900; text-shadow: 0 0 9px #f2c66680; }
+
+/* لایه ۳ — قرص جواهرِ پاداش: تک‌خطی و فشرده، زیر کاشی‌ها جمع شده */
+.bonus-reward-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px;
+  height: 26px; box-sizing: border-box;
+  margin-top: -5px;
+  padding: 0 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 11.5px; font-weight: 900; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FFE9A3;
+  background: #32115E;
+  border: 1.5px solid #F5C249;
+  box-shadow: 0 3px 0 #1E093B, 0 6px 12px rgba(15, 5, 34, 0.5), inset 0 1px 0 rgba(255, 244, 199, 0.32);
+}
+.bonus-reward-pill.is-full {
+  color: #FFF8EC;
+  background: linear-gradient(90deg, #9E1936 0%, #C82348 100%);
+  border-color: #FFE07D;
+  box-shadow: 0 3px 0 #5E0B1E, 0 6px 14px rgba(158, 25, 54, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+.bonus-piggy-reward { display: inline-flex; align-items: center; gap: 4px; }
+.bonus-word-score { display: inline-flex; align-items: center; gap: 4px; color: #FFD66B; }
+.bonus-word-score:empty { display: none; }
+/* عددِ علامت‌دار همیشه چپ‌به‌راست تا «+۵۸۰» دقیقاً همان‌طور که نوشته شده دیده شود */
+.bonus-num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+.bonus-dot { color: #F5C249; opacity: .8; font-style: normal; }
+
 #piggyBtn.bonus-piggy-impact {
   /* هاله‌ی برخورد به‌صورت ثابت (نه انیمیشنی)؛ فقط transform روی GPU حرکت می‌کند */
   box-shadow: 0 0 22px rgba(242, 198, 102, 0.6), 0 0 12px rgba(223, 84, 124, 0.53);
@@ -836,6 +942,7 @@ canvas#boardCanvas:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .bonus-word-popup, .bonus-word-popup.is-on { transition-duration: 60ms; }
+  .bonus-letter-tile, .bonus-spark { animation: none; }
   #piggyBtn.bonus-piggy-impact { animation: none; }
 }
 
@@ -1385,17 +1492,6 @@ canvas#boardCanvas.canvas-lock-pulse {
   background: linear-gradient(180deg, rgba(82, 36, 137, .98), rgba(38, 14, 75, .98));
   border-color: #F5C249;
   box-shadow: 0 5px 0 #1E093B, 0 12px 26px rgba(24, 6, 45, .42), 0 0 20px rgba(255, 210, 76, .28), inset 0 1px 0 rgba(255, 244, 199, .38);
-}
-#game-screen .bonus-word-popup {
-  background: linear-gradient(180deg, #4A207B, #260E4B);
-  border-color: #F5C249;
-}
-#game-screen .bonus-letter-tile {
-  color: #15254B;
-  border-color: #FFF8EC;
-  background: linear-gradient(180deg, #FFF9F0, #E7D5BC);
-  box-shadow: inset 0 2px 0 #FFFFFF, 0 4px 0 #C4AE8F, 0 7px 8px rgba(15, 5, 34, .35);
-  text-shadow: 0 1px 0 #FFFFFF;
 }
 #game-screen .bomb-banner {
   color: #FFF8EC;

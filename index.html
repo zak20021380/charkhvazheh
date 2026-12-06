@@ -431,16 +431,31 @@
            داخل .board-stage و زیر کارت هدف می‌نشیند تا هرگز روی خانه‌های
            واژه نیفتد؛ فقط ۱۲۵۰ms می‌ماند و بعد محو می‌شود. -->
       <div id="wordShowcase" class="word-showcase" role="status" aria-live="polite" aria-atomic="true">
-        <span id="wsPraise" class="ws-praise hidden"></span>
+        <span id="wsPraise" class="ws-praise hidden">
+          <span id="wsPraiseStroke" class="ws-praise-stroke" aria-hidden="true"></span>
+          <span id="wsPraiseFill" class="ws-praise-fill"></span>
+        </span>
         <span id="wsWord" class="ws-word"></span>
         <span id="wsTag" class="ws-tag is-goal"></span>
         <span id="wsPoints" class="ws-points"></span>
         <span id="wsCombo" class="ws-combo hidden"></span>
       </div>
+      <!-- کال‌اوت شناور سه‌لایه: بدون قاب، بدون پس‌زمینه و بدون سایه‌ی کارت؛
+           سبک روی تخته می‌نشیند تا خانه‌های واژه زیر آن دیده و لمس شوند. -->
       <div id="bonusWordPopup" class="bonus-word-popup" role="status" aria-live="polite" aria-atomic="true" dir="rtl">
-        <div class="bonus-crown">✨ واژه اضافه کشف شد! ✨</div>
+        <!-- لایه ۱ — عبارت تحسین طلاییِ بدون کادر با دو ستاره‌ی چهارپر -->
+        <div id="bonusPraise" class="bonus-praise">
+          <span class="bonus-spark bonus-spark--a" aria-hidden="true">✦</span>
+          <span class="bonus-praise-text">
+            <span id="bonusPraiseStroke" class="bonus-praise-stroke" aria-hidden="true"></span>
+            <span id="bonusPraiseFill" class="bonus-praise-fill"></span>
+          </span>
+          <span class="bonus-spark bonus-spark--b" aria-hidden="true">✦</span>
+        </div>
+        <!-- لایه ۲ — کاشی‌های سرامیکیِ سه‌بعدیِ واژه -->
         <div id="bonusWordTiles" class="bonus-word-tiles"></div>
-        <div class="bonus-rewards">
+        <!-- لایه ۳ — قرص جواهرِ پاداش -->
+        <div id="bonusRewardPill" class="bonus-reward-pill">
           <span id="bonusPiggyReward" class="bonus-piggy-reward"></span>
           <span id="bonusWordScore" class="bonus-word-score"></span>
         </div>
