@@ -1335,9 +1335,6 @@ function bindMenuEvents() {
   const menuPiggyBtn = document.getElementById('menuPiggyBtn');
   if (menuPiggyBtn) menuPiggyBtn.addEventListener('click', () => openModalById('piggyModal'));
 
-  const menuSettingsBtn = document.getElementById('menuSettingsBtn');
-  if (menuSettingsBtn) menuSettingsBtn.addEventListener('click', () => openModalById('settingsModal'));
-
   const dockShopBtn = document.getElementById('dockShopBtn');
   if (dockShopBtn) dockShopBtn.addEventListener('click', () => openModalById('shopModal'));
 

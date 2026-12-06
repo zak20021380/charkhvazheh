@@ -366,7 +366,7 @@
       <!-- ذرات طلایی معلق در پس‌زمینه -->
       <div id="menuDust" class="menu-dust" aria-hidden="true"></div>
 
-      <!-- نوار وضعیت هم‌سان با صفحه‌ی بازی: سکه • صندوقچه • تنظیمات -->
+      <!-- نوار وضعیت هم‌سان با صفحه‌ی بازی: سکه • صندوقچه -->
       <div class="menu-top">
         <div id="menuCoinBox" class="coin-pill menu-coin">
           <span class="coin-slot">
@@ -387,10 +387,6 @@
             <span id="menuPiggyText" class="piggy-count">۰/۸</span>
             <span class="piggy-track"><i id="menuPiggyFill"></i></span>
           </span>
-        </button>
-
-        <button id="menuSettingsBtn" class="menu-gear" type="button" aria-label="تنظیمات">
-          <svg aria-hidden="true"><use href="#icoGear"/></svg>
         </button>
       </div>
 
@@ -462,6 +458,12 @@
               </div>
             </div>
 
+            <!-- قرص انتخاب مرحله: زیر متن پیشرفت و بالای نقطه‌های صفحه‌بندی -->
+            <button id="stagePickerBtn" class="stage-pill" type="button" aria-haspopup="dialog">
+              <span>انتخاب مرحله</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
+            </button>
+
             <div id="eraDots" class="era-dots" role="tablist" aria-label="فصل‌های سفر">
               <button class="era-dot is-active" type="button" role="tab" data-era="0" aria-label="فصل اول • دوران مادها"></button>
               <button class="era-dot" type="button" role="tab" data-era="1" aria-label="فصل دوم • دوران هخامنشی"></button>
@@ -477,13 +479,8 @@
         </div>
       </div>
 
-      <!-- داک اقدام: قرص انتخاب مرحله + دکمه‌ی اصلی ادامه بازی -->
+      <!-- داک اقدام: دکمه‌ی اصلی ادامه بازی -->
       <div class="menu-actions">
-        <button id="stagePickerBtn" class="stage-pill" type="button" aria-haspopup="dialog">
-          <span>انتخاب مرحله</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
-        </button>
-
         <button id="playCtaBtn" class="play-cta" type="button">
           <svg aria-hidden="true"><use href="#icoPlay"/></svg>
           <span class="cta-txt">
