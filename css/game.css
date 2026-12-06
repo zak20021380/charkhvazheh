@@ -1171,25 +1171,44 @@ canvas#boardCanvas.canvas-lock-pulse {
    ========================================================================== */
 #game-screen {
   isolation: isolate;
+  /* رنگ پشتیبان ماسه‌سنگی طلایی — پیش از رنگ‌آمیزی تصویر هیچ پرش رنگی دیده نمی‌شود */
+  background-color: #C97A3D;
+  background-image: url('../assets/bg-persepolis.jpg');
+  background-size: cover;
+  background-position: center 15%;
+  background-repeat: no-repeat;
 }
+/* لایه‌ی تصویر تمام‌صفحه: کل دید را می‌پوشاند (بدون حاشیه‌ی خالی در لبه‌ها)
+   و جایگزین شهرِ غروبِ SVG و گرادیان ماتِ پیشین شده است. */
 #game-screen::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #6E3B87;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cg fill='%2332174F' fill-opacity='.30'%3E%3Cpath d='M0 180v-45h28v-25h12v25h22v45zm278 0v-52h24v-19h10v19h22v52zM62 180v-38h26v-22h18v-18h8v18h18v22h24v38zM244 180v-31h18v-27h10v27h18v31z'/%3E%3Cpath d='M126 180v-48h18v-18c0-31 24-49 56-67 32 18 56 36 56 67v18h18v48zm58-133c-19 14-29 28-29 47h90c0-19-10-33-29-47l-16-11zM194 28h12V8h-12zM190 8h20V3h-20z'/%3E%3Cpath d='M111 180v-77h7V73h5v30h7v77zm166 0v-77h7V73h5v30h7v77zM0 169h400v11H0z'/%3E%3C/g%3E%3Cg fill='%23FFE6A3' fill-opacity='.28'%3E%3Ccircle cx='190' cy='111' r='4'/%3E%3Ccircle cx='210' cy='111' r='4'/%3E%3Ccircle cx='79' cy='139' r='3'/%3E%3Ccircle cx='310' cy='143' r='3'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(circle at 12% 18%, rgba(255, 238, 176, .48) 0 2px, rgba(255, 238, 176, .12) 3px 8px, transparent 15px),
-    radial-gradient(circle at 86% 27%, rgba(255, 220, 133, .42) 0 3px, rgba(255, 220, 133, .10) 4px 11px, transparent 19px),
-    radial-gradient(circle at 22% 61%, rgba(255, 213, 118, .24) 0 4px, transparent 18px),
-    radial-gradient(circle at 78% 69%, rgba(255, 236, 180, .22) 0 3px, transparent 15px),
-    radial-gradient(ellipse at 50% 15%, rgba(255, 225, 150, .58) 0%, rgba(255, 193, 128, .16) 43%, transparent 66%),
-    linear-gradient(180deg, #F7B267 0%, #DB7B8C 31%, #85508E 59%, #4A275F 81%, #2B153F 100%);
-  background-position: center bottom, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
-  background-size: 100% 31%, auto, auto, auto, auto, auto, auto;
+  background-color: #C97A3D;
+  background-image: url('../assets/bg-persepolis.jpg');
+  background-size: cover;
+  background-position: center 15%;
   background-repeat: no-repeat;
+}
+/* پرده‌ی نرم لبه‌ها: فقط نواری از بالا و پایین را کمی تیره می‌کند تا HUD و
+   داک روی آسمان طلایی و زمین روشن کاملاً خوانا بمانند؛ مرکز دست‌نخورده. */
+#game-screen::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(14, 10, 28, 0.34) 0%, rgba(14, 10, 28, 0.04) 22%, rgba(14, 10, 28, 0.04) 76%, rgba(14, 10, 28, 0.38) 100%);
+}
+/* همه‌ی لایه‌های فعال بازی بالای پس‌زمینه می‌نشینند */
+#game-screen .hud-top,
+#game-screen .objective-card,
+#game-screen .board-stage,
+#game-screen .power-dock {
+  position: relative;
+  z-index: 1;
 }
 
 /* Centered scalloped crest, jewel-like wallet capsules, settings popover */
