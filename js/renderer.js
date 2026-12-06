@@ -134,20 +134,14 @@ function hideWordShowcase() {
 
 const bonusPopupEl = document.getElementById('bonusWordPopup');
 const BONUS_POPUP_HOLD_MS = 1900;   // مکث خوانایی پاپ‌آپ واژه‌ی جایزه (پیش‌تر ۸۵۰ms)
-const BONUS_POPUP_ORB_MS = 420;     // پرواز گوی یاقوتی-طلایی به سوی #piggyBtn
-const bonusPopupPending = new Set();  // مکث‌های در جریان؛ کاملاً جدا از حل آبشار تخته
+let bonusPopupTimer = null;         // مکث در جریان؛ کاملاً جدا از حل آبشار تخته
 
-// بستن یک مکث در جریان (با پرتاب گوی خودش) — تایمر کهنه هرگز پاپ‌آپ تازه را زود نمی‌بندد
-function releaseBonusPopup(entry) {
-  if (!bonusPopupPending.delete(entry)) return;
-  clearTimeout(entry.id);
-  entry.release();
-}
-
+// پاپ‌آپ فقط نمایشی است: پرواز حروف از کاشی‌های متلاشی‌شده به قلک را celebrateWord
+// انجام می‌دهد، پس اینجا هیچ گویی پرتاب نمی‌شود و هیچ بلیتی به قلک نمی‌نشیند
 function showBonusWordPopup(word, info) {
-  if (!bonusPopupEl || !document.createElement) { landPiggyFlight(info.piggyTicket); return; }
+  if (!bonusPopupEl || !document.createElement) return;
   hideWordShowcase();
-  Array.from(bonusPopupPending).forEach(releaseBonusPopup);
+  if (bonusPopupTimer) clearTimeout(bonusPopupTimer);
   const tiles = document.getElementById('bonusWordTiles');
   tiles.textContent = '';
   tiles.setAttribute('aria-label', word);
@@ -170,25 +164,10 @@ function showBonusWordPopup(word, info) {
   fxSparks(origin.x, origin.y - 35, 12, .45);
 
   // مکث فقط نمایشی است: هیچ قفلی روی آبشار تخته نمی‌گذارد و ورودی را نگه نمی‌دارد
-  const entry = {
-    id: null,
-    release() {
-      const from = economyOrigin(bonusPopupEl);
-      bonusPopupEl.classList.remove('is-on');
-      if (!info.piggyTicket) return;
-      const piggy = document.getElementById('piggyBtn');
-      const dest = economyOrigin(piggy);
-      fxOrb(from, dest, 'piggy', () => {
-        if (!landPiggyFlight(info.piggyTicket)) return;
-        pulseElement(piggy, 'bonus-piggy-impact');
-        fxCoinBurst(dest);
-        fxRing(dest.x, dest.y, 6, 38, '251, 113, 133', 420);
-        SFX.piggySparkle();
-      }, BONUS_POPUP_ORB_MS);
-    }
-  };
-  entry.id = setTimeout(() => releaseBonusPopup(entry), BONUS_POPUP_HOLD_MS);
-  bonusPopupPending.add(entry);
+  bonusPopupTimer = setTimeout(() => {
+    bonusPopupEl.classList.remove('is-on');   // محو نرم ۲۶۰ms در css/game.css
+    bonusPopupTimer = null;
+  }, BONUS_POPUP_HOLD_MS);
 }
 
 // کمبو فقط با درخشش گرم قاب چوبی نشان داده می‌شود؛ هیچ نشان شناوری
@@ -349,7 +328,11 @@ function fxRing(x, y, r0, r1, rgb = '253, 224, 71', dur = 620) {
   fxKick();
 }
 
-function fxSparks(x, y, count = 25, spread = 1) {
+// پالت ذرات درخشان: طلایی پیش‌فرض، و یاقوتی-طلایی برای افشانه‌ی قلک
+const SPARK_GOLD = ['253, 224, 71', '255, 236, 179'];
+const SPARK_RUBY_GOLD = ['253, 224, 71', '251, 113, 133'];
+
+function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD) {
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
     const speed = (120 + Math.random() * 260) * spread;
@@ -361,7 +344,7 @@ function fxSparks(x, y, count = 25, spread = 1) {
       r: 1.6 + Math.random() * 2.6,
       age: 0,
       life: 0.55 + Math.random() * 0.45,
-      rgb: Math.random() < 0.72 ? '253, 224, 71' : '255, 236, 179'
+      rgb: palette[Math.random() < 0.72 ? 0 : 1]
     });
   }
   fxKick();
@@ -398,8 +381,10 @@ function fxCallout(x, y, lines, dur = 1400) {
   fxKick();
 }
 
-// گوی نورانی در مسیر منحنی بزیه به سمت مقصد
-function fxOrb(from, to, kind, onImpact, duration = 640) {
+// گوی نورانی در مسیر منحنی بزیه به سمت مقصد؛ opts.delay پرتاب را در ضربه‌ی
+// شکستن پخش می‌کند و opts.letter حرف طلاییِ کاشی را روی گوی می‌نشاند
+function fxOrb(from, to, kind, onImpact, duration = 640, opts) {
+  const extra = opts || {};
   const cx = (from.x + to.x) / 2;
   const cy = Math.min(from.y, to.y) - Math.max(60, Math.abs(to.x - from.x) * 0.35);
   FX.orbs.push({
@@ -410,7 +395,8 @@ function fxOrb(from, to, kind, onImpact, duration = 640) {
     x1: to.x,
     y1: to.y,
     kind,
-    t0: performance.now(),
+    letter: extra.letter || null,
+    t0: performance.now() + (extra.delay || 0),
     dur: duration,
     onImpact
   });
@@ -463,8 +449,8 @@ function fxBoardShake(amplitude = 2, dur = 150) {
 
 function fxReset() {
   hideWordShowcase();
-  bonusPopupPending.forEach(entry => clearTimeout(entry.id));
-  bonusPopupPending.clear();
+  if (bonusPopupTimer) clearTimeout(bonusPopupTimer);
+  bonusPopupTimer = null;
   if (bonusPopupEl) bonusPopupEl.classList.remove('is-on');
   pendingPiggyFlights.clear();
   syncPiggyPresentation();
@@ -649,6 +635,7 @@ function fxFrame(now) {
   for (let i = FX.orbs.length - 1; i >= 0; i--) {
     const o = FX.orbs[i];
     const t = (now - o.t0) / o.dur;
+    if (t < 0) { alive = true; continue; }   // هنوز از کاشی پرتاب نشده است
     if (t >= 1) {
       FX.orbs.splice(i, 1);
       if (o.onImpact) o.onImpact();
@@ -679,21 +666,34 @@ function fxFrame(now) {
 
     fxCtx.save();
     fxCtx.translate(pos.x, pos.y);
-    fxCtx.rotate(t * Math.PI * 2.2);
     fxCtx.shadowColor = `rgba(${rgb}, 0.95)`;
     fxCtx.shadowBlur = 18;
     if (o.kind === 'piggy') {
+      const body = o.letter ? 12 : 10;
       fxCtx.beginPath();
-      fxCtx.arc(0, 0, 10, 0, Math.PI * 2);
+      fxCtx.arc(0, 0, body, 0, Math.PI * 2);
       fxCtx.fillStyle = '#e35b79';
       fxCtx.fill();
       fxCtx.strokeStyle = '#F2C666';
       fxCtx.lineWidth = 2;
       fxCtx.stroke();
-      fxStarPath(0, 0, 5, 5, 2.3);
-      fxCtx.fillStyle = '#ffe9a3';
-      fxCtx.fill();
+      if (o.letter) {
+        // حرف طلاییِ کاشی، بدون چرخش تا در تمام مسیر خوانا بماند
+        fxCtx.font = "900 15px 'Vazirmatn', sans-serif";
+        fxCtx.textAlign = 'center';
+        fxCtx.textBaseline = 'middle';
+        fxCtx.shadowColor = 'rgba(255, 233, 163, 0.95)';
+        fxCtx.shadowBlur = 10;
+        fxCtx.fillStyle = '#ffe9a3';
+        fxCtx.fillText(o.letter, 0, 1);
+      } else {
+        fxCtx.rotate(t * Math.PI * 2.2);
+        fxStarPath(0, 0, 5, 5, 2.3);
+        fxCtx.fillStyle = '#ffe9a3';
+        fxCtx.fill();
+      }
     } else {
+      fxCtx.rotate(t * Math.PI * 2.2);
       fxCtx.beginPath();
       fxCtx.arc(0, 0, 8, 0, Math.PI * 2);
       fxCtx.fillStyle = '#fef08a';
@@ -801,6 +801,11 @@ function praiseFor(length) {
   return 'عالی!';
 }
 
+// پرواز قوسی حروف از کاشی‌های در حال شکستن تا قلک: همه‌ی پرتاب‌ها درون
+// ضربه‌ی ۲ (SHATTER_MS) انجام می‌شوند و تنها آخرین گوی، جشن رسیدن را می‌زند
+const PIGGY_ORB_MS = 700;
+const PIGGY_ORB_STAGGER_MS = 55;
+
 // جشن کامل یک واژه‌ی تازه: موج پاپ، حلقه، ذرات، متن فنری و گوی‌های پرنده
 function celebrateWord(match, info) {
   const L = getBoardLayout();
@@ -841,8 +846,7 @@ function celebrateWord(match, info) {
   }
   fxCallout(cx, cy - tileSize * 0.55 - stack * Math.max(32, tileSize * 0.45), lines, info.isNewTarget ? 1500 : 1200);
 
-  // ۴) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در کارت هدف،
-  //    واژه‌ی جایزه به پیل قلک در سربرگ
+  // ۴) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در کارت هدف
   if (info.isNewTarget) {
     const anchor = goalWordAnchor(match.word);
     noteSlotRevealStart();
@@ -851,6 +855,27 @@ function celebrateWord(match, info) {
       fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
       pulseElement(goalCardEl, 'fx-goal-pulse');
       noteSlotRevealDone();
+    });
+  }
+
+  // ۵) واژه‌ی اضافه: حروف طلایی-یاقوتی مستقیم از کاشی‌های در حال شکستن به قلک
+  if (info.isTargetWord === false) {
+    const piggy = document.getElementById('piggyBtn');
+    const dest = economyOrigin(piggy && piggy.querySelector('.piggy-ic') || piggy);
+    const arrive = () => {
+      landPiggyFlight(info.piggyTicket);             // شمارنده و نوار پر شدن قلک
+      pulseElement(piggy, 'bonus-piggy-impact');     // جهش فنری روی پیل قلک
+      fxSparks(dest.x, dest.y, 26, 0.95, SPARK_RUBY_GOLD);
+      fxRing(dest.x, dest.y, 6, 40, '251, 113, 133', 460);
+      fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
+      SFX.piggySparkle();                            // زنگ سکه‌ای
+    };
+    const last = pts.length - 1;
+    pts.forEach((p, k) => {
+      fxOrb(p, dest, 'piggy', k === last ? arrive : null, PIGGY_ORB_MS, {
+        delay: k * PIGGY_ORB_STAGGER_MS,
+        letter: match.word[match.cells.indexOf(cells[k])]   // حرفِ همان کاشی، به ترتیب نمایش
+      });
     });
   }
 

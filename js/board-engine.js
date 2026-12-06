@@ -478,6 +478,8 @@ function playMatchSequence(matches, depth) {
         gained: info.gained,
         combo: info.combo,
         isNewTarget: info.isNewTarget,
+        isTargetWord: info.isTargetWord,
+        piggyTicket: info.piggyTicket,
         stack,
         shatter: true,
         cascade: depth,
