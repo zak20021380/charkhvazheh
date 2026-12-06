@@ -226,3 +226,78 @@ for (const size of [4, 5]) {
     }
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// دیکشنری سراسری: هر واژه‌ی روزمره‌ی بانک، در هر مرحله‌ای شناسایی می‌شود و
+// قلک را پر می‌کند — حتی اگر واژه‌ی هدف همان مرحله نباشد.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('the bonus bank is a global dictionary of 3,000+ everyday Persian words', () => {
+  const g = game();
+  const total = g.run('WORD_BANK_SIZE');
+  assert.ok(total >= 3000, `word bank must hold 3000+ words, got ${total}`);
+
+  const everyday = [
+    'فندک', 'آچار', 'چکمه', 'گیره', 'سینی', 'کارت', 'دکمه', 'قفسه',
+    'هاون', 'آبکش', 'صافی', 'کهنه', 'رنده', 'کوله', 'پریز', 'نرده',
+    'شستن', 'پختن', 'کارد', 'گوشی', 'چراغ', 'کلید', 'حوله', 'شانه'
+  ];
+  for (const word of everyday) {
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true, `${word} must be in the dictionary`);
+  }
+});
+
+test('everyday four-letter bonus words are detected on any stage and fill the piggy bank', () => {
+  const everyday = ['فندک', 'آچار', 'چکمه', 'سینی', 'دکمه'];
+
+  // مرحله‌های ۱۰/۳۰ (تخته‌ی ۴×۴) و ۴۵/۷۰ (تخته‌ی ۵×۵)
+  for (const stage of [10, 30, 45, 70]) {
+    for (const word of everyday) {
+      for (const axis of ['ROW', 'COL']) {
+        const g = game();
+        // کارت هدف/رندر بیرون از دامنه‌ی این آزمون است؛ فقط وضعیت مرحله لازم است.
+        g.run('buildObjectiveSlots = () => {}; resizeCanvas = () => {};');
+        g.run(`loadLevel(${stage})`);
+
+        const size = g.run('gridSize');
+        assert.ok(size >= word.length, `${size}×${size} board can hold ${word}`);
+
+        // واژه‌ی هدف این مرحله نیست ⇒ باید «واژه اضافه» شمرده شود
+        assert.equal(g.run(`state.targetWords.includes(normalizeWord('${word}'))`), false,
+          `${word} must not be a stage target in level ${stage}`);
+
+        // تخته همیشه حروف نرمال‌شده دارد (آ→ا، حذف نیم‌فاصله)
+        const letters = g.run(`normalizeWord('${word}')`);
+        const { matrix } = placement(size, axis, 1, 0, letters);
+        g.sandbox.testMatrix = matrix;
+        g.run(`state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+          state.foundTargets = new Set();
+          state.claimedWords = new Set();
+          state.scoredSignatures = new Set();
+          state.stageBonusWords = [];
+          state.piggyCount = 0;`);
+
+        // اسکن تخته واژه را روی ردیف/ستون پیدا می‌کند
+        assert.ok(g.scan(matrix).some(match => match.word === letters),
+          `${word} is detected on a ${axis} in level ${stage}`);
+
+        // اجرای واقعی چرخه: شکستن کاشی‌ها + پر شدن قلک
+        g.run('resolveBoardScan()');
+
+        assert.equal(g.run('state.piggyCount'), 1,
+          `${word} on level ${stage} (${axis}) must add exactly one piggy step`);
+        assert.deepEqual(g.json('state.stageBonusWords'), [g.run(`normalizeWord('${word}')`)],
+          `${word} must be recorded as a bonus word, not a target`);
+        assert.equal(g.run('state.foundTargets.size'), 0,
+          `${word} must not count toward the stage targets`);
+        assert.ok(g.run('state.levelScore') > 0, 'bonus word still scores');
+
+        // قفل یکتایی: همان واژه دوباره قلک را پر نمی‌کند
+        // (واژه‌های تازه‌ای که پس از پر شدن تخته ساخته می‌شوند حساب جدا دارند)
+        g.run('resolveBoardScan()');
+        assert.equal(g.run(`state.stageBonusWords.filter(key => key === '${letters}').length`), 1,
+          `${word} is only banked once per stage`);
+      }
+    }
+  }
+});
