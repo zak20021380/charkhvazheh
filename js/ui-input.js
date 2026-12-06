@@ -680,58 +680,20 @@ function bindEvents() {
 
 
 /********************************************************************
- * ۱۴. منوی اصلی، نقشه ۱۰۰ مرحله‌ای و مودال‌ها (فروشگاه / تنظیمات / قلک)
+ * ۱۴. منوی اصلی: کارت شاهانه‌ی فصل‌ها، کشوی انتخاب مرحله و تالار پادشاهان
  ********************************************************************/
-const MAP_TOTAL = 100;   // تعداد کل مراحل نقشه
-const MAP_STEP = 86;     // فاصله عمودی هر گره (px)
-const MAP_PAD = 46;      // حداقل حاشیه بالا و پایین نقشه (px)
-const MAP_AMP = 25;      // دامنه پیچش افقی مسیر (درصد عرض)
+const MAP_TOTAL = 100;   // تعداد کل مراحل
 const CHAPTER_SIZE = 20; // هر فصل ۲۰ مرحله
-const CHAPTER_GAP = 62;  // فضای اضافه برای لوحِ فصل میان دو فصل (px)
 
-// پنج فصلِ سفر: لوح گردویی-برنجی پیش از مرحله‌ی آغاز هر فصل می‌نشیند
-const MAP_CHAPTERS = [
-  { title: 'فصل اول', range: 'مراحل ۱ تا ۲۰', name: 'باغِ فیروزه و انار' },
-  { title: 'فصل دوم', range: 'مراحل ۲۱ تا ۴۰', name: 'کاروانسرای جاده ابریشم' },
-  { title: 'فصل سوم', range: 'مراحل ۴۱ تا ۶۰', name: 'بازار مسگرها و فیروزه‌تراشان' },
-  { title: 'فصل چهارم', range: 'مراحل ۶۱ تا ۸۰', name: 'رصدخانه و گنبد مینا' },
-  { title: 'فصل پنجم', range: 'مراحل ۸۱ تا ۱۰۰', name: 'تالار آینه و چهل‌ستون' }
+// پنج دوران تاریخ ایران؛ هر کدام یک فصل ۲۰ مرحله‌ای با پرتره و نماد اختصاصی
+const ERAS = [
+  { label: 'فصل اول • دوران مادها', era: 'دوران مادها', title: 'دیاکو', trait: 'نماد سلحشوری و عدالت' },
+  { label: 'فصل دوم • دوران هخامنشی', era: 'دوران هخامنشی', title: 'کوروش بزرگ', trait: 'نماد تدبیر و شکوه' },
+  { label: 'فصل سوم • دوران ساسانی', era: 'دوران ساسانی', title: 'انوشیروان دادگر', trait: 'نماد دانش و معماری' },
+  { label: 'فصل چهارم • دوران افشاریه', era: 'دوران افشاریه', title: 'نادرشاه افشار', trait: 'نماد قدرت و صلابت' },
+  { label: 'فصل پنجم • دوران زندیه', era: 'دوران زندیه', title: 'کریم‌خان زند', trait: 'نماد هوش و زیرکی' }
 ];
-const CHAPTER_COUNT = MAP_CHAPTERS.length;
-
-// ویگنت‌های تزئینیِ فضای خالی: فانوس آویز، طاق جناغی، سرو، انار، اسطرلاب، طومار
-const MAP_VIGNETTES = ['lantern', 'arch', 'cypress', 'pomegranate', 'astrolabe', 'scroll'];
-const VIGNETTE_ART = {
-  lantern: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-    + '<path d="M32 0v13" stroke="#D8AE5E" stroke-width="1.5"/>'
-    + '<path d="M24 13h16l5 7-5 20H24l-5-20z" fill="rgba(245,185,66,.16)" stroke="#D8AE5E" stroke-width="1.6" stroke-linejoin="round"/>'
-    + '<path d="M28 20h8l2.4 5-2.4 11h-8L25.6 25z" fill="url(#gGold)"/>'
-    + '<path d="M24 40h16l-3 6H27z" fill="#D8AE5E"/>'
-    + '<circle cx="32" cy="49" r="2.2" fill="#F5B942"/></svg>',
-  arch: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-    + '<path d="M12 60V30c0-12 8-20 20-26 12 6 20 14 20 26v30" stroke="#D8AE5E" stroke-width="1.8" stroke-linejoin="round"/>'
-    + '<path d="M19 60V32c0-9 6-15 13-20 7 5 13 11 13 20v28" fill="rgba(245,185,66,.09)" stroke="#D8AE5E" stroke-opacity=".7" stroke-width="1.2"/>'
-    + '<path d="M7 60h50" stroke="#D8AE5E" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  cypress: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-    + '<path d="M32 4c7 10 10 20 10 30 0 10-4 16-10 20-6-4-10-10-10-20 0-10 3-20 10-30z" fill="rgba(134,196,150,.16)" stroke="#D8AE5E" stroke-width="1.5" stroke-linejoin="round"/>'
-    + '<path d="M32 16v38M26 30h12M25 41h14" stroke="#D8AE5E" stroke-opacity=".5" stroke-width="1"/>'
-    + '<path d="M32 54v6" stroke="#D8AE5E" stroke-width="2.2" stroke-linecap="round"/></svg>',
-  pomegranate: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-    + '<path d="M32 15c10 0 17 7 17 16s-7 18-17 18-17-9-17-18 7-16 17-16z" fill="rgba(225,29,72,.16)" stroke="#D8AE5E" stroke-width="1.5"/>'
-    + '<path d="M27 15l-2.4-6.4h14.8L37 15" stroke="#D8AE5E" stroke-width="1.5" stroke-linejoin="round"/>'
-    + '<g fill="#F5B942"><circle cx="27" cy="30" r="1.7"/><circle cx="35" cy="27.5" r="1.7"/><circle cx="38" cy="35.5" r="1.7"/><circle cx="30" cy="39" r="1.7"/></g></svg>',
-  astrolabe: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-    + '<circle cx="32" cy="37" r="20" fill="rgba(245,185,66,.07)" stroke="#D8AE5E" stroke-width="1.6"/>'
-    + '<circle cx="32" cy="37" r="14" stroke="#D8AE5E" stroke-opacity=".6" stroke-width="1"/>'
-    + '<path d="M32 17v40M12 37h40M18 23l28 28M46 23L18 51" stroke="#D8AE5E" stroke-opacity=".42" stroke-width="1"/>'
-    + '<circle cx="32" cy="37" r="2.8" fill="#F5B942"/>'
-    + '<circle cx="32" cy="10" r="3.4" stroke="#D8AE5E" stroke-width="1.5"/></svg>',
-  scroll: '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">'
-    + '<path d="M17 20h30v24H17z" fill="rgba(255,243,196,.1)" stroke="#D8AE5E" stroke-width="1.4"/>'
-    + '<rect x="11" y="11.5" width="40" height="9" rx="4.5" fill="rgba(216,174,94,.28)" stroke="#D8AE5E" stroke-width="1.4"/>'
-    + '<rect x="13" y="43.5" width="40" height="9" rx="4.5" fill="rgba(216,174,94,.28)" stroke="#D8AE5E" stroke-width="1.4"/>'
-    + '<path d="M23 27h18M23 33.5h18" stroke="#D8AE5E" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/></svg>'
-};
+const CHAPTER_COUNT = ERAS.length;
 
 // صندوقچه‌ی چوبی-برنجی روی پایه‌ی حکاکی‌شده (درپوش بسته + حالت باز)
 const CHEST_ART =
@@ -764,191 +726,68 @@ const CHEST_ART =
 
 const menuScreen = document.getElementById('menu-screen');
 const gameScreen = document.getElementById('game-screen');
-const mapScroll = document.getElementById('mapScroll');
-const mapCanvas = document.getElementById('mapCanvas');
+const stageGrid = document.getElementById('stageGrid');
 const mapNodes = [];
 const mapChests = [];
-const mapChapters = [];
-const mapVignettes = [];
 let activeScreen = 'menu';
-let mapPadTop = MAP_PAD;
-let mapPadBottom = MAP_PAD;
-let refocusHoldUntil = 0;
+let viewEraIndex = 0;   // فصلی که کارت شاهانه اکنون نشان می‌دهد
 
-// مختصات گره هر مرحله: مرحله ۱ پایین‌ترین و مرحله ۱۰۰ بالاترین نقطه
-function levelX(level) {
-  return 50 + MAP_AMP * Math.sin((level - 1) * Math.PI / 4);
-}
 // اندیس فصل (۰ تا ۴) برای هر مرحله
 function chapterIndexOf(level) {
   const safe = Math.max(1, Math.min(MAP_TOTAL, level));
   return Math.min(CHAPTER_COUNT - 1, Math.floor((safe - 1) / CHAPTER_SIZE));
 }
-// گره‌های فصل‌های پایین‌تر به اندازه‌ی شکافِ لوح‌های فصل پایین‌تر می‌آیند
-function levelY(level) {
-  const gapsAbove = CHAPTER_COUNT - 1 - chapterIndexOf(level);
-  return mapPadTop + (MAP_TOTAL - level) * MAP_STEP + MAP_STEP / 2 + gapsAbove * CHAPTER_GAP;
+// تعداد مراحل تکمیل‌شده‌ی یک فصل (۰ تا ۲۰)
+function eraLevelsDone(index) {
+  return Math.max(0, Math.min(CHAPTER_SIZE, state.level - 1 - index * CHAPTER_SIZE));
 }
-function mapHeight() {
-  return mapPadTop + MAP_TOTAL * MAP_STEP + (CHAPTER_COUNT - 1) * CHAPTER_GAP + mapPadBottom;
-}
-// لوح فصل درست پیش از نخستین مرحله‌ی آن فصل (در جهت حرکت سفر: از پایین به بالا)
-function chapterBannerY(index) {
-  const firstLevel = index * CHAPTER_SIZE + 1;
-  return index === 0
-    ? levelY(1) + MAP_STEP * 0.86
-    : levelY(firstLevel) + (MAP_STEP + CHAPTER_GAP) / 2;
+// فصل‌های آینده تا رسیدن به نخستین مرحله‌شان قفل می‌مانند
+function isEraLocked(index) {
+  return index > chapterIndexOf(state.level);
 }
 
-// مسیر پیوسته و نرم S-شکل که از میان هر ۱۰۰ گره عبور می‌کند
-function buildMapPathData() {
-  let d = '';
-  for (let t = 0.5; t <= MAP_TOTAL + 0.5; t += 0.1) {
-    d += (d === '' ? 'M' : 'L') + levelX(t).toFixed(3) + ' ' + levelY(t).toFixed(2);
-  }
-  return d;
-}
-
-// لوح‌های فصل، ویگنت‌های تزئینی و ذرات طلاییِ درون نقشه (زیرِ گره‌ها)
-function buildMapScenery() {
-  const frag = document.createDocumentFragment();
-
-  MAP_CHAPTERS.forEach((chapter, index) => {
-    const banner = document.createElement('div');
-    banner.className = 'map-chapter';
-    banner.dataset.chapter = String(index);
-    banner.innerHTML =
-      '<span class="chapter-plaque">'
-      + '<svg class="chapter-orn" viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>'
-      + '<span class="chapter-txt">'
-      + `<span class="chapter-top"><b class="chapter-no">${chapter.title}</b><i class="chapter-range">${chapter.range}</i></span>`
-      + `<span class="chapter-name">${chapter.name}</span>`
-      + '</span>'
-      + '<svg class="chapter-orn" viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>'
-      + '</span>';
-    frag.appendChild(banner);
-    mapChapters.push(banner);
-  });
-
-  // هر ۴ مرحله یک ویگنت، در سمتِ مخالفِ پیچش مسیر (فضای خالی منحنی S)
-  let kind = 0;
-  for (let t = 2.5; t < MAP_TOTAL - 1; t += 4) {
-    const vignette = document.createElement('div');
-    const type = MAP_VIGNETTES[kind % MAP_VIGNETTES.length];
-    vignette.className = `map-vignette is-${type}`;
-    vignette.dataset.t = String(t);
-    vignette.dataset.side = levelX(t) >= 50 ? 'left' : 'right';
-    vignette.innerHTML = VIGNETTE_ART[type];
-    frag.appendChild(vignette);
-    mapVignettes.push(vignette);
-    kind++;
-  }
-
-  const dust = document.createElement('div');
-  dust.className = 'map-dust';
-  let dustHtml = '';
-  for (let i = 0; i < 34; i++) {
-    const x = ((i * 53) % 94) + 3;
-    const y = (i * 7.3) % 100;
-    const size = 2 + (i % 4);
-    const duration = (5 + (i % 5) * 1.6).toFixed(1);
-    const delay = (-(i * 1.3)).toFixed(1);
-    const opacity = (0.25 + (i % 3) * 0.18).toFixed(2);
-    const drift = (i % 2 ? 1 : -1) * (6 + (i % 4) * 4);
-    dustHtml += `<i style="--x:${x}%;--y:${y.toFixed(2)}%;--s:${size}px;--d:${duration}s;--delay:${delay}s;--o:${opacity};--dx:${drift}px"></i>`;
-  }
-  dust.innerHTML = dustHtml;
-  frag.appendChild(dust);
-
-  mapCanvas.appendChild(frag);
-}
-
+// خانه‌های مراحل در کشوی «انتخاب مرحله»: ۱۰۰ خانه که فقط ۲۰ خانه‌ی فصلِ
+// انتخاب‌شده نمایش داده می‌شود (شبکه‌ی ۴×۵)
 function buildMapNodes() {
-  const starSvg = '<svg aria-hidden="true"><use href="#icoStar"/></svg>';
+  if (!stageGrid) return;
   const frag = document.createDocumentFragment();
-
-  buildMapScenery();
 
   for (let level = 1; level <= MAP_TOTAL; level++) {
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'map-node';
     node.dataset.level = String(level);
-    node.style.left = levelX(level) + '%';
     node.innerHTML =
       `<span class="num">${toPersianNum(level)}</span>` +
-      `<span class="node-stars">${starSvg}${starSvg}${starSvg}</span>` +
-      '<svg class="node-lock" aria-hidden="true"><use href="#icoLock"/></svg>' +
-      '<span class="node-flag"><svg viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>اینجایی</span>';
+      '<svg class="node-lock" aria-hidden="true"><use href="#icoLock"/></svg>';
     frag.appendChild(node);
     mapNodes.push(node);
 
-    // صندوقچه‌ی چوبی-برنجی کنار هر ۱۰ مرحله
+    // صندوقچه‌ی هر ۱۰ مرحله: نشان کوچک روی خانه‌ی همان مرحله
     if (level % 10 === 0) {
-      const chest = document.createElement('button');
-      chest.type = 'button';
+      const chest = document.createElement('span');
       chest.className = 'map-chest';
       chest.dataset.level = String(level);
-      const nodeX = levelX(level);
-      chest.style.left = (nodeX > 50 ? nodeX - 24 : nodeX + 24) + '%';
-      chest.innerHTML =
-        CHEST_ART +
-        `<span class="chest-label">صندوقچه مرحله ${toPersianNum(level)}</span>`;
-      frag.appendChild(chest);
+      chest.innerHTML = CHEST_ART + '<span class="chest-label"></span>';
+      node.appendChild(chest);
       mapChests.push(chest);
     }
   }
 
-  mapCanvas.appendChild(frag);
+  stageGrid.appendChild(frag);
 }
 
-// چیدمان نقشه: حاشیه بالا/پایین به‌اندازه نیم‌صفحه، تا اولین و آخرین گره هم
-// دقیقاً در مرکز عمودی قاب نقشه قرار بگیرند
-function layoutMap() {
-  if (!mapScroll || !mapCanvas) return;
-  const half = Math.round(mapScroll.clientHeight / 2);
-  mapPadTop = Math.max(MAP_PAD, half - MAP_STEP / 2);
-  mapPadBottom = mapPadTop + CHAPTER_GAP;
-  mapCanvas.style.height = mapHeight() + 'px';
-
-  mapNodes.forEach(node => {
-    node.style.top = levelY(Number(node.dataset.level)) + 'px';
-  });
-  mapChests.forEach(chest => {
-    chest.style.top = levelY(Number(chest.dataset.level)) + 'px';
-  });
-  mapChapters.forEach(banner => {
-    banner.style.top = chapterBannerY(Number(banner.dataset.chapter)) + 'px';
-  });
-  mapVignettes.forEach(vignette => {
-    vignette.style.top = levelY(Number(vignette.dataset.t)) + 'px';
-    vignette.style.left = vignette.dataset.side === 'left' ? '19%' : '81%';
-  });
-
-  const topCap = mapCanvas.querySelector('.map-cap--top');
-  if (topCap) topCap.style.top = (levelY(MAP_TOTAL) - 84) + 'px';
-  const bottomCap = mapCanvas.querySelector('.map-cap--bottom');
-  if (bottomCap) bottomCap.style.top = (levelY(1) + 118) + 'px';
-
-  document.getElementById('mapPathSvg').setAttribute('viewBox', `0 0 100 ${mapHeight()}`);
-  const pathData = buildMapPathData();
-  ['mapPathEdge', 'mapPathBase', 'mapPathRail', 'mapPathDim', 'mapPathGlow', 'mapPathDone'].forEach(id => {
-    document.getElementById(id).setAttribute('d', pathData);
-  });
-
-  updateMapStates();
-  positionRefocusPill();
-}
-
+// وضعیت خانه‌های کشوی انتخاب مرحله: تکمیل‌شده / فعلی / قفل + پنهان‌سازی
+// خانه‌های فصل‌های دیگر، و وضعیت صندوقچه‌های هر ۱۰ مرحله
 function updateMapStates() {
   const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
-  const chapterIndex = chapterIndexOf(current);
 
   mapNodes.forEach(node => {
     const level = Number(node.dataset.level);
     node.classList.toggle('is-done', level < current);
     node.classList.toggle('is-current', level === current);
     node.classList.toggle('is-locked', level > current);
+    node.classList.toggle('is-hidden', chapterIndexOf(level) !== viewEraIndex);
   });
 
   mapChests.forEach(chest => {
@@ -963,26 +802,110 @@ function updateMapStates() {
     chest.querySelector('.chest-label').textContent = `مرحله ${toPersianNum(level)} • ${label}`;
     chest.setAttribute('aria-label', `صندوقچه مرحله ${toPersianNum(level)} • ${label}`);
   });
+}
 
-  // لوحِ فصل جاری می‌درخشد و فصل‌های گذشته کمی خاموش می‌شوند
-  mapChapters.forEach(banner => {
-    const index = Number(banner.dataset.chapter);
-    banner.classList.toggle('is-current', index === chapterIndex);
-    banner.classList.toggle('is-done', index < chapterIndex);
+// کارت شاهانه: پرتره، نماد دوران، عنوان، صفت و نوار پیشرفت فصلِ انتخاب‌شده
+function syncEraCard() {
+  const era = ERAS[viewEraIndex];
+  const card = document.getElementById('eraCard');
+  if (!era || !card) return;
+
+  const locked = isEraLocked(viewEraIndex);
+  const done = eraLevelsDone(viewEraIndex);
+  card.classList.toggle('is-locked', locked);
+
+  const portrait = document.getElementById('eraPortraitImg');
+  if (portrait) {
+    portrait.classList.remove('is-broken');
+    portrait.src = `assets/king-${viewEraIndex + 1}.jpg`;
+    portrait.alt = `پرتره‌ی ${era.title}`;
+  }
+  const portraitFallback = document.getElementById('eraPortraitFallback');
+  if (portraitFallback) portraitFallback.textContent = toPersianNum(viewEraIndex + 1);
+
+  const symbol = document.getElementById('eraSymbolImg');
+  if (symbol) {
+    symbol.classList.remove('is-broken');
+    symbol.src = `assets/symbol-${viewEraIndex + 1}.png`;
+    symbol.alt = `نماد ${era.era}`;
+  }
+
+  const pill = document.getElementById('eraPill');
+  if (pill) pill.textContent = era.label;
+  const title = document.getElementById('eraTitle');
+  if (title) title.textContent = era.title;
+  const trait = document.getElementById('eraTrait');
+  if (trait) trait.textContent = era.trait;
+  const progressText = document.getElementById('eraProgressText');
+  if (progressText) {
+    progressText.textContent = `${toPersianNum(done)} / ${toPersianNum(CHAPTER_SIZE)} مرحله`;
+  }
+  const fill = document.getElementById('eraBarFill');
+  if (fill) fill.style.width = `${(done / CHAPTER_SIZE) * 100}%`;
+
+  document.querySelectorAll('#eraDots .era-dot').forEach(dot => {
+    const active = Number(dot.dataset.era) === viewEraIndex;
+    dot.classList.toggle('is-active', active);
+    dot.setAttribute('aria-selected', String(active));
   });
 
-  const refocusLabel = document.getElementById('mapRefocusLabel');
-  if (refocusLabel) refocusLabel.textContent = `بازگشت به مرحله ${toPersianNum(current)}`;
+  const sub = document.getElementById('stageModalSub');
+  if (sub) sub.textContent = `${era.label} • ${era.title}`;
+}
 
-  // بخش طلایی روشن مسیر تا مرحله فعلی
-  const doneRect = document.getElementById('mapDoneRect');
-  const y = levelY(current);
-  doneRect.setAttribute('y', y);
-  doneRect.setAttribute('height', Math.max(0, mapHeight() - y));
+// تالار پادشاهان: وضعیت هر پنج فصل و نشانگر فصلِ انتخاب‌شده
+function syncKingsList() {
+  document.querySelectorAll('#kingsList .king-row').forEach(row => {
+    const index = Number(row.dataset.era);
+    const locked = isEraLocked(index);
+    row.classList.toggle('is-locked', locked);
+    row.classList.toggle('is-active', index === viewEraIndex);
+    const stateEl = row.querySelector('.king-state');
+    if (stateEl) {
+      stateEl.textContent = locked
+        ? 'قفل'
+        : `${toPersianNum(eraLevelsDone(index))} / ${toPersianNum(CHAPTER_SIZE)}`;
+    }
+  });
+}
+
+function buildKingsList() {
+  const host = document.getElementById('kingsList');
+  if (!host) return;
+  const frag = document.createDocumentFragment();
+
+  ERAS.forEach((era, index) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'king-row';
+    row.dataset.era = String(index);
+    row.innerHTML =
+      '<span class="king-thumb">'
+      + `<img class="king-img" src="assets/king-${index + 1}.jpg" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" onerror="this.classList.add('is-broken')">`
+      + `<span class="king-thumb-fallback" aria-hidden="true">${toPersianNum(index + 1)}</span>`
+      + '</span>'
+      + '<span class="king-txt">'
+      + `<b>${era.title}</b><i>${era.label}</i>`
+      + '</span>'
+      + '<span class="king-state"></span>';
+    frag.appendChild(row);
+  });
+
+  host.appendChild(frag);
+}
+
+// پیمایش فصل‌ها با دکمه‌های ‹ ›، نقطه‌ها و تالار پادشاهان
+function setViewEra(index) {
+  const clamped = Math.max(0, Math.min(CHAPTER_COUNT - 1, index));
+  if (clamped === viewEraIndex) return;
+  viewEraIndex = clamped;
+  syncEraCard();
+  updateMapStates();
+  syncKingsList();
 }
 
 function syncMenuHUD() {
-  const coins = document.getElementById('menuCoins');
+  const coins = document.getElementById('menuCoinCount');
   if (coins) coins.textContent = toPersianNum(state.coins);
 
   const piggyText = document.getElementById('menuPiggyText');
@@ -994,14 +917,14 @@ function syncMenuHUD() {
   const ctaLabel = document.getElementById('playCtaLabel');
   if (ctaLabel) ctaLabel.textContent = `ادامه بازی • مرحله ${toPersianNum(state.level)}`;
 
-  // خط دوم دکمه: نام فصلِ فعال
+  // خط دوم دکمه: دوران و پادشاهِ فصلِ فعال
+  const era = ERAS[chapterIndexOf(state.level)];
   const ctaChapter = document.getElementById('playCtaChapter');
-  if (ctaChapter) {
-    const chapter = MAP_CHAPTERS[chapterIndexOf(state.level)];
-    ctaChapter.textContent = `${chapter.title} • ${chapter.name}`;
-  }
+  if (ctaChapter) ctaChapter.textContent = `${era.era} • ${era.title}`;
 
+  syncEraCard();
   updateMapStates();
+  syncKingsList();
   syncPiggyModal();
 }
 
@@ -1037,59 +960,13 @@ function showScreen(name) {
   }, 390);
 
   if (name === 'menu') {
+    viewEraIndex = chapterIndexOf(state.level);
     syncMenuHUD();
-    centerActiveLevel(true);
   } else {
     resizeCanvas();
     positionToastLayer();
   }
   updateComboUI();
-}
-
-// اسکرول نرم تا قرارگیری مرحله فعلی در مرکز عمودی نقشه
-function centerActiveLevel(smooth) {
-  if (!mapScroll) return;
-  const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
-  const target = levelY(current) - mapScroll.clientHeight / 2;
-  const max = mapScroll.scrollHeight - mapScroll.clientHeight;
-  const top = Math.max(0, Math.min(max, target));
-  // در حین اسکرول برنامه‌ای، قرص «بازگشت» نباید دوباره ظاهر شود
-  refocusHoldUntil = performance.now() + (smooth ? 750 : 0);
-  if (smooth && typeof mapScroll.scrollTo === 'function') {
-    mapScroll.scrollTo({ top, behavior: 'smooth' });
-  } else {
-    mapScroll.scrollTop = top;
-  }
-  hideRefocusPill();
-}
-
-// قرص شناور «بازگشت به مرحله X»: وقتی بازیکن از مرحله‌ی فعلی دور می‌شود
-function hideRefocusPill() {
-  const pill = document.getElementById('mapRefocusBtn');
-  if (pill) pill.classList.remove('is-visible');
-}
-
-function updateRefocusPill() {
-  const pill = document.getElementById('mapRefocusBtn');
-  if (!pill || !mapScroll) return;
-  const viewH = mapScroll.clientHeight;
-  if (!viewH || performance.now() < refocusHoldUntil) {
-    pill.classList.remove('is-visible');
-    return;
-  }
-  const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
-  const drift = Math.abs(levelY(current) - mapScroll.scrollTop - viewH / 2);
-  pill.classList.toggle('is-visible', drift > viewH * 0.34);
-}
-
-// قرص روی لبه‌ی پایینی قاب نقشه می‌نشیند (بالای دکمه‌ی ادامه بازی)
-function positionRefocusPill() {
-  const pill = document.getElementById('mapRefocusBtn');
-  if (!pill || !mapScroll || !menuScreen) return;
-  const menuRect = menuScreen.getBoundingClientRect();
-  const mapRect = mapScroll.getBoundingClientRect();
-  if (!menuRect.height || !mapRect.height) return;
-  pill.style.bottom = `${Math.round(menuRect.bottom - mapRect.bottom + 14)}px`;
 }
 
 // ذرات طلایی معلق پس‌زمینه منو
@@ -1146,7 +1023,13 @@ function bindMenuEvents() {
   const homeBtn = document.getElementById('homeBtn');
   if (homeBtn) homeBtn.addEventListener('click', () => showScreen('menu'));
 
-  if (mapCanvas) mapCanvas.addEventListener('click', onMapClick);
+  // کشوی انتخاب مرحله: خانه‌های فصلِ انتخاب‌شده و صندوقچه‌های هر ۱۰ مرحله
+  if (stageGrid) {
+    stageGrid.addEventListener('click', (e) => {
+      onMapClick(e);
+      if (activeScreen === 'game') closeModal(document.getElementById('stageModal'));
+    });
+  }
 
   const menuCoinBox = document.getElementById('menuCoinBox');
   if (menuCoinBox) {
@@ -1168,18 +1051,68 @@ function bindMenuEvents() {
   const dockSettingsBtn = document.getElementById('dockSettingsBtn');
   if (dockSettingsBtn) dockSettingsBtn.addEventListener('click', () => openModalById('settingsModal'));
 
-  const dockMapBtn = document.getElementById('dockMapBtn');
-  if (dockMapBtn) dockMapBtn.addEventListener('click', () => centerActiveLevel(true));
-
-  // قرص بازگشت به مرحله‌ی فعلی + پایش اسکرول نقشه
-  const refocusBtn = document.getElementById('mapRefocusBtn');
-  if (refocusBtn) {
-    refocusBtn.addEventListener('click', () => {
-      sound.playSnap();
-      centerActiveLevel(true);
+  const dockKingsBtn = document.getElementById('dockKingsBtn');
+  if (dockKingsBtn) {
+    dockKingsBtn.addEventListener('click', () => {
+      syncKingsList();
+      openModalById('kingsModal');
     });
   }
-  if (mapScroll) mapScroll.addEventListener('scroll', updateRefocusPill, { passive: true });
+
+  const stagePickerBtn = document.getElementById('stagePickerBtn');
+  if (stagePickerBtn) {
+    stagePickerBtn.addEventListener('click', () => {
+      updateMapStates();
+      openModalById('stageModal');
+    });
+  }
+
+  // پیمایش فصل‌ها: دکمه‌های ‹ ›، نقطه‌های صفحه‌بندی و کشیدن روی کارت
+  const eraPrevBtn = document.getElementById('eraPrevBtn');
+  if (eraPrevBtn) {
+    eraPrevBtn.addEventListener('click', () => {
+      sound.playSnap();
+      setViewEra(viewEraIndex - 1);
+    });
+  }
+  const eraNextBtn = document.getElementById('eraNextBtn');
+  if (eraNextBtn) {
+    eraNextBtn.addEventListener('click', () => {
+      sound.playSnap();
+      setViewEra(viewEraIndex + 1);
+    });
+  }
+  document.querySelectorAll('#eraDots .era-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      sound.playSnap();
+      setViewEra(Number(dot.dataset.era));
+    });
+  });
+
+  const eraCard = document.getElementById('eraCard');
+  if (eraCard) {
+    let swipeStartX = null;
+    eraCard.addEventListener('pointerdown', (e) => { swipeStartX = e.clientX; });
+    eraCard.addEventListener('pointerup', (e) => {
+      if (swipeStartX === null) return;
+      const dx = e.clientX - swipeStartX;
+      swipeStartX = null;
+      if (Math.abs(dx) < 40) return;
+      setViewEra(viewEraIndex + (dx > 0 ? 1 : -1));
+    });
+    eraCard.addEventListener('pointercancel', () => { swipeStartX = null; });
+  }
+
+  // تالار پادشاهان: انتخاب فصل، کارت شاهانه را روی همان پادشاه می‌برد
+  const kingsList = document.getElementById('kingsList');
+  if (kingsList) {
+    kingsList.addEventListener('click', (e) => {
+      const row = e.target.closest('.king-row');
+      if (!row) return;
+      setViewEra(Number(row.dataset.era));
+      closeModal(document.getElementById('kingsModal'));
+    });
+  }
 
   document.getElementById('breakPiggyBtn').addEventListener('click', breakPiggyBank);
   document.getElementById('rewardedAdBtn').addEventListener('click', () => window.GameMonetization.showRewardedAd());
@@ -1229,22 +1162,15 @@ function bindMenuEvents() {
       }
     }
   });
-
-  window.addEventListener('resize', () => {
-    layoutMap();
-    centerActiveLevel(false);
-  });
 }
 
 function initMenuScreen() {
   buildMapNodes();
+  buildKingsList();
   initMenuDust();
-  layoutMap();
+  viewEraIndex = chapterIndexOf(state.level);
   syncMenuHUD();
   syncSettingsUI();
-  // بارِ اول: پرش بی‌درنگ به مرحله‌ی فعلی؛ از این پس اسکرول نرم
-  centerActiveLevel(false);
-  updateRefocusPill();
 }
 
 window.onload = function () {

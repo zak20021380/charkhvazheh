@@ -1,76 +1,47 @@
 /* ============================================================================
- *  css/menu.css — menu screen, 100-level saga map, milestone chests
+ *  css/menu.css — Grand Royal Portrait Showcase (home screen)
  *  ----------------------------------------------------------------------------
  *  چرخ‌واژه — split stylesheet (cascade order preserved).
  *  Load order in index.html: theme.css → game.css → menu.css → modals.css
- *  Contents: menu status row · ebony-and-brass hero emblem & dust · 100-level
- *  saga map (carved oak / brass medallions, ebony road with golden core) ·
- *  chapter plaques · scenic vignettes & map dust · chest pedestals ·
- *  refocus pill · primary CTA · three-tab dock.
+ *  Contents: golden-hour sandstone & royal lapis backdrop · lapis HUD synced
+ *  with #game-screen · lapis-and-gold title crest · imperial archway king card
+ *  (portrait + era medallion + 3D progress bar + pagination dots) · action dock
+ *  (stage-picker pill + forged-gold CTA) · lapis bottom nav · stage grid modal
+ *  · hall of kings modal.
+ *  The winding level road, its nodes and its path graphics are gone from the
+ *  home screen; the 100 stage cells live in the stage-picker drawer instead.
  * ==========================================================================*/
 
 /* ================================================================
-   MENU — TOP STATUS ROW
+   MENU — GOLDEN-HOUR SANDSTONE & ROYAL LAPIS BACKDROP
    ================================================================ */
-.menu-top {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
+#menu-screen {
+  isolation: isolate;
+  background: linear-gradient(180deg, #162B5C 0%, #2B1F47 38%, #8F5629 78%, #C98242 100%);
+}
+/* پس‌زمینه‌ی تمام‌عرض برای نمایشگرهای پهن (ستون بازی ۴۴۰ پیکسل است) */
+#menu-screen::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #162B5C 0%, #2B1F47 38%, #8F5629 78%, #C98242 100%);
+}
+/* قاب معماری ظریف: خط زرین نازک + ستون‌های شیاردار در دو لبه */
+#menu-screen::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 226, 150, 0.18);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 226, 150, 0.06) 0 2px, transparent 2px 12px) left / 20px 100% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 226, 150, 0.06) 0 2px, transparent 2px 12px) right / 20px 100% no-repeat;
 }
 
-.menu-coin {
-  height: 38px;
-  padding: 4px 5px 4px 10px;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-.menu-coin .coin-ic { width: 22px; }
-.menu-coin .coin-num {
-  min-width: 2.7em;
-  text-align: center;
-  font-size: 15px;
-  letter-spacing: 0.4px;
-}
-.menu-coin .coin-plus { width: 24px; height: 24px; }
-
-.menu-piggy {
-  height: 38px;
-  padding: 4px 11px 7px;
-  gap: 6px;
-  border-radius: 999px;
-  flex: 0 0 auto;
-}
-.menu-piggy .piggy-ic svg { width: 22px; }
-.menu-piggy .piggy-label { font-size: 9.5px; }
-.menu-piggy .piggy-count { font-size: 14px; }
-.menu-piggy .piggy-track { inset-inline: 11px; bottom: 4px; height: 3px; }
-
-.menu-gear {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  background: linear-gradient(180deg, rgba(22, 110, 124, 0.78) 0%, rgba(7, 50, 58, 0.92) 100%);
-  border: 1px solid rgba(255, 215, 100, 0.3);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-.menu-gear:active { transform: scale(0.92); filter: brightness(1.15); }
-.menu-gear svg { width: 21px; height: 21px; color: #ffe6a8; }
-
-/* ================================================================
-   MENU — HERO EMBLEM + AMBIENT GOLDEN DUST
-   ================================================================ */
 .menu-dust {
   position: absolute;
   inset: 0;
@@ -85,7 +56,7 @@
   width: var(--s);
   height: var(--s);
   border-radius: 50%;
-  background: radial-gradient(circle, #ffe9a3 0%, rgba(245, 185, 66, 0.65) 55%, rgba(245, 185, 66, 0) 100%);
+  background: radial-gradient(circle, #FFF3CF 0%, rgba(255, 210, 76, 0.65) 55%, rgba(255, 210, 76, 0) 100%);
   opacity: 0;
   animation: dustRise var(--d) linear var(--delay) infinite;
 }
@@ -96,543 +67,527 @@
   100% { transform: translate3d(var(--dx), -86vh, 0) scale(1.2); opacity: 0; }
 }
 
-.hero {
+/* ================================================================
+   MENU — TOP HUD (synced with #game-screen, direction: ltr)
+   ================================================================ */
+.menu-top {
   position: relative;
   z-index: 2;
   width: 100%;
   flex: 0 0 auto;
-  height: clamp(56px, 9.8vh, 80px);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  direction: ltr;
 }
-.hero-emblem {
+
+/* کپسول لاجوردی سکه با جایگاه تصویر سکه‌ی کوروش */
+.menu-coin {
   position: relative;
-  width: min(100%, 352px);
-  height: 100%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 26px;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+  height: 40px;
+  padding: 2px 5px 2px 4px;
+  gap: 6px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, 0.32), inset 0 1px 0 rgba(255, 246, 205, 0.38);
 }
-.hero-frame {
-  position: absolute;
-  inset: 0;
+.coin-slot {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #F5C249;
+  background: radial-gradient(circle at 35% 30%, #2B4FA8 0%, #0C1C45 100%);
+  box-shadow: 0 2px 4px rgba(7, 16, 41, 0.5);
+}
+.coin-img {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
+  object-fit: cover;
+  border-radius: 50%;
 }
-.hero-title {
+.coin-img.is-broken { display: none; }
+/* جانشین مینیمال زرین-لاجوردی وقتی تصویر سکه موجود نباشد */
+.coin-fallback { display: none; }
+.coin-img.is-broken + .coin-fallback {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.coin-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  background: linear-gradient(135deg, #FFE46B 0%, #E89A10 100%);
+}
+.menu-coin .coin-num {
+  min-width: 2.6em;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 0.2px;
+  text-shadow: 0 2px 1px #071029;
+}
+.menu-coin .coin-plus {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(180deg, #8CE88F 0%, #2E9E3F 100%);
+  border: 1.5px solid #EAFBEA;
+  box-shadow: 0 2px 0 #1C6B2A, inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* کپسول صندوقچه‌ی فیروزه‌ای */
+.menu-piggy {
+  position: relative;
+  height: 40px;
+  padding: 2px 10px 2px 4px;
+  gap: 6px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  overflow: visible;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, 0.32), inset 0 1px 0 rgba(255, 246, 205, 0.38);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.menu-piggy:active { transform: scale(0.95); filter: brightness(1.12); }
+.menu-piggy .piggy-ic { margin-top: -8px; }
+.menu-piggy .piggy-ic svg {
+  width: 34px;
+  height: 34px;
+  margin-inline-start: -6px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 1px rgba(30, 15, 3, 0.4));
+}
+.menu-piggy .piggy-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+.menu-piggy .piggy-count {
+  margin-top: 0;
+  font-size: 12px;
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 1px 1px #071029;
+}
+.menu-piggy .piggy-track {
+  position: static;
+  width: 46px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(7, 16, 41, 0.8);
+  border: 1px solid rgba(245, 194, 73, 0.6);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.menu-piggy .piggy-track > i {
+  background: linear-gradient(180deg, #FFE082 0%, #D4952A 100%);
+  box-shadow: 0 0 6px rgba(255, 210, 76, 0.8);
+}
+
+.menu-gear {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, 0.32), inset 0 1px 0 rgba(255, 246, 205, 0.38);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.menu-gear:active { transform: scale(0.92); filter: brightness(1.15); }
+.menu-gear svg { width: 20px; height: 20px; color: #FFE49A; }
+
+/* ================================================================
+   MENU — TITLE CREST (lapis plaque + gold-rimmed emblem slot)
+   ================================================================ */
+.crest {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.crest-emblem {
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  margin-bottom: -14px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #F5C249;
+  background: radial-gradient(circle at 35% 28%, #2B4FA8 0%, #0C1C45 100%);
+  box-shadow: 0 0 0 2px #0C1C45, 0 4px 10px rgba(7, 16, 41, 0.45), inset 0 1px 0 rgba(255, 246, 205, 0.4);
+}
+.crest-emblem-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  object-fit: contain;
+}
+.crest-emblem-img.is-broken { display: none; }
+.crest-emblem-fallback { display: none; }
+.crest-emblem-img.is-broken + .crest-emblem-fallback {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.crest-emblem-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  background: linear-gradient(135deg, #FFE46B 0%, #E89A10 100%);
+}
+.crest-emblem-fallback::after {
+  content: '';
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: #0C1C45;
+  border: 1.5px solid #F5C249;
+}
+.crest-plaque {
+  position: relative;
+  width: min(100%, 300px);
+  padding: 18px 22px 9px;
+  border-radius: 18px;
+  text-align: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 4px 0 #071029, 0 10px 20px rgba(7, 16, 41, 0.4), inset 0 1px 0 rgba(255, 246, 205, 0.38);
+}
+.crest-title {
   position: relative;
   margin: 0;
-  font-size: clamp(22px, 6.4vw, 30px);
+  font-size: clamp(20px, 6vw, 26px);
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: 0.4px;
-  background: linear-gradient(180deg, #fffdf0 0%, #ffe38a 40%, #f5b942 70%, #c97f0c 100%);
+  background: linear-gradient(180deg, #FFFDF0 0%, #FFE38A 40%, #F5B942 70%, #C97F0C 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+  filter: drop-shadow(0 2px 2px rgba(7, 16, 41, 0.7));
 }
-.hero-shimmer {
+.crest-shimmer {
   position: absolute;
   top: -40%;
   bottom: -40%;
   left: 0;
   width: 42%;
   pointer-events: none;
-  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 0%, rgba(255, 249, 219, 0.4) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 0%, rgba(255, 249, 219, 0.38) 50%, rgba(255, 255, 255, 0) 100%);
   transform: translateX(-140%) skewX(-18deg);
-  animation: heroSweep 5.4s ease-in-out infinite;
+  animation: crestSweep 5.4s ease-in-out infinite;
 }
-@keyframes heroSweep {
+@keyframes crestSweep {
   0%, 58% { transform: translateX(-140%) skewX(-18deg); }
   100% { transform: translateX(330%) skewX(-18deg); }
 }
 
 /* ================================================================
-   MENU — 100-LEVEL WINDING MAP
+   MENU — IMPERIAL ARCHWAY KING CARD
    ================================================================ */
-.map-scroll {
+.era-stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  direction: ltr;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-}
-.map-scroll::-webkit-scrollbar { display: none; }
-
-.map-canvas {
-  position: relative;
-  width: 100%;
-  height: calc(100 * var(--map-step, 86px) + 4 * var(--map-chapter-gap, 62px) + 2 * var(--map-pad, 46px));
-}
-
-.map-path {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.map-cap {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  direction: rtl;
-  white-space: nowrap;
-  font-size: 10px;
-  font-weight: 800;
-  color: #ffe9b8;
-  background: linear-gradient(180deg, #2B2F34 0%, #1A1D21 60%, #0E1012 100%);
-  border: 1px solid #D8AE5E;
-  box-shadow: 0 3px 0 #23140A, 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 180, 0.22);
-}
-.map-cap--top { top: 8px; }
-.map-cap--bottom { top: calc(100% - 34px); }
-.map-cap svg { width: 12px; height: 12px; flex: 0 0 auto; }
-
-.map-node {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 2;
   display: grid;
   place-items: center;
-  padding: 0;
-  border-radius: 50%;
-  transition: transform 0.16s ease, filter 0.16s ease;
 }
-.map-node:active { transform: translate(-50%, -50%) scale(0.92); filter: brightness(1.08); }
-.map-node .num {
+.era-wrap {
   position: relative;
-  z-index: 1;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  direction: rtl;
+  width: min(100%, 340px);
 }
-/* حلقه‌ی حکاکی‌شده‌ی درونی مدالیون‌های چوبی */
-.map-node.is-done::after,
-.map-node.is-current::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  border: 1px solid rgba(110, 62, 18, 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 238, 200, 0.4);
-  pointer-events: none;
-}
-
-/* ۱) مراحل تکمیل‌شده — مدالیون چوب بلوط عسلیِ حکاکی‌شده با قاب برنجی */
-.map-node.is-done {
-  width: 46px;
-  height: 46px;
-  color: #230E03;
-  background: linear-gradient(180deg, #E8BA7E 0%, #CE934E 78%, #A66829 100%);
-  border: 2.5px solid #D8AE5E;
-  box-shadow:
-    0 4px 0 #6E3E12,
-    0 9px 16px rgba(0, 0, 0, 0.5),
-    inset 0 2px 2px rgba(255, 240, 205, 0.62),
-    inset 0 -3px 5px rgba(110, 62, 18, 0.34);
-}
-.map-node.is-done .num {
-  font-size: 15px;
-  text-shadow: 0 1px 0 rgba(255, 228, 176, 0.55);
-}
-
-/* ۲) مرحله فعلی — مدالیون کانونی ۱.۲۲ برابر با هاله‌ی طلایی و حلقه‌ی تپنده */
-.map-node.is-current {
-  width: 46px;
-  height: 46px;
-  z-index: 4;
-  transform: translate(-50%, -50%) scale(1.22);
-  color: #230E03;
-  background: linear-gradient(180deg, #FFF3CF 0%, #F6C56B 42%, #CE934E 82%, #A66829 100%);
-  border: 2.5px solid #D8AE5E;
-  box-shadow:
-    0 4px 0 #6E3E12,
-    0 10px 22px rgba(0, 0, 0, 0.55),
-    0 0 26px rgba(245, 185, 66, 0.85),
-    0 0 0 6px rgba(245, 185, 66, 0.16),
-    inset 0 2px 3px rgba(255, 250, 225, 0.85);
-  animation: nodeBreath 2.6s ease-in-out infinite;
-}
-.map-node.is-current .num { font-size: 17px; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.7); }
-.map-node.is-current:active {
-  animation: none;
-  transform: translate(-50%, -50%) scale(1.14);
-}
-@keyframes nodeBreath {
-  0%, 100% { transform: translate(-50%, -50%) scale(1.22); }
-  50% { transform: translate(-50%, -50%) scale(1.26); }
-}
-.map-node.is-current::before {
-  content: '';
-  position: absolute;
-  inset: -9px;
-  border-radius: 50%;
-  border: 2px solid rgba(216, 174, 94, 0.9);
-  box-shadow: 0 0 12px rgba(245, 185, 66, 0.6);
-  animation: nodeHalo 1.9s ease-out infinite;
-  pointer-events: none;
-}
-@keyframes nodeHalo {
-  0% { transform: scale(0.86); opacity: 0.95; }
-  72% { transform: scale(1.3); opacity: 0; }
-  100% { transform: scale(1.3); opacity: 0; }
-}
-
-/* ۳) مراحل قفل‌شده — مدالیون آبنوسِ فرورفته با قاب برنزی مات */
-.map-node.is-locked {
-  width: 44px;
-  height: 44px;
-  color: rgba(255, 240, 210, 0.46);
-  background: radial-gradient(circle at 50% 28%, #2B2F34 0%, #1A1D21 58%, #0E1012 100%);
-  border: 1.5px solid #8A6A3A;
-  box-shadow:
-    inset 0 3px 7px rgba(0, 0, 0, 0.8),
-    inset 0 -1px 0 rgba(255, 224, 160, 0.07),
-    0 2px 6px rgba(0, 0, 0, 0.45);
-}
-.map-node.is-locked .num { font-size: 13.5px; }
-
-.node-stars {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  gap: 1px;
-  pointer-events: none;
-}
-.map-node.is-done .node-stars { display: flex; }
-.node-stars svg {
-  width: 12px;
-  height: 12px;
-  display: block;
-  filter: drop-shadow(0 1px 0 #6E3E12) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
-}
-
-.node-lock {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 16px;
-  height: 16px;
-  display: none;
-  opacity: 0.9;
-  filter: saturate(0.7) brightness(0.88) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
-}
-.map-node.is-locked .node-lock { display: block; }
-
-.node-flag {
-  position: absolute;
-  bottom: calc(100% + 15px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  direction: rtl;
-  white-space: nowrap;
-  font-size: 10.5px;
-  font-weight: 900;
-  color: #230E03;
-  background: linear-gradient(180deg, #FFF3CF 0%, #F5C56B 55%, #D8AE5E 100%);
-  border: 1px solid #FFF9E2;
-  box-shadow: 0 3px 0 #6E3E12, 0 6px 12px rgba(0, 0, 0, 0.5);
-  animation: flagFloat 2.4s ease-in-out infinite;
-  pointer-events: none;
-}
-.map-node.is-current .node-flag { display: inline-flex; }
-.node-flag::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  margin-left: -5px;
-  border: 5px solid transparent;
-  border-top-color: #D8AE5E;
-}
-.node-flag svg { width: 10px; height: 10px; flex: 0 0 auto; }
-@keyframes flagFloat {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-4px); }
-}
-
-/* صندوقچه‌های هر ۱۰ مرحله — چهارسوی چوبی-برنجی روی پایه‌ی حکاکی‌شده */
-.map-chest {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 2;
+.era-card {
+  position: relative;
+  width: 100%;
+  padding: 18px 14px 12px;
+  border-radius: 150px 150px 20px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 0;
-  transition: transform 0.14s ease, filter 0.14s ease;
-}
-.map-chest:active { transform: translate(-50%, -50%) scale(0.92); }
-.map-chest .chest-art {
-  width: 46px;
-  height: 52px;
-  display: block;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
-}
-.map-chest .chest-open { display: none; }
-.map-chest.is-open .chest-open { display: block; }
-.map-chest.is-open .chest-lid { display: none; }
-.map-chest .chest-label {
-  padding: 2px 8px;
-  border-radius: 999px;
-  direction: rtl;
-  white-space: nowrap;
-  font-size: 9px;
-  font-weight: 800;
-  color: #ffe9b8;
-  background: linear-gradient(180deg, rgba(43, 47, 52, 0.92) 0%, rgba(14, 16, 18, 0.95) 100%);
-  border: 1px solid rgba(216, 174, 94, 0.4);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
-}
-.map-chest.is-locked .chest-art { filter: saturate(0.3) brightness(0.6) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55)); }
-.map-chest.is-locked .chest-label { color: rgba(255, 233, 184, 0.5); }
-.map-chest.is-open .chest-label { color: #b7f0d4; border-color: rgba(110, 231, 183, 0.4); }
-.map-chest.is-claimable .chest-art {
-  animation: chestRewardBounce 2s ease-in-out infinite;
-  filter: drop-shadow(0 0 9px rgba(245, 185, 66, 0.8));
-}
-.map-chest.is-claimable .chest-label {
-  border-color: #F5B942;
-  color: #FFF0BD;
-  box-shadow: 0 0 10px rgba(245, 185, 66, 0.45);
-}
-.map-chest.is-just-claimed .chest-art { animation: chestClaimPop 0.62s cubic-bezier(0.2, 1.4, 0.36, 1); }
-@keyframes chestRewardBounce {
-  0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 6px rgba(216, 174, 94, 0.7)); }
-  50% { transform: translateY(-6px); filter: drop-shadow(0 0 14px rgba(245, 185, 66, 0.95)); }
-}
-@keyframes chestClaimPop {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.28) rotate(-4deg); filter: brightness(1.4) drop-shadow(0 0 16px rgba(245, 185, 66, 0.95)); }
-  100% { transform: scale(1); }
+  gap: 10px;
+  background: linear-gradient(180deg, #1B3B82 0%, #122A63 55%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow:
+    0 5px 0 #071029,
+    0 16px 30px rgba(7, 16, 41, 0.45),
+    inset 0 1px 0 rgba(255, 246, 205, 0.35),
+    inset 0 0 0 4px rgba(245, 194, 73, 0.12);
 }
 
-/* ================================================================
-   MENU — CHAPTER PLAQUES · SCENIC VIGNETTES · AMBIENT MAP DUST
-   ================================================================ */
-.map-chapter {
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
-  width: min(90%, 336px);
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-.chapter-plaque {
+/* قاب پرتره‌ی ۱۵۶ پیکسلی زر و فیروزه */
+.era-portrait {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 100%;
-  padding: 7px 13px;
-  border-radius: 14px;
-  direction: rtl;
-  background:
-    radial-gradient(circle at 7px 50%, #FFF6CF 0 1.2px, #C89D54 1.6px 2.6px, rgba(0, 0, 0, 0) 3.1px),
-    radial-gradient(circle at calc(100% - 7px) 50%, #FFF6CF 0 1.2px, #C89D54 1.6px 2.6px, rgba(0, 0, 0, 0) 3.1px),
-    linear-gradient(180deg, #6B4526 0%, #4A2D14 55%, #2F1B0B 100%);
-  border: 1.5px solid #D8AE5E;
-  box-shadow:
-    0 4px 0 #23140A,
-    0 10px 20px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 232, 180, 0.34),
-    inset 0 -3px 7px rgba(0, 0, 0, 0.45);
-  transition: filter 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.chapter-orn {
-  width: 14px;
-  height: 14px;
+  width: 156px;
+  height: 156px;
   flex: 0 0 auto;
-  opacity: 0.85;
 }
-.chapter-txt {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-.chapter-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.chapter-no {
-  font-size: 11px;
-  font-weight: 900;
-  color: #FFF3CF;
-  letter-spacing: 0.3px;
-}
-.chapter-range {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 800;
-  font-style: normal;
-  color: #230E03;
-  background: linear-gradient(180deg, #F6DFAE 0%, #D8AE5E 100%);
-}
-.chapter-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 900;
-  font-style: normal;
-  color: #FFF6DC;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-}
-/* فصل‌های گذشته: کمی خاموش‌تر · فصل جاری: قاب طلایی درخشان */
-.map-chapter.is-done .chapter-plaque { filter: saturate(0.75) brightness(0.9); }
-.map-chapter.is-current .chapter-plaque {
-  border-color: #FFF3CF;
-  box-shadow:
-    0 4px 0 #23140A,
-    0 10px 22px rgba(0, 0, 0, 0.55),
-    0 0 18px rgba(245, 185, 66, 0.45),
-    inset 0 1px 0 rgba(255, 240, 205, 0.5),
-    inset 0 -3px 7px rgba(0, 0, 0, 0.45);
-}
-.map-chapter.is-current .chapter-name { color: #FFF3CF; }
-
-/* ویگنت‌های معماری و گیاهی ایرانی در فضای خالیِ منحنی S */
-.map-vignette {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 0;
-  width: 62px;
-  height: 62px;
-  pointer-events: none;
-  opacity: 0.58;
-}
-.map-vignette svg {
+.portrait-frame {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-}
-.map-vignette::before {
-  content: '';
-  position: absolute;
-  inset: -20%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 185, 66, 0.2) 0%, rgba(245, 185, 66, 0) 70%);
+  overflow: hidden;
+  border: 3px solid #F5C249;
+  background: radial-gradient(circle at 50% 32%, #23479B 0%, #0C1C45 100%);
+  box-shadow: 0 0 0 4px #0C1C45, 0 0 0 6px #17B8C9, 0 6px 14px rgba(7, 16, 41, 0.5);
 }
-.map-vignette.is-lantern { animation: lanternSway 5.2s ease-in-out infinite; }
-.map-vignette.is-lantern::before {
-  background: radial-gradient(circle, rgba(255, 224, 140, 0.42) 0%, rgba(245, 185, 66, 0) 68%);
-  animation: lanternGlow 3.4s ease-in-out infinite;
-}
-@keyframes lanternSway {
-  0%, 100% { transform: translate(-50%, -50%) rotate(-3deg); }
-  50% { transform: translate(-50%, -50%) rotate(3deg); }
-}
-@keyframes lanternGlow {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
-}
-
-/* ذرات طلایی معلق درون نقشه */
-.map-dust {
+.portrait-img { display: block; }
+.portrait-img.is-broken { display: none; }
+/* جانشین: نشان عدد فارسی با قاب زرین */
+.portrait-fallback {
+  display: none;
   position: absolute;
   inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.map-dust i {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--s);
-  height: var(--s);
+  place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle, #FFF3CF 0%, rgba(245, 185, 66, 0.7) 55%, rgba(245, 185, 66, 0) 100%);
-  opacity: 0;
-  animation: mapDustTwinkle var(--d) ease-in-out var(--delay) infinite;
+  border: 2px solid rgba(245, 194, 73, 0.7);
+  background: radial-gradient(circle at 50% 30%, #23479B 0%, #0C1C45 100%);
+  font-size: 54px;
+  font-weight: 900;
+  line-height: 1;
+  color: #FFE46B;
+  text-shadow: 0 2px 4px rgba(7, 16, 41, 0.8);
 }
-@keyframes mapDustTwinkle {
-  0%, 100% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
-  30% { opacity: var(--o); }
-  65% { opacity: var(--o); transform: translate3d(var(--dx), -20px, 0) scale(1.15); }
+.portrait-img.is-broken + .portrait-fallback { display: grid; }
+
+/* مدالیون ۴۲ پیکسلی نماد دوران روی لبه‌ی پایین-راست قاب پرتره */
+.era-medallion {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, #23479B 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 2px 6px rgba(7, 16, 41, 0.55), inset 0 1px 0 rgba(255, 246, 205, 0.4);
+}
+.symbol-img { display: block; }
+.symbol-img.is-broken { display: none; }
+.symbol-fallback { display: none; }
+.symbol-img.is-broken + .symbol-fallback {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #FFE46B 0%, #E89A10 100%);
+  box-shadow: 0 0 6px rgba(255, 210, 76, 0.8);
 }
 
-/* قرص شناور «بازگشت به مرحله X» */
-.map-refocus {
+/* بنر قفل فصل‌های آینده */
+.era-lock {
   position: absolute;
-  left: 50%;
-  bottom: 120px;
-  z-index: 5;
-  transform: translate(-50%, 12px) scale(0.92);
+  inset: 0;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 50%;
+  text-align: center;
+  background: rgba(7, 16, 41, 0.66);
+  border: 2px solid rgba(245, 194, 73, 0.7);
+}
+.era-lock svg { width: 26px; height: 26px; flex: 0 0 auto; }
+.era-lock span {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #FFE49A;
+}
+.era-card.is-locked .era-lock { display: flex; }
+.era-card.is-locked .portrait-frame { filter: saturate(0.55) brightness(0.72); }
+
+.era-meta {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.era-pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #0C1C45;
+  background: linear-gradient(180deg, #FFE9A3 0%, #F5C249 100%);
+  border: 1px solid #FFF6D6;
+  box-shadow: 0 2px 0 #8F5204;
+}
+.era-title {
+  margin: 0;
+  font-size: clamp(20px, 6vw, 26px);
+  font-weight: 900;
+  line-height: 1.15;
+  color: #FFE46B;
+  text-shadow: 0 2px 0 #071029, 0 0 12px rgba(255, 210, 76, 0.35);
+}
+.era-trait {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFF6DC;
+  background: rgba(255, 246, 220, 0.12);
+  border: 1px solid rgba(255, 246, 220, 0.35);
+}
+
+/* نوار پیشرفت سه‌بعدی زرین */
+.era-progress {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.era-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #071029;
+  border: 1.5px solid #F5C249;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(7, 16, 41, 0.6);
+}
+.era-bar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFF3B0 0%, #FFE46B 35%, #E89A10 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 0 rgba(143, 82, 4, 0.5);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.era-progress-txt {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #FFE49A;
+}
+
+/* نقطه‌های صفحه‌بندی پنج فصل */
+.era-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.era-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 246, 205, 0.2);
+  border: 1px solid rgba(245, 194, 73, 0.55);
+  transition: transform 0.16s ease, background 0.16s ease, width 0.16s ease;
+}
+.era-dot:active { transform: scale(0.9); }
+.era-dot.is-active {
+  width: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFE46B 0%, #E89A10 100%);
+  border-color: #FFF6D6;
+  box-shadow: 0 0 8px rgba(255, 210, 76, 0.7);
+}
+
+/* دکمه‌های پیمایش فصل روی لبه‌های کارت */
+.era-nav {
+  position: absolute;
+  top: 96px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #FFE49A;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.era-nav--prev { right: 6px; }
+.era-nav--next { left: 6px; }
+.era-nav svg { width: 16px; height: 16px; }
+.era-nav--prev svg { transform: scaleX(-1); }
+.era-nav:active {
+  transform: translateY(calc(-50% + 2px));
+  box-shadow: 0 1px 0 #071029;
+}
+
+/* ================================================================
+   MENU — ACTION DOCK (stage-picker pill + forged-gold CTA)
+   ================================================================ */
+.menu-actions {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.stage-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
-  direction: rtl;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 900;
-  color: #230E03;
-  background: linear-gradient(180deg, #FFF3CF 0%, #F5C56B 52%, #D8AE5E 100%);
-  border: 1.5px solid #FFF9E2;
-  box-shadow: 0 3px 0 #6E3E12, 0 8px 18px rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #FFE49A;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 1.5px solid #F5C249;
+  box-shadow: 0 2px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.3);
+  transition: transform 0.12s ease, filter 0.12s ease;
 }
-.map-refocus svg { width: 15px; height: 15px; flex: 0 0 auto; }
-.map-refocus.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(-50%, 0) scale(1);
-}
-.map-refocus:active { transform: translate(-50%, 2px) scale(0.96); }
+.stage-pill:active { transform: translateY(1px); filter: brightness(1.15); }
+.stage-pill svg { width: 12px; height: 12px; transform: rotate(-90deg); }
 
-/* ================================================================
-   MENU — PRIMARY CTA + BOTTOM 3-TAB DOCK
-   ================================================================ */
 .play-cta {
   position: relative;
   z-index: 2;
   width: 100%;
   min-height: 58px;
-  padding: 7px 16px;
+  padding: 8px 16px;
   flex: 0 0 auto;
   border-radius: 18px;
   display: flex;
@@ -641,21 +596,21 @@
   gap: 10px;
   overflow: hidden;
   text-align: center;
-  color: #230E03;
-  background: linear-gradient(180deg, #FFF0B8 0%, #F5C56B 38%, #D8AE5E 72%, #A66829 100%);
+  color: #3B1E02;
+  background: linear-gradient(180deg, #FFE46B 0%, #E89A10 100%);
   border: 2px solid #FFF3C4;
   box-shadow:
-    0 5px 0 #6E3E12,
-    0 12px 24px rgba(0, 0, 0, 0.5),
-    inset 0 2px 1px rgba(255, 255, 255, 0.75),
-    inset 0 -3px 6px rgba(110, 62, 18, 0.3);
+    0 4px 0 #8F5204,
+    0 12px 24px rgba(7, 16, 41, 0.45),
+    inset 0 2px 1px rgba(255, 255, 255, 0.7),
+    inset 0 -3px 6px rgba(143, 82, 4, 0.3);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 .play-cta:active {
-  transform: translateY(4px);
+  transform: translateY(3px);
   box-shadow:
-    0 1px 0 #6E3E12,
-    0 4px 10px rgba(0, 0, 0, 0.4),
+    0 1px 0 #8F5204,
+    0 4px 10px rgba(7, 16, 41, 0.4),
     inset 0 2px 1px rgba(255, 255, 255, 0.6);
 }
 .play-cta > svg { width: 22px; height: 22px; flex: 0 0 auto; }
@@ -681,7 +636,7 @@
   font-size: 11px;
   font-weight: 800;
   line-height: 1.15;
-  color: rgba(35, 14, 3, 0.76);
+  color: rgba(59, 30, 2, 0.8);
 }
 .play-cta::after {
   content: '';
@@ -700,6 +655,9 @@
   100% { transform: translateX(430%) skewX(-18deg); }
 }
 
+/* ================================================================
+   MENU — LAPIS BOTTOM NAV
+   ================================================================ */
 .menu-dock {
   position: relative;
   z-index: 2;
@@ -710,15 +668,13 @@
   gap: 6px;
   padding: 6px;
   border-radius: 20px;
-  background: linear-gradient(180deg, rgba(19, 98, 110, 0.74) 0%, rgba(7, 52, 60, 0.92) 100%);
-  border: 1px solid rgba(255, 215, 100, 0.24);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, #173578 0%, #0B1A40 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 4px 0 #071029, 0 10px 22px rgba(7, 16, 41, 0.45), inset 0 1px 0 rgba(255, 246, 205, 0.3);
 }
 .dock-tab {
   position: relative;
-  height: 46px;
+  height: 48px;
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -727,25 +683,227 @@
   gap: 3px;
   font-size: 10.5px;
   font-weight: 800;
-  color: rgba(255, 250, 240, 0.8);
+  color: rgba(255, 246, 220, 0.85);
   transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease;
 }
 .dock-tab svg { width: 20px; height: 20px; }
 .dock-tab:active { transform: scale(0.94); }
 .dock-tab.is-active {
-  color: #ffe6a8;
-  background: linear-gradient(180deg, rgba(245, 185, 66, 0.24) 0%, rgba(245, 185, 66, 0.06) 100%);
-  box-shadow: inset 0 0 0 1px rgba(245, 185, 66, 0.34);
+  color: #FFE49A;
+  background: linear-gradient(180deg, rgba(245, 194, 73, 0.24) 0%, rgba(245, 194, 73, 0.06) 100%);
+  box-shadow: inset 0 0 0 1px rgba(245, 194, 73, 0.4);
 }
-.dock-tab.is-active::after {
-  content: '';
+
+/* ================================================================
+   STAGE PICKER DRAWER — 4×5 grid of the viewed chapter
+   ================================================================ */
+#stageModal .q-card,
+#kingsModal .q-card {
+  background: linear-gradient(180deg, #1B3B82 0%, #122A63 55%, #0C1C45 100%);
+  border-color: #F5C249;
+  box-shadow: 0 24px 70px rgba(7, 16, 41, 0.7), inset 0 1px 0 rgba(255, 246, 205, 0.34);
+}
+#stageModal .q-title,
+#kingsModal .q-title { color: #FFE49A; }
+#stageModal .q-note { color: rgba(255, 246, 220, 0.75); }
+#stageModal .q-close,
+#kingsModal .q-close {
+  color: #FFF0B5;
+  background: rgba(7, 16, 41, 0.6);
+  border-color: rgba(245, 194, 73, 0.55);
+}
+.stage-sub {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #FFE49A;
+}
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  direction: rtl;
+}
+
+.map-node {
+  position: relative;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #FFF8EC;
+  background: linear-gradient(180deg, #23479B 0%, #122A63 100%);
+  border: 1.5px solid rgba(245, 194, 73, 0.45);
+  box-shadow: 0 2px 0 #071029;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.map-node.is-hidden { display: none; }
+.map-node:active { transform: scale(0.94); }
+.map-node .num {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.map-node.is-done {
+  color: #3B1E02;
+  background: linear-gradient(180deg, #FFE46B 0%, #E89A10 100%);
+  border-color: #FFF3C4;
+  box-shadow: 0 2px 0 #8F5204;
+}
+.map-node.is-current {
+  color: #3B1E02;
+  background: linear-gradient(180deg, #FFFDF0 0%, #FFE46B 45%, #E89A10 100%);
+  border-color: #FFFFFF;
+  box-shadow: 0 2px 0 #8F5204, 0 0 14px rgba(255, 210, 76, 0.75);
+}
+.map-node.is-locked {
+  color: rgba(255, 246, 220, 0.45);
+  background: linear-gradient(180deg, #0C1C45 0%, #071029 100%);
+  border-color: rgba(245, 194, 73, 0.25);
+}
+.node-lock {
   position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 3px;
+  bottom: 3px;
+  width: 13px;
+  height: 13px;
+  display: none;
+}
+.map-node.is-locked .node-lock { display: block; }
+
+/* صندوقچه‌ی هر ۱۰ مرحله: نشان کوچک روی خانه‌ی همان مرحله */
+.map-chest {
+  position: absolute;
+  top: -8px;
+  left: -5px;
   width: 22px;
-  height: 3px;
+  height: 25px;
+  display: block;
+}
+.map-chest .chest-art {
+  width: 22px;
+  height: 25px;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgba(7, 16, 41, 0.6));
+}
+.map-chest .chest-open { display: none; }
+.map-chest.is-open .chest-open { display: block; }
+.map-chest.is-open .chest-lid { display: none; }
+.map-chest .chest-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.map-chest.is-locked .chest-art {
+  filter: saturate(0.3) brightness(0.65) drop-shadow(0 2px 2px rgba(7, 16, 41, 0.6));
+}
+.map-chest.is-claimable .chest-art {
+  animation: chestRewardBounce 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 210, 76, 0.9));
+}
+.map-chest.is-just-claimed .chest-art { animation: chestClaimPop 0.62s cubic-bezier(0.2, 1.4, 0.36, 1); }
+@keyframes chestRewardBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes chestClaimPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28) rotate(-4deg); filter: brightness(1.4) drop-shadow(0 0 12px rgba(255, 210, 76, 0.95)); }
+  100% { transform: scale(1); }
+}
+
+/* ================================================================
+   HALL OF KINGS MODAL
+   ================================================================ */
+.kings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.king-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 16px;
+  text-align: right;
+  color: #FFF8EC;
+  background: linear-gradient(180deg, rgba(7, 16, 41, 0.5) 0%, rgba(7, 16, 41, 0.28) 100%);
+  border: 1px solid rgba(245, 194, 73, 0.35);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.king-row:active { transform: scale(0.98); }
+.king-row.is-active {
+  border-color: #F5C249;
+  box-shadow: 0 0 0 1px rgba(245, 194, 73, 0.5), 0 0 12px rgba(255, 210, 76, 0.25);
+}
+.king-row.is-locked { opacity: 0.62; }
+.king-thumb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 2px solid #F5C249;
+  background: radial-gradient(circle at 50% 30%, #23479B 0%, #0C1C45 100%);
+}
+.king-img { display: block; }
+.king-img.is-broken { display: none; }
+.king-thumb-fallback {
+  display: none;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: #FFE46B;
+}
+.king-img.is-broken + .king-thumb-fallback { display: block; }
+.king-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.king-txt b { font-size: 13px; font-weight: 900; color: #FFE46B; }
+.king-txt i { font-style: normal; font-size: 10px; font-weight: 700; color: rgba(255, 246, 220, 0.75); }
+.king-state {
+  flex: 0 0 auto;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #fff3c4 0%, #f5b942 100%);
-  box-shadow: 0 0 8px rgba(245, 185, 66, 0.9);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #3B1E02;
+  background: linear-gradient(180deg, #FFE9A3 0%, #F5C249 100%);
+}
+.king-row.is-locked .king-state {
+  color: rgba(255, 246, 220, 0.7);
+  background: rgba(7, 16, 41, 0.6);
+  border: 1px solid rgba(245, 194, 73, 0.3);
+}
+
+/* ================================================================
+   SHORT VIEWPORTS · REDUCED MOTION
+   ================================================================ */
+@media (max-height: 700px) {
+  .era-card { padding: 14px 12px 10px; gap: 8px; }
+  .crest-plaque { padding: 16px 20px 7px; }
+  .menu-actions { gap: 6px; }
+  .play-cta { min-height: 52px; }
+  .dock-tab { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-dust i,
+  .crest-shimmer,
+  .play-cta::after,
+  .map-chest.is-claimable .chest-art { animation: none; }
 }

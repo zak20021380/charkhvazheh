@@ -269,7 +269,7 @@ function onMapClick(e) {
   } else if (level === state.level) {
     showScreen('game');
   } else {
-    const chapter = MAP_CHAPTERS[chapterIndexOf(level)];
-    showToast(`ابتدا مراحل قبلی را کامل کن! (${chapter.title})`, 'warn');
+    const chapter = ERAS[chapterIndexOf(level)];
+    showToast(`ابتدا مراحل قبلی را کامل کن! (${chapter.label})`, 'warn');
   }
 }

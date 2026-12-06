@@ -343,25 +343,27 @@
       <!-- ذرات طلایی معلق در پس‌زمینه -->
       <div id="menuDust" class="menu-dust" aria-hidden="true"></div>
 
-      <!-- نوار وضعیت: سکه (راست) • قلک (وسط) • تنظیمات (چپ) -->
+      <!-- نوار وضعیت هم‌سان با صفحه‌ی بازی: سکه • صندوقچه • تنظیمات -->
       <div class="menu-top">
         <div id="menuCoinBox" class="coin-pill menu-coin">
-          <svg class="coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-          <span id="menuCoins" class="coin-num">۱۵۰</span>
+          <span class="coin-slot">
+            <img class="coin-img" src="assets/coin-cyrus.jpg" alt="" onerror="this.classList.add('is-broken')">
+            <span class="coin-fallback" aria-hidden="true"></span>
+          </span>
+          <span id="menuCoinCount" class="coin-num">۱۵۰</span>
           <button id="menuCoinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
             <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#3b1e02" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
             </svg>
           </button>
         </div>
 
-        <button id="menuPiggyBtn" class="hud-chip piggy-pill menu-piggy" type="button" aria-label="قلک کلمات">
-          <span class="piggy-ic"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoPiggy"/></svg></span>
+        <button id="menuPiggyBtn" class="hud-chip piggy-pill menu-piggy" type="button" aria-label="صندوقچه‌ی کلمات">
+          <span class="piggy-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icoChestTurq"/></svg></span>
           <span class="piggy-txt">
-            <span class="piggy-label">قلک</span>
             <span id="menuPiggyText" class="piggy-count">۰/۸</span>
+            <span class="piggy-track"><i id="menuPiggyFill"></i></span>
           </span>
-          <span class="piggy-track"><i id="menuPiggyFill"></i></span>
         </button>
 
         <button id="menuSettingsBtn" class="menu-gear" type="button" aria-label="تنظیمات">
@@ -369,108 +371,95 @@
         </button>
       </div>
 
-      <!-- نشان سلطنتی «چرخ‌واژه»: لوح آبنوس با قاب برنجی عتیقه و درخشش دوره‌ای -->
-      <div class="hero">
-        <div class="hero-emblem">
-          <svg class="hero-frame" viewBox="0 0 360 74" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="heroBrass" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FFF6CF"/>
-                <stop offset="42%" stop-color="#D8AE5E"/>
-                <stop offset="100%" stop-color="#7C4E14"/>
-              </linearGradient>
-              <linearGradient id="heroEbony" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#2B2F34"/>
-                <stop offset="52%" stop-color="#1A1D21"/>
-                <stop offset="100%" stop-color="#0E1012"/>
-              </linearGradient>
-              <linearGradient id="heroSheen" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#FFF6CF" stop-opacity="0.32"/>
-                <stop offset="55%" stop-color="#FFF6CF" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <!-- لوح بیرونی با سرهای نوک‌تیز (کارتوش ایرانی) -->
-            <path d="M70 5H290c16 0 26 6 32 17l16 15-16 15c-6 11-16 17-32 17H70C54 69 44 63 38 52L22 37 38 22C44 11 54 5 70 5Z" fill="url(#heroEbony)" stroke="url(#heroBrass)" stroke-width="2.4" stroke-linejoin="round"/>
-            <!-- خط حکاکی درونی -->
-            <path d="M72 11H288c13 0 21 5 26 13l11 13-11 13c-5 8-13 13-26 13H72C59 63 51 58 46 50L35 37 46 24C51 16 59 11 72 11Z" stroke="#FFE9A3" stroke-opacity="0.26" stroke-width="1"/>
-            <!-- جلای نوری بالای لوح -->
-            <path d="M74 12H286c11 0 18 4 23 10H51c5-6 12-10 23-10Z" fill="url(#heroSheen)"/>
-            <!-- پیچک‌های برنجی دو سر -->
-            <g stroke="url(#heroBrass)" stroke-width="1.7" stroke-linecap="round" fill="none">
-              <path d="M40 37c-8-9-16-9-19-2-2 5 3 9 7 7 2-1 2-5-1-6"/>
-              <path d="M40 37c-8 9-16 9-19 2-2-5 3-9 7-7 2 1 2 5-1 6"/>
-              <path d="M320 37c8-9 16-9 19-2 2 5-3 9-7 7-2-1-2-5 1-6"/>
-              <path d="M320 37c8 9 16 9 19 2 2-5-3-9-7-7-2 1-2 5 1 6"/>
-            </g>
-            <!-- ستاره‌های هشت‌پر و پرچ‌های برنجی -->
-            <svg x="44" y="28" width="18" height="18" viewBox="-8 -8 16 16"><use href="#icoStar8"/></svg>
-            <svg x="298" y="28" width="18" height="18" viewBox="-8 -8 16 16"><use href="#icoStar8"/></svg>
-            <g fill="#FFF3C4">
-              <circle cx="62" cy="18" r="1.5"/><circle cx="298" cy="18" r="1.5"/>
-              <circle cx="62" cy="56" r="1.5"/><circle cx="298" cy="56" r="1.5"/>
-            </g>
-            <!-- تاجک برنجی بالای نشان -->
-            <path d="M168 5l6-4 6 4 6-4 6 4" stroke="url(#heroBrass)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <h1 class="hero-title">چرخ‌واژه</h1>
-          <i class="hero-shimmer"></i>
-        </div>
-      </div>
-
-      <!-- نقشه پیچ‌درپیچ ۱۰۰ مرحله (از مرحله ۱ در پایین تا ۱۰۰ در بالا) -->
-      <div id="mapScroll" class="map-scroll">
-        <div id="mapCanvas" class="map-canvas">
-          <!-- جاده‌ی آبنوس حکاکی‌شده با مغز طلاییِ پیشرفت -->
-          <svg id="mapPathSvg" class="map-path" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <clipPath id="mapDoneClip" clipPathUnits="userSpaceOnUse">
-                <rect id="mapDoneRect" x="0" y="0" width="100" height="0"/>
-              </clipPath>
-            </defs>
-            <path id="mapPathEdge" fill="none" stroke="#4A3417" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-            <path id="mapPathBase" fill="none" stroke="#17191C" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-            <path id="mapPathRail" fill="none" stroke="#0E1012" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-            <path id="mapPathDim" fill="none" stroke="#8A6A3A" stroke-opacity="0.75" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10" vector-effect="non-scaling-stroke"/>
-            <path id="mapPathGlow" fill="none" stroke="#F5B942" stroke-opacity="0.3" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke" clip-path="url(#mapDoneClip)"/>
-            <path id="mapPathDone" fill="none" stroke="#F5B942" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" clip-path="url(#mapDoneClip)"/>
-          </svg>
-          <span class="map-cap map-cap--top"><svg aria-hidden="true"><use href="#icoStar"/></svg>اوج سفر • مرحله ۱۰۰</span>
-          <span class="map-cap map-cap--bottom"><svg aria-hidden="true"><use href="#icoStar"/></svg>آغاز سفر • مرحله ۱</span>
-        </div>
-      </div>
-
-      <!-- قرص شناور بازگشت به مرحله‌ی فعلی (وقتی بازیکن از آن دور می‌شود) -->
-      <button id="mapRefocusBtn" class="map-refocus" type="button" aria-label="بازگشت به مرحله فعلی">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="7.6" stroke="currentColor" stroke-width="2"/>
-          <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
-          <path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <span id="mapRefocusLabel">بازگشت به مرحله ۱</span>
-      </button>
-
-      <!-- دکمه اصلی ادامه بازی -->
-      <button id="playCtaBtn" class="play-cta" type="button">
-        <svg aria-hidden="true"><use href="#icoPlay"/></svg>
-        <span class="cta-txt">
-          <span id="playCtaLabel" class="cta-main">ادامه بازی • مرحله ۱</span>
-          <span id="playCtaChapter" class="cta-sub">فصل اول • باغِ فیروزه و انار</span>
+      <!-- نشان سلطنتی «چرخ‌واژه»: لوح لاجوردی با قاب زر چکش‌خورده و نشان باستانی -->
+      <div class="crest">
+        <span class="crest-emblem">
+          <img id="crestEmblemImg" class="crest-emblem-img" src="assets/crest-emblem.png" alt="" onerror="this.classList.add('is-broken')">
+          <span class="crest-emblem-fallback" aria-hidden="true"></span>
         </span>
-      </button>
+        <div class="crest-plaque">
+          <h1 class="crest-title">چرخ‌واژه</h1>
+          <i class="crest-shimmer"></i>
+        </div>
+      </div>
+
+      <!-- کارت شاهانه‌ی فصل: پرتره‌ی پادشاه، نماد دوران و پیشرفت فصل (بدون هیچ مسیر و گره‌ای) -->
+      <div class="era-stage">
+        <div class="era-wrap">
+          <button id="eraPrevBtn" class="era-nav era-nav--prev" type="button" aria-label="فصل قبلی">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
+          </button>
+
+          <article id="eraCard" class="era-card">
+            <div class="era-portrait">
+              <span class="portrait-frame">
+                <img id="eraPortraitImg" class="portrait-img" src="assets/king-1.jpg" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" onerror="this.classList.add('is-broken')">
+                <span id="eraPortraitFallback" class="portrait-fallback" aria-hidden="true">۱</span>
+              </span>
+              <span class="era-medallion">
+                <img id="eraSymbolImg" class="symbol-img" src="assets/symbol-1.png" alt="" style="width:100%; height:100%; object-fit:contain;" onerror="this.classList.add('is-broken')">
+                <span class="symbol-fallback" aria-hidden="true"></span>
+              </span>
+              <span id="eraLock" class="era-lock">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoLock"/></svg>
+                <span>با تکمیل فصل قبل باز می‌شود</span>
+              </span>
+            </div>
+
+            <div class="era-meta">
+              <span id="eraPill" class="era-pill">فصل اول • دوران مادها</span>
+              <h2 id="eraTitle" class="era-title">دیاکو</h2>
+              <span id="eraTrait" class="era-trait">نماد سلحشوری و عدالت</span>
+              <div class="era-progress">
+                <span class="era-bar"><i id="eraBarFill"></i></span>
+                <span id="eraProgressText" class="era-progress-txt">۰ / ۲۰ مرحله</span>
+              </div>
+            </div>
+
+            <div id="eraDots" class="era-dots" role="tablist" aria-label="فصل‌های سفر">
+              <button class="era-dot is-active" type="button" role="tab" data-era="0" aria-label="فصل اول • دوران مادها"></button>
+              <button class="era-dot" type="button" role="tab" data-era="1" aria-label="فصل دوم • دوران هخامنشی"></button>
+              <button class="era-dot" type="button" role="tab" data-era="2" aria-label="فصل سوم • دوران ساسانی"></button>
+              <button class="era-dot" type="button" role="tab" data-era="3" aria-label="فصل چهارم • دوران افشاریه"></button>
+              <button class="era-dot" type="button" role="tab" data-era="4" aria-label="فصل پنجم • دوران زندیه"></button>
+            </div>
+          </article>
+
+          <button id="eraNextBtn" class="era-nav era-nav--next" type="button" aria-label="فصل بعدی">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- داک اقدام: قرص انتخاب مرحله + دکمه‌ی اصلی ادامه بازی -->
+      <div class="menu-actions">
+        <button id="stagePickerBtn" class="stage-pill" type="button" aria-haspopup="dialog">
+          <span>انتخاب مرحله</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
+        </button>
+
+        <button id="playCtaBtn" class="play-cta" type="button">
+          <svg aria-hidden="true"><use href="#icoPlay"/></svg>
+          <span class="cta-txt">
+            <span id="playCtaLabel" class="cta-main">ادامه بازی • مرحله ۱</span>
+            <span id="playCtaChapter" class="cta-sub">دوران مادها • دیاکو</span>
+          </span>
+        </button>
+      </div>
 
       <!-- داک ناوبری سه‌تب -->
       <nav class="menu-dock" aria-label="ناوبری اصلی">
-        <button id="dockShopBtn" class="dock-tab" type="button">
-          <svg aria-hidden="true"><use href="#icoBag"/></svg>
-          <span>فروشگاه</span>
-        </button>
-        <button id="dockMapBtn" class="dock-tab is-active" type="button">
-          <svg aria-hidden="true"><use href="#icoMap"/></svg>
-          <span>نقشه مراحل</span>
-        </button>
         <button id="dockSettingsBtn" class="dock-tab" type="button">
           <svg aria-hidden="true"><use href="#icoGear"/></svg>
           <span>تنظیمات</span>
+        </button>
+        <button id="dockKingsBtn" class="dock-tab is-active" type="button">
+          <svg viewBox="-8 -8 16 16" aria-hidden="true"><use href="#icoStar8"/></svg>
+          <span>تالار پادشاهان</span>
+        </button>
+        <button id="dockShopBtn" class="dock-tab" type="button">
+          <svg aria-hidden="true"><use href="#icoBag"/></svg>
+          <span>فروشگاه</span>
         </button>
       </nav>
 
@@ -943,6 +932,34 @@
         </div>
         <p id="shopRewardNote" class="q-note">هر ۳۰ ثانیه یک جایزه ویدیویی در انتظار شماست.</p>
         <p id="shopModeNote" class="q-note">خریدها در حالت آزمایشی رایگان هستند.</p>
+      </div>
+    </div>
+
+    <!-- STAGE PICKER MODAL — شبکه‌ی ۴×۵ مراحل فصلِ انتخاب‌شده -->
+    <div id="stageModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="stageModalTitle">
+      <div class="q-card stage-card">
+        <div class="q-head">
+          <h3 id="stageModalTitle" class="q-title">انتخاب مرحله</h3>
+          <button class="q-close" type="button" data-close aria-label="بستن">
+            <svg aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+        </div>
+        <p id="stageModalSub" class="stage-sub">فصل اول • دوران مادها</p>
+        <div id="stageGrid" class="stage-grid" dir="rtl"></div>
+        <p class="q-note">صندوقچه‌ی هر ۱۰ مرحله روی خانه‌ی همان مرحله نشسته است.</p>
+      </div>
+    </div>
+
+    <!-- KINGS HALL MODAL — فهرست پنج پادشاه و وضعیت فصل‌ها -->
+    <div id="kingsModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="kingsModalTitle">
+      <div class="q-card kings-card">
+        <div class="q-head">
+          <h3 id="kingsModalTitle" class="q-title">تالار پادشاهان</h3>
+          <button class="q-close" type="button" data-close aria-label="بستن">
+            <svg aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+        </div>
+        <div id="kingsList" class="kings-list"></div>
       </div>
     </div>
 
