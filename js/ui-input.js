@@ -388,9 +388,15 @@ function checkLevelCompletion() {
   // پاداش و پیشرفت همین‌جا ثبت می‌شوند تا با بستن صفحه در مکث از دست نروند.
   // پیشرفت واژه‌های هدف و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
   // loadLevel بعدی هر دو را از صفر شروع می‌کند.
-  state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? 100 : 0);
-  state.level += 1;
-  saveProgress();
+  if (state.practiceLevel != null) {
+    // تمرین امن: نه سکه و نه پیشرفت؛ تنها جشن پایان مرحله‌ی تمرینی
+    pendingVictory.reward = 0;
+    showToast('پایان تمرین • پاداش و پیشرفتی ثبت نشد', 'info');
+  } else {
+    state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? 100 : 0);
+    state.level += 1;
+    saveProgress();
+  }
 
   // ۳) پس از مکث، مودال پیروزی نرم باز می‌شود
   victoryTimer = setTimeout(openVictoryModal, VICTORY_PAUSE_MS);
@@ -496,6 +502,9 @@ function startNextLevel() {
 
   state.hint = null;
   state.mode = 'IDLE';
+
+  // پایان تمرین امن: بازگشت به مرحله‌ی واقعی بازیکن با همان پیشرفت
+  if (exitPracticeMode()) return;
 
   // مرحله‌ی تازه با مولد قطعی و اندازه‌ی شبکه‌ی جدید
   loadLevel(state.level, 0);
@@ -695,6 +704,120 @@ const ERAS = [
 ];
 const CHAPTER_COUNT = ERAS.length;
 
+// بیست رویداد شاخص تاریخ ایران: چهار رویداد در هر فصل (مراحل ۵، ۱۰، ۱۵ و ۲۰)
+const CHRONICLE_EVENTS = [
+  [
+    {
+      stage: 5,
+      title: 'اتحاد اقوام ماد',
+      story: 'قبایل پراکنده ماد با برگزیدن دیاکو به عنوان قاضی و پادشاه دادگر، نخستین حکومت یکپارچه ایرانی را بنیان نهادند.'
+    },
+    {
+      stage: 10,
+      title: 'ساخت شهر هفت‌حصار هگمتانه',
+      story: 'دیاکو پایتخت باشکوه هگمتانه را با هفت دیوار تو در تو و رنگارنگ بنا کرد تا خزانه و قانون در امنیت کامل باشد.'
+    },
+    {
+      stage: 15,
+      title: 'نبرد با امپراتوری آشور',
+      story: 'سپاه متحد مادها با رشادت سلحشوران ایرانی، قدرت دیرینه آشور را در هم شکست و استقلال فلات ایران را تثبیت کرد.'
+    },
+    {
+      stage: 20,
+      title: 'اوج شکوه پادشاهی ماد',
+      story: 'مرزهای ایران‌زمین از زاگرس تا فلات مرکزی گسترش یافت و پایه‌های نخستین امپراتوری بزرگ ایرانی شکل گرفت.'
+    }
+  ],
+  [
+    {
+      stage: 5,
+      title: 'بنیان‌گذاری پاسارگاد',
+      story: 'کوروش بزرگ پارس و ماد را یکپارچه کرد و کاخ‌ها و باغ‌های شگفت‌انگیز پاسارگاد را در قلب پارس بنا نهاد.'
+    },
+    {
+      stage: 10,
+      title: 'فتح بابل و منشور کوروش',
+      story: 'پس از گشودن بابل بدون خونریزی، فرمان آزادی اقوام و ادیان بر استوانه گِلی کوروش به عنوان نخستین منشور حقوق بشر حک شد.'
+    },
+    {
+      stage: 15,
+      title: 'شکوه تخت جمشید و راه شاهی',
+      story: 'ساخت کاخ آپادانا و جاده ۲۵۰۰ کیلومتری راه شاهی به همراه نخستین سامانه چاپار، ایران را به پیشرفته‌ترین امپراتوری جهان تبدیل کرد.'
+    },
+    {
+      stage: 20,
+      title: 'نبرد با اسکندر و حماسه دربند پارس',
+      story: 'در برابر یورش اسکندر مقدونی، سرداران ایرانی همچون آریوبرزن با مقاومتی افسانه‌ای در دربند پارس از خاک وطن دفاع کردند.'
+    }
+  ],
+  [
+    {
+      stage: 5,
+      title: 'شکوه ایوان مدائن',
+      story: 'طاق کسری به عنوان بزرگ‌ترین طاق آجری جهان باستان در تیسفون ساخته شد تا نماد عظمت معماری و هنر ایران‌شهر باشد.'
+    },
+    {
+      stage: 10,
+      title: 'دانشگاه جندی‌شاپور',
+      story: 'بزرگ‌ترین مرکز علمی و پزشکی جهان با گردهمایی دانشمندان ایرانی، یونانی و هندی در جندی‌شاپور شکوفا شد.'
+    },
+    {
+      stage: 15,
+      title: 'دادگری و ورود شطرنج به ایران',
+      story: 'اصلاحات گسترده انوشیروان در عدالت‌خانه و آوردن بازی شطرنج (چترنگ) و کتاب کلیله و دمنه، عصر طلایی فرهنگ ایران را رقم زد.'
+    },
+    {
+      stage: 20,
+      title: 'تثبیت مرزهای ایران‌شهر',
+      story: 'سپاه ساسانی با ایجاد دژهای استوار مرزی، امنیت جاده ابریشم و آرامش سرزمین‌های ایرانی را تضمین کرد.'
+    }
+  ],
+  [
+    {
+      stage: 5,
+      title: 'بازپس‌گیری خاک ایران',
+      story: 'نادرشاه با فرماندهی بی‌نظیر خود متجاوزان را از سراسر کشور بیرون راند و یکپارچگی دوباره ایران را احیا کرد.'
+    },
+    {
+      stage: 10,
+      title: 'تاج‌گذاری در دشت مغان',
+      story: 'بزرگان ایران در دشت مغان گرد آمدند و نادر را به پادشاهی برگزیدند تا دوران اقتدار دوباره ایران آغاز شود.'
+    },
+    {
+      stage: 15,
+      title: 'فتح هندوستان و نبرد کرنال',
+      story: 'سپاه ایران در نبرد سرنوشت‌ساز کرنال پیروز شد و گنجینه‌های افسانه‌ای همچون تخت طاووس و الماس کوه نور را به ایران بازگرداند.'
+    },
+    {
+      stage: 20,
+      title: 'نخستین ناوگان دریایی ایران',
+      story: 'نادرشاه برای نخستین بار کشتی‌های جنگی مدرن ایران را در خلیج فارس و دریای مازندران به آب انداخت.'
+    }
+  ],
+  [
+    {
+      stage: 5,
+      title: 'پایان آشوب و بازگشت آرامش',
+      story: 'پس از سال‌ها جنگ داخلی، کریم‌خان امنیت و آرامش را به شهرها و راه‌های ایران بازگرداند.'
+    },
+    {
+      stage: 10,
+      title: 'لقب مردمی وکیل‌الرعایا',
+      story: 'کریم‌خان به احترام مردم از پذیرفتن تاج شاهی خودداری کرد و خود را «وکیل‌الرعایا» یعنی نماینده مردم نامید.'
+    },
+    {
+      stage: 15,
+      title: 'ساخت ارگ کریم‌خان و بازار وکیل',
+      story: 'شیراز به پایتخت هنر و معماری ایران تبدیل شد و بناهای ماندگاری چون ارگ، مسجد و بازار وکیل ساخته شدند.'
+    },
+    {
+      stage: 20,
+      title: 'شکوفایی فرهنگ و پایان سفر تاریخ',
+      story: 'در سایه امنیت و رونق تجارت، هنر و ادب فارسی جان تازه‌ای گرفت و سفر شکوهمند تاریخ ایران به سرانجام رسید.'
+    }
+  ]
+];
+
 // صندوقچه‌ی چوبی-برنجی روی پایه‌ی حکاکی‌شده (درپوش بسته + حالت باز)
 const CHEST_ART =
   '<svg class="chest-art" viewBox="0 0 64 72" fill="none" aria-hidden="true">'
@@ -729,8 +852,10 @@ const gameScreen = document.getElementById('game-screen');
 const stageGrid = document.getElementById('stageGrid');
 const mapNodes = [];
 const mapChests = [];
+const mapScrolls = [];
 let activeScreen = 'menu';
 let viewEraIndex = 0;   // فصلی که کارت شاهانه اکنون نشان می‌دهد
+let selectedStageLevel = 1; // مرحله‌ی انتخاب‌شده در لوح سفرنامه
 
 // اندیس فصل (۰ تا ۴) برای هر مرحله
 function chapterIndexOf(level) {
@@ -772,6 +897,16 @@ function buildMapNodes() {
       node.appendChild(chest);
       mapChests.push(chest);
     }
+
+    // طومار زرین رویدادهای شاخص: مراحل ۵، ۱۰، ۱۵ و ۲۰ هر فصل
+    if (level % 5 === 0) {
+      const scroll = document.createElement('span');
+      scroll.className = 'map-scroll';
+      scroll.dataset.level = String(level);
+      scroll.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoScroll"/></svg>';
+      node.appendChild(scroll);
+      mapScrolls.push(scroll);
+    }
   }
 
   stageGrid.appendChild(frag);
@@ -802,6 +937,137 @@ function updateMapStates() {
     chest.querySelector('.chest-label').textContent = `مرحله ${toPersianNum(level)} • ${label}`;
     chest.setAttribute('aria-label', `صندوقچه مرحله ${toPersianNum(level)} • ${label}`);
   });
+
+  mapScrolls.forEach(scroll => {
+    const level = Number(scroll.dataset.level);
+    scroll.classList.toggle('is-locked', level > state.level);
+  });
+}
+
+// بازه‌ی رویداد تاریخیِ هر مرحله: چهار بازه‌ی ۵ مرحله‌ای در هر فصل
+function milestoneOf(level) {
+  const chapter = chapterIndexOf(level);
+  const bracket = Math.min(4, Math.ceil((level - chapter * CHAPTER_SIZE) / 5));
+  const event = CHRONICLE_EVENTS[chapter][bracket - 1];
+  return { event, milestoneLevel: chapter * CHAPTER_SIZE + event.stage };
+}
+
+// مرحله‌ی کانونیِ فصلِ دیده‌شده: مرحله‌ی فعلی اگر رویدادش باز شده باشد،
+// وگرنه تازه‌ترین رویدادِ بازشده‌ی همان فصل (یا نخستین مرحله‌ی فصلِ قفل)
+function focusStageForEra(index) {
+  const first = index * CHAPTER_SIZE + 1;
+  const current = Math.max(first, Math.min(first + CHAPTER_SIZE - 1, state.level));
+  if (state.level >= milestoneOf(current).milestoneLevel) return current;
+
+  const reached = CHRONICLE_EVENTS[index].filter(event => state.level >= index * CHAPTER_SIZE + event.stage);
+  return reached.length ? index * CHAPTER_SIZE + reached[reached.length - 1].stage : current;
+}
+
+function syncStageSelection() {
+  mapNodes.forEach(node => {
+    node.classList.toggle('is-selected', Number(node.dataset.level) === selectedStageLevel);
+  });
+}
+
+// کارت سفرنامه: رویداد شاخص بازه‌ی مرحله‌ی انتخاب‌شده + دکمه‌ی تمرین امن
+function renderChronicle(level) {
+  const card = document.getElementById('chronicleCard');
+  if (!card) return;
+
+  const info = milestoneOf(level);
+  const unlocked = state.level >= info.milestoneLevel;
+  const playable = level <= state.level;
+
+  card.classList.toggle('is-unlocked', unlocked);
+  card.classList.toggle('is-locked', !unlocked);
+
+  const stageEl = document.getElementById('chronicleStage');
+  if (stageEl) stageEl.textContent = `مرحله ${toPersianNum(info.event.stage)}`;
+  const titleEl = document.getElementById('chronicleTitle');
+  if (titleEl) titleEl.textContent = info.event.title;
+  const storyEl = document.getElementById('chronicleStory');
+  if (storyEl) storyEl.textContent = info.event.story;
+  const lockEl = document.getElementById('chronicleLock');
+  if (lockEl) lockEl.textContent = `با رسیدن به مرحله ${toPersianNum(info.milestoneLevel)} باز می‌شود`;
+
+  const practiceBtn = document.getElementById('chroniclePracticeBtn');
+  if (practiceBtn) {
+    practiceBtn.textContent = `تمرین مرحله ${toPersianNum(level)}`;
+    practiceBtn.dataset.level = String(level);
+    practiceBtn.classList.toggle('is-hidden', !playable);
+  }
+}
+
+// بازچینی لوح سفرنامه روی فصلِ دیده‌شده (پس از پیمایش فصل‌ها)
+function syncStageTablet() {
+  selectedStageLevel = focusStageForEra(viewEraIndex);
+  syncStageSelection();
+  renderChronicle(selectedStageLevel);
+}
+
+function selectStageTile(level) {
+  selectedStageLevel = level;
+  syncStageSelection();
+  renderChronicle(level);
+  sound.playSnap();
+}
+
+function openStageTablet() {
+  updateMapStates();
+  syncStageTablet();
+  openModalById('stageModal');
+}
+
+// تمرین امن: مرحله‌ی تمرینی روی تخته می‌نشیند، اما پیشرفت واقعی بازیکن
+// (level، claimedChests، سکه، قلک و واژه‌های کشف‌شده) دست‌نخورده می‌ماند.
+function beginPractice(level) {
+  if (state.practiceLevel == null) {
+    state.practiceSnapshot = {
+      level: state.level,
+      coins: state.coins,
+      piggyCount: state.piggyCount,
+      claimedChests: [...state.claimedChests],
+      boardNonce: state.boardNonce,
+      levelScore: state.levelScore,
+      foundTargets: new Set(state.foundTargets),
+      claimedWords: new Set(state.claimedWords)
+    };
+  }
+  state.practiceLevel = level;
+  loadLevel(level, 0);
+}
+
+// خروج از تمرین (پایان مرحله‌ی تمرینی یا بازگشت به منو): بازگردانی پیشرفت واقعی
+function exitPracticeMode() {
+  if (state.practiceLevel == null) return false;
+
+  const snapshot = state.practiceSnapshot;
+  state.practiceLevel = null;
+  state.practiceSnapshot = null;
+
+  if (snapshot) {
+    state.level = snapshot.level;
+    state.coins = snapshot.coins;
+    state.piggyCount = snapshot.piggyCount;
+    state.claimedChests = [...snapshot.claimedChests];
+    state.boardNonce = snapshot.boardNonce;
+    state.levelScore = snapshot.levelScore;
+    state.foundTargets = new Set(snapshot.foundTargets);
+    state.claimedWords = new Set(snapshot.claimedWords);
+  }
+
+  loadLevel(state.level, state.boardNonce, { keepProgress: true });
+  syncMenuHUD();
+  return true;
+}
+
+function startPracticeLevel(level) {
+  if (!Number.isInteger(level) || level < 1 || level > state.level) return;
+
+  beginPractice(level);
+  closeModal(document.getElementById('stageModal'));
+  showScreen('game');
+  showToast(`تمرین مرحله ${toPersianNum(level)} • پیشرفت و پاداش ثبت نمی‌شود`, 'info');
 }
 
 // کارت شاهانه: پرتره، نماد دوران، عنوان، صفت و نوار پیشرفت فصلِ انتخاب‌شده
@@ -902,6 +1168,7 @@ function setViewEra(index) {
   syncEraCard();
   updateMapStates();
   syncKingsList();
+  syncStageTablet();
 }
 
 function syncMenuHUD() {
@@ -940,6 +1207,8 @@ function syncSettingsUI() {
 // جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
 function showScreen(name) {
   if (name === activeScreen) return;
+  // خروج از تمرین پیش از بازگشت به منو تا پیشرفت واقعی نمایش داده شود
+  if (name === 'menu') exitPracticeMode();
   const prevName = activeScreen;
   const prev = prevName === 'menu' ? menuScreen : gameScreen;
   const next = name === 'menu' ? menuScreen : gameScreen;
@@ -1023,11 +1292,23 @@ function bindMenuEvents() {
   const homeBtn = document.getElementById('homeBtn');
   if (homeBtn) homeBtn.addEventListener('click', () => showScreen('menu'));
 
-  // کشوی انتخاب مرحله: خانه‌های فصلِ انتخاب‌شده و صندوقچه‌های هر ۱۰ مرحله
+  // لوح سفرنامه: صندوقچه‌های هر ۱۰ مرحله و انتخاب خانه‌ی مرحله (بدون پرش به بازی)
   if (stageGrid) {
     stageGrid.addEventListener('click', (e) => {
-      onMapClick(e);
-      if (activeScreen === 'game') closeModal(document.getElementById('stageModal'));
+      if (e.target.closest('.map-chest')) {
+        onMapClick(e);
+        return;
+      }
+      const node = e.target.closest('.map-node');
+      if (!node) return;
+      selectStageTile(Number(node.dataset.level));
+    });
+  }
+
+  const practiceBtn = document.getElementById('chroniclePracticeBtn');
+  if (practiceBtn) {
+    practiceBtn.addEventListener('click', () => {
+      startPracticeLevel(Number(practiceBtn.dataset.level));
     });
   }
 
@@ -1062,8 +1343,7 @@ function bindMenuEvents() {
   const stagePickerBtn = document.getElementById('stagePickerBtn');
   if (stagePickerBtn) {
     stagePickerBtn.addEventListener('click', () => {
-      updateMapStates();
-      openModalById('stageModal');
+      openStageTablet();
     });
   }
 

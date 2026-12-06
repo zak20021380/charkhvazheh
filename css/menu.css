@@ -695,7 +695,8 @@
 }
 
 /* ================================================================
-   STAGE PICKER DRAWER — 4×5 grid of the viewed chapter
+   STAGE TABLET — لوح لاجوردی حکاکی‌شده با کتیبه‌ی خط میخی،
+   کارت سفرنامه‌ی تاریخی و کاشی‌های لعاب‌دار ۴×۵ فصلِ انتخاب‌شده
    ================================================================ */
 #stageModal .q-card,
 #kingsModal .q-card {
@@ -705,12 +706,65 @@
 }
 #stageModal .q-title,
 #kingsModal .q-title { color: #FFE49A; }
-#stageModal .q-note { color: rgba(255, 246, 220, 0.75); }
 #stageModal .q-close,
 #kingsModal .q-close {
   color: #FFF0B5;
   background: rgba(7, 16, 41, 0.6);
   border-color: rgba(245, 194, 73, 0.55);
+}
+
+/* پرده‌ی لاجوردی هماهنگ با لوح */
+#stageModal {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(26, 60, 138, 0.5) 0%, rgba(5, 12, 32, 0) 62%),
+    linear-gradient(180deg, rgba(6, 14, 38, 0.88) 0%, rgba(4, 9, 26, 0.93) 100%);
+}
+
+/* لوح سنگی لاجوردی با قاب زرین حکاکی‌شده (هم‌جنس لوح هدف در صفحه‌ی بازی) */
+#stageModal .stage-card {
+  position: relative;
+  padding: 26px 16px 22px;
+  border: 2.5px solid #E8B84B;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(64, 110, 205, 0.38) 0%, transparent 44%),
+    radial-gradient(circle at 84% 72%, rgba(28, 60, 140, 0.55) 0%, transparent 48%),
+    linear-gradient(180deg, #1A3C8A 0%, #0C1E4D 100%);
+  box-shadow:
+    0 24px 70px rgba(7, 16, 41, 0.72),
+    inset 0 1px 0 rgba(255, 236, 179, 0.42),
+    inset 0 0 0 1px rgba(12, 30, 77, 0.6);
+}
+/* کتیبه‌ی خط میخی زرین روی لبه‌ی بالایی */
+#stageModal .stage-filigree {
+  position: absolute;
+  top: 7px;
+  left: 14px;
+  width: calc(100% - 28px);
+  height: 10px;
+  pointer-events: none;
+  opacity: 0.85;
+}
+/* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی */
+#stageModal .stage-corner {
+  position: absolute;
+  bottom: 5px;
+  width: 38px;
+  height: 29px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(7, 16, 41, 0.5));
+}
+#stageModal .stage-corner--l { left: 6px; transform: scaleX(-1); }
+#stageModal .stage-corner--r { right: 6px; }
+#stageModal .q-head,
+#stageModal .stage-sub,
+#stageModal .chronicle-card,
+#stageModal .stage-grid { position: relative; z-index: 1; }
+#stageModal .q-head { margin-bottom: 4px; }
+#stageModal .q-title {
+  font-size: 18px;
+  color: #FFE682;
+  text-shadow: 0 1px 0 rgba(7, 16, 41, 0.65);
 }
 .stage-sub {
   margin: 0 0 10px;
@@ -719,60 +773,195 @@
   font-weight: 800;
   color: #FFE49A;
 }
+
+/* کارت سفرنامه‌ی تاریخی */
+#stageModal .chronicle-card {
+  margin: 0 0 11px;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(232, 184, 75, 0.55);
+  background: linear-gradient(180deg, rgba(6, 15, 40, 0.66) 0%, rgba(6, 15, 40, 0.44) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 179, 0.18), 0 4px 10px rgba(7, 16, 41, 0.35);
+  text-align: right;
+}
+#stageModal .chronicle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#stageModal .chronicle-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #FFE682;
+}
+#stageModal .chronicle-tag svg { width: 16px; height: 16px; }
+#stageModal .chronicle-stage {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: rgba(255, 246, 220, 0.85);
+  background: rgba(232, 184, 75, 0.16);
+  border: 1px solid rgba(232, 184, 75, 0.35);
+}
+#stageModal .chronicle-title {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.5;
+  color: #FFF8EC;
+}
+#stageModal .chronicle-story {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.85;
+  color: rgba(255, 248, 236, 0.92);
+}
+#stageModal .chronicle-lock {
+  margin: 6px 0 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFE682;
+}
+/* رویداد قفل: فقط عنوان به‌عنوان پیش‌نمایش، داستان پنهان می‌ماند */
+#stageModal .chronicle-card.is-locked .chronicle-story,
+#stageModal .chronicle-card.is-unlocked .chronicle-lock,
+#stageModal .chronicle-practice.is-hidden { display: none; }
+#stageModal .chronicle-practice {
+  width: 100%;
+  height: 34px;
+  margin-top: 9px;
+  border-radius: 11px;
+  border: 1.5px solid #FFF3C4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #3B1E02;
+  background: linear-gradient(180deg, #FFE366 0%, #F2A318 100%);
+  box-shadow: 0 3px 0 #AD6507, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#stageModal .chronicle-practice:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #AD6507, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+#stageModal .chronicle-practice:focus-visible,
+#stageModal .map-node:focus-visible {
+  outline: 2px solid #FFF3C4;
+  outline-offset: 2px;
+}
+
 .stage-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: 11px 8px;
+  padding-top: 6px;
   direction: rtl;
 }
 
+/* کاشی‌های لعاب‌دار مراحل */
 .map-node {
   position: relative;
   height: 46px;
-  border-radius: 12px;
+  border: 0;
+  border-radius: 11px;
   display: grid;
   place-items: center;
   padding: 0;
-  color: #FFF8EC;
-  background: linear-gradient(180deg, #23479B 0%, #122A63 100%);
-  border: 1.5px solid rgba(245, 194, 73, 0.45);
-  box-shadow: 0 2px 0 #071029;
   transition: transform 0.14s ease, filter 0.14s ease;
 }
 .map-node.is-hidden { display: none; }
-.map-node:active { transform: scale(0.94); }
+.map-node:active { transform: translateY(2px); }
 .map-node .num {
   font-size: 14px;
   font-weight: 900;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+/* تکمیل‌شده: کاشی لعاب‌دار کهربایی-زرین با پخ ۳ پیکسلی و ارقام لاجوردی تیره */
 .map-node.is-done {
-  color: #3B1E02;
-  background: linear-gradient(180deg, #FFE46B 0%, #E89A10 100%);
-  border-color: #FFF3C4;
-  box-shadow: 0 2px 0 #8F5204;
+  color: #0E1F47;
+  background: linear-gradient(180deg, #FFE366 0%, #F2A318 100%);
+  box-shadow: 0 3px 0 #AD6507, 0 6px 10px rgba(7, 16, 41, 0.35), inset 0 1px 0 #FFF8D6;
+  text-shadow: 0 1px 0 rgba(255, 244, 177, 0.5);
 }
+/* مرحله‌ی فعلی: کاشی لعاب‌دار فیروزه‌ای شوش با هاله‌ی طلایی تپنده */
 .map-node.is-current {
-  color: #3B1E02;
-  background: linear-gradient(180deg, #FFFDF0 0%, #FFE46B 45%, #E89A10 100%);
-  border-color: #FFFFFF;
-  box-shadow: 0 2px 0 #8F5204, 0 0 14px rgba(255, 210, 76, 0.75);
+  color: #042B33;
+  background: linear-gradient(180deg, #24DCEB 0%, #0996A8 100%);
+  box-shadow: 0 3px 0 #056473, 0 6px 10px rgba(7, 16, 41, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  animation: stageCurrentGlow 1.9s ease-in-out infinite;
 }
+@keyframes stageCurrentGlow {
+  0%, 100% {
+    box-shadow:
+      0 3px 0 #056473, 0 0 0 1.5px rgba(255, 227, 102, 0.55),
+      0 0 10px rgba(255, 210, 76, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  50% {
+    box-shadow:
+      0 3px 0 #056473, 0 0 0 2px rgba(255, 227, 102, 0.95),
+      0 0 16px rgba(255, 210, 76, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+}
+/* قفل: سنگ لاجوردی تیره‌ی حکاکی‌شده با قفل زرین ظریف */
 .map-node.is-locked {
-  color: rgba(255, 246, 220, 0.45);
-  background: linear-gradient(180deg, #0C1C45 0%, #071029 100%);
-  border-color: rgba(245, 194, 73, 0.25);
+  color: rgba(255, 246, 220, 0.66);
+  background: linear-gradient(180deg, #0F1F4A 0%, #0B183B 100%);
+  box-shadow:
+    0 3px 0 #060E26, inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(232, 184, 75, 0.22);
+}
+.map-node.is-selected { filter: brightness(1.08); }
+.map-node.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  border: 2px solid #FFF3C4;
+  box-shadow: 0 0 10px rgba(255, 227, 102, 0.7);
+  pointer-events: none;
 }
 .node-lock {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
+  right: 4px;
+  bottom: 4px;
   width: 13px;
   height: 13px;
   display: none;
+  color: #E8B84B;
+  opacity: 0.85;
 }
 .map-node.is-locked .node-lock { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .map-node.is-current { animation: none; }
+}
+
+/* نشان طومار زرین رویدادهای شاخص: مراحل ۵، ۱۰، ۱۵ و ۲۰ هر فصل */
+.map-scroll {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(7, 16, 41, 0.6));
+}
+.map-scroll svg { width: 18px; height: 18px; display: block; }
+.map-scroll.is-locked {
+  opacity: 0.5;
+  filter: saturate(0.35) drop-shadow(0 1px 2px rgba(7, 16, 41, 0.6));
+}
 
 /* صندوقچه‌ی هر ۱۰ مرحله: نشان کوچک روی خانه‌ی همان مرحله */
 .map-chest {

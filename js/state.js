@@ -260,19 +260,21 @@ function loadSave() {
 }
 
 function saveProgress() {
+  // حالت تمرین امن: ذخیره همیشه پیشرفت واقعی بازیکن را نگه می‌دارد، نه مرحله‌ی تمرینی
+  const real = state.practiceLevel != null ? state.practiceSnapshot : null;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({
       v: 4,
-      level: state.level,
-      coins: state.coins,
-      piggyCount: state.piggyCount,
-      claimedChests: state.claimedChests,
+      level: real ? real.level : state.level,
+      coins: real ? real.coins : state.coins,
+      piggyCount: real ? real.piggyCount : state.piggyCount,
+      claimedChests: real ? real.claimedChests : state.claimedChests,
       rewardedAdReadyAt: state.rewardedAdReadyAt,
       soundOn: state.soundOn,
-      boardNonce: state.boardNonce,
-      levelScore: state.levelScore,
-      foundTargets: Array.from(state.foundTargets),
-      claimedWords: Array.from(state.claimedWords),
+      boardNonce: real ? real.boardNonce : state.boardNonce,
+      levelScore: real ? real.levelScore : state.levelScore,
+      foundTargets: Array.from(real ? real.foundTargets : state.foundTargets),
+      claimedWords: Array.from(real ? real.claimedWords : state.claimedWords),
       savedAt: Date.now()
     }));
   } catch (e) {}
