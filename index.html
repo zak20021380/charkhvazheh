@@ -408,10 +408,6 @@
       <!-- کارت شاهانه‌ی فصل: پرتره‌ی پادشاه، نماد دوران و پیشرفت فصل (بدون هیچ مسیر و گره‌ای) -->
       <div class="era-stage">
         <div class="era-wrap">
-          <button id="eraPrevBtn" class="era-nav era-nav--prev" type="button" aria-label="فصل قبلی">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
-          </button>
-
           <article id="eraCard" class="era-card">
             <!-- کتیبه‌ی خط میخی حکاکی‌شده روی پایه‌ی لوح شاهانه -->
             <svg class="era-filigree" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true">
@@ -455,8 +451,8 @@
               <span id="eraPill" class="era-pill">فصل اول • دوران مادها</span>
               <h2 id="eraTitle" class="era-title">دیاکو</h2>
               <span id="eraTrait" class="era-trait">نماد سلحشوری و عدالت</span>
-              <div class="era-progress">
-                <span class="era-bar"><i id="eraBarFill"></i></span>
+              <div class="era-progress" dir="ltr">
+                <span class="era-bar" dir="ltr"><i id="eraBarFill"></i></span>
                 <span id="eraProgressText" class="era-progress-txt">۰ / ۲۰ مرحله</span>
               </div>
             </div>
@@ -467,18 +463,25 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
             </button>
 
-            <div id="eraDots" class="era-dots" role="tablist" aria-label="فصل‌های سفر">
-              <button class="era-dot is-active" type="button" role="tab" data-era="0" aria-label="فصل اول • دوران مادها"></button>
-              <button class="era-dot" type="button" role="tab" data-era="1" aria-label="فصل دوم • دوران هخامنشی"></button>
-              <button class="era-dot" type="button" role="tab" data-era="2" aria-label="فصل سوم • دوران ساسانی"></button>
-              <button class="era-dot" type="button" role="tab" data-era="3" aria-label="فصل چهارم • دوران افشاریه"></button>
-              <button class="era-dot" type="button" role="tab" data-era="4" aria-label="فصل پنجم • دوران زندیه"></button>
+            <!-- پیمایش فصل‌ها به‌صورت چپ‌به‌راست: ‎<‎ چپ (فصل قبلی)، نقطه‌ها در مرکز، ‎>‎ راست (فصل بعدی) -->
+            <div class="era-nav-row" dir="ltr">
+              <button id="eraPrevBtn" class="era-nav era-nav--prev" type="button" aria-label="فصل قبلی" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
+              </button>
+
+              <div id="eraDots" class="era-dots" dir="ltr" role="tablist" aria-label="فصل‌های سفر">
+                <button class="era-dot is-active" type="button" role="tab" data-era="0" aria-label="فصل اول • دوران مادها"></button>
+                <button class="era-dot" type="button" role="tab" data-era="1" aria-label="فصل دوم • دوران هخامنشی"></button>
+                <button class="era-dot" type="button" role="tab" data-era="2" aria-label="فصل سوم • دوران ساسانی"></button>
+                <button class="era-dot" type="button" role="tab" data-era="3" aria-label="فصل چهارم • دوران افشاریه"></button>
+                <button class="era-dot" type="button" role="tab" data-era="4" aria-label="فصل پنجم • دوران زندیه"></button>
+              </div>
+
+              <button id="eraNextBtn" class="era-nav era-nav--next" type="button" aria-label="فصل بعدی">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
+              </button>
             </div>
           </article>
-
-          <button id="eraNextBtn" class="era-nav era-nav--next" type="button" aria-label="فصل بعدی">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoChevron"/></svg>
-          </button>
         </div>
       </div>
 

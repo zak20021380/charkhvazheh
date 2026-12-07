@@ -1115,6 +1115,22 @@ function syncEraCard() {
     dot.setAttribute('aria-selected', String(active));
   });
 
+  // فلش‌های دو سوی نقطه‌ها (LTR): چپ فقط در فصل اول و راست فقط در فصل پنجم کم‌رنگ/غیرفعال است
+  const prevBtn = document.getElementById('eraPrevBtn');
+  if (prevBtn) {
+    const atFirst = viewEraIndex <= 0;
+    prevBtn.disabled = atFirst;
+    prevBtn.classList.toggle('is-disabled', atFirst);
+    prevBtn.setAttribute('aria-disabled', String(atFirst));
+  }
+  const nextBtn = document.getElementById('eraNextBtn');
+  if (nextBtn) {
+    const atLast = viewEraIndex >= CHAPTER_COUNT - 1;
+    nextBtn.disabled = atLast;
+    nextBtn.classList.toggle('is-disabled', atLast);
+    nextBtn.setAttribute('aria-disabled', String(atLast));
+  }
+
   const sub = document.getElementById('stageModalSub');
   if (sub) sub.textContent = `${era.label} • ${era.title}`;
 }
@@ -1352,7 +1368,7 @@ function bindMenuEvents() {
     });
   }
 
-  // پیمایش فصل‌ها: دکمه‌های ‹ ›، نقطه‌های صفحه‌بندی و کشیدن روی کارت
+  // پیمایش فصل‌ها (LTR): ‎<‎ چپ = فصل قبلی، ‎>‎ راست = فصل بعدی، نقطه‌ها و کشیدن روی کارت
   const eraPrevBtn = document.getElementById('eraPrevBtn');
   if (eraPrevBtn) {
     eraPrevBtn.addEventListener('click', () => {
@@ -1377,15 +1393,29 @@ function bindMenuEvents() {
   const eraCard = document.getElementById('eraCard');
   if (eraCard) {
     let swipeStartX = null;
-    eraCard.addEventListener('pointerdown', (e) => { swipeStartX = e.clientX; });
-    eraCard.addEventListener('pointerup', (e) => {
-      if (swipeStartX === null) return;
-      const dx = e.clientX - swipeStartX;
+    const beginSwipe = (x) => { if (typeof x === 'number') swipeStartX = x; };
+    const endSwipe = (x) => {
+      if (swipeStartX === null || typeof x !== 'number') return;
+      const dx = x - swipeStartX;
+      // نخستین رویداد پایانی (pointerup یا touchend) ژست را می‌بندد؛ رویداد دوم همان ژست
+      // چون swipeStartX خالی است بی‌اثر می‌ماند تا یک کشیدن هرگز دو فصل جلو نرود.
       swipeStartX = null;
       if (Math.abs(dx) < 40) return;
-      setViewEra(viewEraIndex + (dx > 0 ? 1 : -1));
-    });
+      // کشیدن طبیعی LTR: کشیدن به چپ (dx < 0) فصل بعدیِ سمت راست، کشیدن به راست فصل قبلیِ سمت چپ
+      setViewEra(viewEraIndex + (dx < 0 ? 1 : -1));
+    };
+    eraCard.addEventListener('pointerdown', (e) => beginSwipe(e.clientX));
+    eraCard.addEventListener('pointerup', (e) => endSwipe(e.clientX));
     eraCard.addEventListener('pointercancel', () => { swipeStartX = null; });
+    eraCard.addEventListener('touchstart', (e) => {
+      const touch = e.touches && e.touches[0];
+      if (touch) beginSwipe(touch.clientX);
+    }, { passive: true });
+    eraCard.addEventListener('touchend', (e) => {
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (touch) endSwipe(touch.clientX);
+    }, { passive: true });
+    eraCard.addEventListener('touchcancel', () => { swipeStartX = null; });
   }
 
   // تالار پادشاهان: انتخاب فصل، کارت شاهانه را روی همان پادشاه می‌برد
