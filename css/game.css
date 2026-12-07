@@ -1480,19 +1480,26 @@ canvas#boardCanvas.canvas-lock-pulse {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Carved gold & lapis-lazuli cuneiform tablet with ceramic word tiles */
+/* لوح هدف: شیشه‌ی ماتِ لاجوردیِ دودی در قاب زر چکش‌خورده‌ی سه‌بعدی با گیره‌های فیروزه‌ی شوش.
+   لایه‌ی اول = برقِ موربِ شیشه؛ لایه‌ی دوم = شیشه‌ی لاجوردیِ نیمه‌شفاف (پس‌زمینه‌ی زرین از پشت آن دیده می‌شود). */
 #game-screen .objective-card {
   padding: 13px 14px 12px;
-  border: 2.5px solid #E8B84B;
-  border-radius: 16px;
+  border: 2.5px solid #F7C952;
+  border-radius: 18px;
   background:
-    radial-gradient(circle at 18% 30%, rgba(64, 110, 205, .35) 0%, transparent 42%),
-    radial-gradient(circle at 82% 64%, rgba(28, 60, 140, .5) 0%, transparent 46%),
-    linear-gradient(180deg, #1A3C8A 0%, #0C1E4D 100%);
-  box-shadow: 0 8px 20px rgba(7, 16, 41, .45), inset 0 1px 0 rgba(255, 236, 179, .4), inset 0 0 0 1px rgba(12, 30, 77, .6);
+    linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 224, 140, 0.07) 100%),
+    linear-gradient(165deg, rgba(16, 36, 86, 0.56) 0%, rgba(8, 18, 48, 0.44) 55%, rgba(12, 26, 66, 0.54) 100%);
+  -webkit-backdrop-filter: blur(11px) saturate(135%);
+  backdrop-filter: blur(11px) saturate(135%);
+  box-shadow:
+    0 5px 0 #6E4106,
+    0 12px 26px rgba(4, 8, 22, 0.58),
+    0 0 0 1px rgba(255, 240, 175, 0.35),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 6px rgba(4, 10, 28, 0.45);
   overflow: visible;
 }
-/* کتیبه‌ی خط میخی زرین روی لبه‌ی بالایی */
+/* کتیبه‌ی خط میخی زرین روی لبه‌ی بالایی (حکاکی‌شده‌تر: سایه‌ی برجسته‌ی کاری + برقِ لبه) */
 #game-screen .obj-filigree {
   position: absolute;
   top: 4px;
@@ -1501,8 +1508,22 @@ canvas#boardCanvas.canvas-lock-pulse {
   width: calc(100% - 24px);
   height: 9px;
   pointer-events: none;
-  opacity: .8;
+  opacity: .95;
+  filter: drop-shadow(0 1px 0 rgba(110, 65, 6, .9)) drop-shadow(0 0 2px rgba(255, 240, 175, .3));
 }
+/* گیره‌های چهار گوشه: طلای چکش‌خورده + گوهر فیروزه‌ی شوش، روی خودِ قاب (بدون تعامل لمسی).
+   آفست‌ها نسبت به جعبه‌ی padding سنجیده می‌شوند؛ با قاب ۲.۵ پیکسلی یعنی ۳ پیکسل بیرون‌تر از گوشه‌ی بیرونی. */
+#game-screen .obj-clasp {
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+}
+#game-screen .obj-clasp--tl { top: -5.5px; left: -5.5px; }
+#game-screen .obj-clasp--tr { top: -5.5px; right: -5.5px; transform: scaleX(-1); }
+#game-screen .obj-clasp--bl { bottom: -5.5px; left: -5.5px; transform: scaleY(-1); }
+#game-screen .obj-clasp--br { bottom: -5.5px; right: -5.5px; transform: scale(-1, -1); }
 /* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی */
 #game-screen .obj-corner {
   position: absolute;
@@ -1524,15 +1545,26 @@ canvas#boardCanvas.canvas-lock-pulse {
   border-bottom-color: rgba(232, 184, 75, .30);
 }
 #game-screen .obj-title { color: #FFF8EC; }
+/* پیل‌های لاجوردیِ تیره روی شیشه: عنوان، شمارنده و امتیاز همیشه ۱۰۰٪ خوانا می‌مانند
+   (ارتفاعِ پیل‌ها دقیقاً برابرِ پیشین است تا کادرِ بیرونی لوح تکان نخورد) */
+#game-screen .obj-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  line-height: 15px;
+  border-radius: 999px;
+  background: rgba(6, 14, 36, 0.72);
+  border: 1px solid rgba(247, 201, 82, 0.45);
+}
 #game-screen .obj-count {
   color: #FFE682;
-  background: rgba(6, 15, 40, .72);
-  border: 1px solid rgba(245, 194, 73, .5);
+  background: rgba(6, 14, 36, 0.72);
+  border: 1px solid rgba(247, 201, 82, 0.45);
 }
 #game-screen .obj-score {
   color: #FFF4CE;
-  background: rgba(6, 15, 40, .72);
-  border: 1px solid rgba(245, 194, 73, .5);
+  background: rgba(6, 14, 36, 0.72);
+  border: 1px solid rgba(247, 201, 82, 0.45);
 }
 #game-screen .obj-score b { color: #FFE682; }
 #game-screen .obj-word {
