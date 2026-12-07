@@ -1,0 +1,4 @@
+# Headless-browser verification artifacts — regenerated on demand, never committed.
+# Screenshots, canvas probes and JSON reports from the Playwright/DevTools runs.
+tools/_verify/
+tools/verify/

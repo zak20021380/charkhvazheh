@@ -712,16 +712,18 @@ function fxGlow(x, y, r, rgb = FINALE_GOLD_RGB, dur = 520, opts) {
 function fxFinaleBurst(x, y, count = 14, spread = 1) {
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
-    const speed = (140 + Math.random() * 240) * spread;
+    const speed = (96 + Math.random() * 190) * spread;
     FX.sparks.push({
       x,
       y,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 70,
-      r: 1.5 + Math.random() * 2.4,
+      vy: Math.sin(angle) * speed - 58,
+      r: 1.4 + Math.random() * 2.6,
       age: 0,
-      life: 0.75 + Math.random() * 0.2,   // ۷۵۰ تا ۹۵۰ms: فرصت دیده شدن
-      g: 300,                             // جاذبه‌ی ملایم‌تر تا ذره آرام‌تر فرو بیفتد
+      life: 1.2 + Math.random() * 0.3,     // ۱۲۰۰ تا ۱۵۰۰ms: اسلوموشن واقعی
+      g: 240 + Math.random() * 40,         // جاذبه‌ی کم: ذره در هوا معلق می‌ماند
+      drag: 1.05,                          // درگِ هوا (≈۰.۹۶۵ در هر فریم)
+      dragY: 0.12,
       rgb: SPARK_FORGED_TURQ[i % 2]
     });
   }
@@ -733,7 +735,7 @@ function fxFinaleStars(x, y, count = 24, delay = 0, spread = 1) {
   const t0 = performance.now() + delay;
   for (let i = 0; i < count; i++) {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.7;
-    const speed = (150 + Math.random() * 330) * spread;
+    const speed = (120 + Math.random() * 250) * spread;
     FX.stars.push({
       x: x + (Math.random() - 0.5) * 26,
       y: y + (Math.random() - 0.5) * 10,
@@ -744,7 +746,9 @@ function fxFinaleStars(x, y, count = 24, delay = 0, spread = 1) {
       spin: (Math.random() - 0.5) * 12,
       t0,
       age: 0,
-      life: 0.75 + Math.random() * 0.2,   // ۷۵۰ تا ۹۵۰ms
+      life: 1.2 + Math.random() * 0.3,     // ۱۲۰۰ تا ۱۵۰۰ms
+      g: 250 + Math.random() * 40,         // جاذبه‌ی کمِ اسلوموشن
+      drag: 0.9,
       rgb: SPARK_FORGED_TURQ[i % 3 === 0 ? 1 : 0]
     });
   }
@@ -916,7 +920,8 @@ function fxFrame(now) {
     alive = true;
 
     s.vy += (s.g != null ? s.g : 420) * dt;
-    s.vx *= 1 - 1.6 * dt;
+    s.vx *= 1 - (s.drag != null ? s.drag : 1.6) * dt;
+    if (s.dragY) s.vy *= 1 - s.dragY * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
 
@@ -1158,8 +1163,9 @@ function fxFrame(now) {
     if (s.age >= s.life) { FX.stars.splice(i, 1); continue; }
     alive = true;
 
-    s.vy += 470 * dt;   // جاذبه‌ی ملایم‌تر: جرقه‌ها بلندتر می‌مانند و نرم فرو می‌افتند
-    s.vx *= 1 - 1.3 * dt;
+    s.vy += (s.g != null ? s.g : 470) * dt;   // جاذبه‌ی ملایم‌تر: جرقه‌ها بلندتر می‌مانند و نرم فرو می‌افتند
+    s.vx *= 1 - (s.drag != null ? s.drag : 1.3) * dt;
+    if (s.dragY) s.vy *= 1 - s.dragY * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.rot += s.spin * dt;
@@ -1300,6 +1306,7 @@ function fxFrame(now) {
     }
   }
 
+  paintSlotAnticipation(now, fxCtx);
   paintBoardFinale(now, fxCtx, true);
   if (boardFinale.active) alive = true;
 
@@ -2283,42 +2290,455 @@ function drawMatchConnectors(L) {
   ctx.restore();
 }
 
+/* ── اسپرایت ترکش: هر چندضلعی یک‌بار پخته می‌شود و هر فریم فقط مُهر می‌خورد ──
+ * جای fill + دو stroke روی هر ترکش، یک drawImage؛ روی تخته‌ی ۵×۵ با ~۲۵۰
+ * ترکشِ هم‌زمان این تفاوت مستقیم در نرخ فریم دیده می‌شود.
+ * ======================================================================*/
+const SHARD_SPRITE_PX = 56;
+const SHARD_SPRITE_R = SHARD_SPRITE_PX * 0.42;
+const shardSpriteCache = new Map();
+
+function finaleShardSprite(seed, face) {
+  const key = `${((seed % 24) + 24) % 24}|${face}`;
+  let sp = shardSpriteCache.get(key);
+  if (sp) return sp;
+  const poly = buildShardPoly(((seed % 24) + 24) % 24);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SHARD_SPRITE_PX;
+  const sg = canvas.getContext('2d');
+  sg.translate(SHARD_SPRITE_PX / 2, SHARD_SPRITE_PX / 2);
+  sg.beginPath();
+  for (let k = 0; k < poly.length; k++) {
+    const x = poly[k].x * SHARD_SPRITE_R;
+    const y = poly[k].y * SHARD_SPRITE_R;
+    if (k) sg.lineTo(x, y); else sg.moveTo(x, y);
+  }
+  sg.closePath();
+  sg.fillStyle = face;
+  sg.fill();
+  sg.lineJoin = 'round';
+  // لبه‌ی تیره‌ی بیرونی: ترکش روی صحنِ روشن هم خوانا می‌ماند
+  sg.strokeStyle = 'rgba(118, 76, 22, 0.62)';
+  sg.lineWidth = SHARD_SPRITE_R * 0.26;
+  sg.stroke();
+  // لبه‌ی زر چکش‌خورده
+  sg.strokeStyle = '#E9BC55';
+  sg.lineWidth = SHARD_SPRITE_R * 0.12;
+  sg.stroke();
+  sp = { canvas, poly };
+  shardSpriteCache.set(key, sp);
+  return sp;
+}
+
 // Absolute-time effects and the mask advance together, before painting tiles.
 function advanceBoardFinale(now) {
   if (!boardFinale.active) return;
   const elapsed = Math.max(0, now - boardFinale.t0);
   const style = boardFinale.style;
-  // هیچ ترکشی از پنجره‌ی جشن بیرون نزند: عمر هر ذره به این مهلت بریده می‌شود
-  // (۱۴۰ms حاشیه: چیدمان آغازین و لرزش تایمر را هم پوشش می‌دهد)
-  const deadline = boardFinale.t0 + FINALE_MAX_MS - 140;
+  // هیچ ترکشی به‌زور بریده نمی‌شود: عمر هر ذره ۱۲۰۰ تا ۱۴۵۰ms است و فقط در
+  // آخرین ۳۴۰ms پنجره (settleAt) با یک شیب نرم به صفر می‌رسد. پیش‌درآمد
+  // ۴۵۰ms هم دست‌نخورده می‌ماند تا کاشی‌ها تورم و رگه‌های شکست را ببینند.
+  const anticip = boardFinale.anticipationMs || 0;
   for (const cell of boardFinale.cells) {
+    if (elapsed < anticip) continue;
     const age = elapsed - cell.delay;
     if (age < 0 || cell.triggered) continue;
-    const lead = style === 'row-salvo' ? BOARD_ROW_LEAD_MS : 0;
+    const lead = cell.lead || 0;
     finaleHiddenCells.add(`${cell.r}.${cell.c}`);
     if (age < lead) continue;
     cell.triggered = true;
-    if (style === 'spiral-ascension') continue;
     const born = boardFinale.t0 + cell.delay + lead;
-    // عمر ۷۵۰ تا ۹۵۰ms، اما هرگز از پایان پنجره فراتر نمی‌رود
-    const life = Math.max(300, Math.min(780 + Math.random() * 170, deadline - born));
-    const count = 5 + Math.floor(Math.random() * 2);
-    const speedScale = style === 'center-shockwave' ? 0.7 : 1;   // ۳۰٪ آهسته‌تر
+    const life = BOARD_SHARD_LIFE_MIN_MS +
+      Math.random() * (BOARD_SHARD_LIFE_MS - BOARD_SHARD_LIFE_MIN_MS);
+    const speedScale = style === 'center-shockwave' ? BOARD_SHOCK_SPEED_SCALE : 1;
+    const originY = cell.y - (lead ? cell.size * 0.1 : 0);
+    // گرداب: پوسته‌ی مرمری آرام می‌شکند و گوهر زرین بالا می‌رود
+    const vortex = style === 'spiral-ascension';
+
+    // ۸ تا ۱۰ ترکشِ چندضلعیِ سه‌بعدی با رویه‌ی عاج-مرمر و لبه‌ی زر
+    const count = 8 + Math.floor(Math.random() * 3);
     for (let i = 0; i < count; i++) {
-      const angle = style === 'center-shockwave' ? cell.angle + (i - count / 2) * 0.12 : i * Math.PI * 2 / count;
-      const speed = (90 + Math.random() * 120) * speedScale;
-      boardFinale.shards.push({ x: cell.x, y: cell.y - (lead ? 12 : 0),
-        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - (style === 'center-shockwave' ? 0 : 100),
-        size: cell.size * (0.12 + Math.random() * 0.1), rot: angle, spin: 8 + Math.random() * 10,
-        born, life,
-        color: i % 2 ? '#FFD24C' : '#FFF8E7' });
+      const angle = style === 'center-shockwave'
+        ? cell.angle + (i - count / 2) * 0.09
+        : (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+      const speed = vortex
+        ? 24 + Math.random() * 48
+        : (78 + Math.random() * 132) * speedScale;
+      const face = i % 3 === 0 ? '#FFFDF4' : '#F4E8CE';
+      const sprite = finaleShardSprite(i * 7 + cell.r * 3 + cell.c * 5, face);
+      boardFinale.shards.push({
+        x: cell.x + (Math.random() - 0.5) * cell.size * 0.3,
+        y: originY + (Math.random() - 0.5) * cell.size * 0.3,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (vortex ? 42 : style === 'center-shockwave' ? 16 : 64),
+        size: cell.size * (0.11 + Math.random() * 0.12),
+        rot: angle + Math.random(),
+        spin: (Math.random() - 0.5) * 5.2,
+        tumble: 2.2 + Math.random() * 3.4,
+        phase: Math.random() * Math.PI * 2,
+        gravity: BOARD_SHARD_GRAVITY + Math.random() * 22,
+        born,
+        life,
+        sprite,
+        poly: sprite.poly
+      });
     }
-    for (let i = 0; i < 5; i++) {
-      const angle = style === 'center-shockwave' ? cell.angle : i * 1.26;
-      boardFinale.sparks.push({ x: cell.x, y: cell.y - (lead ? 12 : 0), vx: Math.cos(angle) * (130 + i * 20) * speedScale,
-        vy: Math.sin(angle) * 150 - (lead ? 130 : 0), born, life: life * 0.92, star: !!lead });
+
+    if (vortex) {
+      // غبارِ برخاستن، بدون حلقه‌ی انفجاری: صحنه باید «عروج» بخواند نه «انفجار»
+      if (boardFinale.dust.length < BOARD_DUST_MAX) {
+        for (let i = 0; i < 4; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 8 + Math.random() * 24;
+          boardFinale.dust.push({
+            x: cell.x + (Math.random() - 0.5) * cell.size * 0.35,
+            y: originY + (Math.random() - 0.5) * cell.size * 0.35,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 18,
+            r: 1.2 + Math.random() * 1.8,
+            born,
+            life: 900 + Math.random() * 520,
+            tw: Math.random() * Math.PI * 2,
+            turq: i % 2 === 0
+          });
+        }
+      }
+      continue;
+    }
+
+    // جرقه‌های دنباله‌دار (ستاره‌ای در موج‌های دارای پیش‌فلاش)
+    for (let i = 0; i < 6; i++) {
+      const angle = style === 'center-shockwave' ? cell.angle + (i - 2.5) * 0.16 : i * 1.05;
+      boardFinale.sparks.push({
+        x: cell.x,
+        y: originY,
+        vx: Math.cos(angle) * (108 + i * 18) * speedScale,
+        vy: Math.sin(angle) * 132 * speedScale - (lead ? 96 : 24),
+        born,
+        life: life * 0.94,
+        star: !!lead
+      });
+    }
+
+    // حلقه‌ی اخگرِ زرین در کانون انفجار + حلقه‌ی نازک‌ترِ فیروزه‌ی شوش
+    boardFinale.rings.push({
+      x: cell.x, y: originY, r0: cell.size * 0.14, r1: cell.size * 1.05,
+      born: born - 20, dur: 640, width: 2.0, turq: false
+    });
+    boardFinale.rings.push({
+      x: cell.x, y: originY, r0: cell.size * 0.1, r1: cell.size * 0.82,
+      born: born - 10, dur: 720, width: 1.2, turq: true
+    });
+
+    // غبار ریزِ زر و فیروزه که آرام به بیرون می‌رود
+    if (boardFinale.dust.length < BOARD_DUST_MAX) {
+      for (let i = 0; i < 6; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 12 + Math.random() * 36;
+        boardFinale.dust.push({
+          x: cell.x + (Math.random() - 0.5) * cell.size * 0.4,
+          y: originY + (Math.random() - 0.5) * cell.size * 0.4,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 14,
+          r: 0.7 + Math.random() * 1.5,
+          born,
+          life: 900 + Math.random() * 520,
+          tw: Math.random() * Math.PI * 2,
+          turq: i % 3 === 0
+        });
+      }
     }
   }
+}
+
+// تبدیل معکوس: مختصات دید ← مختصات چیدمان بوم تخته (برای غبارِ گرداب)
+function viewportToBoard(vx, vy) {
+  const r = getBoardRect();
+  return { x: (vx - r.left) / (r.sx || 1), y: (vy - r.top) / (r.sy || 1) };
+}
+
+// غبار ریزِ زر و فیروزه‌ی شوش: آرام به بیرون می‌رود، سوسو می‌زند و محو می‌شود
+function paintFinaleDust(g, now, settle) {
+  const dust = boardFinale.dust;
+  for (let i = dust.length - 1; i >= 0; i--) {
+    const d = dust[i];
+    const age = now - d.born;
+    if (age < 0) continue;
+    if (age >= d.life) { dust.splice(i, 1); continue; }
+    const t = age / 1000;
+    const drift = (1 - Math.exp(-1.5 * t)) / 1.5;
+    const x = d.x + d.vx * drift;
+    const y = d.y + d.vy * drift - 8 * t;
+    const fade = Math.sin(Math.PI * Math.min(1, age / d.life));
+    const twinkle = 0.58 + 0.42 * Math.sin(age * 0.013 + d.tw);
+    const a = clamp01(fade * twinkle * settle);
+    // هاله‌ی نرم + هسته‌ی روشن: غبار روی صحنِ روشن هم دیده می‌شود
+    g.globalAlpha = a * 0.3;
+    g.fillStyle = d.turq ? '#2BE3F2' : '#FFD24C';
+    g.beginPath();
+    g.arc(x, y, d.r * 2.4, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = a;
+    g.fillStyle = d.turq ? '#BFFBFF' : '#FFF6D2';
+    g.beginPath();
+    g.arc(x, y, d.r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+// پیش‌درآمد روی کاشی‌های زرینِ لوح هدف (بوم جشن، مختصات دید): تورم ملایم،
+// لرزش ریز و رگه‌های شکستِ زر-فیروزه که پیش از انفجار روی هر خانه پخش می‌شوند.
+function paintSlotAnticipation(now, g) {
+  if (!boardFinale.active) return;
+  const anticip = boardFinale.anticipationMs || 0;
+  if (!anticip) return;
+  const elapsed = now - boardFinale.t0;
+  if (elapsed < 0 || elapsed >= anticip) return;
+  const tiles = boardFinale.slotTiles;
+  if (!tiles) return;
+
+  const k = clamp01(elapsed / anticip);
+  const ease = easeOutCubic(k);
+  const tremX = Math.sin(elapsed * 0.132) * 1.5;
+  const tremY = Math.cos(elapsed * 0.161) * 1.2;
+
+  g.save();
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+
+  /* ── هاله و لبه‌ی زرینِ خودِ لوح هدف ──────────────────────────────────
+   * پیش‌درآمد باید حتی پیش از پرشدن خانه‌ها هم روی کادر بالایی خوانا باشد؛
+   * این لایه مستقل از کاشی‌های حل‌شده رسم می‌شود.
+   * ================================================================== */
+  const tb = boardFinale.tablet || finaleTabletCenter();
+  if (tb && tb.w) {
+    const pad = 7;
+    const bx = tb.x - tb.w / 2 - pad;
+    const by = tb.y - tb.h / 2 - pad;
+    const bw = tb.w + pad * 2;
+    const bh = tb.h + pad * 2;
+    const br = Math.min(bw, bh) * 0.14;
+
+    for (let i = 3; i >= 1; i--) {           // هاله‌ی نرمِ زرین
+      g.globalAlpha = 0.11 * ease;
+      g.strokeStyle = '#FFD24C';
+      g.lineWidth = i * 8;
+      fxRoundRect(bx, by, bw, bh, br);
+      g.stroke();
+    }
+    g.globalAlpha = 0.34 + 0.62 * ease;      // لبه‌ی زر چکش‌خورده
+    g.strokeStyle = '#FFD24C';
+    g.lineWidth = 2.6;
+    fxRoundRect(bx, by, bw, bh, br);
+    g.stroke();
+    g.globalAlpha = 0.92 * ease;             // مغزِ سفید-طلایی
+    g.strokeStyle = '#FFF3C0';
+    g.lineWidth = 1.1;
+    fxRoundRect(bx, by, bw, bh, br);
+    g.stroke();
+    // رگه‌های شکست روی خودِ لوح عمداً رسم نمی‌شوند: حروفِ واژه‌های هدف باید
+    // خوانا بمانند. شکست روی خانه‌های زرین (حلقه‌ی بعد) و روی کاشی‌های تخته است.
+  }
+
+  for (let i = 0; i < tiles.length; i++) {
+    const tile = tiles[i];
+    const s = 1 + 0.10 * ease;
+    const w = tile.w * s;
+    const h = tile.h * s;
+    const cx = tile.x + tremX;
+    const cy = tile.y + tremY;
+    const rad = Math.min(w, h) * 0.26;
+
+    // صفحه‌ی گرمِ متورم
+    g.globalAlpha = 0.05 + 0.20 * ease;
+    g.fillStyle = '#FFF6DA';
+    fxRoundRect(cx - w / 2, cy - h / 2, w, h, rad);
+    g.fill();
+
+    // هاله‌ی زرینِ لبه که بالا می‌رود
+    g.globalAlpha = 0.14 + 0.66 * ease;
+    g.strokeStyle = '#FFD24C';
+    g.lineWidth = Math.max(1.2, tile.w * 0.07) * (0.65 + 0.55 * ease);
+    fxRoundRect(cx - w / 2, cy - h / 2, w, h, rad);
+    g.stroke();
+
+    // رگه‌های شکستِ گداخته
+    const veins = boardFinale.slotCracks[i];
+    if (veins) {
+      g.save();
+      fxRoundRect(cx - w / 2, cy - h / 2, w, h, rad);
+      g.clip();
+      g.strokeStyle = '#2BE3F2';
+      g.globalAlpha = 0.10 + 0.40 * ease;
+      g.lineWidth = Math.max(1.6, w * 0.09);
+      strokeFinaleCracks(g, veins, cx, cy, Math.max(w, h), ease);
+      g.strokeStyle = '#FFE885';
+      g.globalAlpha = 0.22 + 0.72 * ease;
+      g.lineWidth = Math.max(0.9, w * 0.035);
+      strokeFinaleCracks(g, veins, cx, cy, Math.max(w, h), ease);
+      g.restore();
+    }
+  }
+  g.restore();
+  g.globalAlpha = 1;
+}
+
+// حلقه‌های موج ضربه‌ای، غبار زر-فیروزه، ترکش‌های سه‌بعدی و جرقه‌های ستاره‌ای.
+// همه در مختصات چیدمان تخته‌اند: بوم تخته مستقیم، بوم جشن با تبدیل مختصات.
+function paintFinaleDebris(g, now, settle) {
+  /* ── حلقه‌های موج ضربه‌ای و اخگر ──────────────────────────────────── */
+  // هر حلقه دو لایه دارد: هاله‌ی رنگیِ پهن + مغزِ سفید-طلاییِ باریک، تا روی
+  // صحنِ روشن و شنی هم کاملاً خوانا بماند.
+  for (const ring of boardFinale.rings) {
+    const p = (now - ring.born) / ring.dur;   // born مطلق است، نه نسبی
+    if (p < 0 || p >= 1) continue;
+    const rad = ring.r0 + (ring.r1 - ring.r0) * easeOutCubic(p);
+    const fade = (1 - p) * settle;
+    g.beginPath();
+    g.arc(ring.x, ring.y, rad, 0, Math.PI * 2);
+    g.globalAlpha = fade * 0.78;
+    g.strokeStyle = ring.turq ? '#19C8DC' : '#FF9F1F';
+    g.lineWidth = ring.width * 3.1 * (1 - p) + 2.2;
+    g.stroke();
+    g.globalAlpha = fade;
+    g.strokeStyle = ring.turq ? '#D6FEFF' : '#FFFBE0';
+    g.lineWidth = Math.max(0.9, ring.width * 0.7 * (1 - p) + 0.7);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+
+  paintFinaleDust(g, now, settle);
+
+  /* ── ترکش‌های سه‌بعدی: رویه‌ی عاج-مرمر + لبه‌ی زر + برقِ سایه‌روشن ─── */
+  const shards = boardFinale.shards;
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const s = shards[i];
+    const age = now - s.born;
+    if (age >= s.life) { shards.splice(i, 1); continue; }
+    if (age < 0) continue;
+    const t = age / 1000;
+    // درگِ نمایی: دقیقاً همان ۰.۹۶۵ در هر فریم ۶۰fps، بدون انتگرال‌گیری
+    const drift = (1 - Math.exp(-BOARD_SHARD_DRAG * t)) / BOARD_SHARD_DRAG;
+    const x = s.x + s.vx * drift;
+    const y = s.y + s.vy * drift + 0.5 * s.gravity * t * t;
+    const lifeK = clamp01(1 - age / s.life);
+    const alpha = Math.pow(lifeK, 1.25) * settle;
+    if (alpha <= 0.004) continue;
+    const rot = s.rot + s.spin * t;
+    const tumble = Math.cos(s.tumble * t + s.phase);
+    const flip = Math.max(0.16, Math.abs(tumble));
+    const poly = s.poly;
+
+    g.save();
+    g.globalAlpha = clamp01(alpha);
+    g.translate(x, y);
+    g.rotate(rot);
+    g.scale(flip, 1);
+    // اسپرایتِ پخته‌شده (رویه + لبه‌ی تیره + لبه‌ی زر) با یک drawImage
+    const drawSize = SHARD_SPRITE_PX * (s.size / SHARD_SPRITE_R);
+    g.drawImage(s.sprite.canvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+
+    // برقِ سایه‌روشن: وقتی رویه رو به نور می‌چرخد، یک لبه سفید می‌درخشد
+    const glint = Math.max(0, tumble);
+    if (glint > 0.5) {
+      g.globalAlpha = clamp01(alpha * (glint - 0.5) * 2.6);
+      g.strokeStyle = '#FFFFFF';
+      g.lineWidth = Math.max(0.6, s.size * 0.14);
+      g.beginPath();
+      g.moveTo(poly[0].x * s.size, poly[0].y * s.size);
+      g.lineTo(poly[1].x * s.size, poly[1].y * s.size);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  /* ── جرقه‌های ستاره‌ای دنباله‌دار ──────────────────────────────────── */
+  const sparks = boardFinale.sparks;
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    const age = now - s.born;
+    if (age >= s.life) { sparks.splice(i, 1); continue; }
+    if (age < 0) continue;
+    const t = age / 1000;
+    const drift = (1 - Math.exp(-1.9 * t)) / 1.9;
+    const x = s.x + s.vx * drift;
+    const y = s.y + s.vy * drift + 0.5 * (BOARD_SHARD_GRAVITY + 40) * t * t;
+    const a = clamp01(1 - age / s.life) * settle;
+    if (a <= 0.004) continue;
+    g.save();
+    g.globalAlpha = a;
+    g.translate(x, y);
+    g.rotate(t * 6);
+    g.fillStyle = '#FFE885';
+    g.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const r = k % 2 ? 1.4 : (s.star ? 5 : 3);
+      const ang = k * Math.PI / 4;
+      const vx = Math.cos(ang) * r;
+      const vy = Math.sin(ang) * r;
+      if (k) g.lineTo(vx, vy); else g.moveTo(vx, vy);
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+  g.globalAlpha = 1;
+}
+
+// پرده ۱ — تورم، لرزش ریز و رگه‌های شکست زر-فیروزه روی کاشی‌های تخته.
+// پس از پایان پیش‌درآمد رگه‌ها روی کاشی‌های «هنوز نترکیده» می‌مانند: کل تخته
+// شارژشده به‌نظر می‌رسد و هر خانه درست پیش از انفجارش از پیش شکسته است.
+// مختصات: چیدمان تخته (بوم تخته مستقیم، بوم جشن با تبدیل مختصات).
+function paintFinaleCharge(g, elapsed) {
+  const anticip = boardFinale.anticipationMs || 0;
+  const charging = elapsed < anticip;
+  const charge = clamp01(anticip ? elapsed / anticip : 1);
+  const ease = easeOutCubic(charge);
+  // لرزش ریزِ بسامد بالا: کاشی زیر فشار انرژی می‌لرزد
+  const tremX = charging ? Math.sin(elapsed * 0.118) * 1.5 : 0;
+  const tremY = charging ? Math.cos(elapsed * 0.147) * 1.5 : 0;
+  const breathe = 0.86 + 0.14 * Math.sin(elapsed * 0.012);
+  const glow = charging ? ease : breathe;
+
+  for (const cell of boardFinale.cells) {
+    if (cell.triggered) continue;         // این خانه دیگر روی تخته نیست
+    const s = cell.size * (1 + 0.10 * ease);
+    const cx = cell.x + tremX;
+    const cy = cell.y + tremY;
+    const half = s / 2;
+    const rad = Math.max(6, s * 0.24);
+
+    // صفحه‌ی مرمریِ متورم
+    g.globalAlpha = 0.08 + 0.20 * glow;
+    g.fillStyle = '#FFF6DA';
+    drawRoundedRect(g, cx - half, cy - half, s, s, rad);
+    g.fill();
+
+    // هاله‌ی زرینِ لبه که بالا می‌رود
+    g.globalAlpha = 0.12 + 0.62 * glow;
+    g.strokeStyle = '#FFD24C';
+    g.lineWidth = Math.max(1.4, cell.size * 0.045) * (0.65 + 0.55 * ease);
+    drawRoundedRect(g, cx - half, cy - half, s, s, rad);
+    g.stroke();
+
+    // رگه‌های شکست: هاله‌ی فیروزه‌ی شوش زیر، مغز گداخته‌ی زرین رو
+    g.save();
+    drawRoundedRect(g, cx - half, cy - half, s, s, rad);
+    g.clip();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.strokeStyle = '#2BE3F2';
+    g.globalAlpha = 0.10 + 0.38 * glow;
+    g.lineWidth = Math.max(1.8, s * 0.055);
+    strokeFinaleCracks(g, cell.cracks, cx, cy, s, ease);
+    g.strokeStyle = '#FFE885';
+    g.globalAlpha = 0.22 + 0.66 * glow;
+    g.lineWidth = Math.max(0.9, s * 0.022);
+    strokeFinaleCracks(g, cell.cracks, cx, cy, s, ease);
+    g.restore();
+  }
+  g.globalAlpha = 1;
 }
 
 function paintBoardFinale(now, g, overlay = false) {
@@ -2326,37 +2746,88 @@ function paintBoardFinale(now, g, overlay = false) {
   const elapsed = Math.max(0, now - boardFinale.t0);
   const style = boardFinale.style;
   if (overlay !== (style === 'spiral-ascension')) return;
+
+  // شیبِ محوشدنِ هم‌زمان با مودال: هیچ ذره‌ای ناگهان بریده نمی‌شود
+  const settleAt = boardFinale.settleAt || (boardFinale.t0 + FINALE_MAX_MS);
+  const settle = clamp01((settleAt - now) / BOARD_SETTLE_MS);
+
   g.save();
   if (style === 'spiral-ascension') {
-    const SWIRL = BOARD_SWIRL_MS;                 // ۴۸۰ms چرخش طلایی درجا
-    const FLIGHT = BOARD_FLIGHT_MS;               // ۶۸۰ms پرواز منحنی به مدالیون
+    const SWIRL = BOARD_SWIRL_MS;                 // ۷۵۰ms مارپیچ صعودی درجا
+    const FLIGHT = BOARD_FLIGHT_MS;               // ۱۰۵۰ms پرواز بزیه
     const STAGGER = BOARD_SWIRL_STAGGER_MS;       // پخش شروع: جریان گرداب دیده شود
+    const BASE = boardFinale.anticipationMs || 0; // پس از بیتِ پیش‌درآمد
     const SPAN = SWIRL + FLIGHT;
-    const LIFT = 26;                              // بالا آمدنِ درجا پیش از پرواز
+    const LIFT = 40;                              // بالا آمدنِ درجا پیش از پرواز
+    const SWIRL_R = 38;                           // شعاع مارپیچ: آشکارا دیده شود
     const diagSpan = Math.max(1, 2 * (gridSize - 1));
+    const medal = boardFinale.medal || finaleMedallionCenter();
+    const tablet = boardFinale.tablet || finaleTabletCenter();
+    const pxScale = boardToViewport(0, 0).s || 1;
+    const wantDust = boardFinale.dust.length < BOARD_DUST_MAX &&
+      elapsed - (boardFinale.lastDustAt || 0) > 70;
+    if (wantDust) boardFinale.lastDustAt = elapsed;
+
+    // پوسته‌های شکسته و غبار پیش از گوهرها رسم می‌شوند تا عروج روی آن‌ها بنشیند
+    const br = getBoardRect();
+    g.save();
+    g.translate(br.left, br.top);
+    g.scale(br.sx || 1, br.sy || 1);
+    paintFinaleCharge(g, elapsed);      // کاشی‌های هنوز برخاسته‌نشده، شارژشده
+    paintFinaleDebris(g, now, settle);
+    g.restore();
+
     for (const cell of boardFinale.cells) {
       // هر کاشی با تأخیر متناسب با قطرش بلند می‌شود ⇒ دنباله‌ای از نقطه‌های
-      // زرین که یکی‌یکی از تخته کنده و به مدالیون می‌رسند (نه یک لکه‌ی واحد)
-      const phase = (cell.r + cell.c) / diagSpan * STAGGER;
+      // زرین که یکی‌یکی از تخته کنده و به لوح/مدالیون می‌رسند (نه یک لکه‌ی واحد)
+      const phase = BASE + (cell.r + cell.c) / diagSpan * STAGGER;
+      const dest = (cell.r + cell.c) % 2 ? medal : tablet;
       const point = ms => {
         const m = Math.max(0, ms - phase);
         const u = clamp01(m / SWIRL);
         const angle = u * Math.PI * 2;
-        const radius = 18 * Math.sin(Math.PI * u);
-        const p = boardToViewport(cell.x + Math.cos(angle) * radius, cell.y - LIFT * u + Math.sin(angle) * radius);
+        const radius = SWIRL_R * Math.sin(Math.PI * u);
+        const lift = LIFT * easeOutCubic(u);
+        const p = boardToViewport(
+          cell.x + Math.cos(angle) * radius,
+          cell.y - lift + Math.sin(angle) * radius * 0.7
+        );
         if (m <= SWIRL) return p;
         const from = boardToViewport(cell.x, cell.y - LIFT);
-        return fxBezierPoint({ x0: from.x, y0: from.y, cx: from.x + (cell.c - gridSize / 2) * 24,
-          cy: from.y - 160, x1: boardFinale.medal.x, y1: boardFinale.medal.y }, easeInOutCubic(clamp01((m - SWIRL) / FLIGHT)));
+        return fxBezierPoint({
+          x0: from.x, y0: from.y,
+          cx: from.x + (cell.c - gridSize / 2) * 34,
+          cy: from.y - 200,
+          x1: dest.x, y1: dest.y
+        }, easeInOutCubic(clamp01((m - SWIRL) / FLIGHT)));
       };
-      if (elapsed >= SPAN + STAGGER + 140) continue;
-      // هسته‌ی کوچک و درخشان + دنباله‌ی ریز: گرداب خوانا می‌شود، نه لکه‌ی تخت
+
+      if (elapsed < BASE) continue;
+      if (elapsed >= BASE + SPAN + STAGGER + 180) continue;
       const mNow = Math.max(0, elapsed - phase);
-      const coreR = Math.max(3.5, Math.min(7, cell.size * boardToViewport(0, 0).s * 0.1))
-        * (1 - 0.5 * clamp01((mNow - SWIRL) / FLIGHT));
-      const fade = clamp01((SPAN + STAGGER + 140 - elapsed) / 160);
+      const coreR = Math.max(4.2, Math.min(8, cell.size * pxScale * 0.12))
+        * (1 - 0.45 * clamp01((mNow - SWIRL) / FLIGHT));
+      const fade = clamp01((BASE + SPAN + STAGGER + 180 - elapsed) / 200) * settle;
+
+      // ردِّ ستاره‌ایِ ماندگار: هر کاشی در مسیرش غبار زر-فیروزه جا می‌گذارد
+      if (wantDust && mNow > SWIRL * 0.55 && mNow < SPAN) {
+        const bp = point(Math.max(0, elapsed - 24));
+        const local = viewportToBoard(bp.x, bp.y);
+        boardFinale.dust.push({
+          x: local.x + (Math.random() - 0.5) * 4,
+          y: local.y + (Math.random() - 0.5) * 4,
+          vx: (Math.random() - 0.5) * 10,
+          vy: -4 - Math.random() * 10,
+          r: 1.2 + Math.random() * 1.8,
+          born: now,
+          life: 900 + Math.random() * 480,
+          tw: Math.random() * Math.PI * 2,
+          turq: Math.random() > 0.55
+        });
+      }
+
       for (let k = 6; k >= 0; k--) {
-        const p = point(Math.max(0, elapsed - k * 14));
+        const p = point(Math.max(0, elapsed - k * 24));
         if (!k) {
           // هاله‌ی فیروزه‌ای + میانه‌ی زرین + هسته‌ی سفید-طلایی: روی زمینه‌ی
           // روشن هم گرداب خوانا می‌ماند (پالت زر چکش‌خورده + فیروزه‌ی شوش)
@@ -2376,66 +2847,46 @@ function paintBoardFinale(now, g, overlay = false) {
           g.arc(p.x, p.y, coreR * 0.55, 0, Math.PI * 2);
           g.fill();
         } else {
-          g.globalAlpha = (1 - k / 7) * fade;  // دنباله‌ی ریز
-          g.fillStyle = '#FFD24C';
+          g.globalAlpha = (1 - k / 7) * fade * 0.9;   // دنباله‌ی ریز
+          g.fillStyle = k % 2 ? '#FFD24C' : '#2BE3F2';
           g.beginPath();
-          g.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+          g.arc(p.x, p.y, 2, 0, Math.PI * 2);
           g.fill();
         }
       }
     }
   } else {
+
+    paintFinaleCharge(g, elapsed);
+
+    /* ── تورم سفید-طلاییِ ۱۲۰/۱۶۰ms پیش از هر انفجار ─────────────────── */
     for (const cell of boardFinale.cells) {
+      if (!cell.lead) continue;
       const age = elapsed - cell.delay;
-      if (style !== 'row-salvo' || age < 0 || age >= BOARD_ROW_LEAD_MS) continue;
-      // پیش‌فلاش زرین: تورمی نرم که سطر را پیش از ترکیدن روشن می‌کند
-      const k = age / BOARD_ROW_LEAD_MS;
-      const swell = 1 + 0.07 * k;
-      const s = cell.size * swell;
-      g.globalAlpha = 0.22 + 0.78 * Math.pow(k, 1.35);
+      if (age < 0 || age >= cell.lead) continue;
+      const k = age / cell.lead;
+      const s = cell.size * (1.04 + 0.12 * k);
+      const half = s / 2;
+      const cy = cell.y - 16 * k;
+      const rad = Math.max(6, s * 0.24);
+      g.globalAlpha = 0.18 + 0.8 * Math.pow(k, 1.25);
       g.fillStyle = '#FFE885';
-      g.fillRect(cell.x - s / 2, cell.y - s / 2 - 14 * k, s, s);
+      drawRoundedRect(g, cell.x - half, cy - half, s, s, rad);
+      g.fill();
+      g.save();
+      drawRoundedRect(g, cell.x - half, cy - half, s, s, rad);
+      g.clip();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.strokeStyle = '#FFFDF4';
+      g.globalAlpha = 0.95 * k;
+      g.lineWidth = Math.max(1.1, s * 0.03);
+      strokeFinaleCracks(g, cell.cracks, cell.x, cy, s, Math.min(1, 0.45 + k));
+      g.restore();
     }
-    for (const ring of boardFinale.rings) {
-      for (let i = 0; i < 3; i++) {
-        const p = (elapsed - i * 70) / 750;       // باز شدن ۷۵۰ms
-        if (p < 0 || p >= 1) continue;
-        g.globalAlpha = 1 - p;
-        g.strokeStyle = i % 2 ? '#FFF8E7' : '#FFD24C';
-        g.lineWidth = 4 * (1 - p) + 1;
-        g.beginPath(); g.arc(ring.x, ring.y, ring.reach * easeOutCubic(p), 0, Math.PI * 2); g.stroke();
-      }
-    }
-    for (const collection of [boardFinale.shards, boardFinale.sparks]) {
-      for (let i = collection.length - 1; i >= 0; i--) {
-        const s = collection[i];
-        const age = now - s.born;
-        if (age >= s.life) { collection.splice(i, 1); continue; }
-        const t = Math.max(0, age) / 1000;
-        const gravity = style === 'center-shockwave' ? 84 : 520;   // جاذبه‌ی ملایم‌تر
-        const x = s.x + s.vx * t, y = s.y + s.vy * t + gravity * t * t / 2;
-        g.save(); g.globalAlpha = clamp01(1 - age / s.life);
-        if (s.size) {
-          if (style === 'center-shockwave') {
-            g.strokeStyle = '#FFE885'; g.lineWidth = 2;
-            g.beginPath(); g.moveTo(x - s.vx * 0.05, y - s.vy * 0.05); g.lineTo(x, y); g.stroke();
-          }
-          g.translate(x, y); g.rotate(s.rot + s.spin * t);
-          g.scale(Math.cos(s.spin * t), 1);
-          g.fillStyle = s.color; g.strokeStyle = '#B98832'; g.lineWidth = 1.4;
-          g.beginPath(); g.moveTo(0, -s.size); g.lineTo(s.size * 0.8, s.size * 0.6); g.lineTo(-s.size * 0.7, s.size * 0.5); g.closePath(); g.fill(); g.stroke();
-        } else {
-          g.translate(x, y); g.rotate(t * 8); g.fillStyle = '#FFE885';
-          g.beginPath();
-          for (let k = 0; k < 8; k++) {
-            const r = k % 2 ? 1.5 : s.star ? 5 : 3;
-            g.lineTo(Math.cos(k * Math.PI / 4) * r, Math.sin(k * Math.PI / 4) * r);
-          }
-          g.closePath(); g.fill();
-        }
-        g.restore();
-      }
-    }
+    g.globalAlpha = 1;
+
+    paintFinaleDebris(g, now, settle);
   }
   g.restore();
 }
