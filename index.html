@@ -580,9 +580,12 @@
     <!-- ================= TOP STATUS & NAVIGATION HUD ================= -->
     <header class="hud-top">
 
-      <!-- ۱) کپسول لاجوردی سکه با داریک زرین هم‌پوشان -->
+      <!-- ۱) کپسول لاجوردی سکه با سکه‌ی کوروش در قاب زرین ۳۸ پیکسلی (هم‌سان با #menu-screen) -->
       <div id="coinBox" class="coin-pill">
-        <svg class="coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoDaric"/></svg>
+        <span class="coin-slot">
+          <img class="coin-img" src="assets/coin-cyrus.jpg" alt="سکه" onerror="this.classList.add('is-broken')">
+          <span class="coin-fallback" aria-hidden="true"></span>
+        </span>
         <span id="hudCoins" class="coin-num">۱۵۰</span>
         <button id="coinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
           <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -591,48 +594,29 @@
         </button>
       </div>
 
-      <!-- ۲) نشان مرحله: شمسه‌ی نیلوفر ۱۲ پر + هما/گریفون زرین + دنباله‌های روبانی -->
+      <!-- ۲) نشان مرحله: مدالیون لاجوردی-زرین ۶۲ پیکسلی با تاج نیلوفر زرینِ یکپارچه -->
       <div class="stage-badge" dir="rtl">
-        <i class="stage-tail stage-tail--l" aria-hidden="true"></i>
-        <i class="stage-tail stage-tail--r" aria-hidden="true"></i>
-        <svg class="stage-homa" viewBox="0 0 64 30" aria-hidden="true"><use href="#icoHoma"/></svg>
-        <svg class="stage-lotus" viewBox="0 0 76 76" aria-hidden="true">
-          <g fill="url(#gGold)" stroke="#8A4F04" stroke-width="0.8">
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(30 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(60 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(90 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(120 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(150 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(180 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(210 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(240 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(270 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(300 38 38)"/>
-            <ellipse cx="38" cy="13.5" rx="6.2" ry="10.5" transform="rotate(330 38 38)"/>
+        <svg class="stage-crown" viewBox="0 0 26 12" aria-hidden="true">
+          <g fill="url(#gGold)" stroke="#8A4F04" stroke-width="0.6" stroke-linejoin="round">
+            <path d="M13 9.8C9.7 9.3 6.4 7.2 5.3 3.4c3.3.2 6.1 2.3 7.7 6.4z"/>
+            <path d="M13 9.8c3.3-.5 6.6-2.6 7.7-6.4-3.3.2-6.1 2.3-7.7 6.4z"/>
+            <path d="M13 .9c2.5 2.6 3 6 0 8.9-3-2.9-2.5-6.3 0-8.9z"/>
           </g>
-          <g fill="#17B8C9" stroke="#F5C249" stroke-width="0.6">
-            <circle cx="45.3" cy="11" r="1.8"/><circle cx="57.8" cy="18.2" r="1.8"/>
-            <circle cx="65" cy="30.8" r="1.8"/><circle cx="65" cy="45.3" r="1.8"/>
-            <circle cx="57.8" cy="57.8" r="1.8"/><circle cx="45.3" cy="65" r="1.8"/>
-            <circle cx="30.8" cy="65" r="1.8"/><circle cx="18.2" cy="57.8" r="1.8"/>
-            <circle cx="11" cy="45.3" r="1.8"/><circle cx="11" cy="30.8" r="1.8"/>
-            <circle cx="18.2" cy="18.2" r="1.8"/><circle cx="30.8" cy="11" r="1.8"/>
-          </g>
-          <circle cx="38" cy="38" r="24" fill="url(#gLapis)" stroke="#F5C249" stroke-width="2"/>
-          <circle cx="38" cy="38" r="21" fill="none" stroke="#FFE082" stroke-opacity="0.35" stroke-width="0.8"/>
+          <rect x="8.4" y="9.3" width="9.2" height="1.8" rx=".9" fill="url(#gGold)" stroke="#8A4F04" stroke-width=".5"/>
+          <circle cx="13" cy="6.1" r="1.25" fill="#17B8C9" stroke="#F5C249" stroke-width=".5"/>
         </svg>
-        <svg class="stage-accent stage-accent--l" viewBox="-10 -10 20 20" aria-hidden="true"><use href="#icoRosetteTurq"/></svg>
-        <svg class="stage-accent stage-accent--r" viewBox="-10 -10 20 20" aria-hidden="true"><use href="#icoRosetteTurq"/></svg>
         <span class="stage-text">
           <span class="stage-word">مرحله</span>
           <span class="stage-level"><span id="hudLevelNum">۱</span></span>
         </span>
       </div>
 
-      <!-- ۳) پیل صندوقچه‌ی فیروزه‌ای جواهرنشان -->
+      <!-- ۳) کپسول خزانه‌ی پارسی با قاب زرین ۳۶ پیکسلی (هم‌سان با #menu-screen) -->
       <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="قلک کلمات اضافه • ۸ کلمه = ۲۸۰ سکه" aria-haspopup="dialog">
-        <span class="piggy-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icoChestTurq"/></svg></span>
+        <span class="piggy-ic">
+          <img class="piggy-img" src="assets/chest-persia.png" alt="خزانه" onerror="this.classList.add('is-broken')">
+          <span class="piggy-img-fallback" aria-hidden="true"></span>
+        </span>
         <span class="piggy-txt">
           <span id="hudPiggyText" class="piggy-count">۰/۸</span>
           <span class="piggy-track"><i id="piggyFill"></i></span>

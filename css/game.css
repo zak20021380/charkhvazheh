@@ -1240,12 +1240,41 @@ canvas#boardCanvas.canvas-lock-pulse {
   padding: 2px 5px 2px 4px;
   border-radius: 999px;
 }
-#game-screen .coin-ic {
-  width: 36px;
-  height: 36px;
-  margin-inline-start: -10px;
-  overflow: visible;
-  filter: drop-shadow(0 2px 1px rgba(30, 15, 3, .45));
+/* قاب زرین ۳۸ پیکسلی سکه‌ی کوروش — هم‌سان با #menu-screen */
+#game-screen .coin-slot {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  margin-inline-start: -6px;
+  overflow: hidden;
+  border: 1.5px solid #F5C249;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2B4FA8 0%, #0C1C45 100%);
+  box-shadow: 0 2px 4px rgba(7, 16, 41, .5);
+}
+#game-screen .coin-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+#game-screen .coin-img.is-broken { display: none; }
+/* جانشین مینیمال زرین-لاجوردی وقتی تصویر سکه موجود نباشد */
+#game-screen .coin-fallback { display: none; }
+#game-screen .coin-img.is-broken + .coin-fallback {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+#game-screen .coin-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  background: linear-gradient(135deg, #FFE46B 0%, #E89A10 100%);
 }
 #game-screen .coin-num {
   color: #FFFFFF;
@@ -1264,13 +1293,55 @@ canvas#boardCanvas.canvas-lock-pulse {
   padding: 2px 8px 2px 4px;
   border-radius: 999px;
 }
-#game-screen .piggy-ic { margin-top: -12px; }
-#game-screen .piggy-ic svg {
-  width: 34px;
-  height: 34px;
-  margin-inline-start: -8px;
-  overflow: visible;
-  filter: drop-shadow(0 2px 1px rgba(30, 15, 3, .4));
+/* قاب زرین ۳۶ پیکسلی خزانه‌ی پارسی — هم‌سان با #menu-screen */
+#game-screen .piggy-ic {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin: 0 0 0 -6px;
+}
+#game-screen .piggy-img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid #F5C249;
+  border-radius: 50%;
+  object-fit: cover;
+  background: radial-gradient(circle at 35% 30%, #2B4FA8 0%, #0C1C45 100%);
+  box-shadow: 0 2px 4px rgba(7, 16, 41, .5), inset 0 1px 0 rgba(255, 246, 205, .35);
+}
+#game-screen .piggy-img.is-broken { display: none; }
+/* جانشین مینیمال زرین-لاجوردی وقتی تصویر خزانه موجود نباشد */
+#game-screen .piggy-img-fallback { display: none; }
+#game-screen .piggy-img.is-broken + .piggy-img-fallback {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #F5C249;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2B4FA8 0%, #0C1C45 100%);
+  box-shadow: 0 2px 4px rgba(7, 16, 41, .5);
+}
+#game-screen .piggy-img-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 31% 22% 27%;
+  border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(180deg, #FFE46B 0%, #F5B933 37%, #B8740A 38%, #E89A10 100%);
+  box-shadow: inset 0 -1px 0 rgba(120, 60, 0, .45);
+}
+#game-screen .piggy-img-fallback::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 3px;
+  height: 5px;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: #8A4A06;
+  box-shadow: 0 0 0 .5px rgba(255, 228, 107, .5);
 }
 #game-screen .piggy-txt {
   display: flex;
@@ -1287,6 +1358,8 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 #game-screen .piggy-track {
   position: static;
+  /* پر شدن نوار همیشه از چپ به راست، مستقل از جهت متن صفحه */
+  direction: ltr;
   width: 46px;
   height: 8px;
   border-radius: 999px;
@@ -1295,10 +1368,12 @@ canvas#boardCanvas.canvas-lock-pulse {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5);
 }
 #game-screen .piggy-track > i {
-  background: linear-gradient(180deg, #FFE082 0%, #D4952A 100%);
+  direction: ltr;
+  background: linear-gradient(180deg, #FFF3AD 0%, #F7C038 48%, #CF7D0A 100%);
   box-shadow: 0 0 6px rgba(255, 210, 76, .8);
 }
 
+/* مدالیون مرحله: دیسک لاجوردی-زرین ۶۲ پیکسلی، بدون شمسه و بدون دنباله‌ی روبانی */
 #game-screen .stage-badge {
   position: relative;
   isolation: isolate;
@@ -1306,84 +1381,61 @@ canvas#boardCanvas.canvas-lock-pulse {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 60px;
+  width: 62px;
+  height: 62px;
   padding: 0;
   overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  border: 2.5px solid #F7C952;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #1A3B85 0%, #0A173B 100%);
+  box-shadow:
+    0 4px 0 #7D4B08,
+    0 6px 14px rgba(5, 10, 28, .55),
+    inset 0 1px 1px #FFF0A6;
 }
-#game-screen .stage-lotus {
+/* تاج نیلوفر زرینِ یکپارچه: روی حلقه‌ی بالایی می‌نشیند و از ارتفاع HUD بیرون نمی‌زند */
+#game-screen .stage-crown {
   position: absolute;
-  top: 0;
+  top: -4px;
   left: 50%;
   transform: translateX(-50%);
-  width: 60px;
-  height: 60px;
-  filter: drop-shadow(0 3px 3px rgba(7, 16, 41, .45));
-}
-#game-screen .stage-homa {
-  position: absolute;
-  top: -13px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 46px;
-  height: 22px;
+  width: 22px;
+  height: 10px;
   z-index: 2;
-  filter: drop-shadow(0 2px 2px rgba(30, 15, 3, .5));
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgba(30, 15, 3, .5));
 }
-#game-screen .stage-accent {
-  position: absolute;
-  top: 50%;
-  width: 15px;
-  height: 15px;
-  transform: translateY(-50%);
-  z-index: 1;
-  filter: drop-shadow(0 1px 1px rgba(7, 16, 41, .5));
-}
-#game-screen .stage-accent--l { left: -2px; }
-#game-screen .stage-accent--r { right: -2px; }
-/* دنباله‌های روبانی لاجوردی-زرین زیر نشان */
-#game-screen .stage-tail {
-  position: absolute;
-  bottom: -11px;
-  width: 15px;
-  height: 19px;
-  z-index: -1;
-  background: linear-gradient(180deg, #F5C249, #B87711);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-}
-#game-screen .stage-tail::before {
-  content: '';
-  position: absolute;
-  inset: 1.5px 1.5px 2px;
-  background: linear-gradient(180deg, #1B3B82, #0C1C45);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
-}
-#game-screen .stage-tail--l { left: 17px; }
-#game-screen .stage-tail--r { right: 17px; }
+/* چاه لاجوردی ۴۸ پیکسلی: متن دوخطی با فاصله‌ی امن از حلقه‌ی زرین، حتی برای ۲ و ۳ رقم */
 #game-screen .stage-text {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
   line-height: 1;
-  margin-top: 2px;
+  text-align: center;
 }
 #game-screen .stage-word {
   font-size: 11px;
   font-weight: 700;
-  color: #FFE082;
+  line-height: 1.1;
+  color: #FFE394;
   white-space: nowrap;
-  text-shadow: 0 1px 1px rgba(7, 16, 41, .8);
+  text-shadow: 0 1px 1px rgba(5, 10, 28, .85);
 }
 #game-screen .stage-level {
-  margin-top: 2px;
-  font-size: 18px;
+  margin-top: 0;
+  font-size: 19px;
   font-weight: 900;
+  line-height: 1.05;
   color: #FFFFFF;
-  text-shadow: 0 2px 2px rgba(7, 16, 41, .85);
+  white-space: nowrap;
+  text-shadow: 0 2px 2px rgba(5, 10, 28, .9);
 }
 
 #game-screen .settings-wrap {
@@ -1738,24 +1790,17 @@ canvas#boardCanvas.canvas-lock-pulse {
 @media (max-width: 380px) {
   #game-screen .hud-top { gap: 4px; padding-inline: 6px; }
   #game-screen .coin-pill { gap: 2px; padding: 2px 4px 2px 3px; }
-  #game-screen .coin-ic { width: 30px; height: 30px; margin-inline-start: -8px; }
-  #game-screen .piggy-ic svg { width: 30px; height: 30px; }
   #game-screen .coin-num { font-size: 12px; }
   #game-screen .coin-plus { width: 20px; height: 20px; }
   #game-screen .piggy-pill { gap: 3px; padding: 2px 6px 2px 3px; }
   #game-screen .piggy-count { font-size: 10px; }
   #game-screen .piggy-track { width: 40px; }
-  #game-screen .stage-badge { width: 72px; height: 56px; }
-  #game-screen .stage-lotus { width: 56px; height: 56px; }
   #game-screen .settings-btn { width: 34px; height: 34px; }
   #game-screen .objective-card { padding-inline: 10px; }
   #game-screen .obj-slots { gap: 5px 6px; }
   #game-screen .power-title { min-width: 69px; padding-inline: 12px; }
 }
 @media (max-width: 345px) {
-  #game-screen .stage-badge { width: 66px; height: 52px; }
-  #game-screen .stage-lotus { width: 52px; height: 52px; }
-  #game-screen .stage-level { font-size: 16px; }
   #game-screen .coin-pill { padding-inline: 2px; }
   #game-screen .piggy-pill { padding-inline: 3px; }
   #game-screen .coin-plus { width: 18px; height: 18px; }
@@ -1763,11 +1808,6 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 @media (max-height: 640px) {
   #game-screen .hud-top { min-height: 43px; padding-block: 3px; }
-  #game-screen .stage-badge { width: 64px; height: 50px; }
-  #game-screen .stage-lotus { width: 50px; height: 50px; }
-  #game-screen .stage-homa { top: -10px; width: 38px; height: 18px; }
-  #game-screen .stage-level { font-size: 15px; }
-  #game-screen .stage-word { font-size: 9.5px; }
   #game-screen .objective-card { padding: 10px 10px 8px; }
   #game-screen .obj-topline { padding-bottom: 4px; margin-bottom: 5px; }
   #game-screen .obj-slot { width: 24px; height: 27px; font-size: 15px; }
