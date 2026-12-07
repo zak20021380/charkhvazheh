@@ -253,6 +253,8 @@ function pulseBoardCanvas(ms) {
 const fxCanvas = document.getElementById('fx-canvas');
 const fxCtx = fxCanvas.getContext('2d');
 const boardFrameEl = document.querySelector('.board-frame');
+const gameScreenEl = document.getElementById('game-screen');
+const stageBadgeEl = document.querySelector('.stage-badge');
 
 const FX = {
   running: false,
@@ -265,7 +267,12 @@ const FX = {
   orbs: [],
   coins: [],
   confetti: [],
-  shake: null
+  shake: null,
+  // لایه‌های جشن پایانی چهارحالته (همه روی #fx-canvas؛ هیچ گره‌ی DOM تازه‌ای ساخته نمی‌شود)
+  tiles: [],
+  stars: [],
+  glows: [],
+  screenShake: null
 };
 
 const clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -675,6 +682,141 @@ function fxBoardShake(amplitude = 2, dur = 150) {
   fxKick();
 }
 
+/* ── ۷.۳ — جشن پایانی چهارحالته (End-of-Level Word Burst Finale) ─────────
+ * همه‌ی جلوه‌ها روی #fx-canvas کشیده می‌شوند: هیچ گره‌ی DOM تازه‌ای ساخته
+ * نمی‌شود، هندسه‌ی خانه‌های هدف و کاشی‌های تخته هرگز تغییر نمی‌کند و با
+ * خالی شدن آرایه‌ها حلقه‌ی فریم خودش می‌خوابد (پاک‌سازی قطعی).
+ * ======================================================================*/
+// پالت جشن پایانی: زر چکش‌خورده (#FFD24C) + فیروزه‌ی شوش (#2BE3F2)
+const SPARK_FORGED_TURQ = ['255, 210, 76', '43, 227, 242'];
+const FINALE_GOLD_RGB = '255, 210, 76';
+const FINALE_TURQ_RGB = '43, 227, 242';
+
+// هاله‌ی نرمِ دلخواه: پالس طلایی تخته، تاج مدالیون و فلاشِ گروه واژه
+function fxGlow(x, y, r, rgb = FINALE_GOLD_RGB, dur = 520, opts) {
+  const o = opts || {};
+  FX.glows.push({
+    x,
+    y,
+    r0: r,
+    r1: o.r1 != null ? o.r1 : r,
+    rgb,
+    t0: performance.now() + (o.delay || 0),
+    dur,
+    peak: o.peak != null ? o.peak : 0.8
+  });
+  fxKick();
+}
+
+// ذرات متلاشی شدن کاشی زرین: زر چکش‌خورده + فیروزه‌ی شوش
+function fxFinaleBurst(x, y, count = 14, spread = 1) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+    const speed = (140 + Math.random() * 240) * spread;
+    FX.sparks.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 70,
+      r: 1.5 + Math.random() * 2.4,
+      age: 0,
+      life: 0.5 + Math.random() * 0.4,
+      rgb: SPARK_FORGED_TURQ[i % 2]
+    });
+  }
+  fxKick();
+}
+
+// باران جرقه‌های ستاره‌ای (شلیک واژه‌به‌واژه)
+function fxFinaleStars(x, y, count = 24, delay = 0, spread = 1) {
+  const t0 = performance.now() + delay;
+  for (let i = 0; i < count; i++) {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.7;
+    const speed = (150 + Math.random() * 330) * spread;
+    FX.stars.push({
+      x: x + (Math.random() - 0.5) * 26,
+      y: y + (Math.random() - 0.5) * 10,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 4 + Math.random() * 4.5,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 12,
+      t0,
+      age: 0,
+      life: 0.55 + Math.random() * 0.4,
+      rgb: SPARK_FORGED_TURQ[i % 3 === 0 ? 1 : 0]
+    });
+  }
+  fxKick();
+}
+
+// کاشی زرینِ گذرا روی بوم (بدون هیچ دستکاری در DOM). چهار گونه‌ی حرکت:
+//   pop   — پاپ رو به بالا با scale و فلاش سفید-طلایی، سپس متلاشی شدن
+//   blast — پرتاب شعاعی با چرخش و دنباله‌ی اخگر
+//   vortex — چرخش مارپیچی و سپس پرواز بزیه به سمت مدالیون
+function fxFinaleTile(tile, opts) {
+  const o = opts || {};
+  const fontSize = Math.max(12, Math.round(tile.h * 0.58));
+  if (o.letter) getTextSprite(o.letter, fontSize, '#0E1F47', null, null);
+  const kind = o.kind || 'pop';
+  const angle = o.angle || 0;
+  const dist = o.dist || 0;
+  // نقطه‌ی پایان عمر کاشی: جایی که متلاشی می‌شود (ترکش/اخگر از همان‌جا پرتاب می‌شود)
+  let endX = tile.x;
+  let endY = tile.y;
+  if (kind === 'blast') {
+    endX = tile.x + Math.cos(angle) * dist;
+    endY = tile.y + Math.sin(angle) * dist + 90;
+  } else if (kind === 'vortex') {
+    endX = o.to ? o.to.x : tile.x;
+    endY = o.to ? o.to.y : tile.y;
+  } else {
+    endY = tile.y - (o.lift || 0);
+  }
+  FX.tiles.push({
+    x: tile.x,
+    y: tile.y,
+    x1: o.to ? o.to.x : tile.x,
+    y1: o.to ? o.to.y : tile.y,
+    endX,
+    endY,
+    w: tile.w,
+    h: tile.h,
+    fontSize,
+    letter: o.letter || '',
+    kind,
+    scale: o.scale != null ? o.scale : 1.32,
+    lift: o.lift || 0,
+    angle,
+    dist,
+    spin: o.spin || 0,
+    swirl: o.swirl || 0,
+    t0: performance.now() + (o.delay || 0),
+    dur: o.dur || 170,
+    burst: o.burst || 'none',
+    burstCount: o.burstCount || 12,
+    rgb: o.rgb || FINALE_GOLD_RGB
+  });
+  fxKick();
+}
+
+// لرزش میرای ۳ پیکسلی روی کل #game-screen (فقط در طول جشن پایانی)
+function fxScreenShake(amplitude = 3, dur = 180) {
+  if (!gameScreenEl) return;
+  FX.screenShake = { t0: performance.now(), dur, amp: amplitude };
+  fxKick();
+}
+
+// تاج زرینِ مدالیون مرحله: کلاس گذرا که در endFinale پاک می‌شود
+function pulseMedallionCorona(ms = 420) {
+  const el = stageBadgeEl || document.querySelector('.stage-badge');
+  if (!el || !el.classList) return;
+  el.classList.remove('fx-medallion-corona');
+  void el.offsetWidth;
+  el.classList.add('fx-medallion-corona');
+  setTimeout(() => el.classList.remove('fx-medallion-corona'), ms + 60);
+}
+
 function fxReset() {
   hideWordShowcase();
   if (bonusPopupTimer) clearTimeout(bonusPopupTimer);
@@ -693,6 +835,8 @@ function fxReset() {
   FX.confetti.length = 0;
   FX.shake = null;
   if (boardFrameEl) boardFrameEl.style.transform = '';
+  // پاک‌سازی قطعی جشن پایانی: هیچ کاشی/ذره/هاله‌ای به مرحله‌ی بعد نمی‌رسد
+  endFinale();
   markFxViewDirty();
   syncFxCanvas();
   fxCtx.clearRect(0, 0, FX_VIEW.w, FX_VIEW.h);
@@ -985,9 +1129,176 @@ function fxFrame(now) {
     }
   }
 
+  // ۸) هاله‌های نرم (پالس طلایی تخته، تاج مدالیون، فلاشِ گروه واژه)
+  fxCtx.save();
+  fxCtx.globalCompositeOperation = 'lighter';
+  for (let i = FX.glows.length - 1; i >= 0; i--) {
+    const g = FX.glows[i];
+    const t = (now - g.t0) / g.dur;
+    if (t < 0) { alive = true; continue; }
+    if (t >= 1) { FX.glows.splice(i, 1); continue; }
+    alive = true;
+
+    const k = t < 0.25 ? t / 0.25 : 1 - (t - 0.25) / 0.75;
+    const rad = g.r0 + (g.r1 - g.r0) * easeOutCubic(t);
+    fxCtx.globalAlpha = clamp01(k * g.peak);
+    fxCtx.drawImage(sparkSprite(g.rgb), g.x - rad, g.y - rad, rad * 2, rad * 2);
+  }
+  fxCtx.globalAlpha = 1;
+  fxCtx.restore();
+
+  // ۹) جرقه‌های ستاره‌ای (شلیک واژه‌به‌واژه)
+  for (let i = FX.stars.length - 1; i >= 0; i--) {
+    const s = FX.stars[i];
+    if (now < s.t0) { alive = true; continue; }
+    s.age += dt;
+    if (s.age >= s.life) { FX.stars.splice(i, 1); continue; }
+    alive = true;
+
+    s.vy += 620 * dt;
+    s.vx *= 1 - 1.3 * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.rot += s.spin * dt;
+
+    const a = clamp01(1 - Math.pow(s.age / s.life, 1.5));
+    const size = s.size * (0.55 + 0.45 * a);
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+    fxCtx.globalAlpha = a * 0.55;
+    const halo = size * 2.6;
+    fxCtx.drawImage(sparkSprite(s.rgb), s.x - halo, s.y - halo, halo * 2, halo * 2);
+    fxCtx.globalAlpha = a;
+    fxCtx.translate(s.x, s.y);
+    fxCtx.rotate(s.rot);
+    fxStarPath(0, 0, 4, size, size * 0.36);
+    fxCtx.fillStyle = '#FFFBE0';
+    fxCtx.fill();
+    fxCtx.restore();
+  }
+
+  // ۱۰) کاشی‌های زرینِ گذرا (جشن پایانی؛ هیچ گره‌ی DOM ساخته نمی‌شود)
+  for (let i = FX.tiles.length - 1; i >= 0; i--) {
+    const tl = FX.tiles[i];
+    const t = (now - tl.t0) / tl.dur;
+    if (t < 0) { alive = true; continue; }
+    if (t >= 1) {
+      FX.tiles.splice(i, 1);
+      if (tl.burst !== 'none') fxFinaleBurst(tl.endX, tl.endY, tl.burstCount, 0.9);
+      continue;
+    }
+    alive = true;
+
+    let x = tl.x;
+    let y = tl.y;
+    let scale = 1;
+    let rot = 0;
+    let alpha = 1;
+    let flash = 0;
+
+    if (tl.kind === 'blast') {
+      const e = easeOutCubic(t);
+      x = tl.x + Math.cos(tl.angle) * tl.dist * e;
+      y = tl.y + Math.sin(tl.angle) * tl.dist * e + 90 * t * t;
+      scale = 1 + (tl.scale - 1) * e;
+      rot = tl.spin * t;
+      alpha = 1 - Math.pow(t, 2);
+      flash = 0.4;
+    } else if (tl.kind === 'vortex') {
+      const sw = 0.3;                     // بخش اول: چرخش مارپیچی؛ بخش دوم: پرواز بزیه
+      if (t < sw) {
+        const u = t / sw;
+        const ang = u * Math.PI * 1.6;
+        const rad = tl.swirl * Math.sin(Math.PI * u);
+        x = tl.x + Math.cos(ang) * rad;
+        y = tl.y - 10 * u + Math.sin(ang) * rad * 0.6;
+        scale = 1 + 0.18 * u;
+        rot = u * 0.9;
+        flash = 0.25;
+      } else {
+        const u = (t - sw) / (1 - sw);
+        const e = easeInOutCubic(u);
+        const pos = fxBezierPoint({
+          x0: tl.x,
+          y0: tl.y - 10,
+          cx: tl.x + (tl.x1 - tl.x) * 0.15,
+          cy: tl.y - 130,
+          x1: tl.x1,
+          y1: tl.y1
+        }, e);
+        x = pos.x;
+        y = pos.y;
+        scale = 1.18 - 0.72 * e;
+        rot = 0.9 + u * 3.2;
+        alpha = 1 - Math.pow(u, 3) * 0.85;
+        flash = 0.3;
+      }
+    } else {
+      // pop — پاپ رو به بالا، فلاش سفید-طلایی، سپس محو
+      scale = 1 + (tl.scale - 1) * easeOutBack(Math.min(1, t / 0.55));
+      y = tl.y - tl.lift * easeOutCubic(t);
+      alpha = t < 0.62 ? 1 : 1 - (t - 0.62) / 0.38;
+      flash = t < 0.3 ? (t / 0.3) * 0.85 : 0.85 * (1 - (t - 0.3) / 0.7);
+    }
+
+    const w = tl.w * scale;
+    const h = tl.h * scale;
+    const radius = Math.min(w, h) * 0.24;
+
+    // هاله‌ی زرینِ پیرامون کاشی
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+    fxCtx.globalAlpha = clamp01(alpha) * 0.6;
+    const glowR = Math.max(w, h) * 1.05;
+    fxCtx.drawImage(sparkSprite(tl.rgb), x - glowR, y - glowR, glowR * 2, glowR * 2);
+    fxCtx.restore();
+
+    fxCtx.save();
+    fxCtx.globalAlpha = clamp01(alpha);
+    fxCtx.translate(x, y);
+    fxCtx.rotate(rot);
+    fxRoundRect(-w / 2, -h / 2, w, h, radius);
+    fxCtx.fillStyle = '#FFD24C';
+    fxCtx.fill();
+    fxCtx.save();
+    fxCtx.clip();
+    fxCtx.fillStyle = 'rgba(255, 249, 219, 0.55)';   // رویه‌ی روشن‌ترِ نیمه‌ی بالایی
+    fxCtx.fillRect(-w / 2, -h / 2, w, h * 0.42);
+    if (flash > 0) {
+      fxCtx.fillStyle = `rgba(255, 252, 236, ${clamp01(flash).toFixed(3)})`;
+      fxCtx.fillRect(-w / 2, -h / 2, w, h);
+    }
+    fxCtx.restore();
+    fxCtx.lineWidth = Math.max(1, Math.min(w, h) * 0.06);
+    fxCtx.strokeStyle = '#FFF9DB';
+    fxRoundRect(-w / 2, -h / 2, w, h, radius);
+    fxCtx.stroke();
+    if (tl.letter) {
+      const glyph = getTextSprite(tl.letter, tl.fontSize, '#0E1F47', null, null);
+      fxCtx.drawImage(glyph.canvas, -glyph.w / 2, -glyph.h / 2, glyph.w, glyph.h);
+    }
+    fxCtx.restore();
+  }
+
+  // ۱۱) لرزش میرای ۳ پیکسلی روی کل #game-screen (فقط جشن پایانی)
+  if (FX.screenShake && gameScreenEl) {
+    const t = (now - FX.screenShake.t0) / FX.screenShake.dur;
+    if (t >= 1) {
+      gameScreenEl.style.transform = '';
+      FX.screenShake = null;
+    } else {
+      alive = true;
+      const damp = (1 - t) * FX.screenShake.amp;
+      const dx = Math.sin(t * Math.PI * 6) * damp;
+      const dy = Math.cos(t * Math.PI * 5) * damp * 0.6;
+      gameScreenEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+    }
+  }
+
   // اثرهای تازه‌ای که درون همین فریم (مثلاً در onImpact) ساخته شدند
   if (FX.pops.length || FX.rings.length || FX.sparks.length || FX.shards.length ||
-      FX.callouts.length || FX.orbs.length || FX.coins.length || FX.confetti.length || FX.shake) {
+      FX.callouts.length || FX.orbs.length || FX.coins.length || FX.confetti.length || FX.shake ||
+      FX.tiles.length || FX.stars.length || FX.glows.length || FX.screenShake) {
     alive = true;
   }
 

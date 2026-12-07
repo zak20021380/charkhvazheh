@@ -1601,6 +1601,32 @@ canvas#boardCanvas.canvas-lock-pulse {
   border-color: rgba(255, 228, 107, .62);
   box-shadow: 0 0 12px rgba(255, 210, 76, .16);
 }
+
+/* ── جشن پایانی چهارحالته: تاج زرینِ مدالیون مرحله (حالت D — گرداب) ──
+   کلاس گذرا؛ در endFinale و fxReset پاک می‌شود و هیچ تغییر ماندگاری در
+   هندسه‌ی مدالیون نمی‌دهد (فقط opacity/transform روی یک لایه‌ی هم‌پوشان). */
+#game-screen .stage-badge.fx-medallion-corona::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  z-index: 3;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle,
+    rgba(255, 252, 236, .95) 0%,
+    rgba(255, 210, 76, .78) 38%,
+    rgba(255, 210, 76, 0) 72%);
+  box-shadow: 0 0 22px 8px rgba(255, 210, 76, .85);
+  animation: medallionCorona 420ms cubic-bezier(.2, .9, .3, 1) both;
+}
+@keyframes medallionCorona {
+  0% { opacity: 0; transform: scale(.6); }
+  28% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-screen .stage-badge.fx-medallion-corona::after { animation-duration: 1ms; }
+}
 #game-screen .obj-spark {
   position: absolute;
   z-index: 2;

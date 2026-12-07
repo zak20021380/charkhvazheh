@@ -1100,3 +1100,267 @@ function triggerShuffle() {
   loadLevel(state.level, state.boardNonce + 1, { keepProgress: true });
   showToast('کاشی‌ها بُر زده شدند!', 'info');
 }
+
+
+/********************************************************************
+ * ۷.۵ — جشن پایانی چهارحالته‌ی پایان مرحله (End-of-Level Word Burst Finale)
+ *      در لحظه‌ی نشستن آخرین واژه‌ی هدف در لوح هدف و پیش از باز شدن مودال
+ *      پیروزی اجرا می‌شود. همه‌ی جلوه‌ها روی #fx-canvas رسم می‌شوند: هیچ
+ *      گره‌ی DOM تازه‌ای ساخته نمی‌شود و هندسه‌ی خانه‌ها و تخته دست‌نخورده
+ *      می‌ماند. ریتم هر چهار حالت در پنجره‌ی ۸۰۰ تا ۹۵۰ میلی‌ثانیه می‌گنجد.
+ ********************************************************************/
+const FINALE_STYLES = ['domino', 'supernova', 'word-salvo', 'vortex'];
+const FINALE_MIN_MS = 800;
+const FINALE_MAX_MS = 950;
+
+let lastFinaleStyle = null;      // حالت قبلی؛ هرگز پشت‌سرهم تکرار نمی‌شود
+let finaleTimers = [];           // تایمرهای درون جشن (در endFinale پاک می‌شوند)
+
+// انتخاب حالت بعدی با حذف قطعیِ حالت قبلی
+function pickFinaleStyle() {
+  const pool = FINALE_STYLES.filter(style => style !== lastFinaleStyle);
+  const style = pool[Math.floor(Math.random() * pool.length)];
+  lastFinaleStyle = style;
+  return style;
+}
+
+// پاک‌سازی قطعی: هیچ تایمر، کاشی، ذره، هاله یا کلاس گذرایی باقی نمی‌ماند
+function endFinale() {
+  finaleTimers.forEach(id => clearTimeout(id));
+  finaleTimers = [];
+  FX.tiles.length = 0;
+  FX.stars.length = 0;
+  FX.glows.length = 0;
+  FX.screenShake = null;
+  const screen = document.getElementById('game-screen');
+  if (screen && screen.style) screen.style.transform = '';
+  const badge = document.querySelector('.stage-badge');
+  if (badge && badge.classList) badge.classList.remove('fx-medallion-corona');
+}
+
+// همه‌ی کاشی‌های زرینِ حل‌شده‌ی لوح هدف، با مختصات دید و اندازه‌ی واقعی
+function collectFinaleTiles() {
+  const host = document.getElementById('hudGoalSlots');
+  if (!host || !host.querySelectorAll) return [];
+  const tiles = [];
+  host.querySelectorAll('.obj-word').forEach((group, groupIndex) => {
+    group.querySelectorAll('.obj-slot.is-filled').forEach(slot => {
+      const rect = slot.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      tiles.push({
+        groupIndex,
+        letter: slot.textContent || '',
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+        w: rect.width,
+        h: rect.height,
+        row: Math.round(rect.top)
+      });
+    });
+  });
+  return tiles;
+}
+
+// ترتیب خواندن فارسی: سطرها از بالا به پایین، در هر سطر از راست به چپ
+function sortTilesReadingOrder(tiles) {
+  return tiles.slice().sort((a, b) => {
+    if (Math.abs(a.row - b.row) > 6) return a.row - b.row;
+    return b.x - a.x;
+  });
+}
+
+// گروه‌بندی کاشی‌ها به تفکیک واژه، به ترتیب نمایش در لوح (واژه ۱ ← واژه ۳)
+function groupFinaleWords(tiles) {
+  const groups = [];
+  tiles.forEach(tile => {
+    let group = groups[tile.groupIndex];
+    if (!group) {
+      group = groups[tile.groupIndex] = { tiles: [], cx: 0, cy: 0, w: 0 };
+    }
+    group.tiles.push(tile);
+  });
+  return groups.filter(Boolean).map(group => {
+    const xs = group.tiles.map(tile => tile.x);
+    const ys = group.tiles.map(tile => tile.y);
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    group.cx = (left + right) / 2;
+    group.cy = (ys[0] + ys[ys.length - 1]) / 2;
+    group.w = right - left + group.tiles[0].w;
+    return group;
+  });
+}
+
+// مرکز هندسی لوح هدف
+function finaleTabletCenter() {
+  const card = document.querySelector('.objective-card');
+  if (card && card.getBoundingClientRect) {
+    const r = card.getBoundingClientRect();
+    if (r.width || r.height) {
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+    }
+  }
+  return { x: window.innerWidth / 2, y: 80, w: window.innerWidth, h: 60 };
+}
+
+// مرکز مدالیون مرحله (بالا-وسط)
+function finaleMedallionCenter() {
+  const badge = document.querySelector('.stage-badge');
+  if (badge && badge.getBoundingClientRect) {
+    const r = badge.getBoundingClientRect();
+    if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return { x: window.innerWidth / 2, y: 32 };
+}
+
+// حالت A — دومینوی سریع راست‌به‌چپ: هر ۵۵ms یک کاشی پاپ می‌خورد، سفید-طلایی
+// می‌درخشد، به ذرات زر چکش‌خورده و فیروزه‌ی شوش متلاشی می‌شود و یک پله‌ی
+// موسیقایی صعودی می‌نوازد.
+function finaleDomino(tiles) {
+  const order = sortTilesReadingOrder(tiles);
+  const popMs = 170;
+  // گام ۵۵ms است؛ فقط اگر تعداد کاشی‌ها از بودجه‌ی ۹۵۰ms بگذرد فشرده‌تر می‌شود
+  const step = order.length > 1
+    ? Math.min(55, Math.floor((FINALE_MAX_MS - popMs - 60) / (order.length - 1)))
+    : 55;
+  order.forEach((tile, i) => {
+    const delay = i * step;
+    fxFinaleTile(tile, {
+      kind: 'pop',
+      delay,
+      dur: popMs,
+      scale: 1.32,
+      lift: 12,
+      letter: tile.letter,
+      burst: 'shards',
+      burstCount: 12
+    });
+    SFX.finaleChime(i, delay / 1000);
+  });
+  return Math.max(0, order.length - 1) * step + popMs;
+}
+
+// حالت B — ابرنواختر شعاعی از مرکز لوح هدف: حلقه‌ی موج ضربه‌ای زر و فیروزه،
+// پالس طلایی هم‌زمان روی تخته‌ی سنگی، پرتاب شعاعی همه‌ی کاشی‌ها با چرخش و
+// دنباله‌ی اخگر، لرزش ۳ پیکسلی #game-screen و آکورد رزونانسی.
+function finaleSupernova(tiles) {
+  const c = finaleTabletCenter();
+  const reach = Math.max(c.w, c.h) * 0.95 + 120;
+
+  fxRing(c.x, c.y, 8, reach, FINALE_GOLD_RGB, 720);
+  fxRing(c.x, c.y, 4, reach * 0.82, FINALE_TURQ_RGB, 640);
+  fxGlow(c.x, c.y, c.h * 0.6, FINALE_GOLD_RGB, 560, { r1: reach * 0.7, peak: 0.7 });
+
+  // پالس طلایی هم‌زمان روی تخته‌ی سنگی زیر لوح
+  const L = getBoardLayout();
+  const board = boardToViewport(L.W / 2, L.H / 2);
+  const size = L.S * board.s;
+  fxGlow(board.x, board.y, size * 0.35, FINALE_GOLD_RGB, 620, { r1: size * 0.72, peak: 0.55, delay: 60 });
+  fxRing(board.x, board.y, size * 0.18, size * 0.62, FINALE_GOLD_RGB, 620);
+
+  tiles.forEach((tile, i) => {
+    const dx = tile.x - c.x;
+    const dy = tile.y - c.y;
+    const len = Math.hypot(dx, dy);
+    const angle = len > 4
+      ? Math.atan2(dy, dx)
+      : (Math.PI * 2 * i) / Math.max(1, tiles.length);
+    fxFinaleTile(tile, {
+      kind: 'blast',
+      delay: 60 + (i % 4) * 16,
+      dur: 520,
+      scale: 1.24,
+      angle,
+      dist: 70 + (i % 3) * 26,
+      spin: (i % 2 ? 1 : -1) * 7,
+      letter: tile.letter,
+      burst: 'embers',
+      burstCount: 9
+    });
+  });
+
+  fxScreenShake(3, 180);
+  SFX.finaleBurstChord(0);
+  return 820;
+}
+
+// حالت C — شلیک هم‌زمان واژه‌به‌واژه: هر گروه واژه یکجا در ۱۴۰ms منفجر
+// می‌شود؛ واژه به رنگ طلای گداخته می‌درخشد، کمی بالا می‌پرد و باران جرقه‌های
+// ستاره‌ای با ضربه‌ی کوبه‌ای-زنگوله‌ای می‌بارد.
+function finaleWordSalvo(tiles) {
+  const groups = groupFinaleWords(tiles);
+  const lead = 60;
+  const step = 140;
+  const hold = 480;
+  groups.forEach((group, i) => {
+    const delay = lead + i * step;
+    group.tiles.forEach(tile => {
+      fxFinaleTile(tile, {
+        kind: 'pop',
+        delay,
+        dur: 210,
+        scale: 1.24,
+        lift: 9,
+        letter: tile.letter,
+        burst: 'none'
+      });
+    });
+    fxGlow(group.cx, group.cy, group.w * 0.5, FINALE_GOLD_RGB, 380, {
+      r1: group.w * 0.9,
+      peak: 0.85,
+      delay
+    });
+    fxFinaleStars(group.cx, group.cy, 26, delay + 60, 1);
+    SFX.finaleSalvo(i, delay / 1000);
+  });
+  return lead + Math.max(0, groups.length - 1) * step + hold;
+}
+
+// حالت D — گرداب مدالیون سلطنتی: همه‌ی کاشی‌ها با هم بلند می‌شوند، چرخش
+// مارپیچی کوتاهی می‌زنند و در مسیر بزیه‌ی منحنی به مدالیون مرحله در بالا-وسط
+// می‌دوند؛ در لحظه‌ی فرود تاج زرین مدالیون هم‌زمان با باز شدن مودال می‌درخشد.
+function finaleVortex(tiles) {
+  const medal = finaleMedallionCenter();
+  const swirlMs = 220;
+  const flightMs = 500;
+  const stagger = 8;
+  tiles.forEach((tile, i) => {
+    fxFinaleTile(tile, {
+      kind: 'vortex',
+      delay: i * stagger,
+      dur: swirlMs + flightMs,
+      to: medal,
+      swirl: 16 + (i % 3) * 6,
+      letter: tile.letter,
+      burst: 'embers',
+      burstCount: 6
+    });
+  });
+  const land = Math.max(0, tiles.length - 1) * stagger + swirlMs + flightMs;
+  finaleTimers.push(setTimeout(() => {
+    pulseMedallionCorona(420);
+    fxGlow(medal.x, medal.y, 34, FINALE_GOLD_RGB, 420, { r1: 86, peak: 0.95 });
+    fxRing(medal.x, medal.y, 12, 74, FINALE_GOLD_RGB, 420);
+    fxRing(medal.x, medal.y, 8, 58, FINALE_TURQ_RGB, 380);
+  }, Math.max(0, land - 120)));
+  SFX.finaleVortex(0, land / 1000);
+  return land + 100;
+}
+
+// اجرای یک حالت مشخص و زمان‌بندی قطعیِ پایان آن (۸۰۰ تا ۹۵۰ میلی‌ثانیه)
+function runFinale(style, onDone) {
+  const tiles = collectFinaleTiles();
+  const mode = FINALE_STYLES.indexOf(style) === -1 ? pickFinaleStyle() : style;
+  let total = FINALE_MIN_MS;
+  try {
+    if (mode === 'supernova') total = finaleSupernova(tiles);
+    else if (mode === 'word-salvo') total = finaleWordSalvo(tiles);
+    else if (mode === 'vortex') total = finaleVortex(tiles);
+    else total = finaleDomino(tiles);
+  } catch (err) {
+    total = 0;   // هر خطایی در جلوه‌ها نباید مودال پیروزی را متوقف کند
+  }
+  const wait = Math.min(Math.max(total, FINALE_MIN_MS), FINALE_MAX_MS);
+  finaleTimers.push(setTimeout(onDone, wait));
+  return { style: mode, duration: wait, tiles: tiles.length };
+}

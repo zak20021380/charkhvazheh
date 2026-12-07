@@ -351,10 +351,47 @@ function updatePowerStates() {
 }
 
 // مکث جشن پایان مرحله: کل آبشار (قفل ← شکستن ← سقوط) و نشستن گوی‌های طلایی
-// کاملاً تمام شده و خانه‌های هدف پر شده‌اند؛ تازه آن‌وقت جشن آغاز می‌شود.
-const VICTORY_PAUSE_MS = 1200;
+// کاملاً تمام شده و خانه‌های هدف پر شده‌اند؛ تازه آن‌وقت جشن پایانی چهارحالته
+// آغاز می‌شود و بلافاصله پس از آن مودال پیروزی باز می‌شود.
+const VICTORY_PAUSE_MS = 900;     // طول جشن پایانی (پنجره‌ی ۸۰۰ تا ۹۵۰ms)
+const FINALE_FALLBACK_MS = 1000;  // سقف قطعی: مودال پیروزی همیشه باز می‌شود
 let victoryTimer = null;
 let pendingVictory = null;
+let finaleFinished = false;
+
+// احترام به تنظیم «کاهش حرکت» سیستم‌عامل
+function prefersReducedMotion() {
+  try {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (err) {
+    return false;
+  }
+}
+
+// اجرای جشن پایانی و باز کردن قطعی مودال پیروزی پس از آن (دقیقاً یک‌بار)
+function scheduleVictoryFinale() {
+  finaleFinished = false;
+  const finish = () => {
+    if (finaleFinished) return;
+    finaleFinished = true;
+    if (victoryTimer) {
+      clearTimeout(victoryTimer);
+      victoryTimer = null;
+    }
+    endFinale();
+    openVictoryModal();
+  };
+
+  victoryTimer = setTimeout(finish, FINALE_FALLBACK_MS);
+
+  // کاهش حرکت ⇒ جشن بی‌درنگ رد می‌شود و مودال فوراً باز می‌شود
+  if (prefersReducedMotion()) {
+    finish();
+    return;
+  }
+
+  runFinale(pickFinaleStyle(), finish);
+}
 
 function checkLevelCompletion() {
   if (state.mode === 'VICTORY' || state.mode === 'VICTORY_WAIT') return;
@@ -398,8 +435,8 @@ function checkLevelCompletion() {
     saveProgress();
   }
 
-  // ۳) پس از مکث، مودال پیروزی نرم باز می‌شود
-  victoryTimer = setTimeout(openVictoryModal, VICTORY_PAUSE_MS);
+  // ۳) جشن پایانی چهارحالته روی کاشی‌های زرینِ حل‌شده، سپس مودال پیروزی
+  scheduleVictoryFinale();
 }
 
 // ستایش‌های فارسیِ متناسب با عملکرد بازیکن؛ هر دسته لحن خودش را دارد:
@@ -494,6 +531,7 @@ function startNextLevel() {
     clearTimeout(victoryTimer);
     victoryTimer = null;
   }
+  endFinale();
   pendingVictory = null;
 
   const modal = document.getElementById('victoryModal');

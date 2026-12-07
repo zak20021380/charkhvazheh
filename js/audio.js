@@ -211,6 +211,54 @@ const SFX = (() => {
     });
   }
 
+  // ۷) زنگوله‌ی صعودیِ دومینوی پایانی: هر کاشیِ حل‌شده یک پله بالاتر
+  const FINALE_SCALE = [
+    523.25, 587.33, 659.25, 783.99, 880, 1046.5,
+    1174.66, 1318.51, 1567.98, 1760, 2093, 2349.32
+  ];
+  function finaleChime(step = 0, at = 0) {
+    if (!isOn()) return;
+    const index = Math.min(Math.max(step, 0), FINALE_SCALE.length - 1);
+    const freq = FINALE_SCALE[index];
+    voice(freq, { type: 'sine', dur: 0.26, gain: 0.16, at });
+    voice(freq * 2, { type: 'triangle', dur: 0.12, gain: 0.06, at });
+    voice(freq * 3.01, { type: 'sine', dur: 0.07, gain: 0.025, at });
+  }
+
+  // ۸) آکورد رزونانسیِ انفجار ابرنواختر: بمِ میرا + پنجم + خوشه‌ی زنگِ بالا
+  function finaleBurstChord(at = 0) {
+    if (!isOn()) return;
+    voice(98, { type: 'sine', to: 55, dur: 0.7, gain: 0.32, at });
+    voice(196, { type: 'triangle', to: 130, dur: 0.5, gain: 0.17, at });
+    [523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((freq, i) => {
+      const delay = at + i * 0.018;
+      voice(freq, { type: 'sine', dur: 0.62, gain: 0.13, at: delay });
+      voice(freq * 2, { type: 'sine', dur: 0.3, gain: 0.045, at: delay });
+    });
+  }
+
+  // ۹) ضربه‌ی کوبه‌ای-زنگوله‌ایِ شلیک واژه‌به‌واژه (هر واژه یک پله بالاتر)
+  function finaleSalvo(step = 0, at = 0) {
+    if (!isOn()) return;
+    const semis = Math.min(Math.max(step, 0), 5);
+    const base = 440 * Math.pow(2, semis / 12);
+    voice(150, { type: 'triangle', to: 62, dur: 0.16, gain: 0.28, at, attack: 0.002 });   // کوبه‌ی سلطنتی
+    voice(base, { type: 'sine', dur: 0.34, gain: 0.17, at });
+    voice(base * 1.5, { type: 'sine', dur: 0.26, gain: 0.1, at: at + 0.03 });
+    voice(base * 2, { type: 'triangle', dur: 0.14, gain: 0.055, at: at + 0.03 });
+  }
+
+  // ۱۰) گرداب مدالیون: گلیساندوی صعودی تا لحظه‌ی فرود + زنگِ تاج
+  function finaleVortex(at = 0, flight = 0.72) {
+    if (!isOn()) return;
+    const dur = Math.max(0.2, flight);
+    voice(392, { type: 'sine', to: 1567.98, dur, gain: 0.12, at });
+    voice(587.33, { type: 'triangle', to: 2349.32, dur, gain: 0.06, at });
+    [1318.51, 1975.53, 2637.02, 3951.07].forEach((freq, i) => {
+      voice(freq, { type: 'sine', dur: 0.3 - i * 0.04, gain: 0.14, at: at + dur + i * 0.04 });
+    });
+  }
+
   // باز کردن ایمن بافت صوتی در نخستین تعامل کاربر (و بازگردانی پس از تعلیق مرورگر)
   ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(type => {
     window.addEventListener(type, () => { ensure(); }, { passive: true, capture: true });
@@ -226,7 +274,11 @@ const SFX = (() => {
     victory,
     victoryFanfare: victory,
     landTick,
-    chainChime
+    chainChime,
+    finaleChime,
+    finaleBurstChord,
+    finaleSalvo,
+    finaleVortex
   };
 })();
 
