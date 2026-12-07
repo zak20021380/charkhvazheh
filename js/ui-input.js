@@ -1181,13 +1181,9 @@ function syncMenuHUD() {
   const piggyFill = document.getElementById('menuPiggyFill');
   if (piggyFill) piggyFill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
 
+  // تک‌خطی: «ادامه بازی • مرحله X» — دوران و پادشاهِ فصل روی کارت شاهانه نمایش داده می‌شوند
   const ctaLabel = document.getElementById('playCtaLabel');
   if (ctaLabel) ctaLabel.textContent = `ادامه بازی • مرحله ${toPersianNum(state.level)}`;
-
-  // خط دوم دکمه: دوران و پادشاهِ فصلِ فعال
-  const era = ERAS[chapterIndexOf(state.level)];
-  const ctaChapter = document.getElementById('playCtaChapter');
-  if (ctaChapter) ctaChapter.textContent = `${era.era} • ${era.title}`;
 
   syncEraCard();
   updateMapStates();
