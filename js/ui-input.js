@@ -609,7 +609,9 @@ function showToast(message, type = 'info') {
  *    ۱) شکافِ بازِ میان لوح هدف و لبه‌ی بالای تخته
  *         ← بنر ستایشِ earned (تک‌اسلات، ۸۵۰ms پاپ و محو)
  *    ۲) شکافِ بازِ زیر تخته، درست بالای کرسی زرینِ حکاکی‌شده
- *         ← پیش‌نمایش واژه / بنر وضعیت «خزانه پر شد!» (تک‌اسلات)
+ *         ← پیش‌نمایش واژه (تک‌اسلات)
+ *    ۲ب) پاپ‌آپ اقدامِ شناور در مرکز صفحه (fixed، z-index: 95، ~۱۳۵۰ms)
+ *         ← بنر وضعیت «خزانه پر شد!» / بر زدن / بمب حرف / کمبود سکه (تک‌اسلات)
  *    ۳) روی پیل «امتیاز» در لوح هدف
  *         ← عدد امتیاز شناورِ ۱۶px که در ۶۵۰ms به پیل می‌رسد و محو می‌شود
  *
@@ -625,6 +627,9 @@ const PRAISE_RIBBON_MS = 850;     // پاپ و محو نرم بنر ستایش
 const SCORE_FLOAT_MS = 650;       // محو کامل عدد امتیاز شناور
 const PREVIEW_HOLD_MS = 950;      // مکث پیش‌نمایش واژه در شکاف پایین
 const STATUS_HOLD_MS = 2400;      // مکث بنر وضعیت (خزانه پر شد / راهنما / ...)
+const ACTION_TOAST_TOTAL_MS = 1350; // چرخه‌ی کامل پاپ‌آپ اقدامِ وسط صفحه
+const ACTION_TOAST_EXIT_MS = 260;   // محوِ شناورِ رو به بالا (-10px) در پایان چرخه
+const ACTION_TOAST_HOLD_MS = ACTION_TOAST_TOTAL_MS - ACTION_TOAST_EXIT_MS; // نمایش تا آغاز محو
 
 const ROYAL_PRAISE = {
   long: '«شاهکار!»',    // واژه‌ی هدف ۵ حرفی و بلندتر
@@ -761,6 +766,7 @@ function hideStatusSlot() {
     statusClearTimer = null;
     if (!showcaseEl || showcaseEl.classList.contains('is-on')) return;   // اسلات دوباره پر شد
     showcaseEl.classList.remove('is-toast');
+    if (showcaseEl.dataset) delete showcaseEl.dataset.actionKind;
     if (showcaseWordEl) showcaseWordEl.textContent = '';
     if (showcasePointsEl) showcasePointsEl.textContent = '';
     if (showcaseTagEl) showcaseTagEl.classList.add('hidden');
@@ -807,17 +813,52 @@ function showWordPreview(word, info) {
   return armStatusSlot(PREVIEW_HOLD_MS);
 }
 
-// بنر وضعیت تک‌اسلات: «خزانه پر شد! (+X سکه)»، راهنما، کمبود سکه و ...
+// پاپ‌آپ اقدامِ وسط صفحه: نشانِ زمینه‌مندِ کنار متن (بر زدن = فیروزه‌ی شوش،
+// بمب حرف = جرقه‌ی یاقوتی-زرین، هشدارهای سکه/وضعیت = سکه‌ی زرین)
+let actionToastIconEl = null;
+
+const ACTION_TOAST_ICONS = {
+  shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
+  bomb: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="actionToastBombG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF85A1"/><stop offset="52%" stop-color="#E11D48"/><stop offset="100%" stop-color="#F7C952"/></linearGradient></defs><path d="M12 2.4l1.9 6.3 6.3 1.9-6.3 1.9L12 18.8l-1.9-6.3-6.3-1.9 6.3-1.9z" fill="url(#actionToastBombG)" stroke="#FFE9A3" stroke-width="1"/><circle cx="12" cy="12" r="1.6" fill="#FFF7DF"/></svg>',
+  gold: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8l1.65 3.35 3.7.54-2.68 2.6.63 3.68L12 15.5l-3.3 1.47.63-3.68-2.68-2.6 3.7-.54z" fill="currentColor"/></svg>'
+};
+
+function actionToastKind(message) {
+  const text = String(message || '');
+  if (/بمب|انفجار/.test(text)) return 'bomb';
+  if (/بُر|بر زد|بازچینی|کاشی‌ها/.test(text)) return 'shuffle';
+  return 'gold';
+}
+
+function ensureActionToastIcon(kind) {
+  if (!actionToastIconEl || !actionToastIconEl.isConnected) {
+    if (!showcaseEl || typeof document.createElement !== 'function' || typeof showcaseEl.appendChild !== 'function') return null;
+    const el = document.createElement('span');
+    el.className = 'action-toast-icon';
+    el.setAttribute('aria-hidden', 'true');
+    showcaseEl.appendChild(el);
+    actionToastIconEl = el;
+  }
+  if (actionToastIconEl) actionToastIconEl.innerHTML = ACTION_TOAST_ICONS[kind] || ACTION_TOAST_ICONS.gold;
+  return actionToastIconEl;
+}
+
+// بنر وضعیت تک‌اسلات در مرکز صفحه: «خزانه پر شد! (+X سکه)»، راهنما، کمبود سکه و ...
+// چرخه‌ی ~۱۳۵۰ms: ورود فنری ۱۸۰ms، مکث خوانا، سپس محوِ شناورِ ۲۶۰ms؛
+// armStatusSlot تایمر قبلی را باطل و اسلات را از نو مسلح می‌کند.
 function showGameStatus(message, type) {
   const el = showcaseEl;
   if (!el) return false;
+  const kind = actionToastKind(message, type);
+  if (el.dataset) el.dataset.actionKind = kind;
+  ensureActionToastIcon(kind);
   el.classList.add('is-toast');
   if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
   if (showcaseTagEl) showcaseTagEl.classList.add('hidden');
   if (showcasePointsEl) showcasePointsEl.textContent = '';
   if (showcaseComboEl) showcaseComboEl.classList.add('hidden');
   if (showcaseWordEl) showcaseWordEl.textContent = message;
-  return armStatusSlot(type === 'treasure' ? STATUS_HOLD_MS : STATUS_HOLD_MS);
+  return armStatusSlot(ACTION_TOAST_HOLD_MS);
 }
 
 

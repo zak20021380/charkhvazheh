@@ -1976,36 +1976,84 @@ canvas#boardCanvas.canvas-lock-pulse {
 #game-screen .word-showcase.is-on {
   transform: translateX(-50%) translateY(50%) scale(1);
 }
-/* بنر وضعیت: لاجوردیِ عمیق و طلای چکش‌خورده (جایگزینِ قرمز نئونی پیشین) */
+/* بنر وضعیت / پاپ‌آپ اقدام: پلاک شناورِ لاجوردی-زرین در مرکز صفحه —
+   کاملاً بیرون از شکافِ زیر تخته و کرسی زرین، پس هرگز بریده نمی‌شود و
+   پشت هیچ نوار تزئینی پنهان نمی‌ماند؛ لمس‌ها از آن می‌گذرند. پیش‌نمایش
+   واژه (بدون is-toast) همچنان در شکافِ زیر تخته می‌نشیند. */
 #game-screen .word-showcase.is-toast {
-  max-width: calc(100% - 8px);
-  max-height: calc(var(--fb-gap-bottom, 60px) - 4px);
-  padding: 6px 14px 7px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  z-index: 95;
+  width: max-content;
+  max-width: min(82vw, 310px);
+  padding: 10px 20px;
   border-radius: 16px;
   border: 1.5px solid #F7C952;
-  background: linear-gradient(180deg, #162E6B 0%, #0A1638 100%);
+  background: linear-gradient(180deg, rgba(13, 29, 74, 0.96) 0%, rgba(7, 16, 44, 0.98) 100%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   box-shadow:
-    0 4px 0 #071029,
-    0 10px 20px rgba(7, 16, 41, .42),
-    inset 0 1px 0 rgba(255, 244, 199, .26);
+    0 12px 30px rgba(3, 7, 20, 0.72),
+    0 0 18px rgba(247, 201, 82, 0.25),
+    inset 0 1px 0 rgba(255, 248, 214, 0.45);
+  pointer-events: none;
+  flex-wrap: nowrap;
+  gap: 8px;
   white-space: normal;
   text-wrap: balance;
-  overflow: hidden;
+  overflow: visible;
+  opacity: 0;
+  transform: translate(-50%, calc(-50% - 10px)) scale(0.86);
+  transition: opacity 260ms ease, transform 260ms ease;
+  will-change: opacity, transform;
 }
+#game-screen .word-showcase.is-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity 180ms ease-out, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#game-screen .word-showcase .action-toast-icon {
+  display: none;
+}
+#game-screen .word-showcase.is-toast .action-toast-icon {
+  order: -1; /* در چیدمان راست‌به‌چپ نخستین خانه است: سمت راست متن */
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #F7C952;
+  pointer-events: none;
+}
+#game-screen .word-showcase.is-toast .action-toast-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+#game-screen .word-showcase.is-toast[data-action-kind="shuffle"] .action-toast-icon { color: #28E0D0; }
+#game-screen .word-showcase.is-toast[data-action-kind="bomb"] .action-toast-icon { color: #F7C952; }
+#game-screen .word-showcase.is-toast[data-action-kind="gold"] .action-toast-icon { color: #F7C952; }
 #game-screen .word-showcase.is-toast .ws-word {
   flex: 1 1 auto;
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: #FFE9A3;
-  font-size: clamp(11px, 3.2vw, 12.5px);
-  font-weight: 900;
+  color: #FFF7DF;
+  font-size: 14.5px;
+  font-weight: 800;
   line-height: 1.45;
   letter-spacing: 0;
   text-align: center;
   text-shadow: 0 1px 1px rgba(7, 16, 41, .6);
   white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-screen .word-showcase.is-toast,
+  #game-screen .word-showcase.is-toast.is-on { transition-duration: 60ms; }
 }
 
 /* ── بنر راهنمای گام‌شمار — راهروی بازِ میان کرسی زرین و داک قدرت ────────
