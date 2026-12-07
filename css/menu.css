@@ -7,7 +7,7 @@
  *  with #game-screen · lapis-and-gold title crest · imperial archway king card
  *  (portrait + era medallion + LTR forged-gold progress bar + LTR pagination
  *  row with flanking arrows) · action dock (stage-picker pill +
- *  emerald-jade & forged-gold winged cartouche CTA) · carved lapis-obsidian
+ *  hammered-gold chamfered ingot plaque CTA) · carved lapis-obsidian
  *  pedestal dock with pop-out turquoise hero tab · stage grid modal
  *  · hall of kings modal.
  *  The winding level road, its nodes and its path graphics are gone from the
@@ -729,7 +729,7 @@
 }
 
 /* ================================================================
-   MENU — ACTION DOCK (forged-gold & emerald-rim jewel pill CTA)
+   MENU — ACTION DOCK (hammered-gold chamfered ingot plaque CTA)
    ================================================================ */
 .menu-actions {
   position: relative;
@@ -767,76 +767,37 @@
 .stage-pill:active { transform: translateY(1px); filter: brightness(1.15); }
 .stage-pill svg { width: 12px; height: 12px; transform: rotate(-90deg); }
 
-/* کارتوش سلطنتی بال‌دار: هسته‌ی جواهری زمرد-جید، قاب دوبه‌ی زر چکش‌خورده،
-   شیشه‌ی خمیده‌ی بالایی و دو بال نیلوفر مستقل در بیرون قرص. */
+/* لوح شمش زر چکش‌خورده‌ی هخامنشی: سطح زرِ یکپارچه با قاب دوبله‌ی زر-برنز،
+   تایپوگرافی لاجوردیِ حکاکی‌شده و نشان لوزی پخش. هیچ لایه‌ی درخشش یا بالی روی لوح نیست. */
 .play-cta {
   position: relative;
   z-index: 2;
   isolation: isolate;
-  width: min(256px, 74%);
+  width: min(266px, 76%);
   height: 52px;
   min-height: 52px;
   margin: 0 auto;
-  padding: 0 22px;
+  padding: 0 16px;
   flex: 0 0 auto;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  overflow: visible;
+  gap: 10px;
+  overflow: hidden;
   text-align: center;
-  color: #FFFFFF;
-  background: linear-gradient(180deg, #32F0BD 0%, #10B88E 50%, #06785C 100%);
-  border: 2.5px solid #FFE285;
-  box-shadow:
-    0 5px 0 #044736,
-    0 11px 22px rgba(4, 10, 26, 0.65),
-    inset 0 2px 1px rgba(255, 255, 255, 0.65),
-    inset 0 -2px 4px rgba(3, 56, 42, 0.6);
+  color: #081333;
+  background: linear-gradient(180deg, #FFE270 0%, #F2AC1D 52%, #B86804 100%);
+  border: 2px solid #FFF0A8;
+  outline: 1.5px solid #6E3D04;
+  box-shadow: 0 5px 0 #5C3102, 0 12px 24px rgba(4, 8, 22, 0.72), inset 0 1px 0 #FFF8CC, inset 0 -2px 4px rgba(92, 49, 2, 0.65);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-/* هایلایت شیشه‌ایِ خمیده در نیمه‌ی بالایی جواهر */
-.play-cta::before {
-  content: '';
-  position: absolute;
-  inset: 2px 4px auto;
-  z-index: 1;
-  height: 23px;
-  border-radius: 999px 999px 48% 48%;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 58%, rgba(255, 255, 255, 0) 100%);
-  border-bottom: 1px solid rgba(207, 255, 239, 0.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
-}
-/* بال‌های سه‌بعدی نیلوفر، کاملاً بیرون از بدنه‌ی قرص و متقارن */
-.play-cta .cta-wing {
-  position: absolute;
-  top: 50%;
-  z-index: 0;
-  width: 14px;
-  height: 26px;
-  overflow: visible;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 0 #8A4F04) drop-shadow(0 3px 3px rgba(4, 10, 26, 0.55));
-}
-.play-cta .cta-wing--left {
-  left: -13px;
-  transform: translateY(-50%) scaleX(-1);
-}
-.play-cta .cta-wing--right {
-  right: -13px;
-  transform: translateY(-50%);
-}
 .play-cta:active {
   transform: translateY(3px);
-  box-shadow:
-    0 2px 0 #044736,
-    0 6px 14px rgba(4, 10, 26, 0.6),
-    inset 0 2px 1px rgba(255, 255, 255, 0.55),
-    inset 0 -2px 4px rgba(3, 56, 42, 0.6);
+  box-shadow: 0 2px 0 #5C3102, 0 6px 14px rgba(4, 8, 22, 0.65);
 }
 @media (hover: hover) {
   .play-cta:hover { filter: brightness(1.06); }
@@ -845,65 +806,38 @@
   outline: 2px solid #F7C952;
   outline-offset: 3px;
 }
-/* مدالیون ۲۶پیکسلی پخش: bezel زمرد تیره با قاب زرین و مثلث برجسته */
+/* لوزی پخش ۲۴×۲۴: لاجورد عمیق با قاب زرین، چرخیده‌ی ۴۵ درجه؛ مثلث زرین درون آن با چرخش معکوس upright می‌ماند */
 .cta-play-bezel {
   position: relative;
-  z-index: 3;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 25%, #10B88E 0%, #06785C 48%, #044736 100%);
-  border: 2px solid #FFD65A;
-  box-shadow:
-    0 0 0 1px #A86208,
-    0 2px 2px rgba(4, 71, 54, 0.6),
-    inset 0 1px 1px rgba(255, 255, 255, 0.62),
-    inset 0 -2px 2px rgba(3, 40, 30, 0.7);
+  border-radius: 4px;
+  background: #0B1A42;
+  border: 1.5px solid #FFE885;
+  transform: rotate(45deg);
+  box-shadow: 0 1px 2px rgba(92, 49, 2, 0.45);
 }
 .play-cta .cta-ic {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   display: block;
-  filter: drop-shadow(0 1px 0 #7C3F04) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+  transform: rotate(-45deg);
 }
 .cta-main {
   position: relative;
-  z-index: 3;
+  z-index: 2;
   min-width: 0;
-  font-size: clamp(14px, 4.3vw, 16px);
+  font-size: 16px;
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.2px;
   white-space: nowrap;
-  color: #FFFFFF;
-  text-shadow: 0 2px 0 #044736;
-}
-/* رد نور مورب، بریده‌شده در درون کارتوش و پایین‌تر از تایپوگرافی */
-.cta-sheen {
-  position: absolute;
-  inset: 2px;
-  z-index: 2;
-  overflow: hidden;
-  border-radius: 999px;
-  pointer-events: none;
-}
-.cta-sheen::before {
-  content: '';
-  position: absolute;
-  top: -60%;
-  bottom: -60%;
-  left: 0;
-  width: 34%;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 253, 238, 0.38) 50%, rgba(255, 255, 255, 0) 100%);
-  transform: translateX(-150%) skewX(-18deg);
-  animation: ctaSheen 3.8s ease-in-out infinite;
-}
-@keyframes ctaSheen {
-  0%, 62% { transform: translateX(-150%) skewX(-18deg); }
-  100% { transform: translateX(430%) skewX(-18deg); }
+  color: #081333;
+  text-shadow: 0 1px 0 rgba(255, 240, 179, 0.75);
 }
 
 /* ================================================================
@@ -1464,6 +1398,5 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-dust i,
   .crest-shimmer,
-  .cta-sheen::before,
   .map-chest.is-claimable .chest-art { animation: none; }
 }
