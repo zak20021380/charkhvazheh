@@ -91,7 +91,10 @@ function onPointerMove(e) {
       state.drag.index = state.drag.col;
     }
     state.mode = 'DRAGGING';
-    state.hint = null; // پاک کردن راهنما به محض حرکت بازیکن
+    // راهنمای فعال فقط با کشیدنِ همان سطر/ستون زنده می‌ماند؛ هر خط دیگری پاکش می‌کند
+    if (!(state.hint && state.hint.axis === state.drag.axis && state.hint.index === state.drag.index)) {
+      clearActiveHint();
+    }
   }
 
   const pitch = getBoardLayout().pitch;
@@ -119,6 +122,8 @@ function onPointerUp() {
   const shiftSteps = Math.round(state.drag.offsetPx / pitch);
   const targetPx = shiftSteps * pitch;
   const startPx = state.drag.offsetPx;
+  const swipeAxis = state.drag.axis;
+  const swipeIndex = state.drag.index;
 
   state.mode = 'SNAPPING';
   const snapDuration = 150;
@@ -138,8 +143,12 @@ function onPointerUp() {
     } else {
       // اعمال چرخش حلقوی روی آرایه ۵×۵
       if (shiftSteps !== 0) {
-        applyCyclicShift(state.drag.axis, state.drag.index, shiftSteps);
+        applyCyclicShift(swipeAxis, swipeIndex, shiftSteps);
         sound.playSnap();
+        // راهنمای چندگامی: گامِ انجام‌شده کم می‌شود و اگر گامی مانده باشد
+        // هایلایت روی همان خط می‌ماند (پیش از اسکن، چون اسکن در صورت
+        // ساخته‌شدن واژه راهنما را پاک می‌کند).
+        consumeHintSwipe(swipeAxis, swipeIndex, shiftSteps);
       }
       state.drag.axis = null;
       state.drag.offsetPx = 0;
@@ -812,6 +821,143 @@ function showGameStatus(message, type) {
 }
 
 
+/* ── بنر راهنما: راهروی بازِ میان کرسی زرین و داک قدرت ─────────────────
+ *  بنر یک گره‌ی مستقل است (index.html دست‌نخورده می‌ماند) که با z-index: 60
+ *  بالاتر از کرسی زرین می‌نشیند: نه بریده می‌شود، نه زیر کرسی پنهان می‌ماند،
+ *  و نه به داک قدرت می‌رسد. متن هرگز نمی‌شکند و هرگز ellipsis نمی‌خورد.
+ * ────────────────────────────────────────────────────────────────────── */
+let hintBannerEl = null;
+
+// برچسب خط: سطرها از بالا (۱) و ستون‌ها از راست (۱) — هم‌خوان با چیدمان RTL
+function hintLineLabel(hint) {
+  if (hint.axis === 'ROW') return `سطر ${toPersianNum(hint.index + 1)}`;
+  return `ستون ${toPersianNum(Math.max(1, gridSize - hint.index))}`;
+}
+
+function hintDirectionSign(hint) {
+  if (hint.dir) return hint.dir > 0 ? 1 : -1;
+  return (hint.shift || 1) < 0 ? -1 : 1;
+}
+
+function hintDirectionLabel(hint) {
+  const sign = hintDirectionSign(hint);
+  if (hint.axis === 'ROW') return sign > 0 ? 'راست' : 'چپ';
+  return sign > 0 ? 'پایین' : 'بالا';
+}
+
+// گام‌های باقی‌مانده (۲ بار ← پس از یک لغزش ← ۱ بار)
+function hintStepsLeft(hint) {
+  const left = hint.remaining != null ? hint.remaining : hint.steps;
+  return Math.max(1, Math.round(left || 1));
+}
+
+// «سطر ۲ را ۲ بار به راست بکشید» / «ستون ۱ را ۱ بار به پایین بکشید»
+function hintActionText(hint) {
+  return `${hintLineLabel(hint)} را ${toPersianNum(hintStepsLeft(hint))} بار به ${hintDirectionLabel(hint)} بکشید`;
+}
+
+function hintGlyphText(hint) {
+  const sign = hintDirectionSign(hint);
+  if (hint.axis === 'ROW') return sign > 0 ? '› › ›' : '‹ ‹ ‹';
+  return sign > 0 ? 'ˇ ˇ ˇ' : 'ˆ ˆ ˆ';
+}
+
+function ensureHintBanner() {
+  if (hintBannerEl && hintBannerEl.isConnected) return hintBannerEl;
+  if (typeof document.createElement !== 'function' || typeof document.getElementById !== 'function') return null;
+  const host = document.getElementById('game-screen');
+  if (!host || typeof host.appendChild !== 'function') return null;
+
+  const el = document.createElement('div');
+  el.id = 'hintBanner';
+  el.className = 'hint-banner';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.setAttribute('aria-atomic', 'true');
+  el.setAttribute('dir', 'rtl');
+
+  const glyphs = document.createElement('span');
+  glyphs.className = 'hb-glyphs';
+  glyphs.setAttribute('aria-hidden', 'true');
+  el.appendChild(glyphs);
+
+  const text = document.createElement('span');
+  text.className = 'hb-text';
+  el.appendChild(text);
+
+  host.appendChild(el);
+  hintBannerEl = el;
+  return el;
+}
+
+function hideHintBanner() {
+  if (hintBannerEl && hintBannerEl.classList) hintBannerEl.classList.remove('is-on');
+}
+
+// جای بنر از هندسه‌ی واقعی داک قدرت گرفته می‌شود (نه از یک عدد حدسی):
+// لبه‌ی پایینی بنر دقیقاً ۲px بالای داک می‌نشیند و ارتفاعش روی کرسی زرین
+// می‌افتد — همان راهروی خالیِ میان کرسی و داک.
+function positionHintBanner() {
+  const host = document.getElementById('game-screen');
+  const dock = document.querySelector('#game-screen .power-dock');
+  if (!host || !host.style || typeof host.style.setProperty !== 'function') return;
+  if (!dock || typeof dock.getBoundingClientRect !== 'function') return;
+
+  const screenRect = host.getBoundingClientRect();
+  const dockRect = dock.getBoundingClientRect();
+  if (!screenRect.height || !dockRect.height) return;
+
+  const dockBand = screenRect.bottom - dockRect.top;
+  if (!isFinite(dockBand) || dockBand <= 0) return;
+  host.style.setProperty('--hint-dock-h', `${dockBand.toFixed(1)}px`);
+}
+
+// بنر را با متنِ تازه‌ی همین گام روی تخته می‌نشاند
+function refreshHintBanner() {
+  const hint = state.hint;
+  if (!hint) {
+    hideHintBanner();
+    return;
+  }
+  const el = ensureHintBanner();
+  if (!el) return;
+
+  el.dataset.axis = hint.axis;
+  el.dataset.dir = String(hintDirectionSign(hint));
+
+  const glyphs = el.querySelector ? el.querySelector('.hb-glyphs') : null;
+  const text = el.querySelector ? el.querySelector('.hb-text') : null;
+  if (glyphs) glyphs.textContent = hintGlyphText(hint);
+  if (text) text.textContent = hintActionText(hint);
+
+  positionHintBanner();
+  el.classList.remove('is-on');
+  void el.offsetWidth;                 // بازراه‌اندازی گذار ورود
+  el.classList.add('is-on');
+}
+
+// پس از هر لغزشِ بازیکن: گامِ راهنما کم می‌شود، خطِ دیگر پاکش می‌کند
+function consumeHintSwipe(axis, index, signedSteps) {
+  const hint = state.hint;
+  if (!hint || !signedSteps) return;
+
+  const sameLine = hint.axis === axis && hint.index === index;
+  const sameDir = Math.sign(signedSteps) === hintDirectionSign(hint);
+  if (!sameLine || !sameDir) {
+    clearActiveHint();
+    return;
+  }
+
+  const left = hintStepsLeft(hint) - Math.abs(signedSteps);
+  if (left > 0) {
+    hint.remaining = left;             // «۱ بار» برای لغزش دوم همان خط
+    refreshHintBanner();
+  } else {
+    clearActiveHint();                 // گام‌ها تمام شد ⇒ راهنما کامل پاک می‌شود
+  }
+}
+
+
 /* ── هم‌ترازی راهروها با هندسه‌ی واقعی صفحه ──────────────────────────── */
 function positionFeedbackZones() {
   if (activeScreen !== 'game') return;
@@ -833,6 +979,19 @@ function positionFeedbackZones() {
 
   host.style.setProperty('--fb-gap-top', `${Math.max(0, gapTop).toFixed(1)}px`);
   host.style.setProperty('--fb-gap-bottom', `${Math.max(0, gapBottom).toFixed(1)}px`);
+
+  // ارتفاعِ نوارِ داک قدرت: بنر راهنما دقیقاً بالای همین نوار می‌نشیند
+  const dock = document.querySelector('#game-screen .power-dock');
+  if (dock && typeof dock.getBoundingClientRect === 'function') {
+    const d = dock.getBoundingClientRect();
+    const screenRect = host.getBoundingClientRect();
+    if (d.height && screenRect.height) {
+      const dockBand = screenRect.bottom - d.top;
+      if (isFinite(dockBand) && dockBand > 0) {
+        host.style.setProperty('--hint-dock-h', `${dockBand.toFixed(1)}px`);
+      }
+    }
+  }
 }
 
 
@@ -897,6 +1056,7 @@ fxReset = function () {
   hidePraiseRibbon();
   hideFloatingScore();
   hideStatusSlot();
+  hideHintBanner();      // بارگذاری مرحله/بازچینی: بنر راهنمای کهنه پاک می‌شود
 };
 
 // جشن کامل یک واژه‌ی تازه: حلقه، ذرات، امتیاز شناور، ستایشِ earned و گوی‌های پرنده

@@ -2891,6 +2891,129 @@ function paintBoardFinale(now, g, overlay = false) {
   g.restore();
 }
 
+/* ── نشانه‌های جهت‌دار راهنما ────────────────────────────────────────────
+ *  روی ردیف/ستونِ هایلایت‌شده، ردیفی از شِوِرون‌های فیروزه‌ی شوش + طلای
+ *  چکش‌خورده در جهتِ دقیقِ لغزش می‌لغزد و در دو لبه‌ی نوار محو می‌شود.
+ *  نوار در حاشیه‌ی پایین/کنارِ خانه‌ها می‌نشیند تا حروف خوانا بمانند.
+ *  اگر گامِ راهنما بیشتر از یکی باشد، نشان «×۲» روی لبه‌ی پیشرو چاپ می‌شود.
+ * ────────────────────────────────────────────────────────────────────── */
+function strokeHintChevron(g, cx, cy, half, dir, axis, color, width, alpha) {
+  if (alpha <= 0.01) return;
+  g.save();
+  g.globalAlpha = Math.min(1, alpha);
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.beginPath();
+  if (axis === 'ROW') {
+    g.moveTo(cx - half * 0.55 * dir, cy - half);
+    g.lineTo(cx + half * 0.55 * dir, cy);
+    g.lineTo(cx - half * 0.55 * dir, cy + half);
+  } else {
+    g.moveTo(cx - half, cy - half * 0.55 * dir);
+    g.lineTo(cx, cy + half * 0.55 * dir);
+    g.lineTo(cx + half, cy - half * 0.55 * dir);
+  }
+  g.stroke();
+  g.restore();
+}
+
+// نشان گام (×۲): لاجوردیِ عمیق با قاب و متنِ طلای چکش‌خورده
+function drawHintStepBadge(g, L, hint, dir, stepsLeft) {
+  const { x: gridX, y: gridY, tile, pitch, span } = L;
+  const i = hint.index;
+  const isRow = hint.axis === 'ROW';
+  const label = `×${toPersianNum(stepsLeft)}`;
+
+  const h = Math.max(13, tile * 0.3);
+  const w = Math.max(19, tile * 0.48);
+  const inset = Math.max(1.5, tile * 0.09);
+  const radius = Math.min(h / 2, Math.max(3, h * 0.32));
+
+  let bx, by;
+  if (isRow) {
+    by = gridY + i * pitch + tile - h - inset;             // نوار پایین همان سطر
+    bx = dir > 0 ? gridX + span - w - inset : gridX + inset;
+  } else {
+    bx = gridX + i * pitch + (tile - w) / 2;
+    by = dir > 0 ? gridY + span - h - inset : gridY + inset;
+  }
+
+  g.save();
+  g.globalAlpha = 0.97;
+  drawRoundedRect(g, bx, by, w, h, radius);
+  g.fillStyle = '#0A173B';                                  // لاجوردیِ شاهانه
+  g.fill();
+
+  g.lineWidth = 1.5;
+  g.strokeStyle = '#F7C952';                                // طلای چکش‌خورده
+  drawRoundedRect(g, bx + 0.75, by + 0.75, w - 1.5, h - 1.5, Math.max(2, radius - 0.75));
+  g.stroke();
+
+  g.fillStyle = '#FFE9A3';
+  g.font = `900 ${Math.max(9, Math.round(h * 0.62))}px 'Vazirmatn', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.direction = 'ltr';            // «×۲» هرگز به «۲×» آینه نشود
+  g.fillText(label, bx + w / 2, by + h / 2 + 0.5);
+  g.restore();
+}
+
+function drawHintDirectionCues(g, L, now) {
+  const hint = state.hint;
+  if (!hint) return;
+  const i = hint.index;
+  if (!(i >= 0 && i < gridSize)) return;
+
+  const isRow = hint.axis === 'ROW';
+  const dir = hint.dir || (hint.shift < 0 ? -1 : 1);
+  const stepsLeft = Math.max(1, hint.remaining != null ? hint.remaining : (hint.steps || 1));
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+
+  const { x: gridX, y: gridY, tile, pitch, span } = L;
+  const laneCenter = isRow
+    ? gridY + i * pitch + tile * 0.8
+    : gridX + i * pitch + tile * 0.8;
+  const laneStart = isRow ? gridX : gridY;
+  const laneLen = span;
+
+  const half = Math.max(2.4, tile * 0.1);
+  const strokeW = Math.max(1.7, tile * 0.036);
+  const spacing = tile * 0.36;
+  const fadeEdge = Math.max(6, tile * 0.28);
+  const trailCount = 5;
+
+  // دوره‌ی آرام ~۲.۸ ثانیه؛ کاهش حرکت ⇒ شِوِرون‌ها ساکن می‌مانند
+  const phase = reduced ? 0.34 : ((now * 0.00036) % 1);
+  const travel = Math.max(0, laneLen - tile * 0.2);
+  const lead = dir > 0
+    ? laneStart + tile * 0.1 + phase * travel
+    : laneStart + laneLen - tile * 0.1 - phase * travel;
+
+  for (let k = 0; k < trailCount; k++) {
+    const along = lead - dir * k * spacing;
+    const fromStart = along - laneStart;
+    if (fromStart < -half || fromStart > laneLen + half) continue;
+
+    const edge = Math.min(fromStart, laneLen - fromStart);
+    const alpha = Math.max(0, Math.min(1, edge / fadeEdge));
+    if (alpha <= 0.02) continue;
+
+    const cx = isRow ? along : laneCenter;
+    const cy = isRow ? laneCenter : along;
+    const axis = isRow ? 'ROW' : 'COL';
+    const trail = 1 - k * 0.12;                       // شِوِرونِ پیشرو روشن‌ترین است
+    const breathe = 0.66 + 0.2 * (0.5 + 0.5 * Math.sin(now * 0.006 + k * 1.7));
+
+    // هاله‌ی فیروزه‌ی شوش، سپس مغزِ طلای چکش‌خورده
+    strokeHintChevron(g, cx, cy, half, dir, axis, '#1CE0D0', strokeW * 2.8, 0.34 * alpha * trail);
+    strokeHintChevron(g, cx, cy, half, dir, axis, '#FFD54F', strokeW, breathe * alpha * trail);
+  }
+
+  if (stepsLeft > 1) drawHintStepBadge(g, L, hint, dir, stepsLeft);
+}
+
 function renderBoard(now) {
   // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان (بدون خواندن چیدمان در هر فریم)
   syncCanvasBackingStore();
@@ -3070,6 +3193,9 @@ function renderBoard(now) {
       ctx.restore();
     }
   }
+
+  // ۳.۱ نشانه‌های جهت‌دار: شِوِرون‌های لغزان در جهت لغزش + نشان گام (×۲)
+  if (state.hint) drawHintDirectionCues(ctx, L, now);
 
   // ۳.۵ قاب رونیکِ تپنده‌ی حالت هدف‌گیری بمب: همه‌ی اسلب‌ها هدفِ مجازند
   if (state.mode === 'BOMB_TARGET') {

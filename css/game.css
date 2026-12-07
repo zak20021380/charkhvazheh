@@ -2008,6 +2008,75 @@ canvas#boardCanvas.canvas-lock-pulse {
   white-space: normal;
 }
 
+/* ── بنر راهنمای گام‌شمار — راهروی بازِ میان کرسی زرین و داک قدرت ────────
+   بنر یک لایه‌ی مستقل و کاملاً خواناست: لبه‌ی پایینی‌اش ۲px بالای داک
+   می‌نشیند، ارتفاعش روی کرسی زرین می‌افتد و با z-index: 60 همیشه بالاتر از
+   کرسی (z-index: 1) دیده می‌شود. هیچ max-height و هیچ overflow: hidden ای
+   ندارد، پس متن هرگز بریده نمی‌شود؛ در ۳۶۰×۸۰۰، ۳۹۰×۸۴۴ و ۳۹۰×۶۰۰
+   یک‌خطی و کامل می‌ماند. */
+#game-screen .hint-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--hint-dock-h, 104px) + 2px);
+  z-index: 60;                       /* بالاتر از کرسی زرینِ تخته */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  direction: rtl;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 3px 10px 4px;
+  border-radius: 11px;
+  pointer-events: none;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: clamp(10.5px, 3.05vw, 12.5px);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0;
+  white-space: nowrap;               /* هرگز نمی‌شکند و هرگز ellipsis نمی‌خورد */
+  color: #FFEFC2;                    /* عاج-طلاییِ روشن */
+  background: #0A173B;               /* لاجوردیِ شاهانه */
+  border: 1.5px solid #F7C952;       /* طلای چکش‌خورده */
+  box-shadow:
+    0 2px 0 #071029,
+    0 8px 18px rgba(7, 16, 41, .5),
+    inset 0 1px 0 rgba(255, 244, 199, .22);
+  text-shadow: 0 1px 1px rgba(4, 8, 22, .75);
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px) scale(.96);
+  transition: opacity 150ms ease, transform 200ms cubic-bezier(.34, 1.56, .64, 1);
+  will-change: opacity, transform;
+}
+#game-screen .hint-banner.is-on {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+#game-screen .hint-banner .hb-text {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* شِوِرون‌های فیروزه‌ی شوش که در جهت لغزش می‌لغزند */
+#game-screen .hint-banner .hb-glyphs {
+  flex: 0 0 auto;
+  /* ایزوله‌ی LTR: نشانه‌های › ‹ در متن راست‌به‌چپ آینه نشوند */
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: #7FF3E0;
+  font-size: 1.2em;
+  letter-spacing: .5px;
+  text-shadow: 0 0 7px rgba(44, 230, 200, .8);
+  animation: hintGlyphGlide 900ms ease-in-out infinite alternate;
+}
+#game-screen .hint-banner[data-axis="ROW"][data-dir="1"] .hb-glyphs { --hb-x: 5px; --hb-y: 0px; }
+#game-screen .hint-banner[data-axis="ROW"][data-dir="-1"] .hb-glyphs { --hb-x: -5px; --hb-y: 0px; }
+#game-screen .hint-banner[data-axis="COL"][data-dir="1"] .hb-glyphs { --hb-x: 0px; --hb-y: 4px; }
+#game-screen .hint-banner[data-axis="COL"][data-dir="-1"] .hb-glyphs { --hb-x: 0px; --hb-y: -4px; }
+@keyframes hintGlyphGlide {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(var(--hb-x, 0px), var(--hb-y, 0px)); }
+}
+
 /* ── پالس و درخشش زرینِ کپسول خزانه هنگام رسیدن گوی ─────────────────── */
 #game-screen #piggyBtn::after {
   content: '';
@@ -2042,4 +2111,6 @@ canvas#boardCanvas.canvas-lock-pulse {
   #game-screen .fx-score-float.is-on,
   #game-screen #piggyBtn.fx-treasure-pulse,
   #game-screen #piggyBtn.fx-treasure-pulse::after { animation-duration: 120ms; }
+  #game-screen .hint-banner .hb-glyphs { animation: none; }
+  #game-screen .hint-banner { transition-duration: 60ms; }
 }
