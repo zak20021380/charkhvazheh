@@ -32,7 +32,12 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  /* شکاف عمودی پایه میان بلوک‌های صفحه؛ .crest آن را در فرمول‌های خود
+     می‌خواند تا فاصله‌های سرصفحه دقیقاً قابل تنظیم بمانند. */
+  --menu-gap: 10px;
+  /* پدینگ پایینی نوار HUD (آینه‌ی .menu-top) برای محاسبه‌ی خلوص نشان */
+  --hud-pad-bottom: 6px;
+  gap: var(--menu-gap);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -281,6 +286,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* ریتم عمودی سرصفحه: نشان و لوح به‌صورت یک گروه قفل‌شده (با هم‌پوشانی ثابت
+     −۱۴px/−۱۰px) جابه‌جا می‌شوند. بالای نشان ۸ تا ۱۰ پیکسل زیر کپسول‌های HUD
+     می‌نشیند و زیر لوح شکافی تمیز clamp(12px, 2vh, 18px) تا قوس زرین
+     #eraCard باقی می‌ماند. حاشیه‌ها شکاف flex موجود را خنثی و بازنویسی می‌کنند. */
+  --hud-clearance: clamp(8px, 1.25vh, 10px);
+  --crest-era-gap: clamp(12px, 2vh, 18px);
+  margin-top: calc(var(--hud-clearance) - var(--menu-gap) - var(--hud-pad-bottom));
+  margin-bottom: calc(var(--crest-era-gap) - var(--menu-gap));
 }
 .crest-emblem {
   position: relative;
@@ -1364,7 +1377,7 @@
    قرص «ادامه بازی» و داک ناوبری — کاملاً دیده شود و هیچ هم‌پوشانی‌ای رخ ندهد.
    ================================================================ */
 @media (max-height: 760px) {
-  #menu-screen { gap: 8px; }
+  #menu-screen { --menu-gap: 8px; }
   .title-crest .crest-plaque { padding: 14px 20px 6px; }
   .era-wrap {
     --card-pad-top: 14px;
@@ -1376,7 +1389,8 @@
 }
 @media (max-height: 700px) {
   #menu-screen {
-    gap: 4px;
+    --menu-gap: 4px;
+    --hud-pad-bottom: 2px;
     padding-bottom: max(5px, env(safe-area-inset-bottom));
   }
   .menu-top { padding: 3px 16px 2px; }
