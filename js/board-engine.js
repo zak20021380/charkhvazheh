@@ -413,13 +413,98 @@ function shatterMatchedCells(cells, onDone) {
 }
 
 // اعلان واکنش زنجیره‌ای خودکار پس از سقوط کاشی‌ها
-// (تک‌اسلات: اعلان آبشار همیشه در شکافِ بازِ میان لوح هدف و لبه‌ی بالای تخته
-//  می‌نشیند و جای ستایشِ earned را می‌گیرد؛ هرگز روی کاشی‌های سنگی نمی‌افتد)
+// (تک‌اسلات: اعلان آبشار در شکافِ بازِ میان لوح هدف و لبه‌ی بالای تخته می‌نشیند؛
+//  هرگز روی کاشی‌های سنگی نمی‌افتد و روبان ستایش هدف جای دیگری است)
 function announceCascade(depth) {
   const text = depth > 1 ? `آبشار! ×${toPersianNum(depth)}` : 'آبشار کلمات!';
   if (typeof showPraiseCallout === 'function') showPraiseCallout(text);
   SFX.chainChime(depth);
   fxBoardShake(2 + Math.min(depth, 3), 170);
+}
+
+/********************************************************************
+ * ۷.۲ب — ستایش واژه‌های هدف (فقط واژه‌های معمای مرحله)
+ *  این سامانه فقط با goalWords کار می‌کند: واژه‌ی خزانه هرگز به آن
+ *  نمی‌رسد و هیچ روبان یا متنی نمی‌گیرد.
+ *
+ *  دو طبقه‌ی لحن، هر کدام با کیسه‌ی درهم‌شده‌ی خودش:
+ *    · quick  (۳–۴ حرفی): تیزبینی و هوش سریع
+ *    · genius (۵+ حرفی یا زنجیره‌ی پیاپی واژه‌های هدف): هیجان مغز متفکر
+ *  کیسه تا خالی نشود هیچ عبارتی تکرار نمی‌شود و آغاز کیسه‌ی تازه هم
+ *  هرگز همان عبارتِ قبلی نیست ⇒ هیچ ستایشی دو بار پشت‌سرهم نمی‌آید.
+ ********************************************************************/
+const TARGET_PRAISE_POOLS = {
+  quick: [
+    'ایول بهت!',
+    'حلالت!',
+    'دمت گرم!',
+    'چه تیزبینی!',
+    'عجب چشمی داری!',
+    'باریکلا!',
+    'خوشم اومد!'
+  ],
+  genius: [
+    'بنازم به این هوش!',
+    'مغزِ متفکر!',
+    'هیچ‌چی از چشمت درنمیره!',
+    'ترکوندی که!',
+    'کارِت درسته!',
+    'رو دست نداری!',
+    'محشری!'
+  ]
+};
+
+const targetPraiseBag = { quick: [], genius: [] };
+const targetPraiseLast = { quick: '', genius: '' };
+let targetWordStreak = 0;
+
+// درهم‌کردن فیشر–یزس یک طبقه؛ نخستین عبارتِ کیسه‌ی تازه با عبارت قبلی عوض می‌شود
+function refillTargetPraiseBag(tier) {
+  const pool = TARGET_PRAISE_POOLS[tier].slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  const last = pool.length - 1;
+  if (last > 0 && pool[last] === targetPraiseLast[tier]) {
+    pool[last] = pool[0];
+    pool[0] = targetPraiseLast[tier];
+  }
+  targetPraiseBag[tier] = pool;
+}
+
+function drawTargetPraise(tier) {
+  if (!targetPraiseBag[tier].length) refillTargetPraiseBag(tier);
+  let phrase = targetPraiseBag[tier].pop();
+  if (phrase === targetPraiseLast[tier] && targetPraiseBag[tier].length) {
+    phrase = targetPraiseBag[tier].pop();
+  }
+  targetPraiseLast[tier] = phrase;
+  return phrase;
+}
+
+// یک واژه‌ی هدف حل شد: زنجیره بالا می‌رود و عبارت مناسب همان لحظه انتخاب می‌شود
+function registerTargetWordSolved(word) {
+  targetWordStreak += 1;
+  const length = normalizeWord(String(word || '')).length;
+  const tier = (length >= 5 || targetWordStreak >= 2) ? 'genius' : 'quick';
+  return drawTargetPraise(tier);
+}
+
+// واژه‌ی غیرهدف (خزانه): زنجیره‌ی پیاپی می‌شکند، اما هیچ ستایشی ساخته نمی‌شود
+function registerNonTargetWord() {
+  targetWordStreak = 0;
+}
+
+// بارگذاری مرحله‌ی تازه: زنجیره و کیسه‌ها کاملاً از نو
+function resetTargetPraiseState() {
+  targetWordStreak = 0;
+  targetPraiseBag.quick.length = 0;
+  targetPraiseBag.genius.length = 0;
+  targetPraiseLast.quick = '';
+  targetPraiseLast.genius = '';
 }
 
 // یک موج آبشار: واژه‌ها یکی پس از دیگری ضربه‌ی ۱ و ۲ را می‌گیرند
@@ -485,6 +570,16 @@ function playMatchSequence(matches, depth) {
       });
 
       if (info.isNewTarget) SFX.targetChime(info.combo, 0);
+
+      // ستایش واژه‌ی هدف: هر واژه‌ی معمای تازه (۳، ۴ و ۵+ حرفی) روبان می‌گیرد.
+      // واژه‌ی خزانه هیچ متنی نمی‌گیرد و فقط زنجیره‌ی پیاپی را می‌شکند.
+      if (info.isTargetWord) {
+        if (info.isNewTarget && typeof showTargetPraise === 'function') {
+          showTargetPraise(registerTargetWordSolved(match.word));
+        }
+      } else {
+        registerNonTargetWord();
+      }
 
       shatterMatchedCells(match.cells, () => {
         match.cells.forEach(cell => {

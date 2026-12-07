@@ -1932,6 +1932,128 @@ canvas#boardCanvas.canvas-lock-pulse {
   100% { opacity: 0; transform: translate(-50%, -50%) scale(.96); }
 }
 
+/* ── روبان ستایش اختصاصی واژه‌های هدف (#targetPraiseRibbon) ───────────────
+   فقط برای واژه‌های معمای مرحله (goalWords)؛ واژه‌های خزانه هرگز این روبان
+   را نمی‌بینند. روی لبه‌ی پایینی لوح هدف می‌نشیند: بسیار بالاتر از راهروی
+   #hintBanner در پایین صفحه و پایین‌تر از پیل‌های HUD بالا. هیچ لمسی نمی‌گیرد. */
+#game-screen #targetPraiseRibbon {
+  position: absolute;
+  left: 50%;
+  top: var(--target-praise-top, 0px);
+  bottom: auto;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 6px 20px;
+  border-radius: 999px;
+  border: 1.5px solid #FFD54F;
+  background: linear-gradient(180deg, rgba(11, 26, 68, 0.95) 0%, rgba(6, 14, 38, 0.98) 100%);
+  box-shadow:
+    0 8px 22px rgba(3, 8, 24, 0.65),
+    0 0 16px rgba(255, 213, 79, 0.32),
+    inset 0 1px 0 rgba(255, 250, 224, 0.5);
+  pointer-events: none;
+  direction: rtl;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: clamp(16px, 4.3vw, 19px);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: #FFF6DC;
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(8px) scale(0.76);
+  overflow: hidden;
+  will-change: opacity, transform;
+}
+
+/* عاجیِ درخشان تا زرِ چکش‌خورده، با حکاکی عمیق زیر گلیف‌ها */
+#game-screen #targetPraiseRibbon .tpr-text {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(180deg, #FFFDF2 0%, #FFF3C4 38%, #FFD54F 72%, #D89A1C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(4, 10, 28, 0.9));
+}
+
+/* دو ستاره‌ی الماسیِ کوچکِ فیروزه‌ی شوش در دو سوی متن */
+#game-screen #targetPraiseRibbon .tpr-star {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  font-size: 0.72em;
+  line-height: 1;
+  color: #28E0D0;
+  text-shadow: 0 0 6px rgba(40, 224, 208, 0.85), 0 1px 2px rgba(4, 10, 28, 0.8);
+}
+
+/* درخشش زرینِ گذرا روی سطح روبان (فقط opacity و background-position) */
+#game-screen #targetPraiseRibbon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg,
+    rgba(255, 250, 224, 0) 30%,
+    rgba(255, 250, 224, 0.42) 48%,
+    rgba(255, 213, 79, 0.22) 54%,
+    rgba(255, 250, 224, 0) 70%);
+  background-size: 240% 100%;
+  background-repeat: no-repeat;
+  background-position: 130% 0;
+  opacity: 0;
+}
+#game-screen #targetPraiseRibbon.is-on::after {
+  animation: targetPraiseGlint 900ms ease-out 240ms both;
+}
+@keyframes targetPraiseGlint {
+  0%   { opacity: 0; background-position: 130% 0; }
+  18%  { opacity: 1; }
+  100% { opacity: 0; background-position: -30% 0; }
+}
+
+/* چرخه‌ی ~۱۳۰۰ms: پاپ فنری ۲۴۰ms، مکث خوانا و محوِ رو به بالا ۲۶۰ms */
+#game-screen #targetPraiseRibbon.is-on {
+  animation: targetPraisePop 1300ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+@keyframes targetPraisePop {
+  0%    { opacity: 0; transform: translate(-50%, -50%) translateY(8px) scale(0.76); }
+  12%   { opacity: 1; transform: translate(-50%, -50%) translateY(-1px) scale(1.04); }
+  18.5% { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
+  80%   { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
+  100%  { opacity: 0; transform: translate(-50%, -50%) translateY(-8px) scale(1); }
+}
+
+/* کاهش حرکت: محوِ آرام و پاک، بدون پاپ و بدون درخشش */
+@media (prefers-reduced-motion: reduce) {
+  #game-screen #targetPraiseRibbon.is-on {
+    animation: targetPraiseFade 1300ms ease both;
+  }
+  #game-screen #targetPraiseRibbon.is-on::after { animation: none; }
+}
+@keyframes targetPraiseFade {
+  0%   { opacity: 0; transform: translate(-50%, -50%); }
+  12%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%); }
+}
+
+/* صفحه‌های باریک: روبان جمع‌وجورتر می‌شود اما هرگز نمی‌شکند */
+@media (max-width: 380px) {
+  #game-screen #targetPraiseRibbon { gap: 6px; padding: 5px 14px; }
+}
+@media (max-height: 640px) {
+  #game-screen #targetPraiseRibbon { padding: 4px 16px; }
+}
+
 /* ── راهرو ۳ — عدد امتیاز شناور: طلای چکش‌خورده‌ی فشرده و تیز ───────────
    از لبه‌ی پایینی پیل «امتیاز» (در نوارِ ۱۴ پیکسلیِ زیر آن) به درون پیل بالا
    می‌رود و پیش از پوشاندنِ رقم‌های خودِ پیل محو می‌شود؛ هرگز وارد شبکه‌ی سنگی

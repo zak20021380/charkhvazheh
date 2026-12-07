@@ -618,10 +618,9 @@ function showToast(message, type = 'info') {
  *  قواعد ستایش (earned-only):
  *    · واژه‌ی اضافه (خزانه) هرگز هیچ بنر متنی نمی‌گیرد — فقط پرواز گوی
  *      طلایی-فیروزه‌ای به #piggyBtn و پالس/درخشش کپسول خزانه.
- *    · واژه‌ی هدف ۳ حرفیِ معمولی هم بنر نمی‌گیرد — پرواز گوی به خانه‌های
- *      هدف و افزایش امتیاز خودش بازخورد را می‌رساند.
- *    · فقط واژه‌ی هدف ۴ حرفی و بلندتر، یا زنجیره‌ی کمبو (combo ≥ ۲)
- *      ستایش شاهانه می‌گیرد.
+ *    · هر واژه‌ی هدفِ تازه (۳، ۴ و ۵+ حرفی) روبان اختصاصی
+ *      #targetPraiseRibbon را روی لبه‌ی پایینی لوح هدف می‌گیرد.
+ *    · روبان .praise-ribbon این بخش فقط برای اعلان آبشار می‌ماند.
  * ==========================================================================*/
 const PRAISE_RIBBON_MS = 850;     // پاپ و محو نرم بنر ستایش
 const SCORE_FLOAT_MS = 650;       // محو کامل عدد امتیاز شناور
@@ -631,30 +630,10 @@ const ACTION_TOAST_TOTAL_MS = 1350; // چرخه‌ی کامل پاپ‌آپ اق
 const ACTION_TOAST_EXIT_MS = 260;   // محوِ شناورِ رو به بالا (-10px) در پایان چرخه
 const ACTION_TOAST_HOLD_MS = ACTION_TOAST_TOTAL_MS - ACTION_TOAST_EXIT_MS; // نمایش تا آغاز محو
 
-const ROYAL_PRAISE = {
-  long: '«شاهکار!»',    // واژه‌ی هدف ۵ حرفی و بلندتر
-  mid: '«درخشان!»',     // واژه‌ی هدف ۴ حرفی
-  combo: '«آفرین!»'     // زنجیره‌ی کمبو روی واژه‌ی هدف کوتاه‌تر
-};
-
 // پالت گوی خزانه: فیروزه‌ی شوش + طلای چکش‌خورده
 const TREASURE_SPARKS = ['44, 230, 200', '253, 224, 71'];
 const TREASURE_TRAIL_KEY = 'trail|253, 224, 71';
 const TREASURE_HALO_KEY = 'orb|253, 224, 71';
-
-// آیا این واژه واقعاً ستایش «earned» گرفته است؟
-function isEarnedPraise(match, info) {
-  if (!match || !info) return false;
-  if (info.isTargetWord === false) return false;   // واژه‌ی اضافه: هیچ بنر متنی
-  if (!info.isNewTarget) return false;             // واژه‌ی هدفِ از پیش حل‌شده
-  return match.length >= 4 || (info.combo || 1) >= 2;
-}
-
-function praiseTextFor(match) {
-  if (match.length >= 5) return ROYAL_PRAISE.long;
-  if (match.length >= 4) return ROYAL_PRAISE.mid;
-  return ROYAL_PRAISE.combo;
-}
 
 
 /* ── راهرو ۱: بنر ستایشِ تک‌اسلات در شکاف بالای تخته ───────────────────── */
@@ -696,6 +675,92 @@ function showPraiseCallout(text) {
   praiseRibbonTimer = setTimeout(() => {
     hidePraiseRibbon();
   }, PRAISE_RIBBON_MS);
+}
+
+
+/* ── روبان ستایش اختصاصی واژه‌های هدف (#targetPraiseRibbon) ──────────────
+ *  فقط واژه‌های معمای مرحله (goalWords)؛ واژه‌های خزانه هرگز به این
+ *  سامانه نمی‌رسند. روبان روی لبه‌ی پایینی لوح هدف می‌نشیند: بسیار بالاتر
+ *  از راهروی #hintBanner و پایین‌تر از پیل‌های HUD بالا؛ هیچ لمسی نمی‌گیرد.
+ * ────────────────────────────────────────────────────────────────────── */
+const TARGET_PRAISE_MS = 1300;      // پاپ فنری، درخشش، مکث خوانا و محوِ رو به بالا
+let targetPraiseEl = null;
+let targetPraiseTextEl = null;
+let targetPraiseTimer = null;
+
+function ensureTargetPraiseRibbon() {
+  if (targetPraiseEl && targetPraiseEl.isConnected) return targetPraiseEl;
+  if (typeof document.createElement !== 'function' || typeof document.getElementById !== 'function') return null;
+  const host = document.getElementById('game-screen');
+  if (!host || typeof host.appendChild !== 'function') return null;
+
+  const el = document.createElement('div');
+  el.id = 'targetPraiseRibbon';
+  el.className = 'target-praise-ribbon';
+  el.setAttribute('aria-hidden', 'true');
+  el.setAttribute('dir', 'rtl');
+
+  const starA = document.createElement('span');
+  starA.className = 'tpr-star tpr-star--a';
+  starA.setAttribute('aria-hidden', 'true');
+  starA.textContent = '✦';
+
+  const text = document.createElement('span');
+  text.className = 'tpr-text';
+
+  const starB = document.createElement('span');
+  starB.className = 'tpr-star tpr-star--b';
+  starB.setAttribute('aria-hidden', 'true');
+  starB.textContent = '✦';
+
+  el.appendChild(starA);
+  el.appendChild(text);
+  el.appendChild(starB);
+  host.appendChild(el);
+  targetPraiseEl = el;
+  targetPraiseTextEl = text;
+  return el;
+}
+
+// روبان دقیقاً روی لبه‌ی پایینی لوح هدف (نسبت به جعبه‌ی #game-screen) می‌نشیند
+function positionTargetPraiseRibbon() {
+  const host = document.getElementById('game-screen');
+  const card = typeof document.querySelector === 'function'
+    ? document.querySelector('#game-screen .objective-card')
+    : null;
+  if (!host || !card || !host.style || typeof host.style.setProperty !== 'function') return;
+
+  let top = null;
+  if (typeof card.offsetHeight === 'number' && card.offsetHeight > 0) {
+    top = (card.offsetTop || 0) + card.offsetHeight;
+  } else if (typeof card.getBoundingClientRect === 'function' && typeof host.getBoundingClientRect === 'function') {
+    const hostRect = host.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    if (hostRect && cardRect && hostRect.height) top = cardRect.bottom - hostRect.top;
+  }
+  if (top == null || !isFinite(top)) return;
+  host.style.setProperty('--target-praise-top', `${Math.max(0, top).toFixed(1)}px`);
+}
+
+function hideTargetPraise() {
+  if (targetPraiseTimer) { clearTimeout(targetPraiseTimer); targetPraiseTimer = null; }
+  if (targetPraiseEl && targetPraiseEl.classList) targetPraiseEl.classList.remove('is-on');
+}
+
+function showTargetPraise(text) {
+  if (!text) return;
+  const el = ensureTargetPraiseRibbon();
+  if (!el) return;
+  if (targetPraiseTextEl) targetPraiseTextEl.textContent = text;
+  positionTargetPraiseRibbon();
+  el.classList.remove('is-on');
+  void el.offsetWidth;                 // بازراه‌اندازی انیمیشن CSS
+  el.classList.add('is-on');
+  if (targetPraiseTimer) clearTimeout(targetPraiseTimer);
+  targetPraiseTimer = setTimeout(() => {
+    targetPraiseTimer = null;
+    if (targetPraiseEl) targetPraiseEl.classList.remove('is-on');
+  }, TARGET_PRAISE_MS);
 }
 
 
@@ -1095,6 +1160,8 @@ fxReset = function () {
   baseFxReset();
   treasureFlights = 0;
   hidePraiseRibbon();
+  hideTargetPraise();
+  resetTargetPraiseState();   // مرحله‌ی تازه: زنجیره و کیسه‌های ستایش از نو
   hideFloatingScore();
   hideStatusSlot();
   hideHintBanner();      // بارگذاری مرحله/بازچینی: بنر راهنمای کهنه پاک می‌شود
@@ -1124,8 +1191,8 @@ celebrateWord = function (match, info) {
   // ۳) امتیاز شناور: عدد طلاییِ فشرده که به پیل «امتیاز» می‌رسد
   showFloatingScore(info.gained);
 
-  // ۴) ستایشِ earned: فقط واژه‌ی هدف ۴+ حرفی یا زنجیره‌ی کمبو
-  if (isEarnedPraise(match, info)) showPraiseCallout(praiseTextFor(match));
+  // ۴) ستایش واژه‌ی هدف اکنون با روبان اختصاصی #targetPraiseRibbon
+  //    در موتور بازی (هنگام حل واژه) اجرا می‌شود؛ این لایه فقط جشن بصری است.
 
   // ۵) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در لوح هدف
   if (info.isNewTarget) {
