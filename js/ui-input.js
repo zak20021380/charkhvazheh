@@ -530,6 +530,10 @@ function positionToastLayer() {
 }
 
 function showToast(message, type = 'info') {
+  // در صفحه‌ی بازی، بنر وضعیت تک‌اسلاتِ شکافِ پایین تخته را می‌گیرد
+  // (هرگز روی تخته، روی گوی‌ها یا روی بنر ستایش نمی‌افتد)
+  if (activeScreen === 'game' && showGameStatus(message, type)) return;
+
   positionToastLayer();
   const container = document.getElementById('toastOverlay');
   const el = document.createElement('div');
@@ -551,6 +555,382 @@ function showToast(message, type = 'info') {
 }
 
 
+/* ============================================================================
+ *  ۱۲.۵ — راهروهای بازخورد در #game-screen (بدون هیچ هم‌پوشانی)
+ *  ----------------------------------------------------------------------------
+ *  سه راهروی کاملاً جدا، تا هیچ دو بازخوردی روی هم نیفتند:
+ *    ۱) شکافِ بازِ میان لوح هدف و لبه‌ی بالای تخته
+ *         ← بنر ستایشِ earned (تک‌اسلات، ۸۵۰ms پاپ و محو)
+ *    ۲) شکافِ بازِ زیر تخته، درست بالای کرسی زرینِ حکاکی‌شده
+ *         ← پیش‌نمایش واژه / بنر وضعیت «خزانه پر شد!» (تک‌اسلات)
+ *    ۳) روی پیل «امتیاز» در لوح هدف
+ *         ← عدد امتیاز شناورِ ۱۶px که در ۶۵۰ms به پیل می‌رسد و محو می‌شود
+ *
+ *  قواعد ستایش (earned-only):
+ *    · واژه‌ی اضافه (خزانه) هرگز هیچ بنر متنی نمی‌گیرد — فقط پرواز گوی
+ *      طلایی-فیروزه‌ای به #piggyBtn و پالس/درخشش کپسول خزانه.
+ *    · واژه‌ی هدف ۳ حرفیِ معمولی هم بنر نمی‌گیرد — پرواز گوی به خانه‌های
+ *      هدف و افزایش امتیاز خودش بازخورد را می‌رساند.
+ *    · فقط واژه‌ی هدف ۴ حرفی و بلندتر، یا زنجیره‌ی کمبو (combo ≥ ۲)
+ *      ستایش شاهانه می‌گیرد.
+ * ==========================================================================*/
+const PRAISE_RIBBON_MS = 850;     // پاپ و محو نرم بنر ستایش
+const SCORE_FLOAT_MS = 650;       // محو کامل عدد امتیاز شناور
+const PREVIEW_HOLD_MS = 950;      // مکث پیش‌نمایش واژه در شکاف پایین
+const STATUS_HOLD_MS = 2400;      // مکث بنر وضعیت (خزانه پر شد / راهنما / ...)
+
+const ROYAL_PRAISE = {
+  long: '«شاهکار!»',    // واژه‌ی هدف ۵ حرفی و بلندتر
+  mid: '«درخشان!»',     // واژه‌ی هدف ۴ حرفی
+  combo: '«آفرین!»'     // زنجیره‌ی کمبو روی واژه‌ی هدف کوتاه‌تر
+};
+
+// پالت گوی خزانه: فیروزه‌ی شوش + طلای چکش‌خورده
+const TREASURE_SPARKS = ['44, 230, 200', '253, 224, 71'];
+const TREASURE_TRAIL_KEY = 'trail|253, 224, 71';
+const TREASURE_HALO_KEY = 'orb|253, 224, 71';
+
+// آیا این واژه واقعاً ستایش «earned» گرفته است؟
+function isEarnedPraise(match, info) {
+  if (!match || !info) return false;
+  if (info.isTargetWord === false) return false;   // واژه‌ی اضافه: هیچ بنر متنی
+  if (!info.isNewTarget) return false;             // واژه‌ی هدفِ از پیش حل‌شده
+  return match.length >= 4 || (info.combo || 1) >= 2;
+}
+
+function praiseTextFor(match) {
+  if (match.length >= 5) return ROYAL_PRAISE.long;
+  if (match.length >= 4) return ROYAL_PRAISE.mid;
+  return ROYAL_PRAISE.combo;
+}
+
+
+/* ── راهرو ۱: بنر ستایشِ تک‌اسلات در شکاف بالای تخته ───────────────────── */
+let praiseRibbonEl = null;
+let praiseRibbonTimer = null;
+
+function ensurePraiseRibbon() {
+  if (praiseRibbonEl && praiseRibbonEl.isConnected) return praiseRibbonEl;
+  if (typeof document.createElement !== 'function' || typeof document.querySelector !== 'function') return null;
+  const host = document.querySelector('#game-screen .board-stage');
+  if (!host || typeof host.appendChild !== 'function') return null;
+  const el = document.createElement('div');
+  el.className = 'praise-ribbon';
+  el.setAttribute('aria-hidden', 'true');
+  el.setAttribute('dir', 'rtl');
+  host.appendChild(el);
+  praiseRibbonEl = el;
+  return el;
+}
+
+function hidePraiseRibbon() {
+  if (praiseRibbonTimer) { clearTimeout(praiseRibbonTimer); praiseRibbonTimer = null; }
+  if (praiseRibbonEl) {
+    praiseRibbonEl.classList.remove('is-on');
+    praiseRibbonEl.textContent = '';          // هیچ متنِ کهنه‌ای در اسلات نمی‌ماند
+  }
+}
+
+// تک‌اسلات: بنر تازه جای بنر قبلی را می‌گیرد، پس هرگز دو بنر هم‌زمان دیده نمی‌شوند
+function showPraiseCallout(text) {
+  if (!text) return;
+  const el = ensurePraiseRibbon();
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove('is-on');
+  void el.offsetWidth;                 // بازراه‌اندازی انیمیشن CSS
+  el.classList.add('is-on');
+  if (praiseRibbonTimer) clearTimeout(praiseRibbonTimer);
+  praiseRibbonTimer = setTimeout(() => {
+    hidePraiseRibbon();
+  }, PRAISE_RIBBON_MS);
+}
+
+
+/* ── راهرو ۳: عدد امتیاز شناورِ تک‌اسلات روی پیل «امتیاز» ─────────────── */
+let scoreFloatEl = null;
+let scoreFloatTimer = null;
+
+function scorePillRect() {
+  if (typeof document.querySelector !== 'function') return null;
+  const pill = document.querySelector('#game-screen .obj-score');
+  if (!pill || typeof pill.getBoundingClientRect !== 'function') return null;
+  const rect = pill.getBoundingClientRect();
+  return rect && rect.width && rect.height ? rect : null;
+}
+
+function hideFloatingScore() {
+  if (scoreFloatTimer) { clearTimeout(scoreFloatTimer); scoreFloatTimer = null; }
+  if (scoreFloatEl) scoreFloatEl.classList.remove('is-on');
+}
+
+// عدد فشرده‌ی طلایی که از لبه‌ی پایینی پیل «امتیاز» به درون آن بالا می‌رود و
+// در ۶۵۰ms محو می‌شود؛ هرگز وارد شبکه‌ی سنگی نمی‌شود و پیش از پوشاندنِ
+// رقم‌های خودِ پیل محو می‌گردد.
+function showFloatingScore(gained) {
+  if (!(gained > 0)) return;
+  const pill = scorePillRect();
+  if (!pill) return;
+  const host = document.getElementById('game-screen');
+  if (!host || typeof host.appendChild !== 'function' || typeof document.createElement !== 'function') return;
+
+  if (!scoreFloatEl || !scoreFloatEl.isConnected) {
+    const el = document.createElement('span');
+    el.className = 'fx-score-float';
+    el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('dir', 'ltr');
+    host.appendChild(el);
+    scoreFloatEl = el;
+  }
+
+  scoreFloatEl.textContent = `+${toPersianNum(gained)}`;
+  scoreFloatEl.style.left = `${Math.round(pill.left + pill.width / 2)}px`;
+  scoreFloatEl.style.top = `${Math.round(pill.bottom)}px`;   // زیرِ پیل، در نوارِ خالی
+  scoreFloatEl.classList.remove('is-on');
+  void scoreFloatEl.offsetWidth;
+  scoreFloatEl.classList.add('is-on');
+
+  if (scoreFloatTimer) clearTimeout(scoreFloatTimer);
+  scoreFloatTimer = setTimeout(() => {
+    if (scoreFloatEl) scoreFloatEl.classList.remove('is-on');
+    scoreFloatTimer = null;
+  }, SCORE_FLOAT_MS);
+}
+
+
+/* ── راهرو ۲: اسلات تک‌ظرفیتیِ شکاف پایین تخته (پیش‌نمایش واژه / بنر وضعیت) ── */
+let statusSlotTimer = null;
+let statusClearTimer = null;
+
+// محتوای اسلات تا پایان محو شدن (۲۲۰ms) دست‌نخورده می‌ماند تا پیل هرگز
+// «خالی» دیده نشود؛ تنها پس از آن متن و کلاسِ بنر پاک می‌شوند.
+function hideStatusSlot() {
+  if (statusSlotTimer) { clearTimeout(statusSlotTimer); statusSlotTimer = null; }
+  if (!showcaseEl) return;
+  showcaseEl.classList.remove('is-on');
+
+  if (statusClearTimer) clearTimeout(statusClearTimer);
+  statusClearTimer = setTimeout(() => {
+    statusClearTimer = null;
+    if (!showcaseEl || showcaseEl.classList.contains('is-on')) return;   // اسلات دوباره پر شد
+    showcaseEl.classList.remove('is-toast');
+    if (showcaseWordEl) showcaseWordEl.textContent = '';
+    if (showcasePointsEl) showcasePointsEl.textContent = '';
+    if (showcaseTagEl) showcaseTagEl.classList.add('hidden');
+    if (showcaseComboEl) showcaseComboEl.classList.add('hidden');
+    if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
+  }, 320);
+}
+
+function armStatusSlot(holdMs) {
+  const el = showcaseEl;
+  if (!el) return false;
+  if (statusClearTimer) { clearTimeout(statusClearTimer); statusClearTimer = null; }
+  el.classList.remove('is-on');
+  void el.offsetWidth;                 // بازراه‌اندازی گذار ورود
+  el.classList.add('is-on');
+  if (statusSlotTimer) clearTimeout(statusSlotTimer);
+  statusSlotTimer = setTimeout(() => {
+    statusSlotTimer = null;
+    hideStatusSlot();
+  }, holdMs);
+  return true;
+}
+
+// پیش‌نمایش واژه‌ی هدف: واژه + برچسب + امتیاز + نشان کمبو — بدون هیچ عبارت تحسینی
+function showWordPreview(word, info) {
+  const el = showcaseEl;
+  if (!el) return false;
+  const data = info || {};
+
+  el.classList.remove('is-toast');
+  if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
+  if (showcaseWordEl) showcaseWordEl.textContent = word;
+  if (showcaseTagEl) {
+    showcaseTagEl.classList.remove('hidden', 'is-piggy');
+    showcaseTagEl.classList.add('is-goal');
+    showcaseTagEl.textContent = 'واژه معما';
+  }
+  if (showcasePointsEl) showcasePointsEl.textContent = `+${toPersianNum(data.gained || 0)}`;
+  const combo = data.combo || 1;
+  if (showcaseComboEl) {
+    showcaseComboEl.textContent = `🔥 ${toPersianNum(combo)}x`;
+    showcaseComboEl.classList.toggle('hidden', combo < 2);
+  }
+  return armStatusSlot(PREVIEW_HOLD_MS);
+}
+
+// بنر وضعیت تک‌اسلات: «خزانه پر شد! (+X سکه)»، راهنما، کمبود سکه و ...
+function showGameStatus(message, type) {
+  const el = showcaseEl;
+  if (!el) return false;
+  el.classList.add('is-toast');
+  if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
+  if (showcaseTagEl) showcaseTagEl.classList.add('hidden');
+  if (showcasePointsEl) showcasePointsEl.textContent = '';
+  if (showcaseComboEl) showcaseComboEl.classList.add('hidden');
+  if (showcaseWordEl) showcaseWordEl.textContent = message;
+  return armStatusSlot(type === 'treasure' ? STATUS_HOLD_MS : STATUS_HOLD_MS);
+}
+
+
+/* ── هم‌ترازی راهروها با هندسه‌ی واقعی صفحه ──────────────────────────── */
+function positionFeedbackZones() {
+  if (activeScreen !== 'game') return;
+  const host = document.getElementById('game-screen');
+  if (!host || !host.style || typeof host.style.setProperty !== 'function') return;
+  if (typeof document.querySelector !== 'function') return;
+  const stage = document.querySelector('#game-screen .board-stage');
+  const frame = document.querySelector('#game-screen .board-frame');
+  if (!stage || !frame) return;
+  if (typeof stage.getBoundingClientRect !== 'function' || typeof frame.getBoundingClientRect !== 'function') return;
+
+  const s = stage.getBoundingClientRect();
+  const f = frame.getBoundingClientRect();
+  if (!s || !f || !s.height || !f.height) return;
+
+  const gapTop = f.top - s.top;          // شکافِ لوح هدف ← لبه‌ی بالای تخته
+  const gapBottom = s.bottom - f.bottom; // شکافِ لبه‌ی پایین تخته ← کرسی زرین
+  if (!isFinite(gapTop) || !isFinite(gapBottom)) return;
+
+  host.style.setProperty('--fb-gap-top', `${Math.max(0, gapTop).toFixed(1)}px`);
+  host.style.setProperty('--fb-gap-bottom', `${Math.max(0, gapBottom).toFixed(1)}px`);
+}
+
+
+/* ── بازنویسی لایه‌ی جشن (renderer.js دست‌نخورده می‌ماند) ────────────────
+ * چون اسکریپت‌ها کلاسیک‌اند و ui-input.js آخر از همه بارگذاری می‌شود، اینجا
+ * توابع نمایشیِ renderer.js را با نسخه‌ی «earned-only» جایگزین می‌کنیم.
+ * رنگ‌آمیزی اسلب‌های سنگی تخت‌جمشید و لوح هدف ۱۰۰٪ دست‌نخورده می‌مانند. */
+
+// واژه‌ی اضافه: هیچ پاپ‌آپی، هیچ بنر متنی — فقط پرواز گوی و پالس خزانه
+showBonusWordPopup = function () {};
+
+// پیش‌نمایش واژه‌ی هدف در شکاف پایین تخته، بدون عبارت تحسین
+showWordShowcase = function (word, info) {
+  const data = info || {};
+  if (data.isTargetWord === false) return;   // واژه‌ی اضافه: هیچ پیش‌نمایشی
+  showWordPreview(word, data);
+};
+
+hideWordShowcase = function () { hideStatusSlot(); };
+
+// شمار گوی‌های خزانه در راه: تا پایان پرواز، دنباله و هاله‌ی گوی طلایی
+// با فیروزه‌ی شوش ترکیب می‌شود (پرواز گوی «طلایی-فیروزه‌ای»).
+let treasureFlights = 0;
+const treasureGlowCache = new Map();
+const baseGlowSprite = getGlowSprite;
+
+getGlowSprite = function (key, stops, innerRatio) {
+  if (treasureFlights > 0 && (key === TREASURE_TRAIL_KEY || key === TREASURE_HALO_KEY)) {
+    let sprite = treasureGlowCache.get(key);
+    if (!sprite && typeof document.createElement === 'function') {
+      const R = GLOW_SPRITE_PX / 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = GLOW_SPRITE_PX;
+      canvas.height = GLOW_SPRITE_PX;
+      const g = canvas.getContext('2d');
+      if (g) {
+        const grad = g.createRadialGradient(R, R, 0, R, R, R);
+        if (key === TREASURE_TRAIL_KEY) {
+          grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+          grad.addColorStop(0.45, 'rgba(44, 230, 200, 1)');   // فیروزه‌ی شوش #2CE6C8
+          grad.addColorStop(1, 'rgba(44, 230, 200, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(255, 232, 133, 1)');      // طلای مذاب #FFE885
+          grad.addColorStop(0.5, 'rgba(44, 230, 200, 0.42)');
+          grad.addColorStop(1, 'rgba(44, 230, 200, 0)');
+        }
+        g.fillStyle = grad;
+        g.fillRect(0, 0, GLOW_SPRITE_PX, GLOW_SPRITE_PX);
+        sprite = canvas;
+        treasureGlowCache.set(key, sprite);
+      }
+    }
+    if (sprite) return sprite;
+  }
+  return baseGlowSprite(key, stops, innerRatio);
+};
+
+const baseFxReset = fxReset;
+fxReset = function () {
+  baseFxReset();
+  treasureFlights = 0;
+  hidePraiseRibbon();
+  hideFloatingScore();
+  hideStatusSlot();
+};
+
+// جشن کامل یک واژه‌ی تازه: حلقه، ذرات، امتیاز شناور، ستایشِ earned و گوی‌های پرنده
+celebrateWord = function (match, info) {
+  const L = getBoardLayout();
+  const cells = orderedMatchCells(match);
+  const pts = cells.map(cell => boardToViewport(
+    L.x + cell.c * L.pitch + L.tile / 2,
+    L.y + cell.r * L.pitch + L.tile / 2
+  ));
+  if (!pts.length) return;
+
+  const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+  const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
+  const tileSize = L.tile * pts[0].s;
+
+  // ۱) موج پاپ راست‌به‌چپ (فقط وقتی کاشی‌ها خودشان بزرگ نمی‌شوند)
+  if (!info.shatter) fxTilePopWave(cells);
+
+  // ۲) حلقه‌ی طلایی و ذرات درخشان از مرکز واژه — بدون هیچ متنی روی تخته
+  fxRing(cx, cy, tileSize * 0.35, tileSize * (info.isNewTarget ? 2.1 : 1.5));
+  fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75);
+
+  // ۳) امتیاز شناور: عدد طلاییِ فشرده که به پیل «امتیاز» می‌رسد
+  showFloatingScore(info.gained);
+
+  // ۴) ستایشِ earned: فقط واژه‌ی هدف ۴+ حرفی یا زنجیره‌ی کمبو
+  if (isEarnedPraise(match, info)) showPraiseCallout(praiseTextFor(match));
+
+  // ۵) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در لوح هدف
+  if (info.isNewTarget) {
+    const anchor = goalWordAnchor(match.word);
+    noteSlotRevealStart();
+    fxOrb({ x: cx, y: cy }, anchor, 'gold', () => {
+      revealWordSlots(match.word);
+      fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
+      pulseElement(goalCardEl, 'fx-goal-pulse');
+      noteSlotRevealDone();
+    });
+  }
+
+  // ۶) واژه‌ی اضافه: گوی‌های طلایی-فیروزه‌ای به کپسول خزانه + پالس و درخشش زرین
+  if (info.isTargetWord === false) {
+    const piggy = document.getElementById('piggyBtn');
+    const dest = economyOrigin(piggy && piggy.querySelector('.piggy-ic') || piggy);
+    const arrive = () => {
+      landPiggyFlight(info.piggyTicket);             // شمارنده و نوار پر شدن خزانه
+      pulseElement(piggy, 'fx-treasure-pulse');     // پالس مقیاس + درخشش زرین
+      fxSparks(dest.x, dest.y, 22, 0.9, TREASURE_SPARKS);
+      fxRing(dest.x, dest.y, 6, 40, '44, 230, 200', 460);
+      fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
+      SFX.piggySparkle();                            // زنگ سکه‌ای
+    };
+    const last = pts.length - 1;
+    pts.forEach((p, k) => {
+      treasureFlights += 1;
+      fxOrb(p, dest, 'gold', () => {
+        treasureFlights = Math.max(0, treasureFlights - 1);
+        if (k === last) arrive();
+      }, PIGGY_ORB_MS, {
+        delay: k * PIGGY_ORB_STAGGER_MS,
+        letter: match.word[match.cells.indexOf(cells[k])]   // حرفِ همان کاشی
+      });
+    });
+    fxRing(cx, cy, tileSize * 0.3, tileSize * 1.5, '44, 230, 200', 520);
+  }
+
+  // ۷) لرزش ظریف تخته برای واژه‌ی هدف
+  if (info.isNewTarget) fxBoardShake(2, 150);
+};
+
+
 /********************************************************************
  * ۱۳. راه‌اندازی رویدادها و شروع بازی
  ********************************************************************/
@@ -559,6 +939,7 @@ function bindEvents() {
     fitBoardFrame();
     resizeCanvas();
     markFxViewDirty();
+    positionFeedbackZones();
   });
 
   // اسکرول/تغییر نوار آدرس موبایل ⇒ مستطیل بوم و ابعاد بوم جشن تازه می‌شوند
@@ -625,7 +1006,9 @@ function bindEvents() {
   }
 
   positionToastLayer();
+  positionFeedbackZones();
   window.addEventListener('resize', positionToastLayer);
+  window.addEventListener('resize', positionFeedbackZones);
 
   // دکمه صدا
   const soundBtn = document.getElementById('soundToggleBtn');
@@ -1238,6 +1621,7 @@ function showScreen(name) {
   setTimeout(() => {
     next.classList.remove('anim-in');
     positionToastLayer();
+    positionFeedbackZones();
   }, 390);
 
   if (name === 'menu') {
@@ -1246,6 +1630,7 @@ function showScreen(name) {
   } else {
     resizeCanvas();
     positionToastLayer();
+    positionFeedbackZones();
   }
   updateComboUI();
 }

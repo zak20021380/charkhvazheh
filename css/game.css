@@ -1864,3 +1864,163 @@ canvas#boardCanvas.canvas-lock-pulse {
   #game-screen .power-title { font-size: 11px; }
 }
 /* ROYAL_RENDERER_UPDATE */
+
+/* ============================================================================
+   FEEDBACK CORRIDORS — سه راهروی بازخوردِ بدون هم‌پوشانی در #game-screen
+   ۱) شکافِ لوح هدف ← لبه‌ی بالای تخته   : بنر ستایشِ earned (تک‌اسلات)
+   ۲) شکافِ لبه‌ی پایین تخته ← کرسی زرین : پیش‌نمایش واژه / بنر وضعیت (تک‌اسلات)
+   ۳) روی پیل «امتیاز»                   : عدد امتیاز شناورِ ۱۶px (۶۵۰ms)
+   ارتفاع هر شکاف با --fb-gap-top / --fb-gap-bottom از هندسه‌ی واقعی صفحه
+   (positionFeedbackZones) تنظیم می‌شود؛ لوح هدف و اسلب‌های سنگی دست‌نخورده‌اند.
+   ========================================================================== */
+
+/* ── راهرو ۱ — بنر ستایشِ earned: روبان لاجوردی-زرینِ نیمه‌شفاف ─────────── */
+#game-screen .praise-ribbon {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--fb-gap-top, 60px) / 2);
+  z-index: 14;
+  max-width: calc(100% - 12px);
+  padding: 3px 16px 4px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+  direction: rtl;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: clamp(13px, 4vw, 16px);
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: .2px;
+  color: #FFE9A3;
+  text-shadow: 0 1px 1px rgba(4, 10, 28, .65);
+  background: linear-gradient(180deg, rgba(22, 46, 107, .78) 0%, rgba(10, 22, 56, .78) 100%);
+  border: 1.5px solid rgba(247, 201, 82, .92);
+  box-shadow:
+    0 4px 14px rgba(4, 8, 22, .42),
+    inset 0 1px 0 rgba(255, 244, 199, .26);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.8);
+  will-change: opacity, transform;
+}
+#game-screen .praise-ribbon.is-on {
+  animation: praiseRibbonPop 850ms cubic-bezier(.2, .9, .3, 1) both;
+}
+@keyframes praiseRibbonPop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(.78); }
+  16%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  30%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  72%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.96); }
+}
+
+/* ── راهرو ۳ — عدد امتیاز شناور: طلای چکش‌خورده‌ی فشرده و تیز ───────────
+   از لبه‌ی پایینی پیل «امتیاز» (در نوارِ ۱۴ پیکسلیِ زیر آن) به درون پیل بالا
+   می‌رود و پیش از پوشاندنِ رقم‌های خودِ پیل محو می‌شود؛ هرگز وارد شبکه‌ی سنگی
+   و هرگز روی سینی خانه‌های هدف نمی‌افتد. */
+#game-screen .fx-score-float {
+  position: fixed;
+  z-index: 60;
+  height: 14px;
+  margin: 0;
+  padding: 0 2px;
+  pointer-events: none;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #F7C952;
+  text-shadow: 0 1px 0 #071029, 0 0 8px rgba(247, 201, 82, .55);
+  opacity: 0;
+  transform: translate(-50%, 0) scale(.86);
+  will-change: opacity, transform;
+}
+#game-screen .fx-score-float.is-on {
+  animation: scoreFloatRise 650ms cubic-bezier(.22, .8, .3, 1) both;
+}
+@keyframes scoreFloatRise {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(.86); }
+  20%  { opacity: 1; transform: translate(-50%, -2px) scale(1); }
+  50%  { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(.94); }
+}
+
+/* ── راهرو ۲ — پیش‌نمایش واژه و بنر وضعیت، در شکافِ زیر تخته ─────────── */
+#game-screen .word-showcase {
+  top: auto;
+  bottom: calc(var(--fb-gap-bottom, 60px) / 2);
+  transform: translateX(-50%) translateY(50%) scale(.86);
+}
+#game-screen .word-showcase.is-on {
+  transform: translateX(-50%) translateY(50%) scale(1);
+}
+/* بنر وضعیت: لاجوردیِ عمیق و طلای چکش‌خورده (جایگزینِ قرمز نئونی پیشین) */
+#game-screen .word-showcase.is-toast {
+  max-width: calc(100% - 8px);
+  max-height: calc(var(--fb-gap-bottom, 60px) - 4px);
+  padding: 6px 14px 7px;
+  border-radius: 16px;
+  border: 1.5px solid #F7C952;
+  background: linear-gradient(180deg, #162E6B 0%, #0A1638 100%);
+  box-shadow:
+    0 4px 0 #071029,
+    0 10px 20px rgba(7, 16, 41, .42),
+    inset 0 1px 0 rgba(255, 244, 199, .26);
+  white-space: normal;
+  text-wrap: balance;
+  overflow: hidden;
+}
+#game-screen .word-showcase.is-toast .ws-word {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #FFE9A3;
+  font-size: clamp(11px, 3.2vw, 12.5px);
+  font-weight: 900;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: 0 1px 1px rgba(7, 16, 41, .6);
+  white-space: normal;
+}
+
+/* ── پالس و درخشش زرینِ کپسول خزانه هنگام رسیدن گوی ─────────────────── */
+#game-screen #piggyBtn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 28%, rgba(255, 250, 214, .55) 50%, rgba(255, 255, 255, 0) 72%);
+  box-shadow: 0 0 18px rgba(247, 201, 82, .9), 0 0 10px rgba(44, 230, 200, .55);
+  will-change: opacity;
+}
+#game-screen #piggyBtn.fx-treasure-pulse {
+  animation: treasureCapsulePulse 460ms cubic-bezier(.34, 1.56, .64, 1);
+}
+#game-screen #piggyBtn.fx-treasure-pulse::after {
+  animation: treasureCapsuleShine 460ms ease-out;
+}
+@keyframes treasureCapsulePulse {
+  0%, 100% { transform: scale(1); }
+  35%  { transform: scale(1.12); }
+  65%  { transform: scale(.97); }
+}
+@keyframes treasureCapsuleShine {
+  0%   { opacity: 0; }
+  30%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-screen .praise-ribbon.is-on,
+  #game-screen .fx-score-float.is-on,
+  #game-screen #piggyBtn.fx-treasure-pulse,
+  #game-screen #piggyBtn.fx-treasure-pulse::after { animation-duration: 120ms; }
+}

@@ -413,15 +413,11 @@ function shatterMatchedCells(cells, onDone) {
 }
 
 // اعلان واکنش زنجیره‌ای خودکار پس از سقوط کاشی‌ها
+// (تک‌اسلات: اعلان آبشار همیشه در شکافِ بازِ میان لوح هدف و لبه‌ی بالای تخته
+//  می‌نشیند و جای ستایشِ earned را می‌گیرد؛ هرگز روی کاشی‌های سنگی نمی‌افتد)
 function announceCascade(depth) {
-  const L = getBoardLayout();
-  const top = boardToViewport(L.W / 2, L.y + L.tile * 0.5);
-  fxCallout(top.x, top.y, [{
-    text: depth > 1 ? `آبشار! ×${toPersianNum(depth)}` : 'آبشار کلمات!',
-    size: Math.max(22, Math.round(L.tile * 0.5)),
-    color: '#ffe9a3',
-    glow: 'rgba(245, 185, 66, 0.95)'
-  }], 1300);
+  const text = depth > 1 ? `آبشار! ×${toPersianNum(depth)}` : 'آبشار کلمات!';
+  if (typeof showPraiseCallout === 'function') showPraiseCallout(text);
   SFX.chainChime(depth);
   fxBoardShake(2 + Math.min(depth, 3), 170);
 }

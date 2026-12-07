@@ -55,7 +55,8 @@ function storePiggyBonusWord() {
   state.piggyCount++;
   saveProgress();
   if (state.piggyCount === PIGGY_CAPACITY) {
-    showToast('قلک پر شد! برای دریافت ۲۸۰ سکه، آن را بشکنید.', 'gold');
+    // بنر خزانه: «خزانه پر شد! (+X سکه)» — هم‌نام با کپسول خزانه‌ی پارسی در سربرگ
+    showToast(`خزانه پر شد! (+${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه)`, 'treasure');
   }
 }
 
