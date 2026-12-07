@@ -1635,25 +1635,18 @@ canvas#boardCanvas.canvas-lock-pulse {
   box-shadow: none;
 }
 #game-screen .board-inner {
-  /* سوکتِ فرورفته‌ی کفِ معبد سنگی: پس‌زمینه و سایه‌ی داخلی هیچ تأثیری بر چیدمان ندارند */
-  border-radius: 20px;
-  background: rgba(8, 12, 24, 0.48);
-  box-shadow:
-    inset 0 4px 12px rgba(0, 0, 0, 0.75),
-    0 6px 18px rgba(4, 8, 20, 0.45);
+  /* هیچ جعبه‌ای پشت شبکه نیست: کاشی‌های عاجی-مرمر طلایی مستقیم روی آسمان
+     طلاییِ کاخ شناورند (پس‌زمینه، قاب و سایه‌ی ظرف کاملاً حذف شده‌اند) */
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   overflow: hidden;
 }
-/* قاب موییِ برنزیِ سوکت روی یک لایه‌ی روکشِ بدون تعامل می‌نشیند (نه روی خودِ
-   .board-inner) تا ابعاد بوم و مختصات hit-test هیچ تغییری نکنند: حاشیه‌ی ۲ پیکسلی
-   روی خودِ جعبه، با box-sizing: border-box، بوم را ۴ پیکسل کوچک می‌کرد. */
+/* قابِ دور ظرفِ تخته کاملاً حذف شده است تا کاشی‌ها روی آسمان طلایی شناور
+   بمانند؛ ابعاد بوم و مختصات hit-test هیچ تغییری نکرده‌اند. */
 #game-screen .board-inner::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 2px solid rgba(212, 166, 74, 0.55);
-  border-radius: inherit;
-  pointer-events: none;
+  /* قاب برنزیِ دور جعبه حذف شده است؛ شبکه هیچ قاب ظرفی ندارد */
+  content: none;
 }
 #game-screen .board-frame::before { content: none; }
 #game-screen .board-frame::after {

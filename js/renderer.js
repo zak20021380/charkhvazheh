@@ -1361,27 +1361,27 @@ function getWoodGrainPattern() {
   return woodGrainPattern;
 }
 
-// ── بافت دانه‌ی سنگ بازالت تخت‌جمشید (رویه‌ای، بدون هیچ فایل تصویری بیرونی) ──
-// یک بار روی بومِ خارج از صفحه ساخته و کش می‌شود؛ هر اسلب در زمان ساخت
+// ── بافت رگه‌ی مرمرِ عاجیِ شاهانه (رویه‌ای، بدون هیچ فایل تصویری بیرونی) ──
+// یک بار روی بومِ خارج از صفحه ساخته و کش می‌شود؛ هر کاشی در زمان ساخت
 // اسپرایت فقط یک fill با الگو انجام می‌دهد تا رندر در ۶۰ فریمِ ثابت بماند.
-// دانه‌ها قطعی‌اند (xorshift با seed ثابت) ⇒ هر بارگذاری دقیقاً یکسان است.
-const STONE_GRAIN_SIZE = 256;   // بزرگ‌تر از هر اسلب ⇒ تکرار الگو داخل یک اسلب دیده نمی‌شود
-const STONE_GRAIN_SS = 2;       // نمونه‌برداری ۲ برابر برای دانه‌های ریز روی نمایشگر پرتراکم
-let stoneGrainPattern = null;
+// رگه‌ها قطعی‌اند (xorshift با seed ثابت) ⇒ هر بارگذاری دقیقاً یکسان است.
+const MARBLE_GRAIN_SIZE = 320;   // بزرگ‌تر از هر کاشی ⇒ تکرار الگو داخل یک کاشی دیده نمی‌شود
+const MARBLE_GRAIN_SS = 2;       // نمونه‌برداری ۲ برابر برای رگه‌های نرم روی نمایشگر پرتراکم
+let marbleGrainPattern = null;
 
-function getStoneGrainPattern() {
-  if (stoneGrainPattern) return stoneGrainPattern;
+function getMarbleGrainPattern() {
+  if (marbleGrainPattern) return marbleGrainPattern;
 
-  const S = STONE_GRAIN_SIZE;
+  const S = MARBLE_GRAIN_SIZE;
   const off = document.createElement('canvas');
-  off.width = S * STONE_GRAIN_SS;
-  off.height = S * STONE_GRAIN_SS;
+  off.width = S * MARBLE_GRAIN_SS;
+  off.height = S * MARBLE_GRAIN_SS;
   const g = off.getContext('2d');
   if (!g) return null;
 
-  g.scale(STONE_GRAIN_SS, STONE_GRAIN_SS);
+  g.scale(MARBLE_GRAIN_SS, MARBLE_GRAIN_SS);
 
-  // PRNG قطعی (xorshift) تا دانه‌های سنگ در هر بارگذاری دقیقاً یکسان باشند
+  // PRNG قطعی (xorshift) تا رگه‌های مرمر در هر بارگذاری دقیقاً یکسان باشند
   let seed = 0x2F6E2B1;
   const rand = () => {
     seed ^= seed << 13; seed >>>= 0;
@@ -1390,43 +1390,54 @@ function getStoneGrainPattern() {
     return seed / 4294967296;
   };
 
-  // ۱) دانه‌های ریز معدنی: حفره‌های تیره‌ی بازالت و ذرات روشنِ کوارتز
-  for (let i = 0; i < 620; i++) {
-    const x = rand() * S;
-    const y = rand() * S;
-    const r = 0.35 + rand() * 0.85;
-    g.fillStyle = rand() < 0.62
-      ? `rgba(6, 9, 18, ${(0.16 + rand() * 0.22).toFixed(3)})`
-      : `rgba(215, 226, 248, ${(0.05 + rand() * 0.09).toFixed(3)})`;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
+  const TAU = Math.PI * 2;
+
+  // ۱) رگه‌های مواجِ مرمر: سیم‌های گرمِ قهوه‌ای-طلایی با برقِ سفیدِ لابه‌لا؛
+  //    تناوب صحیح در محور افقی ⇒ الگو بدون درز تکرار می‌شود
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (let i = 0; i < 26; i++) {
+    const baseY = rand() * S;
+    const amp = 2 + rand() * 7;
+    const k1 = 1 + Math.floor(rand() * 2);
+    const k2 = 2 + Math.floor(rand() * 3);
+    const p1 = rand() * TAU;
+    const p2 = rand() * TAU;
+    g.strokeStyle = rand() < 0.62
+      ? `rgba(176, 143, 92, ${(0.07 + rand() * 0.09).toFixed(3)})`
+      : `rgba(255, 255, 255, ${(0.20 + rand() * 0.14).toFixed(3)})`;
+    g.lineWidth = 0.6 + rand() * 1.4;
+    for (let wrap = -1; wrap <= 1; wrap++) {
+      g.beginPath();
+      for (let x = 0; x <= S; x += 8) {
+        const t = (x / S) * TAU;
+        const y = baseY + wrap * S + amp * Math.sin(k1 * t + p1) + amp * 0.4 * Math.sin(k2 * t + p2);
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
   }
 
-  // ۲) رگه‌های کوتاه و کم‌رنگِ سنگ (کاملاً درونِ الگو ⇒ بدون درز در لبه‌ها)
-  g.lineCap = 'round';
-  for (let i = 0; i < 22; i++) {
+  // ۲) ابرهای بسیار نرمِ نور و سایه و دانه‌های ریزِ زرینِ مرمر
+  for (let i = 0; i < 90; i++) {
     const x = rand() * S;
     const y = rand() * S;
-    const len = 8 + rand() * 26;
-    const ang = rand() * Math.PI;
-    g.strokeStyle = rand() < 0.5
-      ? `rgba(6, 9, 18, ${(0.10 + rand() * 0.10).toFixed(3)})`
-      : `rgba(215, 226, 248, ${(0.04 + rand() * 0.05).toFixed(3)})`;
-    g.lineWidth = 0.4 + rand() * 0.7;
+    const r = 0.8 + rand() * 4.5;
+    g.fillStyle = rand() < 0.55
+      ? `rgba(196, 164, 105, ${(0.04 + rand() * 0.06).toFixed(3)})`
+      : `rgba(255, 255, 255, ${(0.08 + rand() * 0.10).toFixed(3)})`;
     g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-    g.stroke();
+    g.ellipse(x, y, r * (1.6 + rand() * 2.2), r, rand() * Math.PI, 0, Math.PI * 2);
+    g.fill();
   }
 
   const pattern = ctx.createPattern(off, 'repeat');
   // نگاشت بومِ ۲ برابری به واحد CSS تا تراکم دانه‌ها مستقل از DPR بماند
   if (pattern && pattern.setTransform && typeof DOMMatrix !== 'undefined') {
-    pattern.setTransform(new DOMMatrix([1 / STONE_GRAIN_SS, 0, 0, 1 / STONE_GRAIN_SS, 0, 0]));
+    pattern.setTransform(new DOMMatrix([1 / MARBLE_GRAIN_SS, 0, 0, 1 / MARBLE_GRAIN_SS, 0, 0]));
   }
-  stoneGrainPattern = pattern;
-  return stoneGrainPattern;
+  marbleGrainPattern = pattern;
+  return marbleGrainPattern;
 }
 
 /* ── کش اسپرایت کاشی‌ها (Offscreen Tile Sprite Cache) ───────────────────
@@ -1476,9 +1487,9 @@ function tileFaceGeometry(size) {
   const radius = Math.max(8, size * 0.23);
   const x = -size / 2;
   const y = -size / 2;
-  // رویه‌ی سرامیکی کمی بالاتر می‌نشیند تا پخ ضخیم لعاب‌دار در پایین دیده شود
+  // رویه‌ی عاجی کمی بالاتر می‌نشیند تا لبِ ضخیمِ زرینِ تراش‌خورده‌ی زیرین دیده شود
   const rimTop = Math.max(1.2, size * 0.024);
-  const rimBottom = Math.max(4, size * 0.062);
+  const rimBottom = Math.max(5, size * 0.05);   // لبِ زیرینِ ۵px (در اندازه‌ی معمول کاشی)
   const fx = x + bevel;
   const fy = y + rimTop;
   const fw = size - bevel * 2;
@@ -1494,17 +1505,17 @@ function paintTileHalo(g, size) {
   const haloR = size * 0.9;
   const halo = g.createRadialGradient(0, 0, size * 0.16, 0, 0, haloR);
   halo.addColorStop(0, 'rgba(255, 232, 133, 0.58)');   // طلای مذاب #FFE885
-  halo.addColorStop(0.5, 'rgba(44, 230, 200, 0.36)');  // فیروزه‌ی شوش #2CE6C8
-  halo.addColorStop(1, 'rgba(44, 230, 200, 0)');
+  halo.addColorStop(0.5, 'rgba(28, 224, 208, 0.36)');  // فیروزه‌ی شوش #1CE0D0
+  halo.addColorStop(1, 'rgba(28, 224, 208, 0)');
   g.fillStyle = halo;
   g.beginPath();
   g.arc(0, 0, haloR, 0, Math.PI * 2);
   g.fill();
 }
 
-// بدنه‌ی ثابتِ اسلب سنگی: همه‌ی گرادیان‌ها و سایه‌ها فقط هنگام ساخت اسپرایت کش می‌شوند.
-// پالت یکپارچه‌ی سنگ بازالت/آهک تیره‌ی تخت‌جمشید؛ هیچ شطرنجیِ رنگی‌ای در کار نیست
-// و تنوع تُنالِ مجاز (۴٪) فقط برای آن است که شبکه یک بنای سنگیِ یکپارچه خوانده شود.
+// بدنه‌ی ثابتِ کاشیِ مرمرِ عاجی با پایه‌ی زرین: همه‌ی گرادیان‌ها و سایه‌ها فقط
+// هنگام ساخت اسپرایت کش می‌شوند. پالت یکپارچه‌ی عاجِ شاهانه و طلای آهنگری؛
+// تنوع تُنالِ مجاز فقط برای آن است که شبکه یک دستِ سنگِ مرمرِ زنده خوانده شود.
 function paintTileBase(g, size, flags) {
   const ctx = g;
   const ignite = flags.sel;      // ضربه‌ی ۲ — لبه‌های گداخته‌ی طلای مذاب
@@ -1512,24 +1523,26 @@ function paintTileBase(g, size, flags) {
   const isHinted = flags.hint;   // اسلبِ هدفِ راهنما
   const { radius, x, y, fx, fy, fw, fh, fr } = tileFaceGeometry(size);
 
-  // ۱) لبِ بازالتی تیره (#0B0E17) = ضخامتِ پخِ پایین/راست + سایه‌ی تماس روی کف معبد
+  // ۱) پایه‌ی زرینِ تراش‌خورده: لبِ ضخیمِ طلای عتیقه/ماسه‌سنگ زیر رویه
+  //    (linear-gradient(180deg, #C79238 0%, #8F5E19 100%)) + سایه‌ی محیطیِ نرم
   ctx.save();
-  ctx.shadowColor = 'rgba(2, 5, 12, 0.62)';
-  ctx.shadowBlur = size * 0.10;
-  ctx.shadowOffsetY = size * 0.05;
-  ctx.fillStyle = '#0B0E17';
+  ctx.shadowColor = 'rgba(18, 10, 2, 0.36)';
+  ctx.shadowBlur = size * 0.09;
+  ctx.shadowOffsetY = size * 0.045;
+  const baseGrad = ctx.createLinearGradient(0, y, 0, y + size);
+  baseGrad.addColorStop(0, '#C79238');
+  baseGrad.addColorStop(1, '#8F5E19');
+  ctx.fillStyle = baseGrad;
   drawRoundedRect(ctx, x, y, size, size, radius);
   ctx.fill();
   ctx.restore();
 
-  // ۲) پخ ۴۵ درجه‌ی قلم‌زنی‌شده: ذوزنقه‌ی بالا/چپ نورِ لبه‌ی تراش‌خورده می‌گیرد
-  //    و ذوزنقه‌ی پایین/راست در سایه‌ی عمیقِ بازالت (#0B0E17) می‌ماند
+  // ۲) پخِ مجسمه‌سازی‌شده‌ی پایه: ذوزنقه‌ی بالا/چپ نورِ لبه‌ی تراش‌خورده می‌گیرد
+  //    و ذوزنقه‌ی پایین/راست در سایه‌ی گرمِ طلای عتیقه می‌ماند تا لبِ زیرین برجسته شود
   ctx.save();
   drawRoundedRect(ctx, x, y, size, size, radius);
   ctx.clip();
-  ctx.fillStyle = '#0B0E17';
-  ctx.fillRect(x, y, size, size);
-  ctx.fillStyle = 'rgba(215, 226, 248, 0.22)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x + size, y);
@@ -1537,7 +1550,7 @@ function paintTileBase(g, size, flags) {
   ctx.lineTo(fx, fy);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = 'rgba(215, 226, 248, 0.15)';
+  ctx.fillStyle = 'rgba(255, 248, 214, 0.26)';
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(fx, fy);
@@ -1545,12 +1558,37 @@ function paintTileBase(g, size, flags) {
   ctx.lineTo(x, y + size);
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = 'rgba(122, 78, 16, 0.34)';
+  ctx.beginPath();
+  ctx.moveTo(x, y + size);
+  ctx.lineTo(x + size, y + size);
+  ctx.lineTo(fx + fw, fy + fh);
+  ctx.lineTo(fx, fy + fh);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(122, 78, 16, 0.20)';
+  ctx.beginPath();
+  ctx.moveTo(x + size, y);
+  ctx.lineTo(fx + fw, fy);
+  ctx.lineTo(fx + fw, fy + fh);
+  ctx.lineTo(x + size, y + size);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 
-  // ۳) رویه‌ی سنگی یکپارچه: #262E3F در بالا تا #181E2B در پایه
+  // ۳) رویه‌ی مرمرِ عاجیِ شاهانه: #FFFDF8 در بالا ← #F5E8CF در مرکز ← #E3CFA8 در پایه؛
+  //    واژه‌ی قفل‌شده/در حال شکستن ⇒ رویه‌ی زرینِ درخشان #FFE885 ← #F5B427
+  //    (هم‌خانواده‌ی کاشی‌های حل‌شده‌ی لوح هدف)
+  const isGoldFace = !!(locked || ignite);
   const grad = ctx.createLinearGradient(0, fy, 0, fy + fh);
-  grad.addColorStop(0, '#262E3F');
-  grad.addColorStop(1, '#181E2B');
+  if (isGoldFace) {
+    grad.addColorStop(0, '#FFE885');
+    grad.addColorStop(1, '#F5B427');
+  } else {
+    grad.addColorStop(0, '#FFFDF8');
+    grad.addColorStop(0.5, '#F5E8CF');
+    grad.addColorStop(1, '#E3CFA8');
+  }
   ctx.fillStyle = grad;
   drawRoundedRect(ctx, fx, fy, fw, fh, fr);
   ctx.fill();
@@ -1560,77 +1598,118 @@ function paintTileBase(g, size, flags) {
   drawRoundedRect(ctx, fx, fy, fw, fh, fr);
   ctx.clip();
 
-  // تنوع تُنالِ بسیار ظریف (سنجیده‌شده: ۳ تا ۴٪ روشنایی) تا شبکه یکپارچه بماند و
-  // شطرنجی نشود. روی پایه‌ی تیره‌ی #262E3F حتی آلفای ۰.۰۴ به ۱۴٪ می‌رسید؛
-  // آلفای ۰.۰۰۵۶ دقیقاً بازه‌ی ۳ تا ۴٪ را می‌دهد.
-  if (flags.alt) {
-    ctx.fillStyle = 'rgba(215, 226, 248, 0.0056)';
+  // تنوع تُنالِ بسیار ظریف تا شبکه یکپارچه بماند و شطرنجی نشود
+  if (flags.alt && !isGoldFace) {
+    ctx.fillStyle = 'rgba(214, 178, 110, 0.045)';
     ctx.fillRect(fx, fy, fw, fh);
   }
 
-  // دانه‌ی ریز سنگ (الگوی قطعی و کش‌شده)؛ فازِ الگو با flags.alt جابه‌جا می‌شود
-  // تا دو چیدمانِ متفاوت از یک بافت، شبکه را از یکنواختیِ مصنوعی نجات دهد
-  const grain = getStoneGrainPattern();
+  // رگه‌های مرمر (الگوی قطعی و کش‌شده)؛ فازِ الگو از کدِ حرف می‌آید تا هر
+  // حرف بافتِ مرمرِ خودش را بگیرد و شبکه از یکنواختیِ مصنوعی نجات یابد
+  const grain = getMarbleGrainPattern();
   if (grain) {
-    const phaseX = flags.alt ? 97 : 0;
-    const phaseY = flags.alt ? 53 : 0;
+    const code = flags.code || 0;
+    const phaseX = (code * 53) % MARBLE_GRAIN_SIZE;
+    const phaseY = (code * 29) % MARBLE_GRAIN_SIZE;
     ctx.save();
     ctx.translate(phaseX, phaseY);
+    ctx.globalAlpha = isGoldFace ? 0.35 : 1;
     ctx.fillStyle = grain;
     ctx.fillRect(fx - phaseX, fy - phaseY, fw, fh);
     ctx.restore();
   }
 
-  // برقِ ساتنِ ماتِ بالای رویه و عمقِ پایین آن
+  // برقِ ساتنِ بالای رویه، برقِ موربِ مرمر و سایه‌ی گرمِ لبه‌ی پایین
   const satin = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.55);
-  satin.addColorStop(0, 'rgba(215, 226, 248, 0.07)');
-  satin.addColorStop(1, 'rgba(215, 226, 248, 0)');
+  satin.addColorStop(0, isGoldFace ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 255, 255, 0.42)');
+  satin.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = satin;
   ctx.fillRect(fx, fy, fw, fh * 0.55);
 
+  const sheen = ctx.createLinearGradient(fx, fy, fx + fw * 0.9, fy + fh);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  sheen.addColorStop(0.34, isGoldFace ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.22)');
+  sheen.addColorStop(0.52, 'rgba(255, 255, 255, 0.04)');
+  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(fx, fy, fw, fh);
+
   const depth = ctx.createLinearGradient(0, fy + fh * 0.6, 0, fy + fh);
-  depth.addColorStop(0, 'rgba(4, 7, 14, 0)');
-  depth.addColorStop(1, 'rgba(4, 7, 14, 0.34)');
+  depth.addColorStop(0, 'rgba(146, 110, 55, 0)');
+  depth.addColorStop(1, isGoldFace ? 'rgba(160, 100, 10, 0.16)' : 'rgba(146, 110, 55, 0.13)');
   ctx.fillStyle = depth;
   ctx.fillRect(fx, fy + fh * 0.6, fw, fh * 0.4);
+
+  // کاشیِ در حال لغزش: رویه کمی روشن‌تر می‌شود (هاله‌ی فیروزه-طلایی در گام ۷)
+  if (flags.slide && !isGoldFace) {
+    const bright = ctx.createLinearGradient(0, fy, 0, fy + fh);
+    bright.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
+    bright.addColorStop(1, 'rgba(255, 255, 255, 0.12)');
+    ctx.fillStyle = bright;
+    ctx.fillRect(fx, fy, fw, fh);
+  }
   ctx.restore();
 
-  // ۵) لبه‌ی داخلیِ تراش ۴۵ درجه: خطِ نورِ بالا/چپ و سایه‌ی پایین/راستِ رویه
-  const edge = Math.max(1, size * 0.016);
+  // ۵) پخِ داخلیِ رویه: برقِ عاجیِ ۱.۵px روی لبه‌ی بالایی (just inside the gold
+  //    hairline) + نورِ نرمِ چپ و سایه‌ی گرمِ پایین/راست
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(215, 226, 248, 0.22)';
-  ctx.lineWidth = edge;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(fx + fr, fy + edge / 2);
-  ctx.lineTo(fx + fw - fr, fy + edge / 2);
-  ctx.moveTo(fx + edge / 2, fy + fr);
-  ctx.lineTo(fx + edge / 2, fy + fh - fr);
+  ctx.moveTo(fx + fr, fy + 2.25);
+  ctx.lineTo(fx + fw - fr, fy + 2.25);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(3, 6, 13, 0.62)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.beginPath();
-  ctx.moveTo(fx + fr, fy + fh - edge / 2);
-  ctx.lineTo(fx + fw - fr, fy + fh - edge / 2);
-  ctx.moveTo(fx + fw - edge / 2, fy + fr);
-  ctx.lineTo(fx + fw - edge / 2, fy + fh - fr);
+  ctx.moveTo(fx + 2.25, fy + fr);
+  ctx.lineTo(fx + 2.25, fy + fh - fr);
   ctx.stroke();
 
-  // ۶) قاب موییِ برنز عتیقه/ماسه‌سنگ پیرامون کل اسلب
-  ctx.strokeStyle = 'rgba(212, 166, 74, 0.32)';
+  ctx.strokeStyle = 'rgba(146, 110, 55, 0.32)';
+  ctx.beginPath();
+  ctx.moveTo(fx + fr, fy + fh - 2.25);
+  ctx.lineTo(fx + fw - fr, fy + fh - 2.25);
+  ctx.moveTo(fx + fw - 2.25, fy + fr);
+  ctx.lineTo(fx + fw - 2.25, fy + fh - fr);
+  ctx.stroke();
+
+  // ۶) قاب موییِ طلای آهنگری پیرامون رویه (1.5px #DFAC44) + خطِ بیرونیِ پایه
+  ctx.strokeStyle = '#DFAC44';
+  ctx.lineWidth = 1.5;
+  drawRoundedRect(ctx, fx, fy, fw, fh, fr);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(143, 94, 25, 0.55)';
   ctx.lineWidth = 1;
   drawRoundedRect(ctx, x + 0.5, y + 0.5, size - 1, size - 1, Math.max(4, radius - 0.5));
   ctx.stroke();
 
-  // ۷) وضعیت‌ها: قفل/شکستن واژه ⇒ لبه‌های گداخته؛ راهنما ⇒ قاب رونیک فیروزه‌ای-طلایی
-  if (locked || ignite) {
-    const rimW = Math.max(2.4, size * 0.048);
-    ctx.strokeStyle = ignite ? 'rgba(44, 230, 200, 0.95)' : 'rgba(44, 230, 200, 0.72)';
+  // ۷) وضعیت‌ها: لغزش ⇒ هاله‌ی فیروزه-طلایی؛ قفل/شکستن واژه ⇒ رویه‌ی زرین و
+  //    لبه‌های گداخته؛ راهنما ⇒ قاب رونیک فیروزه‌ای-طلایی
+  if (flags.slide && !locked && !ignite && !isHinted) {
+    const rimW = Math.max(2.2, size * 0.045);
+    ctx.strokeStyle = 'rgba(28, 224, 208, 0.85)';   // فیروزه‌ی شوش #1CE0D0
     ctx.lineWidth = rimW;
     drawRoundedRect(ctx, fx, fy, fw, fh, fr);
     ctx.stroke();
 
     const innerW = Math.max(1.2, size * 0.022);
-    ctx.strokeStyle = ignite ? 'rgba(255, 232, 133, 0.96)' : 'rgba(255, 232, 133, 0.78)';
+    ctx.strokeStyle = 'rgba(255, 213, 79, 0.90)';   // طلای چکش‌خورده #FFD54F
+    ctx.lineWidth = innerW;
+    drawRoundedRect(ctx, fx + rimW, fy + rimW, fw - rimW * 2, fh - rimW * 2, Math.max(3, fr - rimW));
+    ctx.stroke();
+  }
+
+  if (locked || ignite) {
+    const rimW = Math.max(2.4, size * 0.048);
+    ctx.strokeStyle = ignite ? 'rgba(28, 224, 208, 0.95)' : 'rgba(28, 224, 208, 0.72)';
+    ctx.lineWidth = rimW;
+    drawRoundedRect(ctx, fx, fy, fw, fh, fr);
+    ctx.stroke();
+
+    const innerW = Math.max(1.2, size * 0.022);
+    ctx.strokeStyle = ignite ? 'rgba(255, 213, 79, 0.96)' : 'rgba(255, 213, 79, 0.78)';
     ctx.lineWidth = innerW;
     drawRoundedRect(ctx, fx + rimW, fy + rimW, fw - rimW * 2, fh - rimW * 2, Math.max(3, fr - rimW));
     ctx.stroke();
@@ -1638,13 +1717,13 @@ function paintTileBase(g, size, flags) {
 
   if (isHinted) {
     const rimW = Math.max(2.2, size * 0.045);
-    ctx.strokeStyle = 'rgba(40, 224, 208, 0.92)';   // فیروزه‌ی شوش #28E0D0
+    ctx.strokeStyle = 'rgba(28, 224, 208, 0.92)';   // فیروزه‌ی شوش #1CE0D0
     ctx.lineWidth = rimW;
     drawRoundedRect(ctx, fx, fy, fw, fh, fr);
     ctx.stroke();
 
     const innerW = Math.max(1, size * 0.02);
-    ctx.strokeStyle = 'rgba(247, 201, 82, 0.95)';    // طلای چکش‌خورده #F7C952
+    ctx.strokeStyle = 'rgba(255, 213, 79, 0.95)';    // طلای چکش‌خورده #FFD54F
     ctx.lineWidth = innerW;
     drawRoundedRect(ctx, fx + rimW, fy + rimW, fw - rimW * 2, fh - rimW * 2, Math.max(3, fr - rimW));
     ctx.stroke();
@@ -1652,7 +1731,7 @@ function paintTileBase(g, size, flags) {
     // نشانه‌های رونیکِ چهار گوشه
     const rune = Math.max(1.8, size * 0.036);
     const inset = rimW + innerW + rune * 0.9;
-    ctx.fillStyle = 'rgba(247, 201, 82, 0.95)';
+    ctx.fillStyle = 'rgba(255, 213, 79, 0.95)';
     [[fx + inset, fy + inset], [fx + fw - inset, fy + inset],
      [fx + inset, fy + fh - inset], [fx + fw - inset, fy + fh - inset]].forEach(([rx, ry]) => {
       ctx.beginPath();
@@ -1671,26 +1750,29 @@ function paintTileOverlay(g, size, kind) {
   const { fx, fy, fw, fh, fr } = tileFaceGeometry(size);
   const strong = kind !== 'pulse';
 
-  // شست‌وشوی طلای مذاب روی رویه (سنگ زیر آن پیدا می‌ماند)
-  g.fillStyle = strong ? 'rgba(255, 232, 133, 0.40)' : 'rgba(255, 232, 133, 0.16)';
+  // شست‌وشوی زرینِ درخشان روی رویه: #FFE885 ← #F5B427 (رویه‌ی واژه‌ی یافته)
+  const wash = g.createLinearGradient(0, fy, 0, fy + fh);
+  wash.addColorStop(0, strong ? 'rgba(255, 232, 133, 0.42)' : 'rgba(255, 232, 133, 0.17)');
+  wash.addColorStop(1, strong ? 'rgba(245, 180, 39, 0.42)' : 'rgba(245, 180, 39, 0.17)');
+  g.fillStyle = wash;
   drawRoundedRect(g, fx, fy, fw, fh, fr);
   g.fill();
 
-  // لبه‌های گداخته: فیروزه‌ی شوش بیرونی + طلای مذاب درونی
+  // لبه‌های گداخته: فیروزه‌ی شوش بیرونی + طلای چکش‌خورده درونی
   const rimW = Math.max(2, size * 0.05);
-  g.strokeStyle = strong ? 'rgba(44, 230, 200, 1)' : 'rgba(44, 230, 200, 0.78)';
+  g.strokeStyle = strong ? 'rgba(28, 224, 208, 1)' : 'rgba(28, 224, 208, 0.78)';
   g.lineWidth = rimW;
   g.stroke();
 
   const innerW = Math.max(1.2, size * 0.024);
-  g.strokeStyle = strong ? 'rgba(255, 232, 133, 1)' : 'rgba(255, 232, 133, 0.9)';
+  g.strokeStyle = strong ? 'rgba(255, 213, 79, 1)' : 'rgba(255, 213, 79, 0.9)';
   g.lineWidth = innerW;
   drawRoundedRect(g, fx + rimW, fy + rimW, fw - rimW * 2, fh - rimW * 2, Math.max(3, fr - rimW));
   g.stroke();
 }
 
-// ۵. حرف فارسیِ «طلای مذابِ نشانده‌شده در سنگ»: کانالِ حکاکی + برقِ لبه‌ی پایینی
-//    + پرکردنِ طلای چکش‌خورده با سایه‌ی فرورفتگیِ بالایی
+// ۵. حرف فارسیِ «لاجوردِ نشانده در مرمر»: پرکردنِ لاجوردیِ سلطنتی #0B1C48 با
+//    برقِ عاجیِ ۱px در لبه‌ی پایینی تا حرف حکاکی‌شده و درونِ سنگ خوانده شود
 function paintTileGlyph(g, letter, size, bright) {
   const { fw, fh, faceCY } = tileFaceGeometry(size);
   const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.60));
@@ -1702,46 +1784,23 @@ function paintTileGlyph(g, letter, size, bright) {
   const gx = off.x;
   const gy = faceCY + off.y;
 
-  // ۱) کانالِ حکاکی: دورخطِ تیره‌ی کم‌عمق تا حرف واقعاً «درونِ سنگ» بنشیند
-  g.lineWidth = Math.max(2, fontSize * 0.09);
-  g.strokeStyle = 'rgba(5, 8, 16, 0.55)';
-  g.strokeText(letter, gx, gy);
+  // ۱) برقِ عاجیِ پخِ پایینی: همان حرف، ۱px پایین‌تر، تا لبه‌ی زیرینِ حکاکی بدرخشد
+  g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  g.fillText(letter, gx, gy + 1);
 
-  // ۲) برقِ گرمِ لبه‌ی پایینی
-  g.fillStyle = bright ? 'rgba(255, 240, 170, 0.42)' : 'rgba(255, 236, 150, 0.30)';
-  g.fillText(letter, gx, gy + 1.1);
+  // ۲) پرکردنِ لاجوردیِ خالص و فوق‌العاده تیز روی جعبه‌ی جوهر حرف
+  g.fillStyle = '#0B1C48';
+  g.fillText(letter, gx, gy);
 
-  // ۳) پرکردنِ طلای مذاب: #FFF3B8 → #F5C249 → #C98212 روی جعبه‌ی جوهر حرف
-  const gold = g.createLinearGradient(0, gy - fontSize * 0.70, 0, gy + fontSize * 0.22);
-  if (bright) {
-    gold.addColorStop(0, '#FFFBE6');
-    gold.addColorStop(0.55, '#FFD866');
-    gold.addColorStop(1, '#E09A1F');
-  } else {
-    gold.addColorStop(0, '#FFF3B8');
-    gold.addColorStop(0.55, '#F5C249');
-    gold.addColorStop(1, '#C98212');
-  }
-
-  // اسلبِ در حال لغزش: هاله‌ی گرمِ طلاییِ اضافه پیرامون حرف
+  // کاشیِ در حال لغزش: هاله‌ی گرمِ طلاییِ ملایم پیرامون حرف (رنگِ حرف همان لاجورد می‌ماند)
   if (bright) {
     g.save();
-    g.shadowColor = 'rgba(247, 201, 82, 0.55)';
-    g.shadowBlur = size * 0.07;
-    g.fillStyle = gold;
+    g.shadowColor = 'rgba(255, 213, 79, 0.40)';
+    g.shadowBlur = size * 0.05;
+    g.fillStyle = '#0B1C48';
     g.fillText(letter, gx, gy);
     g.restore();
   }
-
-  // سایه‌ی فرورفتگیِ بالایی: ۰ -۱.۵px ۱px rgba(5, 8, 16, 0.85)
-  g.save();
-  g.shadowColor = 'rgba(5, 8, 16, 0.85)';
-  g.shadowBlur = 1;
-  g.shadowOffsetX = 0;
-  g.shadowOffsetY = -1.5;
-  g.fillStyle = gold;
-  g.fillText(letter, gx, gy);
-  g.restore();
 }
 
 /* ── ساخت و بازیابی اسپرایت‌ها ─────────────────────────────────────────*/
@@ -1758,7 +1817,7 @@ function getTileHaloSprite(key, px, py, size) {
 }
 
 function getTileSprite(key, px, py, size, letter, flags) {
-  const fullKey = `${key}|${letter}|${flags.alt ? 1 : 0}${flags.sel ? 1 : 0}${flags.lock ? 1 : 0}${flags.hint ? 1 : 0}`;
+  const fullKey = `${key}|${letter}|${flags.alt ? 1 : 0}${flags.sel ? 1 : 0}${flags.lock ? 1 : 0}${flags.hint ? 1 : 0}${flags.slide ? 1 : 0}`;
   let sprite = tileSpriteCache.get(fullKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
@@ -1800,12 +1859,12 @@ function stampSprite(sprite, cx, cy, scale) {
   ctx.drawImage(sprite.canvas, 0, 0, sprite.w, sprite.h);
 }
 
-// رسم یک اسلب سه‌بعدی «سنگ بازالت تخت‌جمشید» با حروف طلای مذابِ نشانده‌شده
-// drawX/drawY گوشه‌ی بالا-چپ خود اسلب است و size اندازه‌ی دقیق آن؛
-// بدنه، رویه و پخ ضخیم بازالتی همگی کاملاً داخل همین اندازه می‌مانند
+// رسم یک کاشیِ سه‌بعدیِ «مرمرِ عاجیِ شاهانه با پایه‌ی زرین» و حروفِ لاجوردیِ نشانده
+// drawX/drawY گوشه‌ی بالا-چپ خود کاشی است و size اندازه‌ی دقیق آن؛
+// بدنه، رویه و لبِ ضخیمِ زرین همگی کاملاً داخل همین اندازه می‌مانند
 // تا تقارن چهارطرفه‌ی تخته دست‌نخورده بماند. کل اسلب از اسپرایت‌های کش‌شده
 // مُهر می‌شود: هاله ← بدنه ← روکش‌های متحرک ← حرف.
-const tileFlags = { alt: false, sel: false, lock: false, hint: false, code: 0 };
+const tileFlags = { alt: false, sel: false, lock: false, hint: false, slide: false, code: 0 };
 
 function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = false) {
   if (!(size > 0)) return;
@@ -1821,6 +1880,7 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   tileFlags.sel = matched && !locked;
   tileFlags.lock = locked;
   tileFlags.hint = !!isHinted;
+  tileFlags.slide = !!isSliding;
   tileFlags.code = tile.letter ? tile.letter.charCodeAt(0) : 0;
 
   const px = Math.max(2, Math.round(size * sx));
@@ -1894,10 +1954,10 @@ function drawMatchConnectors(L) {
     }
   }
   if (hasLinks) {
-    ctx.strokeStyle = 'rgba(255, 210, 76, 0.24)';
+    ctx.strokeStyle = 'rgba(255, 213, 79, 0.24)';
     ctx.lineWidth = Math.max(7, L.tile * 0.16);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 224, 112, 0.94)';
+    ctx.strokeStyle = 'rgba(255, 220, 110, 0.94)';
     ctx.lineWidth = Math.max(2.5, L.tile * 0.055);
     ctx.stroke();
   }
@@ -1961,19 +2021,19 @@ function renderBoard(now) {
       const ar = cellRadius + grow;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(247, 201, 82, 0.10)';
+      ctx.fillStyle = 'rgba(255, 213, 79, 0.10)';
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.fill();
 
       // هاله‌ی پهن و نرمِ فیروزه‌ای (بدون shadowBlur در حلقه‌ی فریم)
       ctx.globalAlpha = 0.38;
-      ctx.strokeStyle = '#28E0D0';
+      ctx.strokeStyle = '#1CE0D0';
       ctx.lineWidth = Math.max(5, tile * 0.13);
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      ctx.strokeStyle = '#F7C952';
+      ctx.strokeStyle = '#FFD54F';
       ctx.lineWidth = Math.max(2, tile * 0.045);
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.stroke();
@@ -2054,20 +2114,20 @@ function renderBoard(now) {
       const rimW = Math.max(2.5, tile * 0.055);
 
       ctx.save();
-      ctx.strokeStyle = `rgba(40, 224, 208, ${0.5 + pulse * 0.5})`;   // فیروزه‌ی شوش #28E0D0
+      ctx.strokeStyle = `rgba(28, 224, 208, ${0.5 + pulse * 0.5})`;   // فیروزه‌ی شوش #1CE0D0
       ctx.lineWidth = rimW;
       drawRoundedRect(ctx, hx, hy, hw, hh, hr);
       ctx.stroke();
 
       const innerW = Math.max(1.2, tile * 0.022);
-      ctx.strokeStyle = `rgba(247, 201, 82, ${0.45 + pulse * 0.55})`;  // طلای چکش‌خورده #F7C952
+      ctx.strokeStyle = `rgba(255, 213, 79, ${0.45 + pulse * 0.55})`;  // طلای چکش‌خورده #FFD54F
       ctx.lineWidth = innerW;
       drawRoundedRect(ctx, hx + rimW, hy + rimW, hw - rimW * 2, hh - rimW * 2, Math.max(4, hr - rimW));
       ctx.stroke();
 
       // نشانه‌های رونیکِ چهار گوشه (الماس‌های طلاییِ تپنده)
       const rune = Math.max(2.4, tile * 0.05);
-      ctx.fillStyle = `rgba(247, 201, 82, ${0.6 + pulse * 0.4})`;
+      ctx.fillStyle = `rgba(255, 213, 79, ${0.6 + pulse * 0.4})`;
       [[hx, hy], [hx + hw, hy], [hx, hy + hh], [hx + hw, hy + hh]].forEach(([rx, ry]) => {
         ctx.beginPath();
         ctx.moveTo(rx, ry - rune);
@@ -2092,13 +2152,13 @@ function renderBoard(now) {
     const rimW = Math.max(2.5, tile * 0.05);
 
     ctx.save();
-    ctx.strokeStyle = `rgba(40, 224, 208, ${0.45 + pulse * 0.45})`;
+    ctx.strokeStyle = `rgba(28, 224, 208, ${0.45 + pulse * 0.45})`;
     ctx.lineWidth = rimW;
     drawRoundedRect(ctx, bx, by, bs, bs, br);
     ctx.stroke();
 
     const innerW = Math.max(1.2, tile * 0.022);
-    ctx.strokeStyle = `rgba(247, 201, 82, ${0.4 + pulse * 0.5})`;
+    ctx.strokeStyle = `rgba(255, 213, 79, ${0.4 + pulse * 0.5})`;
     ctx.lineWidth = innerW;
     drawRoundedRect(ctx, bx + rimW, by + rimW, bs - rimW * 2, bs - rimW * 2, Math.max(4, br - rimW));
     ctx.stroke();

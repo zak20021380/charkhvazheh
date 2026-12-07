@@ -327,7 +327,7 @@ function lockMatchCells(cells) {
     const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
     if (!tile) return;
     tile.matched = true;
-    tile.locked = true;   // رویه‌ی چوب می‌ماند؛ فقط هاله می‌درخشد
+    tile.locked = true;   // رویه‌ی مرمرِ عاجی به رویه‌ی زرینِ درخشان گذار می‌کند
     tile.flash = 0.18;
     tile.scale = 1;
     items.push({ cell, tile });
