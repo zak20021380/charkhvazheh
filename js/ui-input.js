@@ -1778,18 +1778,25 @@ function syncMenuHUD() {
   const piggyFill = document.getElementById('menuPiggyFill');
   if (piggyFill) piggyFill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
 
-  // نخستین اجرا: هنوز هیچ مرحله‌ای پاک نشده (سطح ۱، بدون صندوقچه‌ی گرفته‌شده
-  // و سکه در سقف آغازین) ⇒ دکمه‌ی اصلی لوح یاقوت-اناری مراسم آغاز بازی می‌شود؛
-  // با رسیدن به سطح ۲ به قرص طلاییِ «ادامه بازی» برمی‌گردد. ابعاد دکمه ثابت است.
-  const isFirstRun = (Number(state.level) || 1) <= 1 && (!Array.isArray(state.claimedChests) || state.claimedChests.length === 0) && (Number(state.coins) || 150) <= 150;
+  // دکمه‌ی اصلی CTA: یک ماده‌ی واحد زر ۲۴ عیار برای همه‌ی بازیکنان.
+  // نخستین اجرا (سطح ≤ ۱ بدون مرحله‌ی پاک‌شده): فقط «شروع بازی»؛
+  // بازیکن بازگشتی (سطح ≥ ۲): «ادامه بازی | مرحله X» در همان یک خط.
+  const ctaLevel = Number(state.level) || 1;
+  const isFirstRun = ctaLevel <= 1 && (!Array.isArray(state.claimedChests) || state.claimedChests.length === 0);
   const playCtaBtn = document.getElementById('playCtaBtn');
-  if (playCtaBtn) playCtaBtn.classList.toggle('is-first-run', isFirstRun);
+  if (playCtaBtn) playCtaBtn.classList.toggle('is-returning', !isFirstRun);
 
-  // دوطبقه: برچسب اصلی («شروع بازی» در نخستین اجرا، وگرنه «ادامه بازی») + قرص مرحله
   const ctaLabel = document.getElementById('playCtaLabel');
   if (ctaLabel) ctaLabel.textContent = isFirstRun ? 'شروع بازی' : 'ادامه بازی';
+
+  const ctaDivider = document.getElementById('playCtaDivider');
+  if (ctaDivider) ctaDivider.hidden = isFirstRun;
+
   const ctaStage = document.getElementById('playCtaStage');
-  if (ctaStage) ctaStage.textContent = isFirstRun ? 'آغاز فصل اول' : `مرحله ${toPersianNum(state.level)}`;
+  if (ctaStage) {
+    ctaStage.hidden = isFirstRun;
+    ctaStage.textContent = isFirstRun ? '' : `مرحله ${toPersianNum(ctaLevel)}`;
+  }
 
   syncEraCard();
   updateMapStates();
@@ -1897,8 +1904,8 @@ function closeModal(modal) {
 
 
 function bindMenuEvents() {
-  // Royal crimson CTA (.play-cta) + lapis pedestal dock (.menu-dock): the jewel
-  // emblems are static SVG in index.html; these handlers and IDs are unchanged.
+  // Tactile 24K-gold CTA (.play-cta) + lapis pedestal dock (.menu-dock): the
+  // jewel emblems are static SVG in index.html; these handlers and IDs are unchanged.
   const playCta = document.getElementById('playCtaBtn');
   if (playCta) {
     playCta.addEventListener('click', () => {
