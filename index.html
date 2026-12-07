@@ -109,6 +109,12 @@
         <path d="M9.8 7.2v9.6" stroke="#FFFBEA" stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round"/>
         <path d="M17.6 9.4l.55 1.35 1.35.55-1.35.55-.55 1.35-.55-1.35-1.35-.55 1.35-.55z" fill="#FFFBEA" opacity="0.9"/>
       </symbol>
+      <symbol id="icoCtaWing" viewBox="0 0 14 26">
+        <path d="M1 13c3.5-.4 3.2-3.6 5.2-5.9 2-2.3 4.4-3.7 6.8-4.3-.8 3.5-.4 5.6-2.2 7.6 2.2 1.2 2.2 4 0 5.2 1.8 2 1.4 4.1 2.2 7.6-2.4-.6-4.8-2-6.8-4.3C4.2 16.6 4.5 13.4 1 13z" fill="url(#gGold)" stroke="#8A4F04" stroke-width="0.7" stroke-linejoin="round"/>
+        <path d="M3.2 12.7c3.2-.5 3.7-4.6 7.8-7.4M3.2 13.3c3.2.5 3.7 4.6 7.8 7.4" fill="none" stroke="#FFF6CF" stroke-width="0.8" stroke-linecap="round" opacity="0.85"/>
+        <path d="M5.2 13h6.1" stroke="#B36A07" stroke-width="0.65" stroke-linecap="round"/>
+        <circle cx="4.2" cy="13" r="1.35" fill="#FFE285" stroke="#8A4F04" stroke-width="0.55"/>
+      </symbol>
       <symbol id="icoHome" viewBox="0 0 24 24">
         <path d="M3.4 10.9 12 3.6l8.6 7.3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M5.6 9.6v9.2a1.6 1.6 0 0 0 1.6 1.6h2.9v-5.2h3.8v5.2h2.9a1.6 1.6 0 0 0 1.6-1.6V9.6" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
@@ -337,18 +343,59 @@
         <circle cx="12" cy="19.8" r="0.9" fill="#17B8C9" stroke="#FFF9DB" stroke-width="0.5"/>
       </symbol>
 
-      <!-- نشان‌های سه‌بعدی داک پایینی منو: آمفورای بازاری، تاج سلطنتی گوهرنشان، اسطرلاب خورشیدی (فقط منو) -->
-      <symbol id="icoDockAmphora" viewBox="0 0 48 48">
-        <path d="M18.2 13.5c-4.8.8-7.9 3.4-8.3 7.1-.3 3.5 1.9 6.2 5.2 7.3" fill="none" stroke="#B87711" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M29.8 13.5c4.8.8 7.9 3.4 8.3 7.1.3 3.5-1.9 6.2-5.2 7.3" fill="none" stroke="#B87711" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M19 5.5h10l-1.1 4.8h-7.8z" fill="url(#gGoldDeep)" stroke="#FFF3C4" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M18.7 10.3h10.6c.9 4.2 4.6 6.4 6.8 9.6 3.7 5.5 3.3 12.4-1 16.9-2.9 3.1-6.7 4.7-11.1 4.7s-8.2-1.6-11.1-4.7c-4.3-4.5-4.7-11.4-1-16.9 2.2-3.2 5.9-5.4 6.8-9.6z" fill="url(#gGold)" stroke="#FFF3C4" stroke-width="1.4" stroke-linejoin="round"/>
-        <path d="M17.8 15.2h12.4l.8 3.4H17z" fill="url(#gTurqDeep)" stroke="#FFE28A" stroke-width="0.9" stroke-linejoin="round"/>
-        <path d="M24 23.6l5.4 5.9L24 36.2l-5.4-6.7z" fill="url(#gEmerald)" stroke="#EFFFF6" stroke-width="1.1" stroke-linejoin="round"/>
-        <path d="M21.4 26.4l1.7-1.7" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.2" stroke-linecap="round"/>
-        <circle cx="15.6" cy="34.6" r="2.1" fill="url(#gGold)" stroke="#FFF9DB" stroke-width="0.8"/>
-        <circle cx="32.4" cy="34.6" r="2.1" fill="url(#gGold)" stroke="#FFF9DB" stroke-width="0.8"/>
-        <ellipse cx="17.8" cy="22.6" rx="1.7" ry="3.4" transform="rotate(-18 17.8 22.6)" fill="#FFFFFF" fill-opacity="0.38"/>
+      <!-- نشان‌های سه‌بعدی داک پایینی منو: بازار سلطنتی، تاج گوهرنشان و اسطرلاب خورشیدی -->
+      <linearGradient id="gBazaarGold" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#FFF3C4"/>
+        <stop offset="38%" stop-color="#FFD65A"/>
+        <stop offset="100%" stop-color="#D98A14"/>
+      </linearGradient>
+      <linearGradient id="gBazaarTurq" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#20E0D0"/>
+        <stop offset="100%" stop-color="#0A8A82"/>
+      </linearGradient>
+      <radialGradient id="gBazaarCoin" cx="32%" cy="24%" r="78%">
+        <stop offset="0%" stop-color="#FFF6CF"/>
+        <stop offset="42%" stop-color="#FFD65A"/>
+        <stop offset="100%" stop-color="#D98A14"/>
+      </radialGradient>
+      <symbol id="icoDockBazaar" viewBox="0 0 32 32">
+        <!-- طاق لاجوردی عمیق و ستون‌های زرینِ بازار -->
+        <path d="M7.4 27V17.2a8.6 8.6 0 0 1 17.2 0V27z" fill="#0B183D" stroke="#D98A14" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M10.2 26V17.4a5.8 5.8 0 0 1 11.6 0V26" fill="none" stroke="#FFE285" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M11.8 24.8v-7.2a4.2 4.2 0 0 1 8.4 0v7.2" fill="none" stroke="#1B3B82" stroke-width="1.2" opacity="0.8"/>
+        <g fill="url(#gBazaarGold)" stroke="#8A4F04" stroke-width="0.65">
+          <rect x="3.7" y="12" width="4.1" height="15.2" rx="0.8"/>
+          <rect x="24.2" y="12" width="4.1" height="15.2" rx="0.8"/>
+          <rect x="2.8" y="11.4" width="5.9" height="2.8" rx="0.8"/>
+          <rect x="23.3" y="11.4" width="5.9" height="2.8" rx="0.8"/>
+          <rect x="2.8" y="25.7" width="5.9" height="2.5" rx="0.7"/>
+          <rect x="23.3" y="25.7" width="5.9" height="2.5" rx="0.7"/>
+        </g>
+        <path d="M5.1 15v8.8M25.5 15v8.8" stroke="#FFF3C4" stroke-width="0.85" stroke-linecap="round" opacity="0.8"/>
+
+        <!-- سایه‌بان برجسته با پنج پنل فیروزه‌ای و زرین -->
+        <path d="M4 3.3Q16 .7 28 3.3L29 10.9H3z" fill="url(#gBazaarGold)" stroke="#7C3F04" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M9 2.05Q11.5 1.35 14 1.12L15 10.5H10z" fill="url(#gBazaarTurq)" stroke="#0A8A82" stroke-width="0.45"/>
+        <path d="M18 1.12Q20.5 1.35 23 2.05L24 10.5H19z" fill="url(#gBazaarTurq)" stroke="#0A8A82" stroke-width="0.45"/>
+        <path d="M14 1.12Q16 .95 18 1.12L19 10.5H15z" fill="#FFD65A" opacity="0.8"/>
+        <path d="M4.8 3.8Q16 1.65 27.2 3.8" fill="none" stroke="#FFF6CF" stroke-width="0.85" stroke-linecap="round"/>
+        <path d="M3 9.8h26" stroke="#FFE285" stroke-width="1.25" stroke-linecap="round"/>
+
+        <!-- لبه‌ی موج‌دار و برجسته‌ی سایه‌بان -->
+        <g stroke="#7C3F04" stroke-width="0.55" stroke-linejoin="round">
+          <path d="M3 10h5.2v1.2c0 2.9-5.2 2.9-5.2 0z" fill="url(#gBazaarGold)"/>
+          <path d="M8.2 10h5.2v1.2c0 2.9-5.2 2.9-5.2 0z" fill="url(#gBazaarTurq)"/>
+          <path d="M13.4 10h5.2v1.2c0 2.9-5.2 2.9-5.2 0z" fill="url(#gBazaarGold)"/>
+          <path d="M18.6 10h5.2v1.2c0 2.9-5.2 2.9-5.2 0z" fill="url(#gBazaarTurq)"/>
+          <path d="M23.8 10H29v1.2c0 2.9-5.2 2.9-5.2 0z" fill="url(#gBazaarGold)"/>
+        </g>
+        <path d="M3.4 10.2h25.2" stroke="#FFF3C4" stroke-width="0.65" opacity="0.85"/>
+
+        <!-- سکه‌ی داریک برجسته در گوشه‌ی جلویی بازار -->
+        <circle cx="23.7" cy="24.3" r="5.7" fill="url(#gBazaarCoin)" stroke="#FFF6CF" stroke-width="0.85"/>
+        <circle cx="23.7" cy="24.3" r="4.15" fill="none" stroke="#A85F08" stroke-width="0.65" stroke-dasharray="1.3 0.9"/>
+        <path d="M23.7 20.8l1.05 2.15 2.4.35-1.75 1.7.4 2.4-2.1-1.1-2.1 1.1.4-2.4-1.75-1.7 2.4-.35z" fill="#A85F08"/>
+        <path d="M21.1 21.6a3.8 3.8 0 0 1 3.4-1.6" fill="none" stroke="#FFFFFF" stroke-width="0.85" stroke-linecap="round" opacity="0.8"/>
       </symbol>
 
       <symbol id="icoDockCrownHero" viewBox="0 0 48 48">
@@ -547,11 +594,15 @@
         </div>
       </div>
 
-      <!-- داک اقدام: لوح کارتوش سلطنتی «ادامه بازی» — یاقوت اناری-سرخ با ریم زر چکش‌خورده و دو براکت زرین کناری -->
+      <!-- داک اقدام: کارتوش بال‌دار زمرد-زر با مدالیون پخش و بال‌های نیلوفر زرین -->
       <div class="menu-actions">
         <button id="playCtaBtn" class="play-cta" type="button">
-          <svg class="cta-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoPlayGem"/></svg>
+          <svg class="cta-wing cta-wing--left" viewBox="0 0 14 26" aria-hidden="true"><use href="#icoCtaWing"/></svg>
+          <span class="cta-play-bezel" aria-hidden="true">
+            <svg class="cta-ic" viewBox="0 0 24 24"><use href="#icoPlayGem"/></svg>
+          </span>
           <span id="playCtaLabel" class="cta-main">ادامه بازی • مرحله ۱</span>
+          <svg class="cta-wing cta-wing--right" viewBox="0 0 14 26" aria-hidden="true"><use href="#icoCtaWing"/></svg>
           <i class="cta-sheen" aria-hidden="true"></i>
         </button>
       </div>
@@ -567,7 +618,7 @@
           <span>تالار پادشاهان</span>
         </button>
         <button id="dockShopBtn" class="dock-tab" type="button">
-          <svg aria-hidden="true"><use href="#icoDockAmphora"/></svg>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icoDockBazaar"/></svg>
           <span>فروشگاه</span>
         </button>
       </nav>

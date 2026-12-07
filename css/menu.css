@@ -7,7 +7,7 @@
  *  with #game-screen · lapis-and-gold title crest · imperial archway king card
  *  (portrait + era medallion + LTR forged-gold progress bar + LTR pagination
  *  row with flanking arrows) · action dock (stage-picker pill +
- *  crimson-ruby & forged-gold royal cartouche CTA) · carved lapis-obsidian
+ *  emerald-jade & forged-gold winged cartouche CTA) · carved lapis-obsidian
  *  pedestal dock with pop-out turquoise hero tab · stage grid modal
  *  · hall of kings modal.
  *  The winding level road, its nodes and its path graphics are gone from the
@@ -767,67 +767,76 @@
 .stage-pill:active { transform: translateY(1px); filter: brightness(1.15); }
 .stage-pill svg { width: 12px; height: 12px; transform: rotate(-90deg); }
 
-/* لوح کارتوش سلطنتی «ادامه بازی»: هسته‌ی یاقوت اناری-سرخِ امپراتوری با ریم زر چکش‌خورده‌ی
-   ضخیم، خط‌مو‌ی ظریف زرین درونی و عمق برنز-زر سه‌بعدی — در برابر کف طلایی گرم کاخ
-   پرکنتراست‌ترین عنصر صفحه است و با سرخ‌وسفید تیره‌ی لباس پادشاه هم‌خانواده می‌خواند.
-   براکت‌های زرین دو کناره (::before/::after) و درخشش مورب (.cta-sheen) تزئینی‌اند. */
+/* کارتوش سلطنتی بال‌دار: هسته‌ی جواهری زمرد-جید، قاب دوبه‌ی زر چکش‌خورده،
+   شیشه‌ی خمیده‌ی بالایی و دو بال نیلوفر مستقل در بیرون قرص. */
 .play-cta {
   position: relative;
   z-index: 2;
-  width: min(264px, 76%);
-  height: 54px;
-  min-height: 54px;
+  isolation: isolate;
+  width: min(256px, 74%);
+  height: 52px;
+  min-height: 52px;
   margin: 0 auto;
   padding: 0 22px;
   flex: 0 0 auto;
   flex-shrink: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  overflow: hidden;
+  overflow: visible;
   text-align: center;
-  color: #FFF7DC;
-  background: linear-gradient(180deg, #E02847 0%, #A8112B 52%, #6E0719 100%);
-  border: 2.5px solid #F7C952;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #32F0BD 0%, #10B88E 50%, #06785C 100%);
+  border: 2.5px solid #FFE285;
   box-shadow:
-    0 5px 0 #5C2F06,
-    0 12px 24px rgba(5, 8, 22, 0.68),
-    inset 0 2px 2px rgba(255, 196, 206, 0.5),
-    inset 0 0 0 1px rgba(255, 232, 148, 0.55);
+    0 5px 0 #044736,
+    0 11px 22px rgba(4, 10, 26, 0.65),
+    inset 0 2px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 4px rgba(3, 56, 42, 0.6);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-/* براکت‌های نیلوفر زرین در دو لبه‌ی چپ و راست لوح: نوک پیکانی رو به مرکز */
-.play-cta::before,
-.play-cta::after {
+/* هایلایت شیشه‌ایِ خمیده در نیمه‌ی بالایی جواهر */
+.play-cta::before {
   content: '';
   position: absolute;
-  top: 50%;
+  inset: 2px 4px auto;
   z-index: 1;
-  width: 11px;
-  height: 26px;
-  transform: translateY(-50%);
+  height: 23px;
+  border-radius: 999px 999px 48% 48%;
   pointer-events: none;
-  background: linear-gradient(180deg, #FFE98A 0%, #F7C952 48%, #B87711 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.16) 58%, rgba(255, 255, 255, 0) 100%);
+  border-bottom: 1px solid rgba(207, 255, 239, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
-.play-cta::before {
-  left: 5px;
-  clip-path: polygon(0 0, 55% 0, 100% 50%, 55% 100%, 0 100%);
+/* بال‌های سه‌بعدی نیلوفر، کاملاً بیرون از بدنه‌ی قرص و متقارن */
+.play-cta .cta-wing {
+  position: absolute;
+  top: 50%;
+  z-index: 0;
+  width: 14px;
+  height: 26px;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 #8A4F04) drop-shadow(0 3px 3px rgba(4, 10, 26, 0.55));
 }
-.play-cta::after {
-  right: 5px;
-  clip-path: polygon(45% 0, 100% 0, 100% 100%, 45% 100%, 0 50%);
+.play-cta .cta-wing--left {
+  left: -13px;
+  transform: translateY(-50%) scaleX(-1);
+}
+.play-cta .cta-wing--right {
+  right: -13px;
+  transform: translateY(-50%);
 }
 .play-cta:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow:
-    0 2px 0 #5C2F06,
-    0 6px 14px rgba(5, 8, 22, 0.6),
-    inset 0 2px 2px rgba(255, 196, 206, 0.45),
-    inset 0 0 0 1px rgba(255, 232, 148, 0.55);
+    0 2px 0 #044736,
+    0 6px 14px rgba(4, 10, 26, 0.6),
+    inset 0 2px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -2px 4px rgba(3, 56, 42, 0.6);
 }
 @media (hover: hover) {
   .play-cta:hover { filter: brightness(1.06); }
@@ -836,40 +845,59 @@
   outline: 2px solid #F7C952;
   outline-offset: 3px;
 }
-/* مثلث پخش زرینِ گوهرنشان (#icoPlayGem)، رو به راست */
-.play-cta > svg {
+/* مدالیون ۲۶پیکسلی پخش: bezel زمرد تیره با قاب زرین و مثلث برجسته */
+.cta-play-bezel {
   position: relative;
-  z-index: 2;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  filter:
-    drop-shadow(0 1px 0 #4A0410)
-    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 25%, #10B88E 0%, #06785C 48%, #044736 100%);
+  border: 2px solid #FFD65A;
+  box-shadow:
+    0 0 0 1px #A86208,
+    0 2px 2px rgba(4, 71, 54, 0.6),
+    inset 0 1px 1px rgba(255, 255, 255, 0.62),
+    inset 0 -2px 2px rgba(3, 40, 30, 0.7);
+}
+.play-cta .cta-ic {
+  width: 16px;
+  height: 16px;
+  display: block;
+  filter: drop-shadow(0 1px 0 #7C3F04) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
 }
 .cta-main {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   min-width: 0;
   font-size: clamp(14px, 4.3vw, 16px);
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.2px;
   white-space: nowrap;
-  color: #FFF7DC;
-  /* متن عاجی-زرین برجسته‌ی حک‌شده روی یاقوت سرخ */
-  text-shadow: 0 2px 0 #4A0410;
+  color: #FFFFFF;
+  text-shadow: 0 2px 0 #044736;
 }
-/* درخشش مورب نور روی یاقوت (لایه‌ی جداگانه تا دو کناره‌ی زرین ::before/::after آزاد بمانند) */
+/* رد نور مورب، بریده‌شده در درون کارتوش و پایین‌تر از تایپوگرافی */
 .cta-sheen {
+  position: absolute;
+  inset: 2px;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.cta-sheen::before {
+  content: '';
   position: absolute;
   top: -60%;
   bottom: -60%;
   left: 0;
-  z-index: 3;
   width: 34%;
-  pointer-events: none;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 253, 238, 0.5) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 253, 238, 0.38) 50%, rgba(255, 255, 255, 0) 100%);
   transform: translateX(-150%) skewX(-18deg);
   animation: ctaSheen 3.8s ease-in-out infinite;
 }
@@ -1436,6 +1464,6 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-dust i,
   .crest-shimmer,
-  .cta-sheen,
+  .cta-sheen::before,
   .map-chest.is-claimable .chest-art { animation: none; }
 }
