@@ -382,7 +382,10 @@
         </div>
 
         <button id="menuPiggyBtn" class="hud-chip piggy-pill menu-piggy" type="button" aria-label="صندوقچه‌ی کلمات">
-          <span class="piggy-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icoChestTurq"/></svg></span>
+          <span class="piggy-ic">
+            <img class="piggy-img" src="assets/chest-persia.png" alt="خزانه" onerror="this.classList.add('is-broken')">
+            <span class="piggy-img-fallback" aria-hidden="true"></span>
+          </span>
           <span class="piggy-txt">
             <span id="menuPiggyText" class="piggy-count">۰/۸</span>
             <span class="piggy-track"><i id="menuPiggyFill"></i></span>
