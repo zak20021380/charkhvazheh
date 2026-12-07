@@ -720,7 +720,8 @@ function fxFinaleBurst(x, y, count = 14, spread = 1) {
       vy: Math.sin(angle) * speed - 70,
       r: 1.5 + Math.random() * 2.4,
       age: 0,
-      life: 0.5 + Math.random() * 0.4,
+      life: 0.75 + Math.random() * 0.2,   // ۷۵۰ تا ۹۵۰ms: فرصت دیده شدن
+      g: 300,                             // جاذبه‌ی ملایم‌تر تا ذره آرام‌تر فرو بیفتد
       rgb: SPARK_FORGED_TURQ[i % 2]
     });
   }
@@ -743,7 +744,7 @@ function fxFinaleStars(x, y, count = 24, delay = 0, spread = 1) {
       spin: (Math.random() - 0.5) * 12,
       t0,
       age: 0,
-      life: 0.55 + Math.random() * 0.4,
+      life: 0.75 + Math.random() * 0.2,   // ۷۵۰ تا ۹۵۰ms
       rgb: SPARK_FORGED_TURQ[i % 3 === 0 ? 1 : 0]
     });
   }
@@ -793,8 +794,10 @@ function fxFinaleTile(tile, opts) {
     swirl: o.swirl || 0,
     t0: performance.now() + (o.delay || 0),
     dur: o.dur || 170,
+    swirlMs: o.swirlMs || 0,          // طول چرخش مارپیچی؛ ۰ ⇒ یک‌سومِ عمر
     burst: o.burst || 'none',
     burstCount: o.burstCount || 12,
+    burstSpread: o.burstSpread != null ? o.burstSpread : 0.9,
     rgb: o.rgb || FINALE_GOLD_RGB
   });
   fxKick();
@@ -912,7 +915,7 @@ function fxFrame(now) {
     if (s.age >= s.life) { FX.sparks.splice(i, 1); continue; }
     alive = true;
 
-    s.vy += 420 * dt;
+    s.vy += (s.g != null ? s.g : 420) * dt;
     s.vx *= 1 - 1.6 * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
@@ -1155,7 +1158,7 @@ function fxFrame(now) {
     if (s.age >= s.life) { FX.stars.splice(i, 1); continue; }
     alive = true;
 
-    s.vy += 620 * dt;
+    s.vy += 470 * dt;   // جاذبه‌ی ملایم‌تر: جرقه‌ها بلندتر می‌مانند و نرم فرو می‌افتند
     s.vx *= 1 - 1.3 * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
@@ -1184,7 +1187,7 @@ function fxFrame(now) {
     if (t < 0) { alive = true; continue; }
     if (t >= 1) {
       FX.tiles.splice(i, 1);
-      if (tl.burst !== 'none') fxFinaleBurst(tl.endX, tl.endY, tl.burstCount, 0.9);
+      if (tl.burst !== 'none') fxFinaleBurst(tl.endX, tl.endY, tl.burstCount, tl.burstSpread);
       continue;
     }
     alive = true;
@@ -1205,7 +1208,9 @@ function fxFrame(now) {
       alpha = 1 - Math.pow(t, 2);
       flash = 0.4;
     } else if (tl.kind === 'vortex') {
-      const sw = 0.3;                     // بخش اول: چرخش مارپیچی؛ بخش دوم: پرواز بزیه
+      // بخش اول: چرخش مارپیچی درجا؛ بخش دوم: پرواز بزیه به‌سوی مدالیون.
+      // مرز دو بخش از swirlMs می‌آید تا ریتمِ ۴۸۰+۶۸۰ms دقیقاً حفظ شود.
+      const sw = tl.swirlMs ? clamp01(tl.swirlMs / tl.dur) : 0.3;
       if (t < sw) {
         const u = t / sw;
         const ang = u * Math.PI * 1.6;
@@ -2283,28 +2288,35 @@ function advanceBoardFinale(now) {
   if (!boardFinale.active) return;
   const elapsed = Math.max(0, now - boardFinale.t0);
   const style = boardFinale.style;
+  // هیچ ترکشی از پنجره‌ی جشن بیرون نزند: عمر هر ذره به این مهلت بریده می‌شود
+  // (۱۴۰ms حاشیه: چیدمان آغازین و لرزش تایمر را هم پوشش می‌دهد)
+  const deadline = boardFinale.t0 + FINALE_MAX_MS - 140;
   for (const cell of boardFinale.cells) {
     const age = elapsed - cell.delay;
     if (age < 0 || cell.triggered) continue;
-    const lead = style === 'row-salvo' ? 90 : 0;
+    const lead = style === 'row-salvo' ? BOARD_ROW_LEAD_MS : 0;
     finaleHiddenCells.add(`${cell.r}.${cell.c}`);
     if (age < lead) continue;
     cell.triggered = true;
     if (style === 'spiral-ascension') continue;
+    const born = boardFinale.t0 + cell.delay + lead;
+    // عمر ۷۵۰ تا ۹۵۰ms، اما هرگز از پایان پنجره فراتر نمی‌رود
+    const life = Math.max(300, Math.min(780 + Math.random() * 170, deadline - born));
     const count = 5 + Math.floor(Math.random() * 2);
+    const speedScale = style === 'center-shockwave' ? 0.7 : 1;   // ۳۰٪ آهسته‌تر
     for (let i = 0; i < count; i++) {
       const angle = style === 'center-shockwave' ? cell.angle + (i - count / 2) * 0.12 : i * Math.PI * 2 / count;
-      const speed = 90 + Math.random() * 120;
+      const speed = (90 + Math.random() * 120) * speedScale;
       boardFinale.shards.push({ x: cell.x, y: cell.y - (lead ? 12 : 0),
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - (style === 'center-shockwave' ? 0 : 100),
         size: cell.size * (0.12 + Math.random() * 0.1), rot: angle, spin: 8 + Math.random() * 10,
-        born: boardFinale.t0 + cell.delay + lead, life: 480,
+        born, life,
         color: i % 2 ? '#FFD24C' : '#FFF8E7' });
     }
     for (let i = 0; i < 5; i++) {
       const angle = style === 'center-shockwave' ? cell.angle : i * 1.26;
-      boardFinale.sparks.push({ x: cell.x, y: cell.y - (lead ? 12 : 0), vx: Math.cos(angle) * (130 + i * 20),
-        vy: Math.sin(angle) * 150 - (lead ? 130 : 0), born: boardFinale.t0 + cell.delay + lead, life: 380, star: !!lead });
+      boardFinale.sparks.push({ x: cell.x, y: cell.y - (lead ? 12 : 0), vx: Math.cos(angle) * (130 + i * 20) * speedScale,
+        vy: Math.sin(angle) * 150 - (lead ? 130 : 0), born, life: life * 0.92, star: !!lead });
     }
   }
 }
@@ -2316,38 +2328,77 @@ function paintBoardFinale(now, g, overlay = false) {
   if (overlay !== (style === 'spiral-ascension')) return;
   g.save();
   if (style === 'spiral-ascension') {
+    const SWIRL = BOARD_SWIRL_MS;                 // ۴۸۰ms چرخش طلایی درجا
+    const FLIGHT = BOARD_FLIGHT_MS;               // ۶۸۰ms پرواز منحنی به مدالیون
+    const STAGGER = BOARD_SWIRL_STAGGER_MS;       // پخش شروع: جریان گرداب دیده شود
+    const SPAN = SWIRL + FLIGHT;
+    const LIFT = 26;                              // بالا آمدنِ درجا پیش از پرواز
+    const diagSpan = Math.max(1, 2 * (gridSize - 1));
     for (const cell of boardFinale.cells) {
+      // هر کاشی با تأخیر متناسب با قطرش بلند می‌شود ⇒ دنباله‌ای از نقطه‌های
+      // زرین که یکی‌یکی از تخته کنده و به مدالیون می‌رسند (نه یک لکه‌ی واحد)
+      const phase = (cell.r + cell.c) / diagSpan * STAGGER;
       const point = ms => {
-        const u = clamp01(ms / 220);
+        const m = Math.max(0, ms - phase);
+        const u = clamp01(m / SWIRL);
         const angle = u * Math.PI * 2;
         const radius = 18 * Math.sin(Math.PI * u);
-        const p = boardToViewport(cell.x + Math.cos(angle) * radius, cell.y - 14 * u + Math.sin(angle) * radius);
-        if (ms <= 220) return p;
-        const from = boardToViewport(cell.x, cell.y - 14);
+        const p = boardToViewport(cell.x + Math.cos(angle) * radius, cell.y - LIFT * u + Math.sin(angle) * radius);
+        if (m <= SWIRL) return p;
+        const from = boardToViewport(cell.x, cell.y - LIFT);
         return fxBezierPoint({ x0: from.x, y0: from.y, cx: from.x + (cell.c - gridSize / 2) * 24,
-          cy: from.y - 160, x1: boardFinale.medal.x, y1: boardFinale.medal.y }, easeInOutCubic(clamp01((ms - 220) / 500)));
+          cy: from.y - 160, x1: boardFinale.medal.x, y1: boardFinale.medal.y }, easeInOutCubic(clamp01((m - SWIRL) / FLIGHT)));
       };
-      if (elapsed >= 800) continue;
+      if (elapsed >= SPAN + STAGGER + 140) continue;
+      // هسته‌ی کوچک و درخشان + دنباله‌ی ریز: گرداب خوانا می‌شود، نه لکه‌ی تخت
+      const mNow = Math.max(0, elapsed - phase);
+      const coreR = Math.max(3.5, Math.min(7, cell.size * boardToViewport(0, 0).s * 0.1))
+        * (1 - 0.5 * clamp01((mNow - SWIRL) / FLIGHT));
+      const fade = clamp01((SPAN + STAGGER + 140 - elapsed) / 160);
       for (let k = 6; k >= 0; k--) {
         const p = point(Math.max(0, elapsed - k * 14));
-        g.globalAlpha = (1 - k / 7) * clamp01((800 - elapsed) / 80);
-        g.fillStyle = '#FFD24C';
-        g.beginPath();
-        g.arc(p.x, p.y, k ? 3 : Math.max(3, cell.size * boardToViewport(0, 0).s * 0.24 * (1 - clamp01((elapsed - 220) / 650))), 0, Math.PI * 2);
-        g.fill();
+        if (!k) {
+          // هاله‌ی فیروزه‌ای + میانه‌ی زرین + هسته‌ی سفید-طلایی: روی زمینه‌ی
+          // روشن هم گرداب خوانا می‌ماند (پالت زر چکش‌خورده + فیروزه‌ی شوش)
+          g.globalAlpha = 0.26 * fade;
+          g.fillStyle = '#2BE3F2';
+          g.beginPath();
+          g.arc(p.x, p.y, coreR * 2.1, 0, Math.PI * 2);
+          g.fill();
+          g.globalAlpha = 0.85 * fade;
+          g.fillStyle = '#FFD24C';
+          g.beginPath();
+          g.arc(p.x, p.y, coreR * 1.15, 0, Math.PI * 2);
+          g.fill();
+          g.globalAlpha = fade;
+          g.fillStyle = '#FFFBE0';
+          g.beginPath();
+          g.arc(p.x, p.y, coreR * 0.55, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.globalAlpha = (1 - k / 7) * fade;  // دنباله‌ی ریز
+          g.fillStyle = '#FFD24C';
+          g.beginPath();
+          g.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+          g.fill();
+        }
       }
     }
   } else {
     for (const cell of boardFinale.cells) {
       const age = elapsed - cell.delay;
-      if (style !== 'row-salvo' || age < 0 || age >= 90) continue;
-      g.globalAlpha = 1;
+      if (style !== 'row-salvo' || age < 0 || age >= BOARD_ROW_LEAD_MS) continue;
+      // پیش‌فلاش زرین: تورمی نرم که سطر را پیش از ترکیدن روشن می‌کند
+      const k = age / BOARD_ROW_LEAD_MS;
+      const swell = 1 + 0.07 * k;
+      const s = cell.size * swell;
+      g.globalAlpha = 0.22 + 0.78 * Math.pow(k, 1.35);
       g.fillStyle = '#FFE885';
-      g.fillRect(cell.x - cell.size / 2, cell.y - cell.size / 2 - 12 * age / 90, cell.size, cell.size);
+      g.fillRect(cell.x - s / 2, cell.y - s / 2 - 14 * k, s, s);
     }
     for (const ring of boardFinale.rings) {
       for (let i = 0; i < 3; i++) {
-        const p = (elapsed - i * 45) / 600;
+        const p = (elapsed - i * 70) / 750;       // باز شدن ۷۵۰ms
         if (p < 0 || p >= 1) continue;
         g.globalAlpha = 1 - p;
         g.strokeStyle = i % 2 ? '#FFF8E7' : '#FFD24C';
@@ -2361,7 +2412,7 @@ function paintBoardFinale(now, g, overlay = false) {
         const age = now - s.born;
         if (age >= s.life) { collection.splice(i, 1); continue; }
         const t = Math.max(0, age) / 1000;
-        const gravity = style === 'center-shockwave' ? 120 : 800;
+        const gravity = style === 'center-shockwave' ? 84 : 520;   // جاذبه‌ی ملایم‌تر
         const x = s.x + s.vx * t, y = s.y + s.vy * t + gravity * t * t / 2;
         g.save(); g.globalAlpha = clamp01(1 - age / s.life);
         if (s.size) {

@@ -353,8 +353,8 @@ function updatePowerStates() {
 // مکث جشن پایان مرحله: کل آبشار (قفل ← شکستن ← سقوط) و نشستن گوی‌های طلایی
 // کاملاً تمام شده و خانه‌های هدف پر شده‌اند؛ تازه آن‌وقت جشن پایانی چهارحالته
 // آغاز می‌شود و بلافاصله پس از آن مودال پیروزی باز می‌شود.
-const VICTORY_PAUSE_MS = 900;     // طول جشن پایانی (پنجره‌ی ۸۰۰ تا ۹۵۰ms)
-const FINALE_FALLBACK_MS = 1000;  // سقف قطعی: مودال پیروزی همیشه باز می‌شود
+const VICTORY_PAUSE_MS = 1550;    // طول جشن پایانی (پنجره‌ی ۱۵۵۰ تا ۱۷۵۰ms)
+const FINALE_FALLBACK_MS = 2100;  // سقف قطعی: مودال پیروزی همیشه باز می‌شود
 let victoryTimer = null;
 let pendingVictory = null;
 let finaleFinished = false;

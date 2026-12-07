@@ -1107,11 +1107,33 @@ function triggerShuffle() {
  *      در لحظه‌ی نشستن آخرین واژه‌ی هدف در لوح هدف و پیش از باز شدن مودال
  *      پیروزی اجرا می‌شود. همه‌ی جلوه‌ها روی #fx-canvas رسم می‌شوند: هیچ
  *      گره‌ی DOM تازه‌ای ساخته نمی‌شود و هندسه‌ی خانه‌ها و تخته دست‌نخورده
- *      می‌ماند. ریتم هر چهار حالت در پنجره‌ی ۸۰۰ تا ۹۵۰ میلی‌ثانیه می‌گنجد.
+ *      می‌ماند. ریتم هر چهار حالت در پنجره‌ی ۱۵۵۰ تا ۱۷۵۰ میلی‌ثانیه می‌گنجد:
+ *      هر موج، هر پیش‌فلاش و هر ترکشِ زرین وقت دارد دیده شود و پیش از
+ *      باز شدن مودال کامل محو شود.
  ********************************************************************/
 const FINALE_STYLES = ['domino', 'supernova', 'word-salvo', 'vortex'];
-const FINALE_MIN_MS = 800;
-const FINALE_MAX_MS = 950;
+const FINALE_MIN_MS = 1550;
+const FINALE_MAX_MS = 1750;
+
+// هر حالتِ جشن با حالتِ هم‌خوانِ خودش روی تخته جفت می‌شود تا هر دو نیمه‌ی
+// صحنه (لوح هدف بالا + تخته‌ی پایین) هم‌زمان و با یک ریتم بزنند.
+const FINALE_BOARD_MODE = {
+  domino: 'diagonal-cascade',
+  supernova: 'center-shockwave',
+  'word-salvo': 'row-salvo',
+  vortex: 'spiral-ascension'
+};
+
+// بودجه‌ی موج تخته: آخرین کاشی حداکثر تا این لحظه متلاشی می‌شود تا عمر
+// ترکش‌ها (۷۵۰ تا ۹۵۰ms) پیش از بسته شدن پنجره‌ی جشن تمام شود.
+const BOARD_WAVE_BUDGET_MS = 800;
+const BOARD_SHARD_LIFE_MS = 900;
+const BOARD_ROW_STEP_MS = 290;        // فاصله‌ی سطرها (بازه‌ی ۲۷۰ تا ۳۱۰ms)
+const BOARD_ROW_LEAD_MS = 110;        // پیش‌فلاش زرینِ هر سطر پیش از ترکیدن
+const BOARD_SHOCK_SPREAD_MS = 420;    // پخش شعاعی از مرکز تا گوشه‌ها
+const BOARD_SWIRL_MS = 480;           // چرخش طلایی درجای گرداب
+const BOARD_FLIGHT_MS = 680;          // پرواز منحنی به‌سوی مدالیون
+const BOARD_SWIRL_STAGGER_MS = 240;   // پخش شروع گرداب تا جریانش دیده شود
 
 let lastFinaleStyle = null;      // حالت قبلی؛ هرگز پشت‌سرهم تکرار نمی‌شود
 let finaleTimers = [];           // تایمرهای درون جشن (در endFinale پاک می‌شوند)
@@ -1156,10 +1178,30 @@ function startBoardFinale(requestedStyle) {
   }
   cells.sort((a, b) => a.r + a.c - b.r - b.c || b.c - a.c);
   const reach = Math.max(1, ...cells.map(cell => cell.distance));
+
+  // گام دومینوی قطری: هر قطر یک «گام» است، نه هر کاشی. برای ۳×۳ تا ۵×۵
+  // یعنی ۵ تا ۹ گام با فاصله‌ی ۹۰ تا ۱۱۵ms؛ فقط روی تخته‌ی ۵×۵ (بزرگ‌ترین)
+  // گام کمی فشرده می‌شود تا کل موج در بودجه‌ی ۸۰۰ms تمام شود.
+  const diagonals = Math.max(1, gridSize * 2 - 1);
+  const diagStep = Math.min(
+    115,
+    Math.max(90, Math.floor((BOARD_WAVE_BUDGET_MS - (gridSize - 1) * 8) / Math.max(1, diagonals - 1)))
+  );
+
+  const diagSeen = new Map();
   cells.forEach((cell, i) => {
-    cell.delay = style === 'diagonal-cascade' ? i * 40
-      : style === 'center-shockwave' ? cell.distance / reach * 180
-      : style === 'row-salvo' ? cell.r * 135 : 0;
+    const d = cell.r + cell.c;
+    const within = diagSeen.get(d) || 0;
+    diagSeen.set(d, within + 1);
+    if (style === 'diagonal-cascade') {
+      cell.delay = d * diagStep + within * 8;          // موج قطری با توالیِ ریزِ درون‌قطری
+    } else if (style === 'center-shockwave') {
+      cell.delay = cell.distance / reach * BOARD_SHOCK_SPREAD_MS;
+    } else if (style === 'row-salvo') {
+      cell.delay = cell.r * BOARD_ROW_STEP_MS;
+    } else {
+      cell.delay = 0;
+    }
     cell.angle = cell.distance > 1 ? Math.atan2(cell.y - cy, cell.x - cx) : i * 2.4;
     if (style === 'diagonal-cascade') {
       finaleTimers.push(setTimeout(() => SFX.boardFinaleTick(i), cell.delay));
@@ -1175,11 +1217,19 @@ function startBoardFinale(requestedStyle) {
     SFX.boardFinaleImpact();
   } else if (style === 'row-salvo') {
     for (let r = 0; r < gridSize; r++) {
-      finaleTimers.push(setTimeout(() => SFX.boardFinaleImpact(r), r * 135));
+      finaleTimers.push(setTimeout(() => SFX.boardFinaleImpact(r), r * BOARD_ROW_STEP_MS + BOARD_ROW_LEAD_MS));
     }
   } else if (style === 'spiral-ascension') SFX.boardFinaleRise();
   fxKick();
-  return 900;
+
+  // طول واقعیِ همین موج: آخرین ترکش باید پیش از بسته شدن پنجره محو شود
+  const lastDelay = cells.reduce((max, cell) => Math.max(max, cell.delay), 0);
+  const lastLife = Math.max(300, Math.min(BOARD_SHARD_LIFE_MS,
+    FINALE_MAX_MS - 140 - (lastDelay + (style === 'row-salvo' ? BOARD_ROW_LEAD_MS : 0))));
+  if (style === 'spiral-ascension') {
+    return BOARD_SWIRL_MS + BOARD_FLIGHT_MS + BOARD_SWIRL_STAGGER_MS;
+  }
+  return lastDelay + (style === 'row-salvo' ? BOARD_ROW_LEAD_MS : 110) + lastLife;
 }
 
 // انتخاب حالت بعدی با حذف قطعیِ حالت قبلی
@@ -1285,16 +1335,16 @@ function finaleMedallionCenter() {
   return { x: window.innerWidth / 2, y: 32 };
 }
 
-// حالت A — دومینوی سریع راست‌به‌چپ: هر ۵۵ms یک کاشی پاپ می‌خورد، سفید-طلایی
-// می‌درخشد، به ذرات زر چکش‌خورده و فیروزه‌ی شوش متلاشی می‌شود و یک پله‌ی
-// موسیقایی صعودی می‌نوازد.
+// حالت A — دومینوی راست‌به‌چپ روی لوح هدف: هر ۱۰۰ms یک کاشی پاپ می‌خورد،
+// سفید-طلایی می‌درخشد، به ذرات زر چکش‌خورده و فیروزه‌ی شوش متلاشی می‌شود و
+// یک پله‌ی موسیقایی صعودی می‌نوازد. گام در بازه‌ی ۹۰ تا ۱۱۵ms می‌ماند و فقط
+// روی لوح‌های شلوغ (۱۸ کاشی) تا ۹۰ms فشرده می‌شود تا در پنجره جا شود.
 function finaleDomino(tiles) {
   const order = sortTilesReadingOrder(tiles);
   const popMs = 170;
-  // گام ۵۵ms است؛ فقط اگر تعداد کاشی‌ها از بودجه‌ی ۹۵۰ms بگذرد فشرده‌تر می‌شود
   const step = order.length > 1
-    ? Math.min(55, Math.floor((FINALE_MAX_MS - popMs - 60) / (order.length - 1)))
-    : 55;
+    ? Math.max(90, Math.min(100, Math.floor((FINALE_MAX_MS - popMs - 60) / (order.length - 1))))
+    : 100;
   order.forEach((tile, i) => {
     const delay = i * step;
     fxFinaleTile(tile, {
@@ -1312,24 +1362,26 @@ function finaleDomino(tiles) {
   return Math.max(0, order.length - 1) * step + popMs;
 }
 
-// حالت B — ابرنواختر شعاعی از مرکز لوح هدف: حلقه‌ی موج ضربه‌ای زر و فیروزه،
-// پالس طلایی هم‌زمان روی تخته‌ی سنگی، پرتاب شعاعی همه‌ی کاشی‌ها با چرخش و
-// دنباله‌ی اخگر، لرزش ۳ پیکسلی #game-screen و آکورد رزونانسی.
+// حالت B — ابرنواختر شعاعی از مرکز لوح هدف: حلقه‌ی موج ضربه‌ای زر و فیروزه
+// در ۷۵۰ms باز می‌شود، پالس طلایی هم‌زمان روی تخته‌ی سنگی می‌نشیند، کاشی‌ها
+// با فاصله‌ی ۰ تا ۴۲۰ms از مرکز تا گوشه‌ها پرتاب می‌شوند (سرعت شعاعی ۳۰٪
+// کم‌تر تا انفجار خوانا باشد) و آکورد رزونانسی همراه‌اش است.
 function finaleSupernova(tiles) {
   const c = finaleTabletCenter();
   const reach = Math.max(c.w, c.h) * 0.95 + 120;
 
-  fxRing(c.x, c.y, 8, reach, FINALE_GOLD_RGB, 720);
-  fxRing(c.x, c.y, 4, reach * 0.82, FINALE_TURQ_RGB, 640);
-  fxGlow(c.x, c.y, c.h * 0.6, FINALE_GOLD_RGB, 560, { r1: reach * 0.7, peak: 0.7 });
+  fxRing(c.x, c.y, 8, reach, FINALE_GOLD_RGB, 750);
+  fxRing(c.x, c.y, 4, reach * 0.82, FINALE_TURQ_RGB, 700);
+  fxGlow(c.x, c.y, c.h * 0.6, FINALE_GOLD_RGB, 620, { r1: reach * 0.7, peak: 0.7 });
 
   // پالس طلایی هم‌زمان روی تخته‌ی سنگی زیر لوح
   const L = getBoardLayout();
   const board = boardToViewport(L.W / 2, L.H / 2);
   const size = L.S * board.s;
-  fxGlow(board.x, board.y, size * 0.35, FINALE_GOLD_RGB, 620, { r1: size * 0.72, peak: 0.55, delay: 60 });
-  fxRing(board.x, board.y, size * 0.18, size * 0.62, FINALE_GOLD_RGB, 620);
+  fxGlow(board.x, board.y, size * 0.35, FINALE_GOLD_RGB, 660, { r1: size * 0.72, peak: 0.55, delay: 60 });
+  fxRing(board.x, board.y, size * 0.18, size * 0.62, FINALE_GOLD_RGB, 660);
 
+  const far = Math.max(1, ...tiles.map(tile => Math.hypot(tile.x - c.x, tile.y - c.y)));
   tiles.forEach((tile, i) => {
     const dx = tile.x - c.x;
     const dy = tile.y - c.y;
@@ -1339,88 +1391,118 @@ function finaleSupernova(tiles) {
       : (Math.PI * 2 * i) / Math.max(1, tiles.length);
     fxFinaleTile(tile, {
       kind: 'blast',
-      delay: 60 + (i % 4) * 16,
-      dur: 520,
+      delay: len / far * BOARD_SHOCK_SPREAD_MS,
+      dur: 620,
       scale: 1.24,
       angle,
-      dist: 70 + (i % 3) * 26,
+      dist: (70 + (i % 3) * 26) * 0.7,
       spin: (i % 2 ? 1 : -1) * 7,
       letter: tile.letter,
       burst: 'embers',
-      burstCount: 9
+      burstCount: 9,
+      burstSpread: 0.63
     });
   });
 
-  fxScreenShake(3, 180);
+  fxScreenShake(3, 240);
   SFX.finaleBurstChord(0);
-  return 820;
+  return BOARD_SHOCK_SPREAD_MS + 620 + 400;
 }
 
-// حالت C — شلیک هم‌زمان واژه‌به‌واژه: هر گروه واژه یکجا در ۱۴۰ms منفجر
-// می‌شود؛ واژه به رنگ طلای گداخته می‌درخشد، کمی بالا می‌پرد و باران جرقه‌های
-// ستاره‌ای با ضربه‌ی کوبه‌ای-زنگوله‌ای می‌بارد.
+// حالت C — شلیک واژه‌به‌واژه: هر ۲۹۰ms یک گروه واژه با یک پیش‌فلاش زرینِ
+// ۱۱۰ms روشن می‌شود، به طلای گداخته می‌درخشد، کمی بالا می‌پرد و باران
+// جرقه‌های ستاره‌ای با ضربه‌ی کوبه‌ای-زنگوله‌ای می‌بارد.
 function finaleWordSalvo(tiles) {
   const groups = groupFinaleWords(tiles);
-  const lead = 60;
-  const step = 140;
-  const hold = 480;
+  const lead = 130;
+  const step = 290;
+  const preFlash = 110;
+  const hold = 620;
   groups.forEach((group, i) => {
     const delay = lead + i * step;
+    // پیش‌فلاش: هاله‌ی زرینِ کوتاه که واژه را «پیش از» ترکیدن روشن می‌کند
+    fxGlow(group.cx, group.cy, group.w * 0.34, FINALE_GOLD_RGB, preFlash, {
+      r1: group.w * 0.62,
+      peak: 0.55,
+      delay: delay - preFlash
+    });
     group.tiles.forEach(tile => {
       fxFinaleTile(tile, {
         kind: 'pop',
         delay,
-        dur: 210,
+        dur: 260,
         scale: 1.24,
         lift: 9,
         letter: tile.letter,
         burst: 'none'
       });
     });
-    fxGlow(group.cx, group.cy, group.w * 0.5, FINALE_GOLD_RGB, 380, {
+    fxGlow(group.cx, group.cy, group.w * 0.5, FINALE_GOLD_RGB, 420, {
       r1: group.w * 0.9,
       peak: 0.85,
       delay
     });
-    fxFinaleStars(group.cx, group.cy, 26, delay + 60, 1);
+    fxFinaleStars(group.cx, group.cy, 26, delay + 40, 1);
     SFX.finaleSalvo(i, delay / 1000);
   });
   return lead + Math.max(0, groups.length - 1) * step + hold;
 }
 
-// حالت D — گرداب مدالیون سلطنتی: همه‌ی کاشی‌ها با هم بلند می‌شوند، چرخش
-// مارپیچی کوتاهی می‌زنند و در مسیر بزیه‌ی منحنی به مدالیون مرحله در بالا-وسط
-// می‌دوند؛ در لحظه‌ی فرود تاج زرین مدالیون هم‌زمان با باز شدن مودال می‌درخشد.
+// حالت D — گرداب مدالیون سلطنتی: همه‌ی کاشی‌ها با هم ۴۸۰ms درجا می‌چرخند،
+// سپس ۶۸۰ms در مسیر بزیه‌ی منحنی به مدالیون مرحله در بالا-وسط پرواز می‌کنند؛
+// در لحظه‌ی فرود تاج زرین مدالیون می‌درخشد.
 function finaleVortex(tiles) {
   const medal = finaleMedallionCenter();
-  const swirlMs = 220;
-  const flightMs = 500;
-  const stagger = 8;
+  const swirlMs = BOARD_SWIRL_MS;
+  const flightMs = BOARD_FLIGHT_MS;
+  const stagger = 10;
   tiles.forEach((tile, i) => {
     fxFinaleTile(tile, {
       kind: 'vortex',
       delay: i * stagger,
       dur: swirlMs + flightMs,
+      swirlMs,
       to: medal,
       swirl: 16 + (i % 3) * 6,
       letter: tile.letter,
       burst: 'embers',
-      burstCount: 6
+      burstCount: 6,
+      burstSpread: 0.7
     });
   });
   const land = Math.max(0, tiles.length - 1) * stagger + swirlMs + flightMs;
   finaleTimers.push(setTimeout(() => {
-    pulseMedallionCorona(420);
-    fxGlow(medal.x, medal.y, 34, FINALE_GOLD_RGB, 420, { r1: 86, peak: 0.95 });
-    fxRing(medal.x, medal.y, 12, 74, FINALE_GOLD_RGB, 420);
-    fxRing(medal.x, medal.y, 8, 58, FINALE_TURQ_RGB, 380);
-  }, Math.max(0, land - 120)));
+    pulseMedallionCorona(460);
+    fxGlow(medal.x, medal.y, 34, FINALE_GOLD_RGB, 460, { r1: 96, peak: 0.95 });
+    fxRing(medal.x, medal.y, 12, 84, FINALE_GOLD_RGB, 460);
+    fxRing(medal.x, medal.y, 8, 64, FINALE_TURQ_RGB, 420);
+  }, Math.max(0, land - 150)));
   SFX.finaleVortex(0, land / 1000);
-  return land + 100;
+  return land + 320;
 }
 
-// اجرای یک حالت مشخص و زمان‌بندی قطعیِ پایان آن (۸۰۰ تا ۹۵۰ میلی‌ثانیه)
+// «نفس زرین» پایانی: هاله‌ی آرام روی لوح هدف و تخته، درست پیش از مودال.
+// فقط زمانی می‌نشیند که جلوه‌های حالت پیش از پایان پنجره تمام شده باشند،
+// تا هیچ‌جا سکوت تصویری نماند.
+function finaleClosingBreath(wait) {
+  finaleTimers.push(setTimeout(() => {
+    const c = finaleTabletCenter();
+    fxGlow(c.x, c.y, c.h * 0.5, FINALE_GOLD_RGB, 380, {
+      r1: Math.max(c.w, c.h) * 0.85,
+      peak: 0.55
+    });
+    fxRing(c.x, c.y, 10, Math.max(c.w, c.h) * 0.7, FINALE_TURQ_RGB, 380);
+    const L = getBoardLayout();
+    const board = boardToViewport(L.W / 2, L.H / 2);
+    fxGlow(board.x, board.y, L.S * 0.3, FINALE_GOLD_RGB, 340, { r1: L.S * 0.72, peak: 0.38 });
+  }, Math.max(0, wait - 420)));
+}
+
+// اجرای یک حالت مشخص و زمان‌بندی قطعیِ پایان آن (۱۵۵۰ تا ۱۷۵۰ میلی‌ثانیه)
 function runFinale(style, onDone) {
+  // مبدأ پنجره: همین لحظه. چیدمان و ساخت ذرات (که چند ده میلی‌ثانیه طول
+  // می‌کشد) نباید از بودجه‌ی پنجره کم شود، وگرنه مودال دیرتر از ۱۷۵۰ باز می‌شود.
+  const startedAt = performance.now();
   const tiles = collectFinaleTiles();
   const mode = FINALE_STYLES.indexOf(style) === -1 ? pickFinaleStyle() : style;
   let total = FINALE_MIN_MS;
@@ -1433,12 +1515,14 @@ function runFinale(style, onDone) {
     total = 0;   // هر خطایی در جلوه‌ها نباید مودال پیروزی را متوقف کند
   }
   try {
-    total = Math.max(total, startBoardFinale(style));
+    total = Math.max(total, startBoardFinale(FINALE_BOARD_MODE[mode]));
   } catch (err) {
     boardFinale.active = false;
     finaleHiddenCells.clear();
   }
   const wait = Math.min(Math.max(total, FINALE_MIN_MS), FINALE_MAX_MS);
-  finaleTimers.push(setTimeout(() => { endFinale(); if (onDone) onDone(); }, wait));
+  if (wait - total > 240) finaleClosingBreath(wait);
+  const spent = performance.now() - startedAt;
+  finaleTimers.push(setTimeout(() => { endFinale(); if (onDone) onDone(); }, Math.max(0, wait - spent)));
   return { style: mode, duration: wait, tiles: tiles.length };
 }
