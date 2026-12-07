@@ -1305,6 +1305,8 @@ function closeModal(modal) {
 
 
 function bindMenuEvents() {
+  // Royal crimson CTA (.play-cta) + lapis pedestal dock (.menu-dock): the jewel
+  // emblems are static SVG in index.html; these handlers and IDs are unchanged.
   const playCta = document.getElementById('playCtaBtn');
   if (playCta) {
     playCta.addEventListener('click', () => {

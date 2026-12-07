@@ -7,7 +7,8 @@
  *  with #game-screen · lapis-and-gold title crest · imperial archway king card
  *  (portrait + era medallion + LTR forged-gold progress bar + LTR pagination
  *  row with flanking arrows) · action dock (stage-picker pill +
- *  emerald-turquoise CTA) · lapis bottom nav · stage grid modal
+ *  crimson-ruby & forged-gold royal cartouche CTA) · carved lapis-obsidian
+ *  pedestal dock with pop-out turquoise hero tab · stage grid modal
  *  · hall of kings modal.
  *  The winding level road, its nodes and its path graphics are gone from the
  *  home screen; the 100 stage cells live in the stage-picker drawer instead.
@@ -739,7 +740,8 @@
      (به‌علاوه‌ی gap یکسان #menu-screen در دو سو) و دکمه به داک نمی‌چسبد. */
   flex: 1 0 auto;
   flex-shrink: 0;
-  min-height: 52px;
+  min-height: 60px;
+  padding-bottom: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -765,77 +767,109 @@
 .stage-pill:active { transform: translateY(1px); filter: brightness(1.15); }
 .stage-pill svg { width: 12px; height: 12px; transform: rotate(-90deg); }
 
-/* قرص جواهر «ادامه بازی»: زمرد-فیروزه‌ی سلطنتی درخشان با ریم زر چکش‌خورده —
-   در برابر پس‌زمینه‌ی گرم کاخ و قاب طلایی کارت، پرکنتراست‌ترین عنصر صفحه است.
-   عرض محدود (۲۵۸px) اجازه می‌دهد ستون‌های کاخ در دو طرف نفس بکشند. */
+/* لوح کارتوش سلطنتی «ادامه بازی»: هسته‌ی یاقوت اناری-سرخِ امپراتوری با ریم زر چکش‌خورده‌ی
+   ضخیم، خط‌مو‌ی ظریف زرین درونی و عمق برنز-زر سه‌بعدی — در برابر کف طلایی گرم کاخ
+   پرکنتراست‌ترین عنصر صفحه است و با سرخ‌وسفید تیره‌ی لباس پادشاه هم‌خانواده می‌خواند.
+   براکت‌های زرین دو کناره (::before/::after) و درخشش مورب (.cta-sheen) تزئینی‌اند. */
 .play-cta {
   position: relative;
   z-index: 2;
-  width: min(258px, 74%);
-  height: 52px;
-  min-height: 52px;
+  width: min(264px, 76%);
+  height: 54px;
+  min-height: 54px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 22px;
   flex: 0 0 auto;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
   overflow: hidden;
   text-align: center;
-  color: #FFFFFF;
-  background: linear-gradient(180deg, #2CE6C8 0%, #10B39E 52%, #077A6E 100%);
+  color: #FFF7DC;
+  background: linear-gradient(180deg, #E02847 0%, #A8112B 52%, #6E0719 100%);
   border: 2.5px solid #F7C952;
   box-shadow:
-    0 4px 0 #044A43,
-    0 10px 22px rgba(4, 10, 26, 0.6),
-    inset 0 2px 1px rgba(255, 255, 255, 0.55);
+    0 5px 0 #5C2F06,
+    0 12px 24px rgba(5, 8, 22, 0.68),
+    inset 0 2px 2px rgba(255, 196, 206, 0.5),
+    inset 0 0 0 1px rgba(255, 232, 148, 0.55);
+  cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+/* براکت‌های نیلوفر زرین در دو لبه‌ی چپ و راست لوح: نوک پیکانی رو به مرکز */
+.play-cta::before,
+.play-cta::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 11px;
+  height: 26px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: linear-gradient(180deg, #FFE98A 0%, #F7C952 48%, #B87711 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.play-cta::before {
+  left: 5px;
+  clip-path: polygon(0 0, 55% 0, 100% 50%, 55% 100%, 0 100%);
+}
+.play-cta::after {
+  right: 5px;
+  clip-path: polygon(45% 0, 100% 0, 100% 100%, 45% 100%, 0 50%);
 }
 .play-cta:active {
   transform: translateY(2px);
   box-shadow:
-    0 2px 0 #044A43,
-    0 6px 14px rgba(4, 10, 26, 0.55),
-    inset 0 2px 1px rgba(255, 255, 255, 0.5);
+    0 2px 0 #5C2F06,
+    0 6px 14px rgba(5, 8, 22, 0.6),
+    inset 0 2px 2px rgba(255, 196, 206, 0.45),
+    inset 0 0 0 1px rgba(255, 232, 148, 0.55);
 }
 @media (hover: hover) {
-  .play-cta:hover { filter: brightness(1.05); }
+  .play-cta:hover { filter: brightness(1.06); }
 }
 .play-cta:focus-visible {
   outline: 2px solid #F7C952;
   outline-offset: 3px;
 }
-/* مثلث پخش زرین، رو به راست */
+/* مثلث پخش زرینِ گوهرنشان (#icoPlayGem)، رو به راست */
 .play-cta > svg {
-  width: 16px;
-  height: 16px;
+  position: relative;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
   flex: 0 0 auto;
-  color: #F7C952;
-  filter: drop-shadow(0 1px 1px rgba(4, 48, 43, 0.55));
+  filter:
+    drop-shadow(0 1px 0 #4A0410)
+    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 .cta-main {
+  position: relative;
+  z-index: 2;
   min-width: 0;
   font-size: clamp(14px, 4.3vw, 16px);
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.2px;
   white-space: nowrap;
-  color: #FFFFFF;
-  /* متن سفید برجسته‌ی حک‌شده روی جواهر زمردی */
-  text-shadow: 0 1.5px 0 rgba(4, 48, 43, 0.8);
+  color: #FFF7DC;
+  /* متن عاجی-زرین برجسته‌ی حک‌شده روی یاقوت سرخ */
+  text-shadow: 0 2px 0 #4A0410;
 }
-.play-cta::after {
-  content: '';
+/* درخشش مورب نور روی یاقوت (لایه‌ی جداگانه تا دو کناره‌ی زرین ::before/::after آزاد بمانند) */
+.cta-sheen {
   position: absolute;
   top: -60%;
   bottom: -60%;
   left: 0;
+  z-index: 3;
   width: 34%;
   pointer-events: none;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 253, 238, 0.62) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 253, 238, 0.5) 50%, rgba(255, 255, 255, 0) 100%);
   transform: translateX(-150%) skewX(-18deg);
   animation: ctaSheen 3.8s ease-in-out infinite;
 }
@@ -845,65 +879,114 @@
 }
 
 /* ================================================================
-   MENU — CARVED SANDSTONE-GOLD & LAPIS-TURQUOISE GLASS DOCK
+   MENU — SCULPTED TEMPLE PEDESTAL DOCK (carved lapis & forged gold)
+   سکوی معبد لاجورد-آبید و زر چکش‌خورده: قرنیز طلایی ضخیم، نوار خط میخی حکاکی‌شده
+   روی لبه‌ی بالایی، جداکننده‌های عمودی زرین میان تب‌ها و تب مرکزیِ برجسته‌ی
+   فیروزه‌ای (تالار پادشاهان) که از لبه‌ی بالایی داک بیرون می‌زند.
    ================================================================ */
 .menu-dock {
   position: relative;
   z-index: 2;
-  width: 100%;
+  width: calc(100% - 16px);
+  max-width: 410px;
+  margin: 0 auto;
   flex: 0 0 auto;
   flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 6px;
-  border-radius: 20px;
-  /* شیشه‌ی عمیق لاجورد-فیروزه روی تصویر کاخ + ریم ماسه‌سنگی-زرین حکاکی‌شده */
-  background:
-    linear-gradient(180deg, rgba(255, 249, 219, 0.2) 0%, rgba(255, 249, 219, 0) 20%),
-    linear-gradient(180deg, rgba(32, 213, 230, 0.18) 0%, rgba(32, 213, 230, 0) 48%),
-    linear-gradient(180deg, rgba(24, 58, 124, 0.78) 0%, rgba(8, 20, 52, 0.9) 100%);
-  border: 2px solid #E8B84B;
+  align-items: start;
+  gap: 4px;
+  padding: 8px 6px 6px;
+  border-radius: 20px 20px 14px 14px;
+  background: linear-gradient(180deg, #162B63 0%, #0A1536 65%, #060D24 100%);
+  border: 2.5px solid #F5C249;
   box-shadow:
-    0 4px 0 #8F5B12,
-    0 12px 26px rgba(5, 10, 28, 0.6),
+    0 -4px 18px rgba(4, 9, 26, 0.45),
+    0 4px 0 #5C3808,
     inset 0 1px 0 #FFF0A6,
-    inset 0 0 0 1px rgba(232, 184, 75, 0.32);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+    inset 0 0 0 1px rgba(245, 194, 73, 0.22);
+}
+/* نوار خط میخی حکاکی‌شده روی قرنیز بالایی سکوی معبد */
+.menu-dock::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 16px;
+  right: 16px;
+  height: 4px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  opacity: 0.45;
+  background: repeating-linear-gradient(90deg, rgba(255, 226, 138, 0.9) 0 3px, transparent 3px 10px);
 }
 .dock-tab {
   position: relative;
-  height: 48px;
+  z-index: 1;
+  height: 52px;
   border-radius: 14px;
   border: 2px solid transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-size: 10.5px;
   font-weight: 800;
-  color: rgba(255, 246, 220, 0.9);
+  line-height: 1.1;
+  color: rgba(255, 246, 220, 0.92);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 55%);
   text-shadow: 0 1px 2px rgba(5, 10, 28, 0.7);
   transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease;
 }
-.dock-tab svg { width: 20px; height: 20px; }
+/* جداکننده‌ی عمودی طلاییِ خوشه‌کاری‌شده میان تب‌ها */
+.dock-tab:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  inset-inline-start: -2px;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(245, 194, 73, 0.65) 50%, transparent 100%);
+}
+.dock-tab svg {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
 .dock-tab:active { transform: scale(0.94); }
-/* قرص لاجورد-زر: تب فعال (تالار پادشاهان) — هم‌خانواده‌ی کارت شاهانه،
-   آرام‌تر از CTA زمردی تا «ادامه بازی» کانون اصلی صفحه بماند */
+.dock-tab:focus-visible {
+  outline: 2px solid #F7C952;
+  outline-offset: 2px;
+}
+/* تب قهرمان (تالار پادشاهان): طاقچه‌ی سلطنتی فیروزه و زر که از لبه‌ی بالایی
+   سکو بیرون زده است — پاپ-آوت واقعی با translateY(-7px) */
+.dock-tab--hero,
 .dock-tab.is-active {
-  color: #FFE9A3;
-  background:
-    linear-gradient(180deg, rgba(255, 246, 214, 0.28) 0%, rgba(255, 246, 214, 0) 40%),
-    linear-gradient(180deg, #24479B 0%, #142E6E 55%, #0A1738 100%);
-  border-color: #F7C952;
+  z-index: 3;
+  height: 56px;
+  transform: translateY(-7px);
+  color: #FFFBEA;
+  background: linear-gradient(180deg, #1ED4C8 0%, #0C8A82 60%, #075955 100%);
+  border: 2px solid #FFE28A;
+  border-radius: 16px;
   box-shadow:
-    0 3px 0 #071029,
-    0 0 10px rgba(245, 194, 73, 0.28),
-    inset 0 1px 0 rgba(255, 246, 205, 0.5),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.45);
-  text-shadow: 0 1px 0 rgba(5, 10, 28, 0.8);
+    0 4px 0 #043B38,
+    0 6px 14px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 #043B38, 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.dock-tab--hero svg,
+.dock-tab.is-active svg {
+  width: 30px;
+  height: 30px;
+}
+.dock-tab--hero:active,
+.dock-tab.is-active:active {
+  transform: translateY(-7px) scale(0.94);
 }
 
 /* ================================================================
@@ -1313,7 +1396,7 @@
 }
 @media (max-height: 700px) {
   #menu-screen {
-    gap: 5px;
+    gap: 4px;
     padding-bottom: max(5px, env(safe-area-inset-bottom));
   }
   .menu-top { padding: 6px 16px 2px; }
@@ -1342,13 +1425,17 @@
   .era-lock span { font-size: 9px; line-height: 1.4; }
   .stage-pill { margin-top: 0; padding: 4px 13px; }
   .era-nav-row { margin-top: 3px; margin-bottom: 8px; }
-  .menu-actions { gap: 6px; }
-  .menu-dock { padding: 5px; }
-  .dock-tab { height: 38px; }
+  .menu-actions { gap: 6px; min-height: 54px; padding-bottom: 0; }
+  /* سکوی معبد در پنجره‌های کوتاه فشرده می‌ماند، اما پدینگ بالایی ۶px نگه داشته می‌شود
+     تا تب قهرمانِ translateY(-7px) همچنان زیر CTA بماند و با آن هم‌پوشانی نکند */
+  .menu-dock { gap: 3px; padding: 6px 5px 3px; }
+  .dock-tab { height: 44px; gap: 1px; }
+  .dock-tab--hero,
+  .dock-tab.is-active { height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-dust i,
   .crest-shimmer,
-  .play-cta::after,
+  .cta-sheen,
   .map-chest.is-claimable .chest-art { animation: none; }
 }
