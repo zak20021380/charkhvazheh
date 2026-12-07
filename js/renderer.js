@@ -888,7 +888,7 @@ function fxFrame(now) {
   // ۲) حلقه‌ی موج ضربه‌ای طلایی
   for (let i = FX.rings.length - 1; i >= 0; i--) {
     const r = FX.rings[i];
-    const t = (now - r.t0) / r.dur;
+    const t = Math.max(0, (now - r.t0) / r.dur);
     if (t >= 1) { FX.rings.splice(i, 1); continue; }
     alive = true;
 
@@ -1294,6 +1294,9 @@ function fxFrame(now) {
       gameScreenEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
     }
   }
+
+  paintBoardFinale(now, fxCtx, true);
+  if (boardFinale.active) alive = true;
 
   // اثرهای تازه‌ای که درون همین فریم (مثلاً در onImpact) ساخته شدند
   if (FX.pops.length || FX.rings.length || FX.sparks.length || FX.shards.length ||
@@ -2275,6 +2278,117 @@ function drawMatchConnectors(L) {
   ctx.restore();
 }
 
+// Absolute-time effects and the mask advance together, before painting tiles.
+function advanceBoardFinale(now) {
+  if (!boardFinale.active) return;
+  const elapsed = Math.max(0, now - boardFinale.t0);
+  const style = boardFinale.style;
+  for (const cell of boardFinale.cells) {
+    const age = elapsed - cell.delay;
+    if (age < 0 || cell.triggered) continue;
+    const lead = style === 'row-salvo' ? 90 : 0;
+    finaleHiddenCells.add(`${cell.r}.${cell.c}`);
+    if (age < lead) continue;
+    cell.triggered = true;
+    if (style === 'spiral-ascension') continue;
+    const count = 5 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < count; i++) {
+      const angle = style === 'center-shockwave' ? cell.angle + (i - count / 2) * 0.12 : i * Math.PI * 2 / count;
+      const speed = 90 + Math.random() * 120;
+      boardFinale.shards.push({ x: cell.x, y: cell.y - (lead ? 12 : 0),
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - (style === 'center-shockwave' ? 0 : 100),
+        size: cell.size * (0.12 + Math.random() * 0.1), rot: angle, spin: 8 + Math.random() * 10,
+        born: boardFinale.t0 + cell.delay + lead, life: 480,
+        color: i % 2 ? '#FFD24C' : '#FFF8E7' });
+    }
+    for (let i = 0; i < 5; i++) {
+      const angle = style === 'center-shockwave' ? cell.angle : i * 1.26;
+      boardFinale.sparks.push({ x: cell.x, y: cell.y - (lead ? 12 : 0), vx: Math.cos(angle) * (130 + i * 20),
+        vy: Math.sin(angle) * 150 - (lead ? 130 : 0), born: boardFinale.t0 + cell.delay + lead, life: 380, star: !!lead });
+    }
+  }
+}
+
+function paintBoardFinale(now, g, overlay = false) {
+  if (!boardFinale.active) return;
+  const elapsed = Math.max(0, now - boardFinale.t0);
+  const style = boardFinale.style;
+  if (overlay !== (style === 'spiral-ascension')) return;
+  g.save();
+  if (style === 'spiral-ascension') {
+    for (const cell of boardFinale.cells) {
+      const point = ms => {
+        const u = clamp01(ms / 220);
+        const angle = u * Math.PI * 2;
+        const radius = 18 * Math.sin(Math.PI * u);
+        const p = boardToViewport(cell.x + Math.cos(angle) * radius, cell.y - 14 * u + Math.sin(angle) * radius);
+        if (ms <= 220) return p;
+        const from = boardToViewport(cell.x, cell.y - 14);
+        return fxBezierPoint({ x0: from.x, y0: from.y, cx: from.x + (cell.c - gridSize / 2) * 24,
+          cy: from.y - 160, x1: boardFinale.medal.x, y1: boardFinale.medal.y }, easeInOutCubic(clamp01((ms - 220) / 500)));
+      };
+      if (elapsed >= 800) continue;
+      for (let k = 6; k >= 0; k--) {
+        const p = point(Math.max(0, elapsed - k * 14));
+        g.globalAlpha = (1 - k / 7) * clamp01((800 - elapsed) / 80);
+        g.fillStyle = '#FFD24C';
+        g.beginPath();
+        g.arc(p.x, p.y, k ? 3 : Math.max(3, cell.size * boardToViewport(0, 0).s * 0.24 * (1 - clamp01((elapsed - 220) / 650))), 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  } else {
+    for (const cell of boardFinale.cells) {
+      const age = elapsed - cell.delay;
+      if (style !== 'row-salvo' || age < 0 || age >= 90) continue;
+      g.globalAlpha = 1;
+      g.fillStyle = '#FFE885';
+      g.fillRect(cell.x - cell.size / 2, cell.y - cell.size / 2 - 12 * age / 90, cell.size, cell.size);
+    }
+    for (const ring of boardFinale.rings) {
+      for (let i = 0; i < 3; i++) {
+        const p = (elapsed - i * 45) / 600;
+        if (p < 0 || p >= 1) continue;
+        g.globalAlpha = 1 - p;
+        g.strokeStyle = i % 2 ? '#FFF8E7' : '#FFD24C';
+        g.lineWidth = 4 * (1 - p) + 1;
+        g.beginPath(); g.arc(ring.x, ring.y, ring.reach * easeOutCubic(p), 0, Math.PI * 2); g.stroke();
+      }
+    }
+    for (const collection of [boardFinale.shards, boardFinale.sparks]) {
+      for (let i = collection.length - 1; i >= 0; i--) {
+        const s = collection[i];
+        const age = now - s.born;
+        if (age >= s.life) { collection.splice(i, 1); continue; }
+        const t = Math.max(0, age) / 1000;
+        const gravity = style === 'center-shockwave' ? 120 : 800;
+        const x = s.x + s.vx * t, y = s.y + s.vy * t + gravity * t * t / 2;
+        g.save(); g.globalAlpha = clamp01(1 - age / s.life);
+        if (s.size) {
+          if (style === 'center-shockwave') {
+            g.strokeStyle = '#FFE885'; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(x - s.vx * 0.05, y - s.vy * 0.05); g.lineTo(x, y); g.stroke();
+          }
+          g.translate(x, y); g.rotate(s.rot + s.spin * t);
+          g.scale(Math.cos(s.spin * t), 1);
+          g.fillStyle = s.color; g.strokeStyle = '#B98832'; g.lineWidth = 1.4;
+          g.beginPath(); g.moveTo(0, -s.size); g.lineTo(s.size * 0.8, s.size * 0.6); g.lineTo(-s.size * 0.7, s.size * 0.5); g.closePath(); g.fill(); g.stroke();
+        } else {
+          g.translate(x, y); g.rotate(t * 8); g.fillStyle = '#FFE885';
+          g.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const r = k % 2 ? 1.5 : s.star ? 5 : 3;
+            g.lineTo(Math.cos(k * Math.PI / 4) * r, Math.sin(k * Math.PI / 4) * r);
+          }
+          g.closePath(); g.fill();
+        }
+        g.restore();
+      }
+    }
+  }
+  g.restore();
+}
+
 function renderBoard(now) {
   // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان (بدون خواندن چیدمان در هر فریم)
   syncCanvasBackingStore();
@@ -2294,6 +2408,7 @@ function renderBoard(now) {
   }
 
   ctx.clearRect(0, 0, W, H);
+  advanceBoardFinale(now);
 
   // محو شدن تدریجی هایلایت واژه‌های یافته‌شده (گام زمانی محدود به ۵۰ms)
   const dt = renderBoard._lastNow ? Math.min(50, now - renderBoard._lastNow) : 16;
@@ -2360,7 +2475,7 @@ function renderBoard(now) {
   for (let r = 0; r < gridSize; r++) {
     for (let c = 0; c < gridSize; c++) {
       const tileObj = state.grid[r] && state.grid[r][c];
-      if (!tileObj) continue;
+      if (!tileObj || finaleHiddenCells.has(`${r}.${c}`)) continue;
 
       const isDraggingRow = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'ROW' && state.drag.index === r;
       const isDraggingCol = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'COL' && state.drag.index === c;
@@ -2410,6 +2525,8 @@ function renderBoard(now) {
 
   // مُهرِ اسپرایت‌ها transform را جابه‌جا می‌کند؛ به transform پایه برگرد
   ctx.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
+
+  paintBoardFinale(now, ctx);
 
   // ۳. قاب رونیکِ تپنده‌ی «فیروزه‌ی شوش و طلای چکش‌خورده» روی ردیف/ستون پیشنهاد شده
   if (state.hint) {

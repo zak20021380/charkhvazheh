@@ -278,7 +278,13 @@ const SFX = (() => {
     finaleChime,
     finaleBurstChord,
     finaleSalvo,
-    finaleVortex
+    finaleVortex,
+    boardFinaleTick: (step = 0, at = 0) => {
+      if (!isOn()) return;
+      voice(440 * Math.pow(2, Math.max(0, step) / 24), { type: 'sine', dur: 0.09, gain: 0.055, at });
+    },
+    boardFinaleImpact: (step = 0, at = 0) => finaleSalvo(step, at),
+    boardFinaleRise: () => finaleVortex(0, 0.72)
   };
 })();
 

@@ -1116,6 +1116,72 @@ const FINALE_MAX_MS = 950;
 let lastFinaleStyle = null;      // حالت قبلی؛ هرگز پشت‌سرهم تکرار نمی‌شود
 let finaleTimers = [];           // تایمرهای درون جشن (در endFinale پاک می‌شوند)
 
+const BOARD_FINALE_STYLES = ['diagonal-cascade', 'center-shockwave', 'row-salvo', 'spiral-ascension'];
+let lastBoardFinaleStyle = null;
+let boardFinaleCycle = [];
+const finaleHiddenCells = new Set();
+const boardFinale = { active: false, cells: [], shards: [], sparks: [], rings: [], t0: 0, style: null };
+
+function pickBoardFinaleStyle() {
+  if (!boardFinaleCycle.length) {
+    boardFinaleCycle = BOARD_FINALE_STYLES.slice();
+    for (let i = boardFinaleCycle.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [boardFinaleCycle[i], boardFinaleCycle[j]] = [boardFinaleCycle[j], boardFinaleCycle[i]];
+    }
+    if (boardFinaleCycle[0] === lastBoardFinaleStyle) {
+      [boardFinaleCycle[0], boardFinaleCycle[1]] = [boardFinaleCycle[1], boardFinaleCycle[0]];
+    }
+  }
+  lastBoardFinaleStyle = boardFinaleCycle.shift();
+  return lastBoardFinaleStyle;
+}
+
+function startBoardFinale(requestedStyle) {
+  const L = getBoardLayout();
+  const style = BOARD_FINALE_STYLES.includes(requestedStyle) ? requestedStyle : pickBoardFinaleStyle();
+  boardFinale.shards.length = 0;
+  boardFinale.sparks.length = 0;
+  boardFinale.rings.length = 0;
+  boardFinale.medal = finaleMedallionCenter();
+  const cx = L.W / 2, cy = L.H / 2;
+  const cells = [];
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      if (!state.grid[r] || !state.grid[r][c]) continue;
+      const x = L.x + c * L.pitch + L.tile / 2;
+      const y = L.y + r * L.pitch + L.tile / 2;
+      cells.push({ r, c, x, y, size: L.tile, distance: Math.hypot(x - cx, y - cy), triggered: false });
+    }
+  }
+  cells.sort((a, b) => a.r + a.c - b.r - b.c || b.c - a.c);
+  const reach = Math.max(1, ...cells.map(cell => cell.distance));
+  cells.forEach((cell, i) => {
+    cell.delay = style === 'diagonal-cascade' ? i * 40
+      : style === 'center-shockwave' ? cell.distance / reach * 180
+      : style === 'row-salvo' ? cell.r * 135 : 0;
+    cell.angle = cell.distance > 1 ? Math.atan2(cell.y - cy, cell.x - cx) : i * 2.4;
+    if (style === 'diagonal-cascade') {
+      finaleTimers.push(setTimeout(() => SFX.boardFinaleTick(i), cell.delay));
+    }
+  });
+  finaleHiddenCells.clear();
+  boardFinale.active = true;
+  boardFinale.cells = cells;
+  boardFinale.t0 = performance.now();
+  boardFinale.style = style;
+  if (style === 'center-shockwave') {
+    boardFinale.rings.push({ x: cx, y: cy, reach: Math.hypot(L.W, L.H) / 2, age: 0 });
+    SFX.boardFinaleImpact();
+  } else if (style === 'row-salvo') {
+    for (let r = 0; r < gridSize; r++) {
+      finaleTimers.push(setTimeout(() => SFX.boardFinaleImpact(r), r * 135));
+    }
+  } else if (style === 'spiral-ascension') SFX.boardFinaleRise();
+  fxKick();
+  return 900;
+}
+
 // انتخاب حالت بعدی با حذف قطعیِ حالت قبلی
 function pickFinaleStyle() {
   const pool = FINALE_STYLES.filter(style => style !== lastFinaleStyle);
@@ -1126,6 +1192,12 @@ function pickFinaleStyle() {
 
 // پاک‌سازی قطعی: هیچ تایمر، کاشی، ذره، هاله یا کلاس گذرایی باقی نمی‌ماند
 function endFinale() {
+  boardFinale.active = false;
+  boardFinale.cells.length = 0;
+  boardFinale.shards.length = 0;
+  boardFinale.sparks.length = 0;
+  boardFinale.rings.length = 0;
+  finaleHiddenCells.clear();
   finaleTimers.forEach(id => clearTimeout(id));
   finaleTimers = [];
   FX.tiles.length = 0;
@@ -1360,7 +1432,13 @@ function runFinale(style, onDone) {
   } catch (err) {
     total = 0;   // هر خطایی در جلوه‌ها نباید مودال پیروزی را متوقف کند
   }
+  try {
+    total = Math.max(total, startBoardFinale(style));
+  } catch (err) {
+    boardFinale.active = false;
+    finaleHiddenCells.clear();
+  }
   const wait = Math.min(Math.max(total, FINALE_MIN_MS), FINALE_MAX_MS);
-  finaleTimers.push(setTimeout(onDone, wait));
+  finaleTimers.push(setTimeout(() => { endFinale(); if (onDone) onDone(); }, wait));
   return { style: mode, duration: wait, tiles: tiles.length };
 }
