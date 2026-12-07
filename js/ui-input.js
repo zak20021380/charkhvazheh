@@ -1618,11 +1618,18 @@ function syncMenuHUD() {
   const piggyFill = document.getElementById('menuPiggyFill');
   if (piggyFill) piggyFill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
 
-  // دوطبقه: برچسب اصلی «ادامه بازی» + قرص «مرحله X» — دوران و پادشاهِ فصل روی کارت شاهانه نمایش داده می‌شوند
+  // نخستین اجرا: هنوز هیچ مرحله‌ای پاک نشده (سطح ۱، بدون صندوقچه‌ی گرفته‌شده
+  // و سکه در سقف آغازین) ⇒ دکمه‌ی اصلی لوح یاقوت-اناری مراسم آغاز بازی می‌شود؛
+  // با رسیدن به سطح ۲ به قرص طلاییِ «ادامه بازی» برمی‌گردد. ابعاد دکمه ثابت است.
+  const isFirstRun = (Number(state.level) || 1) <= 1 && (!Array.isArray(state.claimedChests) || state.claimedChests.length === 0) && (Number(state.coins) || 150) <= 150;
+  const playCtaBtn = document.getElementById('playCtaBtn');
+  if (playCtaBtn) playCtaBtn.classList.toggle('is-first-run', isFirstRun);
+
+  // دوطبقه: برچسب اصلی («شروع بازی» در نخستین اجرا، وگرنه «ادامه بازی») + قرص مرحله
   const ctaLabel = document.getElementById('playCtaLabel');
-  if (ctaLabel) ctaLabel.textContent = 'ادامه بازی';
+  if (ctaLabel) ctaLabel.textContent = isFirstRun ? 'شروع بازی' : 'ادامه بازی';
   const ctaStage = document.getElementById('playCtaStage');
-  if (ctaStage) ctaStage.textContent = `مرحله ${toPersianNum(state.level)}`;
+  if (ctaStage) ctaStage.textContent = isFirstRun ? 'آغاز فصل اول' : `مرحله ${toPersianNum(state.level)}`;
 
   syncEraCard();
   updateMapStates();

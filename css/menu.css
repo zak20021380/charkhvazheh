@@ -924,6 +924,53 @@
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 245, 189, 0.35);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
 }
+/* حالت «نخستین اجرا» (.is-first-run): لوح مراسم یاقوت اناری-زرین هم‌خانواده با
+   ردای سرخ-طلایی دیاکو روی کارت شاهانه. فقط رنگ/قاب/سایه عوض می‌شود — ارتفاع
+   ۵۶px، شعاع ۱۶px، مدالیون ۳۴×۳۴ و هندسه‌ی فشردن ۴px دقیقاً دست‌نخورده می‌مانند. */
+.play-cta.is-first-run {
+  color: #FFF6CC;
+  background: linear-gradient(180deg, #D42646 0%, #990F2A 50%, #610517 100%);
+  border: 2px solid #FFE885;
+  box-shadow: 0 6px 0 #3B020D, 0 14px 28px rgba(4, 8, 22, 0.78), 0 0 18px rgba(255, 214, 92, 0.28), inset 0 2px 1px rgba(255, 220, 226, 0.45), inset 0 -3px 2px rgba(59, 2, 13, 0.75);
+}
+/* فشردن فیزیکی نخستین اجرا: همان فرود ۴px پایه، با دیواره‌ی یاقوتیِ فرورفته */
+.play-cta.is-first-run:active {
+  box-shadow: 0 2px 0 #3B020D, 0 6px 12px rgba(4, 8, 22, 0.65), inset 0 2px 3px rgba(59, 2, 13, 0.65);
+}
+/* برچسب اصلی «شروع بازی»: زر-عاج سلطنتی با حکاکی یاقوتی تیره */
+.play-cta.is-first-run .cta-main {
+  color: #FFF6CC;
+  text-shadow: 0 2px 0 #4A0411, 0 0 10px rgba(255, 226, 122, 0.35);
+}
+/* قرص «آغاز فصل اول»: لاجورد سلطنتی عمیق با قاب زرین */
+.play-cta.is-first-run .cta-stage-pill {
+  background: rgba(8, 18, 46, 0.86);
+  border: 1px solid #F7C952;
+  color: #FFE380;
+}
+/* مدالیون پخش: سکه‌ی زر ۲۴ عیار مهر سلطنتی با مثلث لاجوردی (#081333) */
+.play-cta.is-first-run .cta-play-bezel {
+  color: #081333;
+  background: radial-gradient(circle at 35% 30%, #FFF0A6 0%, #F5B21B 65%, #B86804 100%);
+  border: 2px solid #FFFBE0;
+}
+.play-cta.is-first-run .cta-ic {
+  color: #081333;
+  fill: #081333;
+  visibility: hidden;
+}
+/* مثلث پخش لاجوردی روی سکه‌ی زرین (جایگزین مثلث گرادیانی در حالت نخستین اجرا) */
+.play-cta.is-first-run .cta-play-bezel::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 14px;
+  transform: translate(calc(-50% + 1px), -50%);
+  background: #081333;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
 @media (prefers-reduced-motion: reduce) {
   .play-cta { animation: none; }
   .play-cta::after { animation: none; opacity: 0; }
