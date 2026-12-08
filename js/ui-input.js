@@ -1372,18 +1372,24 @@ function bindEvents() {
     if (state.soundOn) sound.playSnap();
   });
 
-  // منوی شناور تنظیمات؛ شنونده‌های اصلی خانه/راهنما/صدا دست‌نخورده می‌مانند
+  // دکمه‌ی خانه‌ی HUD: بازگشت پاک به منوی اصلی؛ پاپ‌اور و شنونده‌های قدیمی دست‌نخورده می‌مانند
   const gameSettingsBtn = document.getElementById('gameSettingsBtn');
   const gameSettingsPopover = document.getElementById('gameSettingsPopover');
   const setGameSettingsOpen = (open) => {
     if (!gameSettingsBtn || !gameSettingsPopover) return;
     gameSettingsPopover.classList.toggle('hidden', !open);
-    gameSettingsBtn.setAttribute('aria-expanded', String(open));
   };
   if (gameSettingsBtn && gameSettingsPopover) {
-    gameSettingsBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setGameSettingsOpen(gameSettingsPopover.classList.contains('hidden'));
+    gameSettingsBtn.addEventListener('click', () => {
+      setGameSettingsOpen(false);
+      clearActiveHint();
+      if (state.drag.active) {
+        state.drag.active = false;
+        state.drag.axis = null;
+        state.drag.offsetPx = 0;
+        if (state.mode === 'DRAGGING') state.mode = 'IDLE';
+      }
+      showScreen('menu');
     });
     gameSettingsPopover.addEventListener('click', (e) => {
       e.stopPropagation();
