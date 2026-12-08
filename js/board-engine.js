@@ -342,6 +342,7 @@ function lockMatchCells(cells) {
 function playMatchLock(cells, onDone) {
   const items = lockMatchCells(cells);
   pulseBoardCanvas(MATCH_LOCK_MS);
+  wakeBoardLoop();
 
   const t0 = performance.now();
   function step(now) {
@@ -352,6 +353,7 @@ function playMatchLock(cells, onDone) {
       item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
       item.tile.flash = 0.18 + 0.3 * breath;
     });
+    wakeBoardLoop();
 
     if (p < 1) {
       requestAnimationFrame(step);
@@ -378,6 +380,7 @@ function shatterMatchedCells(cells, onDone) {
   state.mode = 'POPPING';
   clearActiveHint();   // تخته در حال دگرگونی است؛ راهنما دیگر معتبر نیست
   lockBoardInput();
+  wakeBoardLoop();
 
   const t0 = performance.now();
   function step(now) {
@@ -387,6 +390,7 @@ function shatterMatchedCells(cells, onDone) {
       item.tile.scale = scale;
       item.tile.flash = 0.45 + 0.55 * p;
     });
+    wakeBoardLoop();
 
     if (p < 1) {
       requestAnimationFrame(step);
@@ -858,6 +862,7 @@ function applyGravityAndRefill(onSettled, options) {
 
   state.mode = 'FALLING';
   lockBoardInput();
+  wakeBoardLoop();
 
   // ۱) فشرده‌سازی ستون‌ها: کاشی‌های بازمانده به خانه‌های خالی پایین می‌افتند و
   //    خانه‌های خالی بالای هر ستون «خانه‌های تازه» می‌شوند
@@ -944,6 +949,12 @@ function applyGravityAndRefill(onSettled, options) {
 
   const t0 = performance.now();
 
+  // سقفِ صدای فرود در هر موج: در تخته‌ی ۵×۵ تا پنج ستون پشت سر هم می‌نشستند و
+  // پنج صدای هم‌زمان (هر کدام سه نوسان‌ساز) روی گوشی ترک می‌شد. حداکثر سه
+  // تیک در هر موج کافی است تا ریتم شنیده شود و بار صوتی نصف شود.
+  let landTicksPlayed = 0;
+  const MAX_LAND_TICKS_PER_WAVE = 3;
+
   function stepGravity(now) {
     const elapsed = now - t0;
     let moving = false;
@@ -981,11 +992,16 @@ function applyGravityAndRefill(onSettled, options) {
           tile.yOffset = 0;
           tile.bounceAt = elapsed;
           tile.bounceAmp = Math.min(DROP_BOUNCE_PX, 1.2 + tile.dropDur * 0.01);
-          if (--pending[c] === 0) SFX.landTick(N - 1 - c);   // ستون نشست
+          if (--pending[c] === 0 && landTicksPlayed < MAX_LAND_TICKS_PER_WAVE) {
+            landTicksPlayed++;
+            SFX.landTick(N - 1 - c);   // ستون نشست
+          }
         }
         moving = true;
       }
     }
+
+    wakeBoardLoop();
 
     if (moving) {
       requestAnimationFrame(stepGravity);
@@ -1045,12 +1061,14 @@ function toggleBombMode() {
   state.mode = 'BOMB_TARGET';
   document.getElementById('btnBomb').classList.add('active-mode');
   document.getElementById('bombPromptBanner').classList.remove('hidden');
+  wakeBoardLoop();   // قاب هدف‌گیریِ تپنده از همین فریم دیده می‌شود
 }
 
 function cancelBombMode() {
   if (state.mode === 'BOMB_TARGET') state.mode = 'IDLE';
   document.getElementById('btnBomb').classList.remove('active-mode');
   document.getElementById('bombPromptBanner').classList.add('hidden');
+  wakeBoardLoop();
 }
 
 function executeBombAt(centerR, centerC) {
@@ -1079,7 +1097,7 @@ function executeBombAt(centerR, centerC) {
   spawnFloatingText(`انفجار! +${toPersianNum(bonusScore)}`, L.x + centerC * L.pitch + L.tile / 2, L.y + centerR * L.pitch + L.tile / 2, '#fb923c');
 
   updateHUD();
-  saveProgress();
+  flushProgress();
 
   // پس از سقوط و پر شدن، واژه‌های هدف باقی‌مانده روی خانه‌های تازه بازکاشته
   // می‌شوند (هر واژه دقیقاً یک لغزش تا حل) تا مرحله هرگز قفل نشود.
@@ -1312,6 +1330,7 @@ function setActiveHint(move) {
     nonce: state.boardNonce
   };
   if (typeof refreshHintBanner === 'function') refreshHintBanner();
+  wakeBoardLoop();   // قاب رونیک و شِوِرون‌های لغزان باید از همین فریم دیده شوند
 }
 
 // پاک‌کردن یک‌جای راهنما (بنر هم همان لحظه خاموش می‌شود)
@@ -1319,6 +1338,7 @@ function clearActiveHint() {
   if (!state.hint) return;
   state.hint = null;
   if (typeof refreshHintBanner === 'function') refreshHintBanner();
+  wakeBoardLoop();
 }
 
 function triggerHint() {
@@ -1350,7 +1370,7 @@ function triggerHint() {
     state.coins -= HINT_COST;
     sound.playCoin();
     updateHUD();
-    saveProgress();
+    flushProgress();
   }
 
   setActiveHint(move);
@@ -1373,7 +1393,7 @@ function triggerShuffle() {
   clearActiveHint();
   sound.playSnap();
   updateHUD();
-  saveProgress();
+  flushProgress();
 
   // nonce تازه ⇒ چیدمان و پراکندگی متفاوت، اما همان واژه‌های هدف
   loadLevel(state.level, state.boardNonce + 1, { keepProgress: true });
@@ -1647,6 +1667,7 @@ function startBoardFinale(requestedStyle, slotTiles) {
     finaleTimers.push(setTimeout(() => SFX.boardFinaleRise(), FINALE_ANTICIPATION_MS));
   }
   fxKick();
+  wakeBoardLoop();
 
   // طول واقعیِ همین موج: آخرین انفجار + دنباله‌ی اسلوموشن
   if (style === 'spiral-ascension') {
@@ -1688,28 +1709,43 @@ function endFinale() {
   if (screen && screen.style) screen.style.transform = '';
   const badge = document.querySelector('.stage-badge');
   if (badge && badge.classList) badge.classList.remove('fx-medallion-corona');
+  wakeBoardLoop();   // یک فریم تمیزِ نشسته پس از پاک شدنِ ماسک جشن
 }
 
-// همه‌ی کاشی‌های زرینِ حل‌شده‌ی لوح هدف، با مختصات دید و اندازه‌ی واقعی
+/* همه‌ی کاشی‌های زرینِ حل‌شده‌ی لوح هدف، با مختصات دید و اندازه‌ی واقعی.
+ * همه‌ی getBoundingClientRectها در یک گذر و پیش از هر نوشتنِ DOM/بوم خوانده
+ * می‌شوند تا شروع جشن پایانی هرگز با یک چیدمانِ اجباریِ میانِ کار گره نخورد. */
 function collectFinaleTiles() {
   const host = document.getElementById('hudGoalSlots');
   if (!host || !host.querySelectorAll) return [];
-  const tiles = [];
+
+  // گذر ۱ — فقط گردآوریِ گره‌ها (هیچ خواندنِ چیدمانی)
+  const slots = [];
   host.querySelectorAll('.obj-word').forEach((group, groupIndex) => {
     group.querySelectorAll('.obj-slot.is-filled').forEach(slot => {
-      const rect = slot.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      tiles.push({
-        groupIndex,
-        letter: slot.textContent || '',
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-        w: rect.width,
-        h: rect.height,
-        row: Math.round(rect.top)
-      });
+      slots.push({ groupIndex, slot });
     });
   });
+
+  // گذر ۲ — همه‌ی خواندن‌ها پشت سر هم، بدون هیچ نوشتنی میانشان
+  const rects = new Array(slots.length);
+  for (let i = 0; i < slots.length; i++) rects[i] = slots[i].slot.getBoundingClientRect();
+
+  // گذر ۳ — ساخت آبجکت‌های نمایشی
+  const tiles = [];
+  for (let i = 0; i < slots.length; i++) {
+    const rect = rects[i];
+    if (!rect || !rect.width || !rect.height) continue;
+    tiles.push({
+      groupIndex: slots[i].groupIndex,
+      letter: slots[i].slot.textContent || '',
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      w: rect.width,
+      h: rect.height,
+      row: Math.round(rect.top)
+    });
+  }
   return tiles;
 }
 

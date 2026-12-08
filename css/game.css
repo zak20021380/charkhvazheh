@@ -93,9 +93,10 @@ canvas#boardCanvas:active {
     inset 0 1px 0 rgba(255, 246, 208, 0.42),
     0 5px 0 #08323B,
     0 10px 18px rgba(0, 0, 0, 0.38);
-  /* فقط transform روی GPU کامپوزیت می‌شود؛ box-shadow در فشار آنی عوض می‌شود */
+  /* فقط transform روی GPU کامپوزیت می‌شود؛ box-shadow در فشار آنی عوض می‌شود.
+     will-change حذف شد: دکمه در ۹۹٪ زمان ساکن است و ارتقای دائمیِ شش لایه
+     فقط حافظه‌ی کامپوزیتور می‌گرفت؛ گذارِ ۱۲۰ms خودش روی GPU اجرا می‌شود. */
   transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
-  will-change: transform;
 }
 .power-btn:active:not(:disabled) {
   transform: translateY(3px);
@@ -113,7 +114,6 @@ canvas#boardCanvas:active {
   pointer-events: none;
   opacity: 0;
   box-shadow: 0 0 26px rgba(255, 193, 7, 0.85);
-  will-change: opacity;
 }
 /* حالت فعال بمب: هاله‌ی کهربایی-طلایی تپنده هنگام هدف‌گیری خانه‌ی ۳×۳ */
 .power-btn.active-mode,
@@ -252,11 +252,16 @@ canvas#boardCanvas:active {
 .piggy-track > i {
   display: block;
   height: 100%;
-  width: 0%;
+  width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #fb7185 0%, #fbbf24 100%);
   box-shadow: 0 0 6px rgba(251, 191, 36, 0.85);
-  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  /* پرشدن با scaleX روی لایه‌ی کامپوزیت‌شده: هیچ چیدمان/رنگ‌آمیزی مجددی در
+     هر فریم رخ نمی‌دهد. HUD با direction:ltr چیده شده، پس نوار از چپ پر می‌شود
+     — دقیقاً همان جهتِ قبلیِ transition روی width. */
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 3) Coin counter (center-left) */
@@ -367,7 +372,6 @@ canvas#boardCanvas:active {
   box-shadow:
     0 0 0 2px rgba(255, 226, 138, 0.9),
     0 0 24px rgba(246, 204, 108, 0.7);
-  will-change: opacity;
 }
 
 /* — طبقه‌ی ۱: سرصفحه‌ی باریک (عنوان راست، امتیاز چپ) — */
@@ -801,7 +805,6 @@ canvas#boardCanvas:active {
   /* خروج: شناوری رو به بالا + محو ۲۶۰ms */
   transform: translate(-50%, calc(-50% - 18px)) scale(.86);
   transition: opacity 260ms ease, transform 260ms ease, visibility 260ms;
-  will-change: transform, opacity;
 }
 .bonus-word-popup.is-on {
   opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1);
@@ -959,27 +962,41 @@ canvas#boardCanvas.canvas-lock-pulse {
   .ws-points { font-size: clamp(11px, 3.2vw, 13px); }
 }
 
-/* درخشش گرم و متحرک روی قاب چوب گردو/برنجی تخته هنگام فعال بودن کمبو
-   (لایه‌ی روکشِ جدا، تا پرچ‌های برنجیِ گوشه‌ها زیر انیمیشن پنهان نشوند) */
-.board-frame::before {
-  content: '';
+/* درخشش گرم و متحرک روی قاب چوب گردو/برنجی تخته هنگام فعال بودن کمبو.
+   لایه‌ی کراپ‌کننده‌ی جدا (span.board-shimmer) تا نوار نور هرگز از لبه‌ی گردِ
+   قاب بیرون نزند؛ درونش فقط transform و opacity انیمیت می‌شود، پس هیچ
+   background-position و هیچ رنگ‌آمیزی مجددی در فریم نیست. */
+.board-shimmer {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  overflow: hidden;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 180ms ease;
+}
+.board-shimmer::before {
+  content: '';
+  position: absolute;
+  /* سه برابر پهنای قاب: نوار نور همیشه کامل روی قاب می‌ماند و لبه‌ی لایه
+     هیچ‌وقت داخل کادر دیده نمی‌شود */
+  inset: 0 -100%;
+  /* نوارِ موربِ باریک در مرکز لایه؛ کل لایه با transform جابه‌جا می‌شود */
   background-image:
     linear-gradient(115deg,
-      rgba(255, 214, 102, 0) 0%,
-      rgba(255, 214, 102, 0) 42%,
+      rgba(255, 214, 102, 0) 44%,
       rgba(255, 250, 214, 0.95) 50%,
-      rgba(255, 214, 102, 0) 58%,
-      rgba(255, 214, 102, 0) 100%);
-  background-size: 260% 100%;
+      rgba(255, 214, 102, 0) 56%);
   background-repeat: no-repeat;
-  background-position: 100% 0;
-  /* لایه‌ی مستقل تا repaintِ درخشش فقط همین حلقه‌ی باریکِ قاب را بازترسیم کند */
+  transform: translate3d(-33.4%, 0, 0);
+}
+.board-frame.combo-fever .board-shimmer {
+  opacity: 1;
+}
+.board-frame.combo-fever .board-shimmer::before {
+  /* لایه فقط در طول کمبو ارتقا می‌یابد، نه همیشه */
   will-change: transform, opacity;
+  animation: comboShimmer 1.5s linear infinite;
 }
 /* هاله‌ی کمبو: لایه‌ی جدا که فقط opacity آن (GPU) تپش می‌کند — جایگزینِ
    انیمیشن box-shadow که در هر فریم کل قاب را دوباره رنگ می‌کرد */
@@ -991,11 +1008,6 @@ canvas#boardCanvas.canvas-lock-pulse {
   pointer-events: none;
   opacity: 0;
   box-shadow: 0 0 22px 2px rgba(251, 191, 36, 0.7);
-  will-change: opacity;
-}
-.board-frame.combo-fever::before {
-  opacity: 1;
-  animation: comboShimmer 1.5s linear infinite;
 }
 .board-frame.combo-fever::after {
   animation: comboFrameGlow 0.9s ease-in-out infinite alternate;
@@ -1003,9 +1015,12 @@ canvas#boardCanvas.canvas-lock-pulse {
 .board-frame.combo-fever {
   border-color: #F6DFAE;
 }
+/* فقط transform + opacity: هیچ background-position و هیچ رنگ‌آمیزی مجددی */
 @keyframes comboShimmer {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
+  0%   { transform: translate3d(-33.4%, 0, 0); opacity: 0.30; }
+  22%  { opacity: 1; }
+  78%  { opacity: 1; }
+  100% { transform: translate3d(33.4%, 0, 0); opacity: 0.30; }
 }
 @keyframes comboFrameGlow {
   0% { opacity: 0; }
@@ -1481,16 +1496,28 @@ canvas#boardCanvas.canvas-lock-pulse {
 }
 
 /* لوح هدف: شیشه‌ی ماتِ لاجوردیِ دودی در قاب زر چکش‌خورده‌ی سه‌بعدی با گیره‌های فیروزه‌ی شوش.
-   لایه‌ی اول = برقِ موربِ شیشه؛ لایه‌ی دوم = شیشه‌ی لاجوردیِ نیمه‌شفاف (پس‌زمینه‌ی زرین از پشت آن دیده می‌شود). */
+   بدون backdrop-filter: blurِ پس‌زمینه‌ی متحرک روی موبایل هر فریم دوباره محاسبه
+   می‌شد و همان، لگِ اصلی حرکت تخته بود. جایش سه لایه‌ی نیمه‌شفافِ چندتوقفه
+   (برقِ موربِ شیشه + دودیِ لاجوردی + هاله‌ی گرمِ زرین از پایین) با خطِ داخلیِ
+   روشن، همان عمق و خوانایی را بدون هزینه‌ی GPU می‌دهد. */
 #game-screen .objective-card {
   padding: 13px 14px 12px;
   border: 2.5px solid #F7C952;
   border-radius: 18px;
   background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 224, 140, 0.07) 100%),
-    linear-gradient(165deg, rgba(16, 36, 86, 0.56) 0%, rgba(8, 18, 48, 0.44) 55%, rgba(12, 26, 66, 0.54) 100%);
-  -webkit-backdrop-filter: blur(11px) saturate(135%);
-  backdrop-filter: blur(11px) saturate(135%);
+    /* ۱) برقِ موربِ شیشه */
+    linear-gradient(125deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.045) 34%, rgba(255, 224, 140, 0.10) 100%),
+    /* ۲) دودیِ لاجوردیِ چندتوقفه — جای backdrop-filter را می‌گیرد */
+    linear-gradient(168deg,
+      rgba(24, 48, 108, 0.82) 0%,
+      rgba(16, 34, 82, 0.80) 26%,
+      rgba(9, 20, 52, 0.83) 55%,
+      rgba(12, 26, 66, 0.85) 78%,
+      rgba(20, 41, 92, 0.83) 100%),
+    /* ۳) هاله‌ی گرمِ زرین از پایین-چپ، همان نورِ کاخِ پشتِ شیشه */
+    radial-gradient(132% 92% at 14% 118%, rgba(247, 201, 82, 0.22) 0%, rgba(247, 201, 82, 0.05) 46%, rgba(247, 201, 82, 0) 68%),
+    /* ۴) بازتابِ گرمِ کاهگل از بالا-راست */
+    radial-gradient(96% 74% at 92% -18%, rgba(255, 214, 140, 0.16) 0%, rgba(255, 214, 140, 0) 62%);
   box-shadow:
     0 5px 0 #6E4106,
     0 12px 26px rgba(4, 8, 22, 0.58),
@@ -2113,13 +2140,17 @@ canvas#boardCanvas.canvas-lock-pulse {
   padding: 10px 20px;
   border-radius: 16px;
   border: 1.5px solid #F7C952;
-  background: linear-gradient(180deg, rgba(13, 29, 74, 0.96) 0%, rgba(7, 16, 44, 0.98) 100%);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  /* بدون backdrop-filter: این پلاک ۹۶–۹۸٪ کدر است، پس blur عملاً هیچ چیزی
+     اضافه نمی‌کرد و فقط هزینه‌ی GPU داشت؛ جایش خطِ داخلیِ روشن و یک هاله‌ی
+     لاجوردیِ گرم، همان عمق شیشه‌ای را می‌دهد. */
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.015) 46%, rgba(255, 224, 140, 0.06) 100%),
+    linear-gradient(180deg, rgba(15, 33, 82, 0.96) 0%, rgba(7, 16, 44, 0.98) 100%);
   box-shadow:
     0 12px 30px rgba(3, 7, 20, 0.72),
     0 0 18px rgba(247, 201, 82, 0.25),
-    inset 0 1px 0 rgba(255, 248, 214, 0.45);
+    inset 0 1px 0 rgba(255, 248, 214, 0.45),
+    inset 0 0 0 1px rgba(255, 240, 175, 0.12);
   pointer-events: none;
   flex-wrap: nowrap;
   gap: 8px;

@@ -10,11 +10,22 @@
  *  (30s cooldown, SDK adapter, 120s timeout) · milestone chest claims.
  * ==========================================================================*/
 
+/* ── نوار قلک: مقیاسِ transform به‌جای width ─────────────────────────────
+ * transition روی width هر فریم چیدمان و رنگ‌آمیزی مجدد نوار را تحمیل می‌کرد.
+ * scaleX روی لایه‌ی کامپوزیت‌شده اجرا می‌شود و ظاهر پرشدن دقیقاً همان است
+ * (گرادیان هم مثل قبل فقط در بخشِ پرشده دیده می‌شود).
+ * جهت پرشدن با transform-origin در CSS تعیین می‌شود.
+ * ======================================================================*/
+function piggyFillTransform(count) {
+  const ratio = Math.max(0, Math.min(1, count / PIGGY_CAPACITY));
+  return `scaleX(${ratio.toFixed(4)})`;
+}
+
 function syncPiggyModal() {
   const count = document.getElementById('modalPiggyCount');
   if (count) count.textContent = `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
   const fill = document.getElementById('modalPiggyFill');
-  if (fill) fill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
+  if (fill) fill.style.transform = piggyFillTransform(state.piggyCount);
   document.getElementById('modalPiggyCoins').textContent = `${toPersianNum(state.piggyCount * PIGGY_COIN_VALUE)} سکه`;
   document.getElementById('modalPiggyGauge').setAttribute('aria-valuenow', state.piggyCount);
   const full = state.piggyCount >= PIGGY_CAPACITY;
@@ -29,7 +40,7 @@ const pendingPiggyFlights = new Set();
 function syncPiggyPresentation() {
   const count = Math.max(0, state.piggyCount - pendingPiggyFlights.size);
   document.getElementById('hudPiggyText').textContent = `${toPersianNum(count)}/${toPersianNum(PIGGY_CAPACITY)}`;
-  document.getElementById('piggyFill').style.width = `${count / PIGGY_CAPACITY * 100}%`;
+  document.getElementById('piggyFill').style.transform = piggyFillTransform(count);
 }
 function installPiggyPresentation() {
   const renderHUD = updateHUD;
@@ -53,7 +64,7 @@ function landPiggyFlight(ticket) {
 function storePiggyBonusWord() {
   if (state.piggyCount >= PIGGY_CAPACITY) return;
   state.piggyCount++;
-  saveProgress();
+  flushProgress();   // تراکنش قلک: بی‌درنگ
   if (state.piggyCount === PIGGY_CAPACITY) {
     // بنر خزانه: «خزانه پر شد! (+X سکه)» — هم‌نام با کپسول خزانه‌ی پارسی در سربرگ
     showToast(`خزانه پر شد! (+${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه)`, 'treasure');
@@ -70,7 +81,7 @@ function economyOrigin(element) {
 // Commit the balance and claim marker together, before any presentation work.
 function grantEconomyCoins(coins, origin, message, celebration = false) {
   state.coins += coins;
-  saveProgress();
+  flushProgress();   // تراکنش اقتصادی هرگز به تعویق نمی‌افتد
   document.getElementById('hudCoins').textContent = toPersianNum(state.coins);
   syncMenuHUD();
   updatePowerStates();
@@ -93,7 +104,7 @@ function breakPiggyBank() {
   pendingPiggyFlights.clear();
   grantEconomyCoins(coins, origin, `قلک شکسته شد! +${toPersianNum(coins)} سکه`, true);
   document.getElementById('hudPiggyText').textContent = `۰/${toPersianNum(PIGGY_CAPACITY)}`;
-  document.getElementById('piggyFill').style.width = '0%';
+  document.getElementById('piggyFill').style.transform = piggyFillTransform(0);
   fxShards(origin.x, origin.y, 54);
   if (icon.animate) icon.animate([
     { transform: 'rotate(0) scale(1)', opacity: 1 },

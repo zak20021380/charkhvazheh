@@ -95,10 +95,12 @@ function onPointerMove(e) {
     if (!(state.hint && state.hint.axis === state.drag.axis && state.hint.index === state.drag.index)) {
       clearActiveHint();
     }
+    wakeBoardLoop();
   }
 
   const pitch = getBoardLayout().pitch;
   state.drag.offsetPx = state.drag.axis === 'ROW' ? dx : dy;
+  wakeBoardLoop();
 
   // پخش صدای تیک چوبی هر بار که کاشی از مرز شبکه عبور می‌کند
   const currentStep = Math.round(state.drag.offsetPx / pitch);
@@ -126,6 +128,7 @@ function onPointerUp() {
   const swipeIndex = state.drag.index;
 
   state.mode = 'SNAPPING';
+  wakeBoardLoop();
   const snapDuration = 150;
   let snapElapsed = 0;
   let snapLast = 0;
@@ -137,6 +140,7 @@ function onPointerUp() {
     const t = Math.min(1, snapElapsed / snapDuration);
     const ease = 1 - Math.pow(1 - t, 3);
     state.drag.offsetPx = startPx + (targetPx - startPx) * ease;
+    wakeBoardLoop();
 
     if (t < 1) {
       requestAnimationFrame(animateSnap);
@@ -218,6 +222,9 @@ function fitBoardFrame() {
   const frame = boardFrameEl || document.querySelector('.board-frame');
   if (!stage || !frame) return;
 
+  // هر تغییرِ هندسه‌ی صحنه، اندازه‌گیری‌های کش‌شده‌ی راهروها را باطل می‌کند
+  invalidateFeedbackGeometry();
+
   const stageW = stage.clientWidth;
   const stageH = stage.clientHeight;
   if (!stageW || !stageH) return;
@@ -235,6 +242,7 @@ function fitBoardFrame() {
   invalidateBoardMetrics();
   syncCanvasBackingStore();
   refreshBoardRect();
+  wakeBoardLoop();
 }
 
 // ساخت/همگام‌سازی گروه‌های خانه بر اساس واژه‌های هدف همین مرحله.
@@ -339,7 +347,7 @@ function updateHUD() {
   // نوار پیشرفت ظریف قلک
   const piggyFill = document.getElementById('piggyFill');
   if (piggyFill) {
-    piggyFill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
+    piggyFill.style.transform = piggyFillTransform(state.piggyCount);
   }
 
   // خانه‌های خالی/پرشده‌ی واژه‌های هدف
@@ -369,12 +377,19 @@ let pendingVictory = null;
 let finaleFinished = false;
 
 // احترام به تنظیم «کاهش حرکت» سیستم‌عامل
+// (MediaQueryList یک‌بار ساخته می‌شود: boardMotionActive هر فریم آن را می‌پرسد)
+let reducedMotionQuery = null;
+let reducedMotionKnown = false;
+
 function prefersReducedMotion() {
+  if (reducedMotionKnown) return reducedMotionQuery ? reducedMotionQuery.matches : false;
+  reducedMotionKnown = true;
   try {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   } catch (err) {
-    return false;
+    reducedMotionQuery = null;
   }
+  return reducedMotionQuery ? reducedMotionQuery.matches : false;
 }
 
 // اجرای جشن پایانی و باز کردن قطعی مودال پیروزی پس از آن (دقیقاً یک‌بار)
@@ -441,7 +456,7 @@ function checkLevelCompletion() {
   } else {
     state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? 100 : 0);
     state.level += 1;
-    saveProgress();
+    flushProgress();   // پایان مرحله: پیشرفت بی‌درنگ روی دیسک می‌نشیند
   }
 
   // ۳) جشن پایانی چهارحالته روی کاشی‌های زرینِ حل‌شده، سپس مودال پیروزی
@@ -531,6 +546,7 @@ function openVictoryModal() {
   const modal = document.getElementById('victoryModal');
   modal.classList.remove('hidden');
   modal.classList.add('flex', 'is-open');
+  syncOverlayState();
 
   syncMenuHUD();
 }
@@ -546,6 +562,7 @@ function startNextLevel() {
   const modal = document.getElementById('victoryModal');
   modal.classList.add('hidden');
   modal.classList.remove('flex', 'is-open');
+  syncOverlayState();
 
   state.hint = null;
   state.mode = 'IDLE';
@@ -668,9 +685,7 @@ function showPraiseCallout(text) {
   const el = ensurePraiseRibbon();
   if (!el) return;
   el.textContent = text;
-  el.classList.remove('is-on');
-  void el.offsetWidth;                 // بازراه‌اندازی انیمیشن CSS
-  el.classList.add('is-on');
+  restartAnimationClass(el, 'is-on');
   if (praiseRibbonTimer) clearTimeout(praiseRibbonTimer);
   praiseRibbonTimer = setTimeout(() => {
     hidePraiseRibbon();
@@ -722,24 +737,70 @@ function ensureTargetPraiseRibbon() {
   return el;
 }
 
+/* ── هندسه‌ی کش‌شده‌ی راهروهای بازخورد ────────────────────────────────────
+ * --target-praise-top و --hint-dock-h و شکاف‌های --fb-gap-* فقط در resize /
+ * بارگذاری مرحله / باز شدن صفحه‌ی بازی یک‌بار اندازه‌گیری می‌شوند. پیش‌تر
+ * showTargetPraise() و refreshHintBanner() هر بار وسط بازی چند
+ * getBoundingClientRect/offsetHeight صدا می‌زدند و همان، یک چیدمان اجباری
+ * ۱۰ تا ۲۵ میلی‌ثانیه‌ای روی فریمِ «واژه پیدا شد» می‌ساخت.
+ * همه‌ی خواندن‌ها در یک گذر و پیش از همه‌ی نوشتن‌ها انجام می‌شود.
+ * ======================================================================*/
+const feedbackGeometry = { valid: false, praiseTop: 0, dockBand: 0 };
+
+function invalidateFeedbackGeometry() {
+  feedbackGeometry.valid = false;
+}
+
+function measureFeedbackGeometry() {
+  const host = document.getElementById('game-screen');
+  if (!host || !host.style || typeof host.style.setProperty !== 'function') return feedbackGeometry;
+  if (typeof document.querySelector !== 'function') return feedbackGeometry;
+
+  // ── گذر ۱: گره‌ها ──
+  const card = document.querySelector('#game-screen .objective-card');
+  const stage = document.querySelector('#game-screen .board-stage');
+  const frame = document.querySelector('#game-screen .board-frame');
+  const dock = document.querySelector('#game-screen .power-dock');
+
+  // ── گذر ۲: همه‌ی خواندن‌ها، پشت سر هم ──
+  const readRect = el => (el && typeof el.getBoundingClientRect === 'function'
+    ? el.getBoundingClientRect() : null);
+  const hostRect = readRect(host);
+  const cardRect = readRect(card);
+  const stageRect = readRect(stage);
+  const frameRect = readRect(frame);
+  const dockRect = readRect(dock);
+
+  // ── گذر ۳: همه‌ی نوشتن‌ها ──
+  if (hostRect && hostRect.height) {
+    if (cardRect && cardRect.height) {
+      feedbackGeometry.praiseTop = Math.max(0, cardRect.bottom - hostRect.top);
+      host.style.setProperty('--target-praise-top', `${feedbackGeometry.praiseTop.toFixed(1)}px`);
+    }
+    if (dockRect && dockRect.height) {
+      const dockBand = hostRect.bottom - dockRect.top;
+      if (isFinite(dockBand) && dockBand > 0) {
+        feedbackGeometry.dockBand = dockBand;
+        host.style.setProperty('--hint-dock-h', `${dockBand.toFixed(1)}px`);
+      }
+    }
+    if (stageRect && frameRect && stageRect.height && frameRect.height) {
+      const gapTop = frameRect.top - stageRect.top;          // شکافِ لوح هدف ← لبه‌ی بالای تخته
+      const gapBottom = stageRect.bottom - frameRect.bottom; // شکافِ لبه‌ی پایین تخته ← کرسی زرین
+      if (isFinite(gapTop) && isFinite(gapBottom)) {
+        host.style.setProperty('--fb-gap-top', `${Math.max(0, gapTop).toFixed(1)}px`);
+        host.style.setProperty('--fb-gap-bottom', `${Math.max(0, gapBottom).toFixed(1)}px`);
+      }
+    }
+  }
+
+  feedbackGeometry.valid = true;
+  return feedbackGeometry;
+}
+
 // روبان دقیقاً روی لبه‌ی پایینی لوح هدف (نسبت به جعبه‌ی #game-screen) می‌نشیند
 function positionTargetPraiseRibbon() {
-  const host = document.getElementById('game-screen');
-  const card = typeof document.querySelector === 'function'
-    ? document.querySelector('#game-screen .objective-card')
-    : null;
-  if (!host || !card || !host.style || typeof host.style.setProperty !== 'function') return;
-
-  let top = null;
-  if (typeof card.offsetHeight === 'number' && card.offsetHeight > 0) {
-    top = (card.offsetTop || 0) + card.offsetHeight;
-  } else if (typeof card.getBoundingClientRect === 'function' && typeof host.getBoundingClientRect === 'function') {
-    const hostRect = host.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    if (hostRect && cardRect && hostRect.height) top = cardRect.bottom - hostRect.top;
-  }
-  if (top == null || !isFinite(top)) return;
-  host.style.setProperty('--target-praise-top', `${Math.max(0, top).toFixed(1)}px`);
+  if (!feedbackGeometry.valid) measureFeedbackGeometry();
 }
 
 function hideTargetPraise() {
@@ -753,9 +814,7 @@ function showTargetPraise(text) {
   if (!el) return;
   if (targetPraiseTextEl) targetPraiseTextEl.textContent = text;
   positionTargetPraiseRibbon();
-  el.classList.remove('is-on');
-  void el.offsetWidth;                 // بازراه‌اندازی انیمیشن CSS
-  el.classList.add('is-on');
+  restartAnimationClass(el, 'is-on');
   if (targetPraiseTimer) clearTimeout(targetPraiseTimer);
   targetPraiseTimer = setTimeout(() => {
     targetPraiseTimer = null;
@@ -803,9 +862,7 @@ function showFloatingScore(gained) {
   scoreFloatEl.textContent = `+${toPersianNum(gained)}`;
   scoreFloatEl.style.left = `${Math.round(pill.left + pill.width / 2)}px`;
   scoreFloatEl.style.top = `${Math.round(pill.bottom)}px`;   // زیرِ پیل، در نوارِ خالی
-  scoreFloatEl.classList.remove('is-on');
-  void scoreFloatEl.offsetWidth;
-  scoreFloatEl.classList.add('is-on');
+  restartAnimationClass(scoreFloatEl, 'is-on');
 
   if (scoreFloatTimer) clearTimeout(scoreFloatTimer);
   scoreFloatTimer = setTimeout(() => {
@@ -844,9 +901,7 @@ function armStatusSlot(holdMs) {
   const el = showcaseEl;
   if (!el) return false;
   if (statusClearTimer) { clearTimeout(statusClearTimer); statusClearTimer = null; }
-  el.classList.remove('is-on');
-  void el.offsetWidth;                 // بازراه‌اندازی گذار ورود
-  el.classList.add('is-on');
+  restartAnimationClass(el, 'is-on');
   if (statusSlotTimer) clearTimeout(statusSlotTimer);
   statusSlotTimer = setTimeout(() => {
     statusSlotTimer = null;
@@ -1003,19 +1058,10 @@ function hideHintBanner() {
 // جای بنر از هندسه‌ی واقعی داک قدرت گرفته می‌شود (نه از یک عدد حدسی):
 // لبه‌ی پایینی بنر دقیقاً ۲px بالای داک می‌نشیند و ارتفاعش روی کرسی زرین
 // می‌افتد — همان راهروی خالیِ میان کرسی و داک.
+// اندازه‌گیری فقط در resize/بارگذاری مرحله/باز شدن صفحه انجام شده است
+// (measureFeedbackGeometry)؛ اینجا هیچ خواندنِ چیدمانی رخ نمی‌دهد.
 function positionHintBanner() {
-  const host = document.getElementById('game-screen');
-  const dock = document.querySelector('#game-screen .power-dock');
-  if (!host || !host.style || typeof host.style.setProperty !== 'function') return;
-  if (!dock || typeof dock.getBoundingClientRect !== 'function') return;
-
-  const screenRect = host.getBoundingClientRect();
-  const dockRect = dock.getBoundingClientRect();
-  if (!screenRect.height || !dockRect.height) return;
-
-  const dockBand = screenRect.bottom - dockRect.top;
-  if (!isFinite(dockBand) || dockBand <= 0) return;
-  host.style.setProperty('--hint-dock-h', `${dockBand.toFixed(1)}px`);
+  if (!feedbackGeometry.valid) measureFeedbackGeometry();
 }
 
 // بنر را با متنِ تازه‌ی همین گام روی تخته می‌نشاند
@@ -1037,9 +1083,7 @@ function refreshHintBanner() {
   if (text) text.textContent = hintActionText(hint);
 
   positionHintBanner();
-  el.classList.remove('is-on');
-  void el.offsetWidth;                 // بازراه‌اندازی گذار ورود
-  el.classList.add('is-on');
+  restartAnimationClass(el, 'is-on');
 }
 
 // پس از هر لغزشِ بازیکن: گامِ راهنما کم می‌شود، خطِ دیگر پاکش می‌کند
@@ -1067,37 +1111,11 @@ function consumeHintSwipe(axis, index, signedSteps) {
 /* ── هم‌ترازی راهروها با هندسه‌ی واقعی صفحه ──────────────────────────── */
 function positionFeedbackZones() {
   if (activeScreen !== 'game') return;
-  const host = document.getElementById('game-screen');
-  if (!host || !host.style || typeof host.style.setProperty !== 'function') return;
-  if (typeof document.querySelector !== 'function') return;
-  const stage = document.querySelector('#game-screen .board-stage');
-  const frame = document.querySelector('#game-screen .board-frame');
-  if (!stage || !frame) return;
-  if (typeof stage.getBoundingClientRect !== 'function' || typeof frame.getBoundingClientRect !== 'function') return;
-
-  const s = stage.getBoundingClientRect();
-  const f = frame.getBoundingClientRect();
-  if (!s || !f || !s.height || !f.height) return;
-
-  const gapTop = f.top - s.top;          // شکافِ لوح هدف ← لبه‌ی بالای تخته
-  const gapBottom = s.bottom - f.bottom; // شکافِ لبه‌ی پایین تخته ← کرسی زرین
-  if (!isFinite(gapTop) || !isFinite(gapBottom)) return;
-
-  host.style.setProperty('--fb-gap-top', `${Math.max(0, gapTop).toFixed(1)}px`);
-  host.style.setProperty('--fb-gap-bottom', `${Math.max(0, gapBottom).toFixed(1)}px`);
-
-  // ارتفاعِ نوارِ داک قدرت: بنر راهنما دقیقاً بالای همین نوار می‌نشیند
-  const dock = document.querySelector('#game-screen .power-dock');
-  if (dock && typeof dock.getBoundingClientRect === 'function') {
-    const d = dock.getBoundingClientRect();
-    const screenRect = host.getBoundingClientRect();
-    if (d.height && screenRect.height) {
-      const dockBand = screenRect.bottom - d.top;
-      if (isFinite(dockBand) && dockBand > 0) {
-        host.style.setProperty('--hint-dock-h', `${dockBand.toFixed(1)}px`);
-      }
-    }
-  }
+  measureFeedbackGeometry();
+  // روبان‌ها همین حالا ساخته می‌شوند تا هزینه‌ی ساختِ DOM و اولین چیدمانشان
+  // از فریمِ «واژه پیدا شد» بیرون بماند (هر دو idempotent و نامرئی‌اند).
+  if (typeof ensureTargetPraiseRibbon === 'function') ensureTargetPraiseRibbon();
+  if (typeof ensureHintBanner === 'function') ensureHintBanner();
 }
 
 
@@ -1245,6 +1263,7 @@ function bindEvents() {
     fitBoardFrame();
     resizeCanvas();
     markFxViewDirty();
+    invalidateFeedbackGeometry();
     positionFeedbackZones();
   });
 
@@ -1279,6 +1298,9 @@ function bindEvents() {
     window.visualViewport.addEventListener('resize', () => {
       resizeCanvas();
       markFxViewDirty();
+      // نوار آدرس موبایل ارتفاع دید را عوض می‌کند ⇒ هندسه‌ی راهروها دوباره
+      invalidateFeedbackGeometry();
+      positionFeedbackZones();
     }, { passive: true });
     window.visualViewport.addEventListener('scroll', refreshBoardRect, { passive: true });
   }
@@ -1314,7 +1336,25 @@ function bindEvents() {
   positionToastLayer();
   positionFeedbackZones();
   window.addEventListener('resize', positionToastLayer);
-  window.addEventListener('resize', positionFeedbackZones);
+  window.addEventListener('resize', () => {
+    invalidateFeedbackGeometry();
+    positionFeedbackZones();
+  });
+
+  /* ── چرخه‌ی عمر صفحه: خوابِ کاملِ تخته + ذخیره‌ی قطعی ──────────────────
+   * در پس‌زمینه هیچ فریم تخته گرفته نمی‌شود؛ پیش از رفتن به پس‌زمینه یا
+   * بسته شدن صفحه، پیشرفتِ معلق بی‌درنگ روی دیسک نوشته می‌شود.
+   * ==================================================================*/
+  const visibilityTarget = typeof document.addEventListener === 'function' ? document : window;
+  visibilityTarget.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushProgress();
+    } else {
+      wakeBoardLoop();
+    }
+  });
+  window.addEventListener('pagehide', flushProgress);
+  window.addEventListener('beforeunload', flushProgress);
 
   // دکمه صدا
   const soundBtn = document.getElementById('soundToggleBtn');
@@ -1360,10 +1400,13 @@ function bindEvents() {
   const openHelp = () => {
     helpModal.classList.remove('hidden');
     helpModal.classList.add('flex');
+    syncOverlayState();
   };
   const closeHelp = () => {
     helpModal.classList.add('hidden');
     helpModal.classList.remove('flex');
+    syncOverlayState();
+    wakeBoardLoop();
   };
   document.getElementById('helpBtn').addEventListener('click', openHelp);
   document.getElementById('closeHelpBtn').addEventListener('click', closeHelp);
@@ -1884,7 +1927,7 @@ function syncMenuHUD() {
   if (piggyText) piggyText.textContent = `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
 
   const piggyFill = document.getElementById('menuPiggyFill');
-  if (piggyFill) piggyFill.style.width = `${Math.min(100, (state.piggyCount / PIGGY_CAPACITY) * 100)}%`;
+  if (piggyFill) piggyFill.style.transform = piggyFillTransform(state.piggyCount);
 
   // دکمه‌ی اصلی CTA: یک ماده‌ی واحد زر ۲۴ عیار برای همه‌ی بازیکنان.
   // نخستین اجرا (سطح ≤ ۱ بدون مرحله‌ی پاک‌شده): فقط «شروع بازی»؛
@@ -1951,8 +1994,10 @@ function showScreen(name) {
     syncMenuHUD();
   } else {
     resizeCanvas();
+    invalidateFeedbackGeometry();
     positionToastLayer();
     positionFeedbackZones();
+    wakeBoardLoop();
   }
   updateComboUI();
 }
@@ -1987,6 +2032,15 @@ function initMenuDust() {
   host.appendChild(frag);
 }
 
+/* هر مودالی که باز می‌شود، تخته را می‌پوشاند: هم حلقه‌ی رندر تخته می‌خوابد
+ * (boardIsObscured) و هم انیمیشن‌های تزئینی CSS با کلاس body.is-covered
+ * متوقف می‌شوند تا پشت پرده هیچ کامپوزیتوری کار نکند. */
+function syncOverlayState() {
+  const body = document.body;
+  if (!body || !body.classList) return;
+  body.classList.toggle('is-covered', boardIsObscured());
+}
+
 function openModalById(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
@@ -1995,6 +2049,7 @@ function openModalById(id) {
   if (id === 'piggyModal') syncPiggyModal();
   modal.classList.add('is-open');
   if (id === 'shopModal') syncShopUI();
+  syncOverlayState();
   const firstButton = modal.querySelector('button:not(:disabled)');
   if (firstButton) firstButton.focus({ preventScroll: true });
 }
@@ -2007,6 +2062,8 @@ function closeModal(modal) {
   }
   modal.classList.remove('is-open');
   if (modal.id === 'shopModal') clearTimeout(shopCooldownTimer);
+  syncOverlayState();
+  wakeBoardLoop();   // تخته پس از بسته شدن پرده یک فریم تمیز می‌گیرد
   if (modal.returnFocus && modal.returnFocus.isConnected) modal.returnFocus.focus({ preventScroll: true });
 }
 
@@ -2203,5 +2260,12 @@ window.onload = function () {
   loadLevel(state.level, state.boardNonce, { keepProgress: true });
   bindEvents();
   initMenuScreen();
-  requestAnimationFrame(renderBoard);
+  // بافت صوتی در زمان بیکاری ساخته می‌شود تا نخستین تیک کشیدن استال نکند
+  if (state.soundOn && SFX.prewarm) {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => SFX.prewarm(), { timeout: 1500 });
+    else setTimeout(() => SFX.prewarm(), 500);
+  }
+  // حلقه‌ی تخته «به‌درخواست» است: در منو هیچ فریمی گرفته نمی‌شود؛
+  // نخستین فریم هنگام ورود به صفحه‌ی بازی (showScreen) کشیده می‌شود.
+  wakeBoardLoop();
 };

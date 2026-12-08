@@ -103,6 +103,37 @@ const SFX = (() => {
   let ctx = null;
   let master = null;
 
+  /* ── بودجه‌ی صدا ────────────────────────────────────────────────────────
+   * هر voice یک OscillatorNode + GainNode می‌سازد. در آبشارهای زنجیره‌ای
+   * (chainChime + targetChime + landTick هم‌زمان) تعدادشان به چند ده می‌رسید
+   * و روی گوشی ترک و افت فریم می‌ساخت. سه سقف اینجا گذاشته شده است:
+   *   · تیک کشیدن حداکثر هر ۶۰ms (≈۱۶ در ثانیه)
+   *   · سقف نوسان‌سازهای هم‌زمان در هر پنجره‌ی ۱۰۰ms
+   *   · ساختِ بافت صوتی پیش از نخستین لمس (prewarm) تا اولین تیک
+   *     هیچ ساختِ گران‌قیمتی روی main thread انجام ندهد
+   * ====================================================================*/
+  const TICK_MIN_GAP_MS = 60;
+  const VOICE_WINDOW_MS = 100;
+  const VOICE_WINDOW_MAX = 22;
+  let lastTickAt = -1e9;
+  let voiceWindowAt = -1e9;
+  let voiceWindowCount = 0;
+
+  function nowMs() {
+    return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  }
+
+  function takeVoiceBudget() {
+    const t = nowMs();
+    if (t - voiceWindowAt > VOICE_WINDOW_MS) {
+      voiceWindowAt = t;
+      voiceWindowCount = 0;
+    }
+    if (voiceWindowCount >= VOICE_WINDOW_MAX) return false;
+    voiceWindowCount++;
+    return true;
+  }
+
   function ensure() {
     if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -124,12 +155,20 @@ const SFX = (() => {
     return ctx;
   }
 
+  // ساختِ زودهنگامِ بافت صوتی در زمان بیکاری: هنگام نخستین لمس فقط resume()
+  // لازم است (نزدیک به صفر) و اولین تیک کشیدن هرگز استال نمی‌کند.
+  function prewarm() {
+    if (ctx) return;
+    try { ensure(); } catch (e) {}
+  }
+
   const isOn = () => state.soundOn === true;
 
   // یک نت منفرد با پوش (Envelope) نرم
   function voice(freq, opts) {
     const c = ensure();
     if (!c) return;
+    if (!takeVoiceBudget()) return;
     const o = opts || {};
     const t0 = c.currentTime + (o.at || 0);
     const dur = o.dur || 0.3;
@@ -151,8 +190,12 @@ const SFX = (() => {
   }
 
   // ۱) تیک چوبی نرم برای هر قدم لغزش کاشی‌ها در حین کشیدن
+  //    (حداکثر هر ۶۰ms: کشیدنِ سریع روی تخته‌ی ۵×۵ ده‌ها تیک پشت‌سرهم می‌ساخت)
   function tick() {
     if (!isOn()) return;
+    const t = nowMs();
+    if (t - lastTickAt < TICK_MIN_GAP_MS) return;
+    lastTickAt = t;
     const jitter = 1 + (Math.random() - 0.5) * 0.07;
     voice(300 * jitter, { type: 'triangle', to: 118 * jitter, dur: 0.055, gain: 0.16, attack: 0.003 });
     voice(820 * jitter, { type: 'sine', to: 420 * jitter, dur: 0.022, gain: 0.05, attack: 0.002 });
@@ -266,6 +309,7 @@ const SFX = (() => {
 
   return {
     unlock: ensure,
+    prewarm,
     context: () => ctx,
     isOn,
     tick,

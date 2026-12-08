@@ -195,7 +195,6 @@
   pointer-events: none;
   opacity: 0;
   box-shadow: 0 6px 22px rgba(255, 214, 102, 0.6);
-  will-change: opacity;
   animation: coinBannerGlow 2.6s ease-in-out 620ms infinite;
 }
 .victory-coin-banner #victoryCoins {
@@ -302,8 +301,10 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  /* بدون will-change: هفت مودال تمام‌صفحه همیشه در DOM هستند و ارتقای دائمیِ
+     هر هفت لایه ~۹ مگابایت حافظه‌ی کامپوزیتور می‌گرفت. گذارِ opacity خودش
+     روی کامپوزیتور اجرا می‌شود و نیازی به اعلانِ قبلی ندارد. */
   transition: opacity 0.22s ease, visibility 0s linear 0.22s;
-  will-change: opacity;
 }
 .q-modal.is-open {
   opacity: 1;
@@ -323,7 +324,6 @@
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transform: translateY(14px) scale(0.96);
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 .q-card::-webkit-scrollbar { display: none; }
 .q-modal.is-open .q-card { transform: none; }
@@ -516,11 +516,15 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 .piggy-bar > i {
   display: block;
   height: 100%;
-  width: 0%;
+  width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #fb7185 0%, #fbbf24 100%);
   box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
-  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  /* مقیاسِ GPU به‌جای width؛ این کارت با direction:rtl چیده شده، پس نوار
+     از راست پر می‌شود — همان جهتِ قبلی. */
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ================================================================

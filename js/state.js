@@ -259,7 +259,22 @@ function loadSave() {
   }
 }
 
-function saveProgress() {
+/* ── ذخیره‌ی هم‌گشوده (debounced) روی localStorage ───────────────────────
+ * هر saveProgress() وسط آبشار یک localStorage.setItem همگام روی main thread
+ * بود؛ روی موبایل همان نوشتنِ دیسکی، یک فریم ۳۰–۶۰ms می‌ساخت. حالا نوشتن‌ها
+ * در یک بازه‌ی ۲۸۰ms یکی می‌شوند و پیشرفت هرگز گم نمی‌شود چون flushProgress()
+ * روی visibilitychange(hidden) / pagehide / پایان مرحله / تراکنش‌های اقتصاد
+ * بی‌درنگ صدا زده می‌شود.
+ * ======================================================================*/
+const SAVE_DEBOUNCE_MS = 280;
+let saveTimer = null;
+
+// نوشتنِ بی‌درنگ و همگام — تنها مسیر واقعیِ رسیدن به localStorage
+function flushProgress() {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
   // حالت تمرین امن: ذخیره همیشه پیشرفت واقعی بازیکن را نگه می‌دارد، نه مرحله‌ی تمرینی
   const real = state.practiceLevel != null ? state.practiceSnapshot : null;
   try {
@@ -278,6 +293,14 @@ function saveProgress() {
       savedAt: Date.now()
     }));
   } catch (e) {}
+}
+
+function saveProgress() {
+  if (saveTimer) return;   // نوشتن‌های پیاپی در یک بازه یکی می‌شوند
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    flushProgress();
+  }, SAVE_DEBOUNCE_MS);
 }
 
 // ۵.۳ — انتخاب حرف بر اساس وزن فارسی و توازن مصوت/صامت
@@ -648,6 +671,9 @@ function loadLevel(levelNum, nonce, options) {
   buildObjectiveSlots();
 
   resizeCanvas();
+  // هندسه‌ی راهروهای بازخورد یک‌بار برای همین مرحله اندازه‌گیری می‌شود،
+  // نه وسط مسابقه (ui-input.js دیرتر بارگذاری می‌شود، پس با typeof صدا می‌زنیم)
+  if (typeof positionFeedbackZones === 'function') positionFeedbackZones();
   updateHUD();
   saveProgress();
 }

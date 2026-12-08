@@ -82,13 +82,23 @@ button {
   overflow: hidden;
 }
 
-/* Glass & Wood Panels */
+/* Glass & Wood Panels — بدون backdrop-filter (روی موبایل هر فریمِ انیمیشن
+   پشتِ این لایه، blur را دوباره محاسبه می‌کرد و فریم‌ها می‌افتادند).
+   جایش: لاجوردیِ دودیِ چندتوقفه + برقِ شیشه + خطِ داخلیِ روشن، با همان
+   حسِ شیشه‌ی مات و خواناییِ کامل. */
 .persian-card {
-  background: var(--glass-bg);
+  background:
+    linear-gradient(126deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(255, 226, 150, 0.07) 100%),
+    linear-gradient(172deg,
+      rgba(18, 96, 108, 0.90) 0%,
+      rgba(12, 74, 84, 0.88) 34%,
+      rgba(7, 52, 60, 0.92) 68%,
+      rgba(6, 44, 51, 0.94) 100%);
   border: var(--glass-line);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 246, 205, 0.10);
 }
 
 .gold-btn {
@@ -143,6 +153,28 @@ button {
 
 .screen.anim-in { animation: screenIn 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
 .screen.anim-out { animation: screenOut 0.24s ease forwards; }
+
+/* ── خوابِ کاملِ صفحه‌های پنهان ────────────────────────────────────────────
+ * .screen:not(.is-active) فقط visibility:hidden است (نه display:none)، پس
+ * ۲۲ ذره‌ی گرد و غبار منو، هاله‌های تزئینی و درخشش‌های بی‌پایان همچنان ۶۰ بار
+ * در ثانیه روی کامپوزیتور تیک می‌زدند — حتی در تمام مدت بازی. با paused شدن،
+ * مصرفشان روی GPU و main thread صفر است و با فعال شدن صفحه از همان‌جا
+ * ادامه می‌دهند (هیچ‌کدام از این‌ها state بازی را حمل نمی‌کنند).
+ * ======================================================================*/
+.screen:not(.is-active),
+.screen:not(.is-active) *,
+.screen:not(.is-active) *::before,
+.screen:not(.is-active) *::after {
+  animation-play-state: paused !important;
+}
+
+/* پرده‌ی مودال باز است ⇒ هیچ تزئین تپنده‌ای پشت آن تیک نمی‌زند.
+ * (کلاس body.is-covered از syncOverlayState در ui-input.js می‌آید) */
+body.is-covered #game-screen *,
+body.is-covered #game-screen *::before,
+body.is-covered #game-screen *::after {
+  animation-play-state: paused !important;
+}
 
 @keyframes screenIn {
   from { opacity: 0; transform: scale(0.955); }

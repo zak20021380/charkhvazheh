@@ -22,6 +22,36 @@
  ********************************************************************/
 const SHOWCASE_HOLD_MS = 1250;
 
+/* ── بازراه‌اندازی انیمیشن CSS بدون هیچ reflow اجباری ─────────────────────
+ * الگوی قدیمی «classList.remove → void el.offsetWidth → classList.add» هر بار
+ * یک چیدمان همگامِ کل صفحه را به main thread تحمیل می‌کرد؛ همان چیزی که
+ * هنگام «واژه پیدا شد» یک فریم ۲۰+ میلی‌ثانیه‌ای می‌ساخت.
+ * جایگزین: کلاس همین حالا برداشته می‌شود و افزودنش به فریم بعد موکول می‌شود.
+ * چون هیچ‌کدام از این کلاس‌ها در فریمِ خالیِ میانی حالت پایدار ندارند
+ * (همه یا opacity:0 دارند یا keyframeِ ورودی‌اند)، نتیجه‌ی بصری مو‌به‌مو
+ * همان قبلی است، بدون یک خط خواندنِ چیدمان.
+ * ======================================================================*/
+const animationRestartQueue = [];
+
+function flushAnimationRestarts() {
+  const items = animationRestartQueue.splice(0, animationRestartQueue.length);
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item.el && item.el.classList) item.el.classList.add(item.cls);
+  }
+}
+
+function restartAnimationClass(el, cls) {
+  if (!el || !el.classList) return;
+  el.classList.remove(cls);
+  for (let i = 0; i < animationRestartQueue.length; i++) {
+    const item = animationRestartQueue[i];
+    if (item.el === el && item.cls === cls) return;   // از قبل در صف است
+  }
+  animationRestartQueue.push({ el, cls });
+  if (animationRestartQueue.length === 1) requestAnimationFrame(flushAnimationRestarts);
+}
+
 const showcaseEl = document.getElementById('wordShowcase');
 const showcasePraiseEl = document.getElementById('wsPraise');
 const showcasePraiseStrokeEl = document.getElementById('wsPraiseStroke');
@@ -119,9 +149,7 @@ function showWordShowcase(word, info) {
   if (showcaseTimer) clearTimeout(showcaseTimer);
 
   // بازراه‌اندازی گذار ورود تا پاپ نرم از نو اجرا شود
-  showcaseEl.classList.remove('is-on');
-  void showcaseEl.offsetWidth;
-  showcaseEl.classList.add('is-on');
+  restartAnimationClass(showcaseEl, 'is-on');
 
   showcaseTimer = setTimeout(() => {
     showcaseEl.classList.remove('is-on');
@@ -214,8 +242,7 @@ function showBonusWordPopup(word, info) {
   }
 
   bonusPopupEl.classList.remove('is-on');
-  void bonusPopupEl.offsetWidth;
-  bonusPopupEl.classList.add('is-on');
+  restartAnimationClass(bonusPopupEl, 'is-on');
   const origin = economyOrigin(bonusPopupEl);
   fxSparks(origin.x, origin.y - 35, 12, .45);
 
@@ -235,13 +262,16 @@ function updateComboUI() {
 }
 
 // پالس ظریف ۱.۰۶× روی خود بوم تخته در ضربه‌ی «قفل شدن واژه»
+let boardPulseTimer = null;
 function pulseBoardCanvas(ms) {
   if (!canvas) return;
   const hold = ms || 750;
-  canvas.classList.remove('canvas-lock-pulse');
-  void canvas.offsetWidth;
-  canvas.classList.add('canvas-lock-pulse');
-  setTimeout(() => canvas.classList.remove('canvas-lock-pulse'), hold + 60);
+  restartAnimationClass(canvas, 'canvas-lock-pulse');
+  if (boardPulseTimer) clearTimeout(boardPulseTimer);
+  boardPulseTimer = setTimeout(() => {
+    canvas.classList.remove('canvas-lock-pulse');
+    boardPulseTimer = null;
+  }, hold + 60);
 }
 
 
@@ -255,6 +285,17 @@ const fxCtx = fxCanvas.getContext('2d');
 const boardFrameEl = document.querySelector('.board-frame');
 const gameScreenEl = document.getElementById('game-screen');
 const stageBadgeEl = document.querySelector('.stage-badge');
+
+/* لایه‌ی درخششِ کمبو: یک span تزئینی که نوار نور را داخل لبه‌ی گردِ قاب
+ * کراپ می‌کند (بدون آن، نوارِ متحرک از کادر بیرون می‌زد). هیچ رویدادی
+ * نمی‌گیرد و هیچ چیدمانی را عوض نمی‌کند. */
+if (boardFrameEl && typeof document.createElement === 'function' &&
+    typeof boardFrameEl.insertBefore === 'function') {
+  const shimmer = document.createElement('span');
+  shimmer.className = 'board-shimmer';
+  shimmer.setAttribute('aria-hidden', 'true');
+  boardFrameEl.insertBefore(shimmer, boardFrameEl.firstChild);
+}
 
 const FX = {
   running: false,
@@ -493,22 +534,29 @@ function fxKick() {
 }
 
 // پالس کوتاه روی یک عنصر DOM (پیل واژه / قلک)
+const pulseElementTimers = new WeakMap();
 function pulseElement(el, cls) {
   if (!el) return;
-  el.classList.remove(cls);
-  void el.offsetWidth; // بازراه‌اندازی انیمیشن CSS
-  el.classList.add(cls);
-  setTimeout(() => el.classList.remove(cls), 700);
+  restartAnimationClass(el, cls);
+  const pending = pulseElementTimers.get(el);
+  if (pending) clearTimeout(pending);
+  pulseElementTimers.set(el, setTimeout(() => {
+    el.classList.remove(cls);
+    pulseElementTimers.delete(el);
+  }, 700));
 }
 
 // درخشش طلایی گرم کارت هدف در مکث جشن پایان مرحله (به‌اندازه‌ی همان مکث)
+let stageClearTimer = null;
 function pulseStageClearCard(ms) {
   if (!goalCardEl) return;
   const hold = ms || 1200;
-  goalCardEl.classList.remove('fx-stage-clear');
-  void goalCardEl.offsetWidth; // بازراه‌اندازی انیمیشن CSS
-  goalCardEl.classList.add('fx-stage-clear');
-  setTimeout(() => goalCardEl.classList.remove('fx-stage-clear'), hold + 120);
+  restartAnimationClass(goalCardEl, 'fx-stage-clear');
+  if (stageClearTimer) clearTimeout(stageClearTimer);
+  stageClearTimer = setTimeout(() => {
+    goalCardEl.classList.remove('fx-stage-clear');
+    stageClearTimer = null;
+  }, hold + 120);
 }
 
 // موج پاپ کاشی‌ها از راست به چپ + هاله‌ی طلایی
@@ -531,6 +579,7 @@ function fxTilePopWave(cells, delayStep = 62) {
     });
   });
   fxKick();
+  wakeBoardLoop();   // موج پاپ scale کاشی‌ها را عوض می‌کند، پس تخته باید بکشد
 }
 
 function fxRing(x, y, r0, r1, rgb = '253, 224, 71', dur = 620) {
@@ -556,7 +605,15 @@ function warmGlowSprites() {
     // محیط‌های بدون بومِ واقعی (آزمون‌های Node) — کشِ هاله خالی می‌ماند
   }
 }
-if (typeof document.createElement === 'function') warmGlowSprites();
+if (typeof document.createElement === 'function') {
+  warmGlowSprites();
+  // ترکش‌های جشن پایانی در زمان بیکاری پخته می‌شوند، نه وسط انیمیشن
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => warmFinaleShardSprites(), { timeout: 1600 });
+  } else {
+    setTimeout(warmFinaleShardSprites, 420);
+  }
+}
 
 function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD) {
   for (let i = 0; i < count; i++) {
@@ -815,13 +872,16 @@ function fxScreenShake(amplitude = 3, dur = 180) {
 }
 
 // تاج زرینِ مدالیون مرحله: کلاس گذرا که در endFinale پاک می‌شود
+let medallionCoronaTimer = null;
 function pulseMedallionCorona(ms = 420) {
   const el = stageBadgeEl || document.querySelector('.stage-badge');
   if (!el || !el.classList) return;
-  el.classList.remove('fx-medallion-corona');
-  void el.offsetWidth;
-  el.classList.add('fx-medallion-corona');
-  setTimeout(() => el.classList.remove('fx-medallion-corona'), ms + 60);
+  restartAnimationClass(el, 'fx-medallion-corona');
+  if (medallionCoronaTimer) clearTimeout(medallionCoronaTimer);
+  medallionCoronaTimer = setTimeout(() => {
+    el.classList.remove('fx-medallion-corona');
+    medallionCoronaTimer = null;
+  }, ms + 60);
 }
 
 function fxReset() {
@@ -1471,6 +1531,7 @@ function spawnBurstParticles(x, y, color = '#fbbf24') {
       color
     });
   }
+  wakeBoardLoop();
 }
 
 function spawnFloatingText(text, x, y, color = '#fde047') {
@@ -1483,6 +1544,7 @@ function spawnFloatingText(text, x, y, color = '#fde047') {
     scale: 1,
     color
   });
+  wakeBoardLoop();
 }
 
 
@@ -1503,6 +1565,7 @@ let boardCssSize = null;
 
 function invalidateBoardMetrics() {
   boardCssSize = null;
+  boardLayoutCache = null;
 }
 
 function getBoardMetrics() {
@@ -1513,9 +1576,19 @@ function getBoardMetrics() {
   return boardCssSize;
 }
 
+/* ── کش چیدمان تخته ─────────────────────────────────────────────────────
+ * قبلاً هر فریم یک آبجکت تازه با ۱۲ فیلد ساخته می‌شد (۶۰ آبجکت در ثانیه،
+ * فقط برای دور ریختن). حالا تا وقتی اندازه‌ی بوم یا gridSize عوض نشود همان
+ * آبجکت برگردانده می‌شود؛ هیچ تخصیصی در حالت پایدار رخ نمی‌دهد.
+ * ======================================================================*/
+let boardLayoutCache = null;
+
 function getBoardLayout() {
   const N = gridSize || 3;
   const { W, H } = getBoardMetrics();
+  const cached = boardLayoutCache;
+  if (cached && cached.W === W && cached.H === H && cached.gridSize === N) return cached;
+
   const S = Math.min(W, H);
   const pad = S * BOARD_PAD_RATIO;
   const gap = S * BOARD_GAP_RATIO;
@@ -1523,7 +1596,7 @@ function getBoardLayout() {
   const pitch = tile + gap;
   const originX = (W - S) / 2;
   const originY = (H - S) / 2;
-  return {
+  const layout = {
     W, H, S, pad, gap, tile, pitch, gridSize: N,
     x: originX + pad,
     y: originY + pad,
@@ -1531,6 +1604,8 @@ function getBoardLayout() {
     // دوره‌ی چرخه‌ی نوار نقاله شامل فاصله‌ی بعد از آخرین کاشی هم هست
     period: pitch * N
   };
+  boardLayoutCache = layout;
+  return layout;
 }
 
 // مرکز نوری گلیف بر اساس جعبه‌ی جوهر واقعی حرف محاسبه می‌شود تا
@@ -1591,6 +1666,7 @@ function resizeCanvas() {
   invalidateBoardMetrics();
   syncCanvasBackingStore();
   refreshBoardRect();
+  wakeBoardLoop();
 }
 
 function drawRoundedRect(g, x, y, w, h, r) {
@@ -1777,18 +1853,22 @@ const TILE_SPRITE_MAX = 240;      // سقف تعداد اسپرایت‌ها (ت
 const tileSpriteCache = new Map();
 const tileHaloCache = new Map();
 const tileOverlayCache = new Map();
-let boardBackdropKey = '';
-let boardBackdropSprite = null;
 
 // باطل‌سازی تمیزِ همه‌ی کش‌های رندر (resize، تغییر DPR، بارگذاری مرحله، فونت)
+/* نسلِ کش: با هر پاک‌سازی یک پله بالا می‌رود تا بسته‌های اسپرایتِ روی خودِ
+ * کاشی‌ها (tile._sprites) خودکار باطل شوند — بدون هیچ پیمایشی روی شبکه. */
+let spriteGeneration = 0;
+
 function clearSpriteCaches() {
+  spriteGeneration++;
   glyphOffsetCache.clear();
   tileSpriteCache.clear();
   tileHaloCache.clear();
   tileOverlayCache.clear();
   clearTextSpriteCache();
-  boardBackdropKey = '';
-  boardBackdropSprite = null;
+  spriteFrameKey.key = '';
+  spriteFrameKey.px = -1;
+  spriteFrameKey.py = -1;
 }
 
 function cacheSet(map, key, value) {
@@ -2130,8 +2210,24 @@ function paintTileGlyph(g, letter, size, bright) {
 }
 
 /* ── ساخت و بازیابی اسپرایت‌ها ─────────────────────────────────────────*/
+/* کلید رشته‌ایِ اسپرایت در یک فریم برای همه‌ی کاشی‌ها یکی است (px/py/scale
+ * مشترک‌اند)؛ پس یک‌بار ساخته و در فریم‌های بعد بی‌درنگ برگردانده می‌شود.
+ * پیش‌تر هر کاشی در هر فریم سه رشته‌ی تازه + دو toFixed می‌ساخت. */
+const spriteFrameKey = { key: '', px: -1, py: -1, sx: 0, sy: 0 };
+
 function tileSpriteKey(px, py) {
-  return `${px}x${py}|${renderScale.sx.toFixed(4)}|${renderScale.sy.toFixed(4)}`;
+  const sx = renderScale.sx;
+  const sy = renderScale.sy;
+  if (spriteFrameKey.px === px && spriteFrameKey.py === py &&
+      spriteFrameKey.sx === sx && spriteFrameKey.sy === sy) {
+    return spriteFrameKey.key;
+  }
+  spriteFrameKey.px = px;
+  spriteFrameKey.py = py;
+  spriteFrameKey.sx = sx;
+  spriteFrameKey.sy = sy;
+  spriteFrameKey.key = `${px}x${py}|${sx.toFixed(4)}|${sy.toFixed(4)}`;
+  return spriteFrameKey.key;
 }
 
 function getTileHaloSprite(key, px, py, size) {
@@ -2192,6 +2288,32 @@ function stampSprite(sprite, cx, cy, scale) {
 // مُهر می‌شود: هاله ← بدنه ← روکش‌های متحرک ← حرف.
 const tileFlags = { alt: false, sel: false, lock: false, hint: false, slide: false, code: 0 };
 
+/* ── بسته‌ی اسپرایت هر کاشی (کش روی خودِ کاشی) ───────────────────────────
+ * تا وقتی حرف/پرچم‌ها/اندازه عوض نشده‌اند، ارجاع مستقیم به اسپرایت‌ها نگه
+ * داشته می‌شود؛ پس در حالت پایدار (کشیدن نوار، فرود، آبشار) هیچ کلید رشته‌ای
+ * و هیچ lookup روی Map ساخته نمی‌شود.
+ * ======================================================================*/
+function tileSpriteBundle(tile, px, py, paintSize, flagBits, bright) {
+  const letter = tile.letter || '';
+  const cached = tile._sprites;
+  if (cached && cached.gen === spriteGeneration && cached.px === px && cached.py === py &&
+      cached.flags === flagBits && cached.letter === letter && cached.bright === bright) {
+    return cached;
+  }
+  const key = tileSpriteKey(px, py);
+  const bundle = {
+    gen: spriteGeneration,
+    px, py, flags: flagBits, letter, bright,
+    halo: null,
+    body: getTileSprite(key, px, py, paintSize, letter, tileFlags),
+    glyph: letter ? getTileGlyphSprite(key, px, py, paintSize, letter, bright) : null,
+    pulse: null,
+    flash: null
+  };
+  tile._sprites = bundle;
+  return bundle;
+}
+
 function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = false) {
   if (!(size > 0)) return;
 
@@ -2211,48 +2333,32 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
 
   const px = Math.max(2, Math.round(size * sx));
   const py = Math.max(2, Math.round(size * sy));
-  const key = tileSpriteKey(px, py);
   const paintSize = px / sx;   // اندازه‌ی دقیقِ منطبق با کلید کش
+  const flagBits = (tileFlags.alt ? 1 : 0) | (tileFlags.sel ? 2 : 0) |
+    (tileFlags.lock ? 4 : 0) | (tileFlags.hint ? 8 : 0) | (tileFlags.slide ? 16 : 0);
+  const bundle = tileSpriteBundle(tile, px, py, paintSize, flagBits, !!isSliding);
 
-  if (matched) stampSprite(getTileHaloSprite(key, px, py, paintSize), cx, cy, scale);
-  stampSprite(getTileSprite(key, px, py, paintSize, tile.letter || '', tileFlags), cx, cy, scale);
+  if (matched) {
+    if (!bundle.halo) bundle.halo = getTileHaloSprite(tileSpriteKey(px, py), px, py, paintSize);
+    stampSprite(bundle.halo, cx, cy, scale);
+  }
+  stampSprite(bundle.body, cx, cy, scale);
 
   const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
   if (pulse > 0.01) {
+    if (!bundle.pulse) bundle.pulse = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'pulse');
     ctx.globalAlpha = 0.85 * pulse;
-    stampSprite(getTileOverlaySprite(key, px, py, paintSize, 'pulse'), cx, cy, scale);
+    stampSprite(bundle.pulse, cx, cy, scale);
   }
   const flash = tile.flash || 0;
   if (flash > 0.01) {
+    if (!bundle.flash) bundle.flash = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'flash');
     ctx.globalAlpha = 0.95 * flash;
-    stampSprite(getTileOverlaySprite(key, px, py, paintSize, 'flash'), cx, cy, scale);
+    stampSprite(bundle.flash, cx, cy, scale);
   }
   ctx.globalAlpha = 1;
 
-  if (tile.letter) {
-    stampSprite(getTileGlyphSprite(key, px, py, paintSize, tile.letter, isSliding), cx, cy, scale);
-  }
-}
-
-/* ── اسپرایتِ پس‌زمینه‌ی تخته (سوکت‌های حکاکی‌شده) ─────────────────────
- * لایه‌ی ثابتِ پشت کاشی‌ها یک‌بار پخته می‌شود و هر فریم با یک drawImage
- * روی #boardCanvas می‌نشیند (به‌جای ۲۵ مسیر fill+stroke در هر فریم).
- * ======================================================================*/
-function getBoardBackdropSprite(L, cellRadius) {
-  const key = `${canvas.width}x${canvas.height}|${gridSize}|${cellRadius.toFixed(2)}`;
-  if (boardBackdropSprite && boardBackdropKey === key) return boardBackdropSprite;
-
-  const off = document.createElement('canvas');
-  off.width = canvas.width;
-  off.height = canvas.height;
-  const g = off.getContext('2d');
-  g.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
-  // شبکه بدون قاب و بدون سوکت است؛ کاشی‌های شناور مستقیم روی پس‌زمینه می‌نشینند
-  g.clearRect(0, 0, L.W, L.H);
-
-  boardBackdropKey = key;
-  boardBackdropSprite = { canvas: off, w: L.W, h: L.H };
-  return boardBackdropSprite;
+  if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale);
 }
 
 // تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم
@@ -2328,6 +2434,26 @@ function finaleShardSprite(seed, face) {
   sp = { canvas, poly };
   shardSpriteCache.set(key, sp);
   return sp;
+}
+
+/* ── پیش‌پختِ اسپرایت‌های ترکشِ جشن پایانی ────────────────────────────────
+ * ۲۴ چندضلعی × ۲ رویه = ۴۸ بومِ ۵۶×۵۶. پیش‌تر هر جفتِ تازه درست وسط
+ * انیمیشن (درون حلقه‌ی فریم) ساخته می‌شد و همان فریم به ۳۰–۱۸۰ms می‌رسید؛
+ * حالا یک‌بار در زمان بیکاری پخته می‌شود و شروع vortex/supernova هرگز
+ * بیش از یک فریم هزینه ندارد.
+ * ======================================================================*/
+const FINALE_SHARD_FACES = ['#FFFDF4', '#F4E8CE'];
+let finaleShardWarmed = false;
+
+function warmFinaleShardSprites() {
+  if (finaleShardWarmed) return;
+  if (typeof document.createElement !== 'function') return;
+  finaleShardWarmed = true;
+  for (let seed = 0; seed < 24; seed++) {
+    for (let f = 0; f < FINALE_SHARD_FACES.length; f++) {
+      finaleShardSprite(seed, FINALE_SHARD_FACES[f]);
+    }
+  }
 }
 
 // Absolute-time effects and the mask advance together, before painting tiles.
@@ -3014,21 +3140,128 @@ function drawHintDirectionCues(g, L, now) {
   if (stepsLeft > 1) drawHintStepBadge(g, L, hint, dir, stepsLeft);
 }
 
+/* ============================================================================
+ * حلقه‌ی رندر تخته — کاملاً «به‌درخواست» (Demand-Driven)
+ * ----------------------------------------------------------------------------
+ * پیش‌تر یک requestAnimationFrame بی‌پایان بود: حتی روی #menu-screen، پشت
+ * مودال‌ها و در حالت سکون هم ۶۰ فریم در ثانیه کل تخته (۲۵ کاشی، هاله، حرف)
+ * را دوباره می‌کشید. حالا فقط وقتی فریم گرفته می‌شود که واقعاً حرکتی روی تخته
+ * باشد و صفحه‌ی بازی هم دیده شود؛ پس از پایان انیمیشن یک فریم تمیزِ نشسته
+ * کشیده می‌شود و حلقه کاملاً می‌خوابد.
+ * ==========================================================================*/
+const boardLoop = {
+  raf: 0,
+  settleFrames: 0,
+  lastNow: 0,
+  levelKey: ''
+};
+
+// لایه‌های مسدودکننده‌ای که تخته را می‌پوشانند (مودال‌های .q-modal + پیروزی/راهنما)
+let blockingOverlays = null;
+
+function boardIsObscured() {
+  if (!blockingOverlays) {
+    if (typeof document.querySelectorAll !== 'function') return false;
+    const list = [];
+    const modals = document.querySelectorAll('.q-modal');
+    for (let i = 0; i < modals.length; i++) list.push({ el: modals[i], flag: 'is-open' });
+    ['victoryModal', 'helpModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) list.push({ el, flag: 'visible' });
+    });
+    blockingOverlays = list;
+  }
+  for (let i = 0; i < blockingOverlays.length; i++) {
+    const item = blockingOverlays[i];
+    if (item.flag === 'is-open') {
+      if (item.el.classList.contains('is-open')) return true;
+    } else if (!item.el.classList.contains('hidden')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// آیا همین حالا چیزی روی بوم تخته حرکت می‌کند که فریم تازه لازم دارد؟
+function boardMotionActive() {
+  if (activeScreen !== 'game') return false;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+  if (boardIsObscured()) return false;
+  if (boardFinale.active) return true;
+  if (FX.pops.length) return true;                       // موج پاپ کاشی‌ها (scale روی کاشی)
+
+  const mode = state.mode;
+  if (mode === 'DRAGGING' || mode === 'SNAPPING' || mode === 'POPPING' ||
+      mode === 'FALLING' || mode === 'BOMB_TARGET') return true;
+
+  if (state.particles.length || state.floatingTexts.length) return true;
+  // شِوِرون‌های راهنما بی‌وقفه می‌لغزند؛ در حالت «کاهش حرکت» ساکن‌اند
+  if (state.hint && !prefersReducedMotion()) return true;
+
+  const grid = state.grid;
+  for (let r = 0; r < grid.length; r++) {
+    const row = grid[r];
+    if (!row) continue;
+    for (let c = 0; c < row.length; c++) {
+      const t = row[c];
+      if (!t) continue;
+      if (t.foundPulse > 0 || t.morph > 0) return true;
+      if (t.yOffset) return true;
+      if (t.scale !== undefined && t.scale !== 1) return true;
+      if (t.dropFrom < 0) return true;                   // در حال فرود
+    }
+  }
+  return false;
+}
+
+function scheduleBoardRender() {
+  if (boardLoop.raf) return;
+  boardLoop.raf = requestAnimationFrame(renderBoardFrame);
+}
+
+// بیدارباشِ عمومی: هر تغییر وضعیتی که ظاهر تخته را عوض می‌کند این را صدا می‌زند
+function wakeBoardLoop() {
+  boardLoop.settleFrames = 1;
+  scheduleBoardRender();
+}
+
+function renderBoardFrame(now) {
+  boardLoop.raf = 0;
+
+  // پشتِ پرده‌ی مودال یا در پس‌زمینه هیچ فریمی کشیده نمی‌شود؛ هنگام باز شدن
+  // دوباره، closeModal/visibilitychange یک فریم تمیز می‌گیرند.
+  if (boardIsObscured() ||
+      (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+    boardLoop.settleFrames = 1;
+    return;
+  }
+
+  renderBoard(now);
+
+  // حرکت ادامه دارد ⇒ فریم بعد؛ وگرنه یک فریم نشسته‌ی اضافه و سپس خواب کامل
+  if (boardMotionActive()) {
+    boardLoop.settleFrames = 1;
+    scheduleBoardRender();
+  } else if (boardLoop.settleFrames > 0) {
+    boardLoop.settleFrames--;
+    scheduleBoardRender();
+  }
+}
+
 function renderBoard(now) {
+  // محیط‌های بدون DOM واقعی (آزمون‌های Node) بومی برای پختن اسپرایت ندارند
+  if (typeof document.createElement !== 'function') return;
   // همگام‌سازی بیت‌مپ با جعبه‌ی چیدمان (بدون خواندن چیدمان در هر فریم)
   syncCanvasBackingStore();
 
   const L = getBoardLayout();
   const { W, H, x: gridX, y: gridY, tile, pitch, span, period } = L;
-  if (!W || !H || !(tile > 0)) {
-    requestAnimationFrame(renderBoard);
-    return;
-  }
+  if (!W || !H || !(tile > 0)) return;
 
   // بارگذاری مرحله‌ی تازه ⇒ اسپرایت‌های کاشیِ مرحله‌ی قبلی باطل می‌شوند
   const levelKey = `${state.level}|${state.boardNonce}|${gridSize}`;
-  if (renderBoard._levelKey !== levelKey) {
-    renderBoard._levelKey = levelKey;
+  if (boardLoop.levelKey !== levelKey) {
+    boardLoop.levelKey = levelKey;
     clearSpriteCaches();
   }
 
@@ -3036,8 +3269,8 @@ function renderBoard(now) {
   advanceBoardFinale(now);
 
   // محو شدن تدریجی هایلایت واژه‌های یافته‌شده (گام زمانی محدود به ۵۰ms)
-  const dt = renderBoard._lastNow ? Math.min(50, now - renderBoard._lastNow) : 16;
-  renderBoard._lastNow = now;
+  const dt = boardLoop.lastNow ? Math.min(50, now - boardLoop.lastNow) : 16;
+  boardLoop.lastNow = now;
   const pulseDecay = dt / 1700;
   for (let r = 0; r < gridSize; r++) {
     for (let c = 0; c < gridSize; c++) {
@@ -3053,10 +3286,9 @@ function renderBoard(now) {
 
   const cellRadius = Math.max(7, tile * 0.19);
 
-  // ۱. سوکت‌های حکاکی‌شده‌ی فیروزه‌ای-طلایی پشت هر خانه (هم‌اندازه و هم‌مکان کاشی‌ها)
-  //    کل لایه یک‌بار روی بومِ خارج از صفحه پخته و هر فریم با یک drawImage مُهر می‌شود
-  const backdrop = getBoardBackdropSprite(L, cellRadius);
-  ctx.drawImage(backdrop.canvas, 0, 0, backdrop.w, backdrop.h);
+  // ۱. شبکه بدون قاب و بدون سوکت است؛ کاشی‌های شناور مستقیم روی پس‌زمینه
+  //    می‌نشینند. پیش‌تر یک بومِ خالیِ هم‌اندازه‌ی تخته هر فریم drawImage
+  //    می‌شد که هیچ پیکسلی نمی‌کشید — حالا کاملاً حذف شده است.
   drawMatchConnectors(L);
 
   // هاله‌ی لبه‌ی «طلای چکش‌خورده و فیروزه‌ی شوش» پیرامون ردیف/ستون در حال لغزش
@@ -3271,6 +3503,4 @@ function renderBoard(now) {
     ctx.fillText(ft.text, clampedX, clampedY);
     ctx.restore();
   }
-
-  requestAnimationFrame(renderBoard);
 }
