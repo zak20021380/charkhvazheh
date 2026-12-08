@@ -689,6 +689,18 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   const rowWords = new Map();      // شماره‌ی ردیف ← واژه‌های کاشته‌شده در آن
   const plantedByRow = new Map();  // شماره‌ی ردیف ← ستون‌های حروف کاشته‌شده (پیش از لغزش)
 
+  // حروف کل تخته به‌جز یک خانه — زمینه‌ی شمارش برای سقف تکرار پرکننده‌ی تمیز
+  const boardContextExcept = (excludeR, excludeC) => {
+    const context = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (r === excludeR && c === excludeC) continue;
+        if (cells[r][c].letter) context.push(cells[r][c].letter);
+      }
+    }
+    return context;
+  };
+
   // ۱) کاشت: ترجیحاً در ردیفِ آزاد و روی خانه‌های تازه (کمترین دستکاری کاشی‌های بازمانده)
   const plantList = remaining.slice();
   plantList.forEach(word => {
@@ -730,7 +742,8 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     best.positions.forEach(pos => plantedByRow.get(best.r).push(pos.c));
   });
 
-  // ۲) پر کردن خانه‌های تازه‌ی باقی‌مانده با حروف طبیعی فارسی
+  // ۲) پر کردن خانه‌های تازه‌ی باقی‌مانده با پرکننده‌ی تمیز (همان پالایش
+  //    حرف‌های نادر و سقف تکرار ≥۲ مرحله‌ی ۱، با واژه‌های هدف باقی‌مانده)
   const contextLetters = [];
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
@@ -739,7 +752,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   }
   newSlots.forEach(slot => {
     if (cells[slot.r][slot.c].letter) return;
-    const ch = pickSmartLetter(contextLetters);
+    const ch = pickCleanFillerLetter(Math.random, contextLetters, remaining);
     contextLetters.push(ch);
     cells[slot.r][slot.c] = {
       letter: ch,
@@ -766,7 +779,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
 
       const c = pool[Math.floor(Math.random() * pool.length)];
       cells[r][c] = {
-        letter: weightedLetter(Math.random, []),
+        letter: pickCleanFillerLetter(Math.random, boardContextExcept(r, c), remaining),
         isTarget: false
       };
     }
@@ -808,21 +821,23 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   // ۵) حالت آرام (سقف ایمنی آبشار): هیچ واژه‌ی آماده‌ای روی تخته نماند.
   //    حروف واژه‌های کاشته‌شده هرگز دست نمی‌خورند و اگر تغییری تشخیص‌پذیری
   //    واژه‌ی کاشته‌شده را بشکند، به حالت قبل برگردانده می‌شود.
-  if (quiet) {
-    const solvedRow = r => {
-      const k = rowShift.get(r) || 0;
-      const row = cells[r];
-      const out = new Array(N);
-      for (let c = 0; c < N; c++) out[c] = row[(c + k) % N];
-      return out;
-    };
-    const keepsPlantedWords = r => {
-      const words = rowWords.get(r);
-      if (!words) return true;
-      const row = solvedRow(r);
-      return words.every(word => rowHasDetectableWord(row, word));
-    };
+  const solvedRow = r => {
+    const k = rowShift.get(r) || 0;
+    const row = cells[r];
+    const out = new Array(N);
+    for (let c = 0; c < N; c++) out[c] = row[(c + k) % N];
+    return out;
+  };
+  const keepsPlantedWords = r => {
+    const words = rowWords.get(r);
+    if (!words) return true;
+    const row = solvedRow(r);
+    return words.every(word => rowHasDetectableWord(row, word));
+  };
+  const keepsAllPlantedWords = () =>
+    Array.from(rowWords.keys()).every(r => keepsPlantedWords(r));
 
+  if (quiet) {
     for (let guard = 0; guard < 16; guard++) {
       const matches = scanLetterMatrix(cellsToLetterMatrix(cells));
       if (!matches.length) break;
@@ -835,7 +850,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
         for (const pos of candidates) {
           const previous = cells[pos.r][pos.c];
           cells[pos.r][pos.c] = {
-            letter: weightedLetter(Math.random, []),
+            letter: pickCleanFillerLetter(Math.random, boardContextExcept(pos.r, pos.c), remaining),
             isTarget: false
           };
           if (!keepsPlantedWords(pos.r)) {
@@ -847,6 +862,55 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
         }
       }
       if (!changed) break;
+    }
+  }
+
+  // ۶) محافظ ضدحل‌خودکارِ آبشار (حداکثر ۱۰ پرکردن نامزد): اگر واژه‌ی هدفِ
+  //    باقی‌مانده‌ای با دخالت خانه‌های تازه‌ی افتاده از پیش آماده شده باشد،
+  //    فقط همان خانه‌های تازه‌ی غیرکاشته را با پرکننده‌ی تمیز دوباره می‌اندازد.
+  //    حروف کاشته‌شده دست نمی‌خورند و هر نامزد فقط وقتی نگه داشته می‌شود که
+  //    واژه‌های کاشته‌شده تشخیص‌پذیر و همه‌ی حروف لازمِ واژه‌های باقی‌مانده
+  //    روی تخته بمانند.
+  const newKeysNow = new Set(newSlots.map(slot => {
+    const k = rowShift.get(slot.r) || 0;
+    return `${slot.r}.${(slot.c + k) % N}`;
+  }));
+  const remainingLettersPresent = () => remaining.every(word => {
+    const needed = {};
+    word.split('').forEach(ch => { needed[ch] = (needed[ch] || 0) + 1; });
+    const present = {};
+    cells.forEach(row => row.forEach(cell => {
+      if (cell.letter) present[cell.letter] = (present[cell.letter] || 0) + 1;
+    }));
+    return Object.keys(needed).every(ch => (present[ch] || 0) >= needed[ch]);
+  });
+  const autoSolvedNewCells = () => {
+    const spots = new Map();
+    scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
+      if (!plantSet.has(match.word)) return;
+      if (!match.cells.some(pos => newKeysNow.has(`${pos.r}.${pos.c}`))) return;
+      match.cells.forEach(pos => {
+        const key = `${pos.r}.${pos.c}`;
+        if (newKeysNow.has(key) && !plantedKeysNow.has(key)) spots.set(key, pos);
+      });
+    });
+    return Array.from(spots.values());
+  };
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const spots = autoSolvedNewCells();
+    if (!spots.length) break;
+
+    const saved = spots.map(pos => ({ pos, cell: cells[pos.r][pos.c] }));
+    spots.forEach(pos => {
+      cells[pos.r][pos.c] = {
+        letter: pickCleanFillerLetter(Math.random, boardContextExcept(pos.r, pos.c), remaining),
+        isTarget: false
+      };
+    });
+
+    if (!keepsAllPlantedWords() || !remainingLettersPresent()) {
+      saved.forEach(({ pos, cell }) => { cells[pos.r][pos.c] = cell; });
     }
   }
 
@@ -1206,21 +1270,31 @@ function rateHintShift(baseWords, unsolved, baseAlign, matrix) {
     return { tier: 3, value: solved.length * 100 + best.length, word: best.word, cells: best.cells };
   }
 
-  // اولویت ۲ — حروف بیشتری از یک واژه‌ی هدف هم‌نشین می‌شوند
+  // اولویت ۲ — هم‌نشینی واژه‌ی هدف بیشتر می‌شود: هم تعداد حروفِ جور‌شده و هم
+  // طول زنجیره‌ی پیوسته‌ی درست پیشرفت‌اند (حتی اگر فقط زنجیره بلندتر شده باشد)
   let gainedHits = 0;
   let gainedRun = 0;
   let improved = 0;
+  let beforeHitsTotal = 0;
+  let beforeRunTotal = 0;
+  let afterHitsTotal = 0;
+  let afterRunTotal = 0;
   unsolved.forEach(word => {
-    const before = baseAlign.get(word);
+    const before = baseAlign.get(word) || { hits: 0, run: 0 };
     const after = bestTargetAlignment(matrix, word);
+    beforeHitsTotal += before.hits;
+    beforeRunTotal += before.run;
+    afterHitsTotal += after.hits;
+    afterRunTotal += after.run;
     const dHits = after.hits - before.hits;
-    if (dHits > 0) {
+    const dRun = after.run - before.run;
+    if (dHits > 0 || dRun > 0) {
       improved++;
-      gainedHits += dHits;
-      gainedRun += Math.max(0, after.run - before.run);
+      gainedHits += Math.max(0, dHits);
+      gainedRun += Math.max(0, dRun);
     }
   });
-  if (gainedHits > 0) {
+  if (gainedHits > 0 || gainedRun > 0) {
     return { tier: 2, value: gainedHits * 100 + gainedRun * 10 + improved, word: '', cells: [] };
   }
 
@@ -1229,6 +1303,15 @@ function rateHintShift(baseWords, unsolved, baseAlign, matrix) {
   if (bonus.length) {
     const best = bonus.reduce((a, b) => (b.length > a.length ? b : a), bonus[0]);
     return { tier: 1, value: bonus.length * 100 + best.length, word: best.word, cells: best.cells };
+  }
+
+  // آخرین چاره — هیچ حل تک‌حرکتی و هیچ پیشرفت هم‌نشینیِ آشکاری نیست، ولی
+  // واژه‌ی هدفِ حل‌نشده هست: به‌جای اعلام بن‌بستِ کاذب، لغزشی برگردد که
+  // هم‌نشینی هدف را بیشترین (کمترین افت) تغییر می‌دهد
+  if (unsolved.length) {
+    const netHits = afterHitsTotal - beforeHitsTotal;
+    const netRun = afterRunTotal - beforeRunTotal;
+    return { tier: 1, value: -1000 + netHits * 100 + netRun * 10, word: '', cells: [] };
   }
 
   return { tier: 0, value: 0, word: '', cells: [] };

@@ -405,7 +405,8 @@ function createTile(letter, r, c) {
  * ۵.۴ — مولد تضمین‌شده‌ی مرحله
  *   ۱) واژه‌های هدف تمیز در ردیف/ستون‌های جداگانه چیده می‌شوند
  *   ۲) خانه‌های خالی با حروف طبیعی فارسی پر می‌شوند
- *   ۳) بین ۲ تا ۷ جابجایی حلقوی قانونی اعمال می‌شود
+ *   ۳) برهم‌زدن حلقوی: مرحله‌های ۱–۲ بین ۲ تا ۷ جابجایی نزدیک به حل،
+ *      مرحله‌های ۳ به بعد لغزش‌های دو‌محوره‌ی درهم‌تنیده‌ی ردیف/ستون
  *   چون هر جابجایی حلقوی وارون‌پذیر است، بازیکن همیشه می‌تواند با
  *   اعمال وارونِ همان حرکت‌ها (به ترتیب معکوس) تخته را حل کند.
  ********************************************************************/
@@ -583,6 +584,60 @@ function hasProductiveMove(cells, N) {
   return false;
 }
 
+// برهم‌زدن دو‌محوره‌ی درهم‌تنیده: لغزش‌ها یکی‌درمیان ردیف/ستون‌اند —
+// ۲ لغزش روی ۳×۳، ۳ تا ۴ روی ۴×۴ و ۴ تا ۵ روی ۵×۵ (محور آغاز تصادفی است)
+function applyTwoAxisScramble(N, rng, applyMove) {
+  const shiftCount = N <= 3 ? 2 : N === 4 ? 3 + rng.int(2) : 4 + rng.int(2);
+  let axis = rng() < 0.5 ? 'ROW' : 'COL';
+  for (let i = 0; i < shiftCount; i++) {
+    applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+    axis = axis === 'ROW' ? 'COL' : 'ROW';
+  }
+}
+
+function snapshotCells(cells) {
+  return cells.map(row => row.map(cell => ({ letter: cell.letter, isTarget: !!cell.isTarget })));
+}
+
+function restoreCells(cells, snapshot) {
+  for (let r = 0; r < snapshot.length; r++) {
+    for (let c = 0; c < snapshot[r].length; c++) {
+      cells[r][c] = { letter: snapshot[r][c].letter, isTarget: snapshot[r][c].isTarget };
+    }
+  }
+}
+
+// چند لغزش تک‌محوره‌ی یک‌گامی (±۱) روی این تخته واژه‌ی هدفی را همان‌جا حل می‌کند؟
+function countOneStepTargetSolves(cells, N, targetSet) {
+  const base = cellsToLetterMatrix(cells);
+  const amounts = N > 2 ? [1, N - 1] : [1];   // +۱ و −۱ (همان ۱- خانه در جهت مخالف)
+  let solves = 0;
+
+  ['ROW', 'COL'].forEach(axis => {
+    for (let index = 0; index < N; index++) {
+      amounts.forEach(amount => {
+        const test = base.map(row => row.slice());
+        if (axis === 'ROW') {
+          for (let c = 0; c < N; c++) test[index][(c + amount) % N] = base[index][c];
+        } else {
+          for (let r = 0; r < N; r++) test[(r + amount) % N][index] = base[r][index];
+        }
+        if (scanLetterMatrix(test).some(match => targetSet.has(match.word))) solves++;
+      });
+    }
+  });
+
+  return solves;
+}
+
+// امتیاز نامزدِ شروع تخته: واژه‌ی هدفِ ازپیش‌آماده و حلِ تک‌گامیِ شانسی (هر دو باید صفر باشند)
+function spawnBoardScore(cells, N, targetSet) {
+  return {
+    preformed: preformedWords(cells, N, targetSet).size,
+    oneStepSolves: countOneStepTargetSolves(cells, N, targetSet)
+  };
+}
+
 function buildLevelBoard(levelNum, nonce) {
   const plan = getLevelPlan(levelNum);
   const N = plan.gridSize;
@@ -645,11 +700,16 @@ function buildLevelBoard(levelNum, nonce) {
     moves.push({ axis, index, steps });
   };
 
-  // ۲ تا ۷ جابجایی حلقوی قانونی
-  const shiftCount = 2 + rng.int(6);
-  for (let i = 0; i < shiftCount; i++) {
-    const axis = rng() < 0.5 ? 'ROW' : 'COL';
-    applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+  if (levelNum <= 2) {
+    // آغازین (مرحله‌های ۱–۲): ۲ تا ۷ جابجایی حلقوی قانونی، خوشامد و نزدیک به حل
+    const shiftCount = 2 + rng.int(6);
+    for (let i = 0; i < shiftCount; i++) {
+      const axis = rng() < 0.5 ? 'ROW' : 'COL';
+      applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+    }
+  } else {
+    // مرحله‌ی ۳ به بعد: برهم‌زدن دو‌محوره‌ی درهم‌تنیده‌ی ردیف/ستون
+    applyTwoAxisScramble(N, rng, applyMove);
   }
 
   // هیچ واژه‌ی هدفی نباید از ابتدا آماده باشد
@@ -685,15 +745,49 @@ function buildLevelBoard(levelNum, nonce) {
     guard++;
   }
 
-  // تضمین تجربه‌ی شروع: نه واژه‌ی هدفِ آماده، نه تخته‌ی بی‌حرکت.
-  // هر جابجایی اضافه هم به مسیر حل اضافه می‌شود، پس تضمین حل‌پذیری حفظ می‌شود.
-  guard = 0;
-  while (guard < 60) {
-    const preformed = preformedWords(cells, N, targetSet).size > 0;
-    if (!preformed && hasProductiveMove(cells, N)) break;
-    const axis = rng() < 0.5 ? 'ROW' : 'COL';
-    applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
-    guard++;
+  if (levelNum <= 2) {
+    // تضمین تجربه‌ی شروع: نه واژه‌ی هدفِ آماده، نه تخته‌ی بی‌حرکت.
+    // هر جابجایی اضافه هم به مسیر حل اضافه می‌شود، پس تضمین حل‌پذیری حفظ می‌شود.
+    guard = 0;
+    while (guard < 60) {
+      const preformed = preformedWords(cells, N, targetSet).size > 0;
+      if (!preformed && hasProductiveMove(cells, N)) break;
+      const axis = rng() < 0.5 ? 'ROW' : 'COL';
+      applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+      guard++;
+    }
+  } else {
+    // اعتبارسنجی کران‌دار شروع (حداکثر ۲۰ تلاش): نه واژه‌ی هدفِ ازپیش‌آماده و
+    // نه حلِ شانسی با یک لغزش تک‌محوره‌ی ±۱. هر تلاش یک برهم‌زدن دو‌محوره‌ی
+    // تازه از همان پایه است؛ اگر هیچ تلاشی کاملاً معتبر نشد (روی ۳×۳ تنگ است)
+    // بهترین نامزدِ دیده‌شده — نخست کمترین واژه‌ی آماده، بعد کمترین حل تک‌گامی —
+    // نگه داشته می‌شود. همه‌ی تلاش‌ها لغزش حلقوی‌اند و مسیر حل حفظ می‌شود.
+    const baseSnapshot = snapshotCells(cells);
+    const baseMovesLength = moves.length;
+    let bestScore = spawnBoardScore(cells, N, targetSet);
+    let bestSnapshot = snapshotCells(cells);
+    let bestMovesLength = moves.length;
+    let valid = bestScore.preformed === 0 && bestScore.oneStepSolves === 0;
+
+    for (let attempt = 0; attempt < 20 && !valid; attempt++) {
+      restoreCells(cells, baseSnapshot);
+      moves.length = baseMovesLength;
+      applyTwoAxisScramble(N, rng, applyMove);
+      const score = spawnBoardScore(cells, N, targetSet);
+
+      if (score.preformed < bestScore.preformed ||
+          (score.preformed === bestScore.preformed && score.oneStepSolves < bestScore.oneStepSolves)) {
+        bestScore = score;
+        bestSnapshot = snapshotCells(cells);
+        bestMovesLength = moves.length;
+      }
+      valid = score.preformed === 0 && score.oneStepSolves === 0;
+    }
+
+    if (!valid) {
+      restoreCells(cells, bestSnapshot);
+      moves.length = bestMovesLength;
+    }
   }
 
   return { cells, targets, gridSize: N, moves };
