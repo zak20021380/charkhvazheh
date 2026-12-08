@@ -66,6 +66,11 @@ const LETTER_WEIGHTS = [
 ];
 const VOWEL_CONNECTORS = new Set(['ا', 'و', 'ی', 'ه', 'ر', 'ن']);
 
+// حوضچه‌ی تمیزِ حروف پرکننده‌ی روزمره و حروف نادر/پرهزینه‌ای که هرگز نباید
+// به‌عنوان کاشی پرکننده‌ی تصادفی بیایند (مگر اینکه در واژه‌ی هدف همین مرحله باشند)
+const CLEAN_FILLER_POOL = ['ا', 'ن', 'ر', 'د', 'م', 'س', 'ت', 'ب', 'ک', 'ی', 'و', 'ه', 'ل'];
+const RARE_FILLER_LETTERS = ['ث', 'ذ', 'ض', 'ظ', 'ط', 'غ', 'ق', 'ص', 'ح', 'ع', 'پ', 'چ', 'ژ'];
+
 
 /********************************************************************
  * ۴. طرح مرحله، مولد قطعی (Seeded) و حافظه‌ی محلی
@@ -327,6 +332,44 @@ function weightedLetter(rand, contextLetters) {
   return 'ا';
 }
 
+// انتخاب حرف پرکننده‌ی تمیز و قابل‌حدس برای پر کردن اولیه‌ی تخته:
+// فقط از حوضچه‌ی روزمره برمی‌دارد؛ حرف نادر فقط وقتی مجاز است که عین همان حرف
+// در یکی از واژه‌های هدف (`goalWords`) مرحله‌ی جاری باشد. حرفی که روی تخته
+// از پیش دست‌کم ۲ بار آمده هرگز به‌عنوان پرکننده اضافه نمی‌شود؛ اگر همه‌ی
+// حوضچه دست‌کم ۲ بار آمده باشند، کم‌شمارترین حرف حوضچه برمی‌گردد.
+function pickCleanFillerLetter(rand, contextLetters, goalWords) {
+  const random = typeof rand === 'function' ? rand : Math.random;
+  const goals = Array.isArray(goalWords) ? goalWords : state.targetWords;
+  const goalLetters = new Set();
+  goals.forEach(word => {
+    normalizeWord(String(word || '')).split('').forEach(ch => goalLetters.add(ch));
+  });
+
+  const pool = CLEAN_FILLER_POOL.slice();
+  RARE_FILLER_LETTERS.forEach(ch => {
+    if (goalLetters.has(ch)) pool.push(ch);
+  });
+
+  const counts = {};
+  (contextLetters || []).forEach(ch => {
+    if (ch) counts[ch] = (counts[ch] || 0) + 1;
+  });
+
+  const eligible = pool.filter(ch => (counts[ch] || 0) < 2);
+  if (eligible.length) {
+    const index = Math.floor(random() * eligible.length);
+    return eligible[Math.max(0, Math.min(eligible.length - 1, index))];
+  }
+
+  let best = pool[0];
+  let bestCount = Infinity;
+  pool.forEach(ch => {
+    const count = counts[ch] || 0;
+    if (count < bestCount) { bestCount = count; best = ch; }
+  });
+  return best;
+}
+
 let seedBag = [];
 function pickSmartLetter(currentGridLetters = []) {
   if (seedBag.length === 0 && Math.random() < 0.35) {
@@ -372,16 +415,22 @@ function emptyCellMatrix(N) {
   );
 }
 
-function pickTargetWords(lengths, rng) {
+// آخرین مرحله‌ی ساخته‌شده و واژه‌های هدفش؛ برای جلوگیری از تکرار واژه‌های
+// هدف در دو مرحله‌ی پشت‌سرهم (فقط وقتی مرحله‌ی تازه دقیقاً بعدیِ قبلی است)
+let lastBuiltLevelNum = null;
+let lastBuiltTargetWords = [];
+
+function pickTargetWords(lengths, rng, excludeWords) {
   const chosen = [];
   const used = new Set();
+  const excluded = new Set(Array.isArray(excludeWords) ? excludeWords : []);
 
   lengths.forEach(len => {
     const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
     if (!pool.length) return;
     let word = pool[rng.int(pool.length)];
     let guard = 0;
-    while (used.has(word) && guard < 60) {
+    while ((used.has(word) || excluded.has(word)) && guard < 60) {
       word = pool[rng.int(pool.length)];
       guard++;
     }
@@ -451,17 +500,23 @@ function shiftCells(cells, axis, index, steps) {
   }
 }
 
-function fillEmptyCells(cells, N, rng) {
+function fillEmptyCells(cells, N, rng, goalWords) {
   const letters = [];
+  const placedTargets = [];
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       if (cells[r][c].letter) letters.push(cells[r][c].letter);
+      if (cells[r][c].isTarget) placedTargets.push(cells[r][c].letter);
     }
   }
+  // واژه‌های هدف همین مرحله (از فراخواننده) وگرنه حروف خانه‌های هدفِ چیده‌شده
+  const goals = Array.isArray(goalWords) ? goalWords : placedTargets;
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       if (cells[r][c].letter) continue;
-      const ch = weightedLetter(rng, letters);
+      // شمارش `letters` شمارش کل تخته در حین پر کردن است: سقف تکرار پرکننده
+      // و حوضچه‌ی تمیز هر دو در pickCleanFillerLetter اعمال می‌شوند
+      const ch = pickCleanFillerLetter(rng, letters, goals);
       letters.push(ch);
       cells[r][c] = { letter: ch, isTarget: false };
     }
@@ -532,6 +587,9 @@ function buildLevelBoard(levelNum, nonce) {
   const plan = getLevelPlan(levelNum);
   const N = plan.gridSize;
   const seed = levelSeed(levelNum, nonce);
+  // واژه‌های هدف مرحله‌ی بلافاصله‌ی قبلی تکرار نمی‌شوند (اگر مرحله‌ای رد شده
+  // باشد یا بازسازی همان مرحله باشد، استثنایی اعمال نمی‌شود)
+  const adjacentExclude = lastBuiltLevelNum === levelNum - 1 ? lastBuiltTargetWords : [];
 
   let cells = null;
   let targets = [];
@@ -540,7 +598,7 @@ function buildLevelBoard(levelNum, nonce) {
   for (let attempt = 1; attempt <= 24 && !cells; attempt++) {
     const rng = createRng(`${seed}:layout:${attempt}`);
     const trialCells = emptyCellMatrix(N);
-    const trialTargets = pickTargetWords(plan.lengths, rng);
+    const trialTargets = pickTargetWords(plan.lengths, rng, adjacentExclude);
     let ok = trialTargets.length > 0;
 
     for (const word of trialTargets) {
@@ -557,7 +615,16 @@ function buildLevelBoard(levelNum, nonce) {
     plan.lengths.forEach((len, i) => {
       const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
       if (!pool.length || i >= N) return;
-      const word = pool[i % pool.length];
+      let word = pool[i % pool.length];
+      if (adjacentExclude.indexOf(word) !== -1) {
+        for (let offset = 1; offset < pool.length; offset++) {
+          const candidate = pool[(i + offset) % pool.length];
+          if (adjacentExclude.indexOf(candidate) === -1 && targets.indexOf(candidate) === -1) {
+            word = candidate;
+            break;
+          }
+        }
+      }
       for (let k = 0; k < word.length && k < N; k++) {
         // چیدمان راست‌به‌چپ: حرف اول در راست‌ترین خانه
         cells[i][word.length - 1 - k] = { letter: word[k], isTarget: true };
@@ -567,7 +634,9 @@ function buildLevelBoard(levelNum, nonce) {
   }
 
   const rng = createRng(`${seed}:scramble`);
-  fillEmptyCells(cells, N, rng);
+  lastBuiltLevelNum = levelNum;
+  lastBuiltTargetWords = targets.slice();
+  fillEmptyCells(cells, N, rng, targets);
 
   // مسیر حل: وارونِ این حرکت‌ها (به ترتیب معکوس) تخته را حل می‌کند
   const moves = [];
@@ -597,7 +666,19 @@ function buildLevelBoard(levelNum, nonce) {
       const free = match.cells.filter(pos => !cells[pos.r][pos.c].isTarget);
       if (!free.length) continue;
       const spot = free[rng.int(free.length)];
-      cells[spot.r][spot.c] = { letter: weightedLetter(rng, []), isTarget: false };
+      const boardLetters = [];
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (r === spot.r && c === spot.c) continue;
+          if (cells[r][c].letter) boardLetters.push(cells[r][c].letter);
+        }
+      }
+      const currentLetter = cells[spot.r][spot.c].letter;
+      let freshLetter = pickCleanFillerLetter(rng, boardLetters, targets);
+      for (let retry = 0; freshLetter === currentLetter && retry < 6; retry++) {
+        freshLetter = pickCleanFillerLetter(rng, boardLetters, targets);
+      }
+      cells[spot.r][spot.c] = { letter: freshLetter, isTarget: false };
       changed = true;
     }
     if (!changed) break;
