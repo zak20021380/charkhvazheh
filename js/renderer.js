@@ -2314,13 +2314,13 @@ function tileSpriteBundle(tile, px, py, paintSize, flagBits, bright) {
   return bundle;
 }
 
-function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = false) {
+function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = false, hintLift = 1) {
   if (!(size > 0)) return;
 
   const { sx, sy } = renderScale;
   const cx = drawX + size / 2;
   const cy = drawY + size / 2 + (tile.yOffset || 0);
-  const scale = tile.scale === undefined ? 1 : tile.scale;
+  const scale = (tile.scale === undefined ? 1 : tile.scale) * (hintLift || 1);
   const matched = !!tile.matched;
   const locked = matched && !!tile.locked;
 
@@ -3018,30 +3018,219 @@ function paintBoardFinale(now, g, overlay = false) {
 }
 
 /* ── نشانه‌های جهت‌دار راهنما ────────────────────────────────────────────
- *  روی ردیف/ستونِ هایلایت‌شده، ردیفی از شِوِرون‌های فیروزه‌ی شوش + طلای
- *  چکش‌خورده در جهتِ دقیقِ لغزش می‌لغزد و در دو لبه‌ی نوار محو می‌شود.
- *  نوار در حاشیه‌ی پایین/کنارِ خانه‌ها می‌نشیند تا حروف خوانا بمانند.
- *  اگر گامِ راهنما بیشتر از یکی باشد، نشان «×۲» روی لبه‌ی پیشرو چاپ می‌شود.
+ *  موج نور روی کانالِ هایلایت‌شده در جهتِ دقیقِ لغزش می‌لغزد و شِوِرونِ
+ *  پرکنتراست داخل پیلِ لاجوردی روی لبه‌ی پیشرو می‌نشیند تا حروف خوانا
+ *  بمانند. اگر گامِ راهنما بیشتر از یکی باشد، نشان «×۲» روی لبه‌ی پیشرو
+ *  چاپ می‌شود.
  * ────────────────────────────────────────────────────────────────────── */
-function strokeHintChevron(g, cx, cy, half, dir, axis, color, width, alpha) {
-  if (alpha <= 0.01) return;
-  g.save();
-  g.globalAlpha = Math.min(1, alpha);
-  g.strokeStyle = color;
-  g.lineWidth = width;
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
+/* ── Hint lane spotlight system ──────────────────────────────────────────
+ * Smoked lapis veil over non-target tiles + a padded Royal Lapis channel
+ * behind the hinted lane + a idle-only directional nudge + a light sweep
+ * and a dark pill with high-contrast chevrons on the leading rim.
+ * Layered translucent fills/strokes only: no shadowBlur in the hot loop,
+ * no per-frame object/string allocation (track geometry + glyph font are
+ * reused module objects / cached strings). */
+const HINT_VEIL_FILL = 'rgba(6, 13, 34, 0.44)';
+const HINT_TRACK_FILL = 'rgba(9, 24, 62, 0.52)';
+const HINT_PILL_FILL = 'rgba(7, 17, 46, 0.88)';
+const HINT_TURQ_RIM = '#28E0D0';
+const HINT_GOLD_RIM = '#FFD54F';
+const HINT_LIFT_SCALE = 1.035;
+const HINT_NUDGE_MS = 1350;
+const HINT_NUDGE_PX = 4;
+const HINT_GLYPH_RIGHT = '»';
+const HINT_GLYPH_LEFT = '«';
+const HINT_GLYPH_DOWN = '▼';
+const HINT_GLYPH_UP = '▲';
+
+const hintTrackGeom = { x: 0, y: 0, w: 0, h: 0, r: 0, dir: 1, isRow: true, index: -1 };
+
+function computeHintTrack(L) {
+  const hint = state.hint;
+  if (!hint) return null;
+  const i = hint.index;
+  if (!(i >= 0 && i < gridSize)) return null;
+  const isRow = hint.axis === 'ROW';
+  const grow = Math.max(4, L.tile * 0.045, L.gap * 0.6);
+  hintTrackGeom.isRow = isRow;
+  hintTrackGeom.index = i;
+  hintTrackGeom.dir = hint.dir ? (hint.dir > 0 ? 1 : -1) : ((hint.shift || 0) < 0 ? -1 : 1);
+  hintTrackGeom.x = (isRow ? L.x : L.x + i * L.pitch) - grow;
+  hintTrackGeom.y = (isRow ? L.y + i * L.pitch : L.y) - grow;
+  hintTrackGeom.w = (isRow ? L.span : L.tile) + grow * 2;
+  hintTrackGeom.h = (isRow ? L.tile : L.span) + grow * 2;
+  hintTrackGeom.r = Math.max(7, L.tile * 0.19) + grow;
+  return hintTrackGeom;
+}
+
+function drawHintDiamond(g, cx, cy, r) {
   g.beginPath();
-  if (axis === 'ROW') {
-    g.moveTo(cx - half * 0.55 * dir, cy - half);
-    g.lineTo(cx + half * 0.55 * dir, cy);
-    g.lineTo(cx - half * 0.55 * dir, cy + half);
-  } else {
-    g.moveTo(cx - half, cy - half * 0.55 * dir);
-    g.lineTo(cx, cy + half * 0.55 * dir);
-    g.lineTo(cx + half, cy - half * 0.55 * dir);
-  }
+  g.moveTo(cx, cy - r);
+  g.lineTo(cx + r, cy);
+  g.lineTo(cx, cy + r);
+  g.lineTo(cx - r, cy);
+  g.closePath();
+  g.fill();
+}
+
+// Padded Royal Lapis channel behind the hinted lane: wide translucent
+// halo strokes + lapis fill + crisp turquoise rim + gold accent inset.
+function drawHintTrack(g, L, now, reduced) {
+  const geom = computeHintTrack(L);
+  if (!geom) return null;
+  const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0045);
+  g.save();
+  g.globalAlpha = 0.16 + pulse * 0.08;
+  g.strokeStyle = HINT_TURQ_RIM;
+  g.lineWidth = Math.max(7, L.tile * 0.17);
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
   g.stroke();
+
+  g.globalAlpha = 1;
+  g.fillStyle = HINT_TRACK_FILL;
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.fill();
+
+  g.globalAlpha = 0.18 + pulse * 0.09;
+  g.strokeStyle = HINT_GOLD_RIM;
+  g.lineWidth = Math.max(3, L.tile * 0.07);
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.stroke();
+
+  g.globalAlpha = 0.82 + pulse * 0.18;
+  g.strokeStyle = HINT_TURQ_RIM;
+  g.lineWidth = Math.max(2, L.tile * 0.04);
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.stroke();
+  g.restore();
+  return geom;
+}
+
+// Smoked Royal Lapis veil over every tile outside the hinted lane,
+// matching each tile's rounded corners (and its live scale/yOffset).
+function drawHintVeil(g, L, geom) {
+  if (!geom) return;
+  const tile = L.tile;
+  const finaleOn = !!(boardFinale && boardFinale.active);
+  g.save();
+  g.fillStyle = HINT_VEIL_FILL;
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      if (geom.isRow ? r === geom.index : c === geom.index) continue;
+      if (finaleOn && finaleHiddenCells.has(r + '.' + c)) continue;
+      const t = state.grid[r] && state.grid[r][c];
+      let sz = tile;
+      let yo = 0;
+      if (t) {
+        const s = t.scale === undefined ? 1 : t.scale;
+        sz = tile * s;
+        yo = t.yOffset || 0;
+      }
+      const bx = L.x + c * L.pitch;
+      const by = L.y + r * L.pitch;
+      drawRoundedRect(g, bx + (tile - sz) / 2, by + (tile - sz) / 2 + yo, sz, sz, Math.max(6, sz * 0.23));
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+// Luminous light-sweep wave gliding along the track in the swipe
+// direction: three layered translucent bands clipped to the channel.
+function drawHintLightSweep(g, L, now, reduced, geom) {
+  if (!geom) return;
+  const tile = L.tile;
+  const laneLen = geom.isRow ? geom.w : geom.h;
+  const bandW = tile * 0.85;
+  let s;
+  if (reduced) {
+    s = laneLen * 0.42;
+    if (geom.dir < 0) s = laneLen - s;
+  } else {
+    s = -bandW + (now % 1900) / 1900 * (laneLen + bandW * 2);
+    if (geom.dir < 0) s = laneLen - s;
+  }
+  g.save();
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.clip();
+  for (let k = 2; k >= 0; k--) {
+    const centre = s - geom.dir * k * tile * 0.3;
+    const bw = bandW * (1 - k * 0.18);
+    g.globalAlpha = k === 0 ? 0.15 : (k === 1 ? 0.1 : 0.06);
+    g.fillStyle = k === 0 ? HINT_GOLD_RIM : HINT_TURQ_RIM;
+    if (geom.isRow) g.fillRect(geom.x + centre - bw / 2, geom.y, bw, geom.h);
+    else g.fillRect(geom.x, geom.y + centre - bw / 2, geom.w, bw);
+  }
+  g.restore();
+  g.globalAlpha = 1;
+}
+
+let hintGlyphFontSize = -1;
+let hintGlyphFont = '';
+
+// High-contrast chevron (« » / ▲ ▼) in a dark lapis pill anchored on the
+// leading rim corner of the lane, so it never blends into cream tiles.
+function drawHintChevronPill(g, L, now, reduced, geom) {
+  if (!geom) return;
+  const tile = L.tile;
+  const inset = Math.max(3, tile * 0.055);
+  let pw, ph, px, py;
+  if (geom.isRow) {
+    pw = Math.max(28, tile * 0.64);
+    ph = Math.max(19, tile * 0.36);
+    px = geom.dir > 0 ? geom.x + geom.w - pw - inset : geom.x + inset;
+    py = geom.y + inset;
+  } else {
+    pw = Math.max(19, tile * 0.36);
+    ph = Math.max(28, tile * 0.64);
+    px = geom.x + inset;
+    py = geom.dir > 0 ? geom.y + geom.h - ph - inset : geom.y + inset;
+  }
+  const radius = Math.min(pw, ph) * 0.5;
+  const phase = (now % HINT_NUDGE_MS) / HINT_NUDGE_MS;
+  const bob = reduced ? 0 : 2.2 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+  const pulse = reduced ? 1 : 0.88 + 0.12 * Math.sin(now * 0.006);
+  const glyph = geom.isRow
+    ? (geom.dir > 0 ? HINT_GLYPH_RIGHT : HINT_GLYPH_LEFT)
+    : (geom.dir > 0 ? HINT_GLYPH_DOWN : HINT_GLYPH_UP);
+  const fontSize = Math.round(Math.max(14, geom.isRow ? ph * 1.45 : pw * 1.2));
+  if (fontSize !== hintGlyphFontSize) {
+    hintGlyphFontSize = fontSize;
+    hintGlyphFont = '900 ' + fontSize + "px 'Vazirmatn', sans-serif";
+  }
+  const dx = geom.isRow ? geom.dir : 0;
+  const dy = geom.isRow ? 0 : geom.dir;
+  const gx = px + pw / 2 + dx * bob;
+  const gy = py + ph / 2 + dy * bob;
+
+  g.save();
+  g.globalAlpha = 1;
+  g.fillStyle = HINT_PILL_FILL;
+  drawRoundedRect(g, px, py, pw, ph, radius);
+  g.fill();
+
+  const outerW = Math.max(1.4, tile * 0.028);
+  g.globalAlpha = 0.95;
+  g.strokeStyle = HINT_TURQ_RIM;
+  g.lineWidth = outerW;
+  drawRoundedRect(g, px, py, pw, ph, radius);
+  g.stroke();
+
+  g.globalAlpha = pulse;
+  g.strokeStyle = HINT_GOLD_RIM;
+  g.lineWidth = Math.max(1, tile * 0.018);
+  drawRoundedRect(g, px + 3, py + 3, pw - 6, ph - 6, Math.max(3, radius - 3));
+  g.stroke();
+
+  g.font = hintGlyphFont;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.globalAlpha = 0.9;
+  g.fillStyle = HINT_TURQ_RIM;
+  g.fillText(glyph, gx - dx * 1.3, gy - dy * 1.3);
+  g.globalAlpha = 0.92 + 0.08 * pulse;
+  g.fillStyle = HINT_GOLD_RIM;
+  g.fillText(glyph, gx, gy);
   g.restore();
 }
 
@@ -3089,55 +3278,16 @@ function drawHintStepBadge(g, L, hint, dir, stepsLeft) {
 function drawHintDirectionCues(g, L, now) {
   const hint = state.hint;
   if (!hint) return;
-  const i = hint.index;
-  if (!(i >= 0 && i < gridSize)) return;
+  if (!(hint.index >= 0 && hint.index < gridSize)) return;
 
-  const isRow = hint.axis === 'ROW';
-  const dir = hint.dir || (hint.shift < 0 ? -1 : 1);
-  const stepsLeft = Math.max(1, hint.remaining != null ? hint.remaining : (hint.steps || 1));
+  const geom = computeHintTrack(L);
+  if (!geom) return;
   const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  const stepsLeft = Math.max(1, hint.remaining != null ? hint.remaining : (hint.steps || 1));
 
-  const { x: gridX, y: gridY, tile, pitch, span } = L;
-  const laneCenter = isRow
-    ? gridY + i * pitch + tile * 0.8
-    : gridX + i * pitch + tile * 0.8;
-  const laneStart = isRow ? gridX : gridY;
-  const laneLen = span;
-
-  const half = Math.max(2.4, tile * 0.1);
-  const strokeW = Math.max(1.7, tile * 0.036);
-  const spacing = tile * 0.36;
-  const fadeEdge = Math.max(6, tile * 0.28);
-  const trailCount = 5;
-
-  // دوره‌ی آرام ~۲.۸ ثانیه؛ کاهش حرکت ⇒ شِوِرون‌ها ساکن می‌مانند
-  const phase = reduced ? 0.34 : ((now * 0.00036) % 1);
-  const travel = Math.max(0, laneLen - tile * 0.2);
-  const lead = dir > 0
-    ? laneStart + tile * 0.1 + phase * travel
-    : laneStart + laneLen - tile * 0.1 - phase * travel;
-
-  for (let k = 0; k < trailCount; k++) {
-    const along = lead - dir * k * spacing;
-    const fromStart = along - laneStart;
-    if (fromStart < -half || fromStart > laneLen + half) continue;
-
-    const edge = Math.min(fromStart, laneLen - fromStart);
-    const alpha = Math.max(0, Math.min(1, edge / fadeEdge));
-    if (alpha <= 0.02) continue;
-
-    const cx = isRow ? along : laneCenter;
-    const cy = isRow ? laneCenter : along;
-    const axis = isRow ? 'ROW' : 'COL';
-    const trail = 1 - k * 0.12;                       // شِوِرونِ پیشرو روشن‌ترین است
-    const breathe = 0.66 + 0.2 * (0.5 + 0.5 * Math.sin(now * 0.006 + k * 1.7));
-
-    // هاله‌ی فیروزه‌ی شوش، سپس مغزِ طلای چکش‌خورده
-    strokeHintChevron(g, cx, cy, half, dir, axis, '#1CE0D0', strokeW * 2.8, 0.34 * alpha * trail);
-    strokeHintChevron(g, cx, cy, half, dir, axis, '#FFD54F', strokeW, breathe * alpha * trail);
-  }
-
-  if (stepsLeft > 1) drawHintStepBadge(g, L, hint, dir, stepsLeft);
+  drawHintLightSweep(g, L, now, reduced, geom);
+  drawHintChevronPill(g, L, now, reduced, geom);
+  if (stepsLeft > 1) drawHintStepBadge(g, L, hint, geom.dir, stepsLeft);
 }
 
 /* ============================================================================
@@ -3291,6 +3441,24 @@ function renderBoard(now) {
   //    می‌شد که هیچ پیکسلی نمی‌کشید — حالا کاملاً حذف شده است.
   drawMatchConnectors(L);
 
+  // Hint track behind the tiles + idle directional nudge (zero while any
+  // drag/snap is in progress, zero under reduced motion; the demand loop
+  // already stays awake only while a hint is active).
+  const hintReduced = state.hint
+    ? (typeof prefersReducedMotion === 'function' && prefersReducedMotion())
+    : false;
+  const hintGeom = state.hint ? drawHintTrack(ctx, L, now, hintReduced) : null;
+  const hintIsDragging = !!(state.drag &&
+    (state.drag.active || state.mode === 'DRAGGING' || state.mode === 'SNAPPING'));
+  let hintNudgeX = 0;
+  let hintNudgeY = 0;
+  if (hintGeom && !hintReduced && !hintIsDragging) {
+    const nudgePhase = (now % HINT_NUDGE_MS) / HINT_NUDGE_MS;
+    const nudgeAmt = HINT_NUDGE_PX * (0.5 - 0.5 * Math.cos(nudgePhase * Math.PI * 2));
+    if (hintGeom.isRow) hintNudgeX = hintGeom.dir * nudgeAmt;
+    else hintNudgeY = hintGeom.dir * nudgeAmt;
+  }
+
   // هاله‌ی لبه‌ی «طلای چکش‌خورده و فیروزه‌ی شوش» پیرامون ردیف/ستون در حال لغزش
   // (پشت اسلب‌ها رسم می‌شود، پس در شکاف‌ها و پیرامون نوار دیده می‌شود)
   if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {
@@ -3338,44 +3506,45 @@ function renderBoard(now) {
       const isDraggingCol = (state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis === 'COL' && state.drag.index === c;
 
       const isHinted = (hintLineAxis === 'ROW' && hintLineIndex === r) || (hintLineAxis === 'COL' && hintLineIndex === c);
+      const hintLift = isHinted ? HINT_LIFT_SCALE : 1;
 
-      const baseX = gridX + c * pitch;
-      const baseY = gridY + r * pitch;
+      const baseX = gridX + c * pitch + (isHinted ? hintNudgeX : 0);
+      const baseY = gridY + r * pitch + (isHinted ? hintNudgeY : 0);
 
       if (isDraggingRow) {
         // نوار نقاله‌ی افقی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
         if (Math.abs(state.drag.offsetPx) < 0.001) {
-          drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol);
+          drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
         } else {
           const rel = (((baseX - gridX + state.drag.offsetPx) % period) + period) % period;
           const wrappedX = gridX + rel;
-          drawSingleTile(tileObj, wrappedX, baseY, tile, isHinted, isDraggingRow || isDraggingCol);
+          drawSingleTile(tileObj, wrappedX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
           if (wrappedX + tile > gridX + period) {
-            drawSingleTile(tileObj, wrappedX - period, baseY, tile, isHinted, isDraggingRow || isDraggingCol);
+            drawSingleTile(tileObj, wrappedX - period, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
           if (wrappedX < gridX + tile) {
-            drawSingleTile(tileObj, wrappedX + period, baseY, tile, isHinted, isDraggingRow || isDraggingCol);
+            drawSingleTile(tileObj, wrappedX + period, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
         }
       } else if (isDraggingCol) {
         // نوار نقاله‌ی عمودی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
         if (Math.abs(state.drag.offsetPx) < 0.001) {
-          drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol);
+          drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
         } else {
           const rel = (((baseY - gridY + state.drag.offsetPx) % period) + period) % period;
           const wrappedY = gridY + rel;
-          drawSingleTile(tileObj, baseX, wrappedY, tile, isHinted, isDraggingRow || isDraggingCol);
+          drawSingleTile(tileObj, baseX, wrappedY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
           if (wrappedY + tile > gridY + period) {
-            drawSingleTile(tileObj, baseX, wrappedY - period, tile, isHinted, isDraggingRow || isDraggingCol);
+            drawSingleTile(tileObj, baseX, wrappedY - period, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
           if (wrappedY < gridY + tile) {
-            drawSingleTile(tileObj, baseX, wrappedY + period, tile, isHinted, isDraggingRow || isDraggingCol);
+            drawSingleTile(tileObj, baseX, wrappedY + period, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
         }
       } else {
-        drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol);
+        drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
       }
     }
   }
@@ -3383,50 +3552,53 @@ function renderBoard(now) {
   // مُهرِ اسپرایت‌ها transform را جابه‌جا می‌کند؛ به transform پایه برگرد
   ctx.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
 
+  // Spotlight isolation: smoked lapis veil over every non-target tile.
+  if (hintGeom) drawHintVeil(ctx, L, hintGeom);
+
   paintBoardFinale(now, ctx);
 
   // ۳. قاب رونیکِ تپنده‌ی «فیروزه‌ی شوش و طلای چکش‌خورده» روی ردیف/ستون پیشنهاد شده
-  if (state.hint) {
-    const i = state.hint.index;
-    if (i >= 0 && i < gridSize) {
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
-      const grow = Math.max(2, L.gap * 0.5);
-      const hx = (state.hint.axis === 'ROW' ? gridX : gridX + i * pitch) - grow;
-      const hy = (state.hint.axis === 'ROW' ? gridY + i * pitch : gridY) - grow;
-      const hw = (state.hint.axis === 'ROW' ? span : tile) + grow * 2;
-      const hh = (state.hint.axis === 'ROW' ? tile : span) + grow * 2;
-      const hr = cellRadius + grow;
-      const rimW = Math.max(2.5, tile * 0.055);
+  if (hintGeom) {
+    const pulse = hintReduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.008);
+    const hx = hintGeom.x;
+    const hy = hintGeom.y;
+    const hw = hintGeom.w;
+    const hh = hintGeom.h;
+    const hr = hintGeom.r;
+    const rimW = Math.max(2.5, tile * 0.055);
 
-      ctx.save();
-      ctx.strokeStyle = `rgba(28, 224, 208, ${0.5 + pulse * 0.5})`;   // فیروزه‌ی شوش #1CE0D0
-      ctx.lineWidth = rimW;
-      drawRoundedRect(ctx, hx, hy, hw, hh, hr);
-      ctx.stroke();
+    ctx.save();
+    // Layered translucent halo (no shadowBlur), then crisp rims.
+    ctx.globalAlpha = 0.18 + pulse * 0.1;
+    ctx.strokeStyle = HINT_TURQ_RIM;
+    ctx.lineWidth = Math.max(6, tile * 0.12);
+    drawRoundedRect(ctx, hx, hy, hw, hh, hr);
+    ctx.stroke();
 
-      const innerW = Math.max(1.2, tile * 0.022);
-      ctx.strokeStyle = `rgba(255, 213, 79, ${0.45 + pulse * 0.55})`;  // طلای چکش‌خورده #FFD54F
-      ctx.lineWidth = innerW;
-      drawRoundedRect(ctx, hx + rimW, hy + rimW, hw - rimW * 2, hh - rimW * 2, Math.max(4, hr - rimW));
-      ctx.stroke();
+    ctx.globalAlpha = 0.72 + pulse * 0.28;
+    ctx.strokeStyle = HINT_TURQ_RIM;
+    ctx.lineWidth = rimW;
+    drawRoundedRect(ctx, hx, hy, hw, hh, hr);
+    ctx.stroke();
 
-      // نشانه‌های رونیکِ چهار گوشه (الماس‌های طلاییِ تپنده)
-      const rune = Math.max(2.4, tile * 0.05);
-      ctx.fillStyle = `rgba(255, 213, 79, ${0.6 + pulse * 0.4})`;
-      [[hx, hy], [hx + hw, hy], [hx, hy + hh], [hx + hw, hy + hh]].forEach(([rx, ry]) => {
-        ctx.beginPath();
-        ctx.moveTo(rx, ry - rune);
-        ctx.lineTo(rx + rune, ry);
-        ctx.lineTo(rx, ry + rune);
-        ctx.lineTo(rx - rune, ry);
-        ctx.closePath();
-        ctx.fill();
-      });
-      ctx.restore();
-    }
+    const innerW = Math.max(1.2, tile * 0.022);
+    ctx.globalAlpha = 0.62 + pulse * 0.38;
+    ctx.strokeStyle = HINT_GOLD_RIM;
+    ctx.lineWidth = innerW;
+    drawRoundedRect(ctx, hx + rimW, hy + rimW, hw - rimW * 2, hh - rimW * 2, Math.max(4, hr - rimW));
+    ctx.stroke();
+
+    const rune = Math.max(2.4, tile * 0.05);
+    ctx.globalAlpha = 0.65 + pulse * 0.35;
+    ctx.fillStyle = HINT_GOLD_RIM;
+    drawHintDiamond(ctx, hx, hy, rune);
+    drawHintDiamond(ctx, hx + hw, hy, rune);
+    drawHintDiamond(ctx, hx, hy + hh, rune);
+    drawHintDiamond(ctx, hx + hw, hy + hh, rune);
+    ctx.restore();
   }
 
-  // ۳.۱ نشانه‌های جهت‌دار: شِوِرون‌های لغزان در جهت لغزش + نشان گام (×۲)
+  // ۳.۱ نشانه‌های جهت‌دار: موج نور + پیلِ شِوِرون در جهت لغزش + نشان گام (×۲)
   if (state.hint) drawHintDirectionCues(ctx, L, now);
 
   // ۳.۵ قاب رونیکِ تپنده‌ی حالت هدف‌گیری بمب: همه‌ی اسلب‌ها هدفِ مجازند
