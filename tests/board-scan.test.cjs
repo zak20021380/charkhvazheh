@@ -251,7 +251,7 @@ test('everyday four-letter bonus words are detected on any stage and fill the pi
   const everyday = ['فندک', 'آچار', 'چکمه', 'سینی', 'دکمه'];
 
   // مرحله‌های ۱۰/۳۰ (تخته‌ی ۴×۴) و ۴۵/۷۰ (تخته‌ی ۵×۵)
-  for (const stage of [10, 30, 45, 70]) {
+  for (const stage of [12, 30, 45, 70]) {
     for (const word of everyday) {
       for (const axis of ['ROW', 'COL']) {
         const g = game();
