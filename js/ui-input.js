@@ -1556,41 +1556,35 @@ const CHRONICLE_EVENTS = [
   ]
 ];
 
-// صندوقچه‌ی چوبی-برنجی روی پایه‌ی حکاکی‌شده (درپوش بسته + حالت باز)
+// صندوقچه‌ی مینیاتوری فیروزه‌ای-زرین با سکه‌های سرریز (درپوش بسته + حالت باز/دریافت‌شده)
 const CHEST_ART =
-  '<svg class="chest-art" viewBox="0 0 64 72" fill="none" aria-hidden="true">'
-  + '<ellipse cx="32" cy="67" rx="24" ry="4" fill="rgba(0,0,0,.42)"/>'
-  + '<path d="M9.5 63.5h45l-3.6-6.5h-37.8z" fill="url(#gWalnut)" stroke="#23140A" stroke-width=".8"/>'
-  + '<rect x="7" y="54" width="50" height="4.6" rx="2.3" fill="url(#gBrass)" stroke="#5B3A12" stroke-width=".7"/>'
-  + '<rect x="12" y="33" width="40" height="22" rx="3" fill="url(#gOak)" stroke="#6E3E12" stroke-width="1.2"/>'
-  + '<path d="M12 40.5h40M12 48h40" stroke="#6E3E12" stroke-opacity=".3" stroke-width="1"/>'
-  + '<rect x="12" y="33" width="40" height="4.5" fill="#6E3E12" fill-opacity=".26"/>'
-  + '<rect x="18" y="33" width="5.6" height="22" fill="url(#gBrass)"/>'
-  + '<rect x="40.4" y="33" width="5.6" height="22" fill="url(#gBrass)"/>'
+  '<svg class="chest-art" viewBox="0 0 20 16" fill="none" aria-hidden="true">'
   + '<g class="chest-lid">'
-  + '<path d="M12 33c0-8.5 6.5-13.5 20-13.5S52 24.5 52 33z" fill="url(#gOak)" stroke="#6E3E12" stroke-width="1.2"/>'
-  + '<path d="M18 33c0-6.4 2.4-10.2 4-12.2M46 33c0-6.4-2.4-10.2-4-12.2" stroke="url(#gBrass)" stroke-width="5.6"/>'
-  + '<rect x="26.5" y="27.5" width="11" height="13" rx="2.6" fill="url(#gBrass)" stroke="#FFF3C4" stroke-width="1"/>'
-  + '<circle cx="32" cy="32.6" r="1.9" fill="#3B1E02"/>'
-  + '<path d="M32 34v3.2" stroke="#3B1E02" stroke-width="1.7" stroke-linecap="round"/>'
+  + '<circle cx="5.4" cy="4.4" r="1.5" fill="url(#gGold)" stroke="#5E3604" stroke-width=".6"/>'
+  + '<circle cx="10" cy="3.3" r="1.7" fill="url(#gGold)" stroke="#5E3604" stroke-width=".6"/>'
+  + '<circle cx="14.6" cy="4.4" r="1.5" fill="url(#gGold)" stroke="#5E3604" stroke-width=".6"/>'
+  + '<path d="M3.4 7.4C3.4 4.8 6 3.3 10 3.3s6.6 1.5 6.6 4.1z" fill="url(#gTurq)" stroke="#FFE49E" stroke-width="1" stroke-linejoin="round"/>'
+  + '<rect x="2.8" y="7" width="14.4" height="6.4" rx="1.7" fill="url(#gTurqDeep)" stroke="#FFE49E" stroke-width="1"/>'
+  + '<rect x="5.4" y="3.9" width="1.7" height="9.5" fill="url(#gGold)" stroke="#8A4F04" stroke-width=".4"/>'
+  + '<rect x="12.9" y="3.9" width="1.7" height="9.5" fill="url(#gGold)" stroke="#8A4F04" stroke-width=".4"/>'
+  + '<rect x="8.1" y="6" width="3.8" height="4.6" rx="1.1" fill="url(#gGold)" stroke="#FFF9DB" stroke-width=".7"/>'
+  + '<circle cx="10" cy="8.2" r=".8" fill="#3B1E02"/>'
   + '</g>'
   + '<g class="chest-open">'
-  + '<path d="M13 27c0-9 7-15.5 19-15.5S51 18 51 27z" fill="url(#gOak)" stroke="#6E3E12" stroke-width="1.2"/>'
-  + '<path d="M13 33c0-4.6 8-8 19-8s19 3.4 19 8z" fill="#2F1B0B"/>'
-  + '<ellipse cx="32" cy="32" rx="17" ry="6" fill="url(#gGold)"/>'
-  + '<circle cx="24" cy="29.5" r="3.2" fill="url(#gGold)" stroke="#FFF3C4" stroke-width=".8"/>'
-  + '<circle cx="32" cy="27.5" r="3.7" fill="url(#gGold)" stroke="#FFF3C4" stroke-width=".8"/>'
-  + '<circle cx="40" cy="30" r="3.1" fill="url(#gGold)" stroke="#FFF3C4" stroke-width=".8"/>'
-  + '<path d="M19 15l1.3 2.8 2.8 1.3-2.8 1.3-1.3 2.8-1.3-2.8-2.8-1.3 2.8-1.3z" fill="#FFFBEB"/>'
-  + '<path d="M46 12l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#FFFBEB" opacity=".85"/>'
+  + '<path d="M3.4 6.2c0-2.5 2.6-4 6.6-4s6.6 1.5 6.6 4z" fill="url(#gTurq)" stroke="#FFE49E" stroke-width="1" opacity=".45"/>'
+  + '<rect x="2.8" y="7" width="14.4" height="6.4" rx="1.7" fill="url(#gTurqDeep)" stroke="#FFE49E" stroke-width="1"/>'
+  + '<path d="M6.3 10.1 8.7 12.4 13.6 7.5" stroke="#FFF9DB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
   + '</g></svg>';
+
+// نشان تاج/نگین سلطنتی متقارن روی لبه‌ی بالایی کاشی‌های شاخص (هر ۵ مرحله)
+const CREST_ART =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>';
 
 const menuScreen = document.getElementById('menu-screen');
 const gameScreen = document.getElementById('game-screen');
 const stageGrid = document.getElementById('stageGrid');
 const mapNodes = [];
 const mapChests = [];
-const mapScrolls = [];
 let activeScreen = 'menu';
 let viewEraIndex = 0;   // فصلی که کارت شاهانه اکنون نشان می‌دهد
 let selectedStageLevel = 1; // مرحله‌ی انتخاب‌شده در لوح سفرنامه
@@ -1616,18 +1610,27 @@ function buildMapNodes() {
   const frag = document.createDocumentFragment();
 
   for (let level = 1; level <= MAP_TOTAL; level++) {
+    const isMilestone = level % 5 === 0;
+    const isChest = level % 10 === 0;
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = 'map-node';
+    node.className = 'map-node'
+      + (isMilestone ? ' is-milestone' : '')
+      + (isChest ? ' is-chest' : '');
     node.dataset.level = String(level);
-    node.innerHTML =
-      `<span class="num">${toPersianNum(level)}</span>` +
-      '<svg class="node-lock" aria-hidden="true"><use href="#icoLock"/></svg>';
-    frag.appendChild(node);
-    mapNodes.push(node);
+    node.innerHTML = `<span class="num">${toPersianNum(level)}</span>`;
 
-    // صندوقچه‌ی هر ۱۰ مرحله: نشان کوچک روی خانه‌ی همان مرحله
-    if (level % 10 === 0) {
+    // نشان تاج سلطنتی متقارن روی لبه‌ی بالایی کاشی‌های شاخص (هر ۵ مرحله)
+    if (isMilestone) {
+      const crest = document.createElement('span');
+      crest.className = 'tile-crest';
+      crest.setAttribute('aria-hidden', 'true');
+      crest.innerHTML = CREST_ART;
+      node.appendChild(crest);
+    }
+
+    // صندوقچه‌ی مینیاتوری مراحل ۱۰، ۲۰، ... در مرکز پایین کاشی (بدون نشان گوشه)
+    if (isChest) {
       const chest = document.createElement('span');
       chest.className = 'map-chest';
       chest.dataset.level = String(level);
@@ -1636,15 +1639,8 @@ function buildMapNodes() {
       mapChests.push(chest);
     }
 
-    // طومار زرین رویدادهای شاخص: مراحل ۵، ۱۰، ۱۵ و ۲۰ هر فصل
-    if (level % 5 === 0) {
-      const scroll = document.createElement('span');
-      scroll.className = 'map-scroll';
-      scroll.dataset.level = String(level);
-      scroll.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoScroll"/></svg>';
-      node.appendChild(scroll);
-      mapScrolls.push(scroll);
-    }
+    frag.appendChild(node);
+    mapNodes.push(node);
   }
 
   stageGrid.appendChild(frag);
@@ -1674,11 +1670,6 @@ function updateMapStates() {
     const label = claimed ? 'دریافت شد' : eligible ? '+۱۲۰ سکه • دریافت' : 'قفل است';
     chest.querySelector('.chest-label').textContent = `مرحله ${toPersianNum(level)} • ${label}`;
     chest.setAttribute('aria-label', `صندوقچه مرحله ${toPersianNum(level)} • ${label}`);
-  });
-
-  mapScrolls.forEach(scroll => {
-    const level = Number(scroll.dataset.level);
-    scroll.classList.toggle('is-locked', level > state.level);
   });
 }
 
@@ -1730,7 +1721,18 @@ function renderChronicle(level) {
 
   const practiceBtn = document.getElementById('chroniclePracticeBtn');
   if (practiceBtn) {
-    practiceBtn.textContent = `تمرین مرحله ${toPersianNum(level)}`;
+    const label = `تمرین مرحله ${toPersianNum(level)}`;
+    let labelEl = practiceBtn.querySelector('.cta-label');
+    if (!labelEl) {
+      // مثلث پخش چپ‌گرا (◀) متناسب با جهت خوانش راست‌به‌چپ فارسی
+      practiceBtn.innerHTML =
+        '<svg class="cta-ico" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M16 5v14L5 12z" fill="currentColor"/>' +
+        '</svg>' +
+        '<span class="cta-label"></span>';
+      labelEl = practiceBtn.querySelector('.cta-label');
+    }
+    if (labelEl) labelEl.textContent = label;
     practiceBtn.dataset.level = String(level);
     practiceBtn.classList.toggle('is-hidden', !playable);
   }

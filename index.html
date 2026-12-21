@@ -1091,56 +1091,110 @@
       </div>
     </div>
 
-    <!-- STAGE TABLET MODAL — لوح لاجوردی سفرنامه و شبکه‌ی ۴×۵ مراحل فصلِ انتخاب‌شده -->
+    <!-- STAGE TABLET MODAL — لوح سلطنتی سفرنامه: مدالیون بالاسری، کتیبه‌ی دوپاره‌ی رویداد و شبکه‌ی ۵×۴ مراحل -->
     <div id="stageModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="stageModalTitle">
       <div class="q-card stage-card">
-        <!-- کتیبه‌ی خط میخی زرین روی لبه‌ی بالایی لوح -->
-        <svg class="stage-filigree" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true">
-          <g opacity="0.85">
-            <use href="#icoCunei" x="4" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="32" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="60" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="88" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="116" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="144" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="172" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="200" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="228" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="256" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="284" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="312" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="340" y="1" width="26" height="10"/>
-            <use href="#icoCunei" x="368" y="1" width="26" height="10"/>
-          </g>
-        </svg>
-        <!-- پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی -->
-        <svg class="stage-corner stage-corner--l" viewBox="0 0 40 30" aria-hidden="true"><use href="#icoLotusCorner"/></svg>
-        <svg class="stage-corner stage-corner--r" viewBox="0 0 40 30" aria-hidden="true"><use href="#icoLotusCorner"/></svg>
-
-        <div class="q-head">
-          <h3 id="stageModalTitle" class="q-title">سفرنامه و مراحل</h3>
-          <button class="q-close" type="button" data-close aria-label="بستن">
-            <svg aria-hidden="true"><use href="#icoClose"/></svg>
-          </button>
+        <!-- مدالیون گرد زرین با نشان بال‌دار شاهانه روی لبه‌ی بالایی لوح -->
+        <div class="stage-crest" aria-hidden="true">
+          <svg viewBox="0 0 72 60">
+            <g fill="url(#gGold)" stroke="#8A4F04" stroke-width="1" stroke-linejoin="round">
+              <path d="M27 29C21 19 11 16 2 19c6 3 10 6 12 11-5-2-9-1-12 2 6 1 11 3 16 5 5 1 9 0 9-3z"/>
+              <path d="M45 29c6-10 16-13 25-10-6 3-10 6-12 11 5-2 9-1 12 2-6 1-11 3-16 5-5 1-9 0-9-3z"/>
+            </g>
+            <g fill="none" stroke="#FFF3C4" stroke-width="1" stroke-linecap="round" opacity=".7">
+              <path d="M11 21c5 2 9 5 12 10M9 27c4 1 7 3 10 6"/>
+              <path d="M61 21c-5 2-9 5-12 10M63 27c-4 1-7 3-10 6"/>
+            </g>
+            <circle cx="36" cy="32" r="23" fill="url(#gGoldDeep)" stroke="#FFF3C4" stroke-width="1.5"/>
+            <circle cx="36" cy="32" r="19.6" fill="url(#gGold)" stroke="#8C5808" stroke-width=".9"/>
+            <circle cx="36" cy="32" r="17" fill="#0C1C45" stroke="#FFE49E" stroke-width="1.1"/>
+            <circle cx="36" cy="32" r="14.6" fill="none" stroke="#F5C249" stroke-width=".8" stroke-dasharray="1.4 2" opacity=".85"/>
+            <use href="#icoCrown" x="25" y="21" width="22" height="22"/>
+            <circle cx="13" cy="32" r="2.2" fill="url(#gTurq)" stroke="#FFF9DB" stroke-width=".6"/>
+            <circle cx="59" cy="32" r="2.2" fill="url(#gTurq)" stroke="#FFF9DB" stroke-width=".6"/>
+          </svg>
         </div>
-        <p id="stageModalSub" class="stage-sub">فصل اول • دوران مادها • دیاکو</p>
 
-        <!-- کارت سفرنامه‌ی تاریخی: رویداد شاخص بازه‌ی مرحله‌ی انتخاب‌شده -->
-        <section id="chronicleCard" class="chronicle-card" aria-live="polite">
-          <div class="chronicle-head">
-            <span class="chronicle-tag">
-              <svg aria-hidden="true"><use href="#icoScroll"/></svg>
-              <span>رویداد تاریخی</span>
-            </span>
-            <span id="chronicleStage" class="chronicle-stage"></span>
+        <!-- پیچک‌های نیلوفر کم‌رنگ در چهار گوشه‌ی لوح (پشت محتوا، بدون تماس با کاشی‌ها) -->
+        <div class="stage-filigree-layer" aria-hidden="true">
+          <svg class="stage-corner stage-corner--tl" viewBox="0 0 40 30"><use href="#icoLotusCorner"/></svg>
+          <svg class="stage-corner stage-corner--tr" viewBox="0 0 40 30"><use href="#icoLotusCorner"/></svg>
+          <svg class="stage-corner stage-corner--bl" viewBox="0 0 40 30"><use href="#icoLotusCorner"/></svg>
+          <svg class="stage-corner stage-corner--br" viewBox="0 0 40 30"><use href="#icoLotusCorner"/></svg>
+        </div>
+
+        <!-- نوار عنوان متقارن: عنوان و زیرعنوان در مرکز، دکمه‌ی گرد زرین بستن در گوشه‌ی چپ بالا -->
+        <header class="q-head stage-head">
+          <div class="stage-head-titles">
+            <h3 id="stageModalTitle" class="q-title">سفرنامه و مراحل</h3>
+            <p id="stageModalSub" class="stage-sub">فصل اول • دوران مادها • دیاکو</p>
           </div>
-          <h4 id="chronicleTitle" class="chronicle-title"></h4>
-          <p id="chronicleStory" class="chronicle-story"></p>
-          <p id="chronicleLock" class="chronicle-lock"></p>
-          <button id="chroniclePracticeBtn" class="chronicle-practice" type="button"></button>
-        </section>
+          <button class="q-close stage-close" type="button" data-close aria-label="بستن">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+        </header>
 
-        <div id="stageGrid" class="stage-grid" dir="rtl"></div>
+        <div class="stage-body">
+          <!-- لوح سفرنامه‌ی تاریخی: بخش راست متن رویداد، بخش چپ مهر گرد زرین با نشانگر مرحله -->
+          <section id="chronicleCard" class="chronicle-card" aria-live="polite">
+            <div class="chronicle-copy">
+              <div class="chronicle-head">
+                <span class="chronicle-tag">
+                  <span class="chronicle-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="#icoScroll"/></svg>
+                  </span>
+                  <span class="chronicle-tag-txt">رویداد تاریخی</span>
+                </span>
+              </div>
+              <h4 id="chronicleTitle" class="chronicle-title"></h4>
+              <p id="chronicleStory" class="chronicle-story"></p>
+              <p id="chronicleLock" class="chronicle-lock"></p>
+            </div>
+
+            <div class="chronicle-seal">
+              <svg class="seal-art" viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <path id="sealRay" d="M50 1.5 53.6 10.8 50 14.6 46.4 10.8Z" fill="url(#gGold)" stroke="#8C5808" stroke-width=".6" stroke-linejoin="round"/>
+                </defs>
+                <g>
+                  <use href="#sealRay"/>
+                  <use href="#sealRay" transform="rotate(22.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(45 50 50)"/>
+                  <use href="#sealRay" transform="rotate(67.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(90 50 50)"/>
+                  <use href="#sealRay" transform="rotate(112.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(135 50 50)"/>
+                  <use href="#sealRay" transform="rotate(157.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(180 50 50)"/>
+                  <use href="#sealRay" transform="rotate(202.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(225 50 50)"/>
+                  <use href="#sealRay" transform="rotate(247.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(270 50 50)"/>
+                  <use href="#sealRay" transform="rotate(292.5 50 50)"/>
+                  <use href="#sealRay" transform="rotate(315 50 50)"/>
+                  <use href="#sealRay" transform="rotate(337.5 50 50)"/>
+                </g>
+                <circle cx="50" cy="50" r="38.5" fill="url(#gGoldDeep)" stroke="#FFF3C4" stroke-width="1.4"/>
+                <circle cx="50" cy="50" r="35" fill="url(#gGold)" stroke="#8C5808" stroke-width="1"/>
+                <circle cx="50" cy="50" r="31.5" fill="#0A1738" stroke="#FFE49E" stroke-width="1.2"/>
+                <circle cx="50" cy="50" r="28.5" fill="none" stroke="#F5C249" stroke-width=".9" stroke-dasharray="1.8 2.6" opacity=".8"/>
+                <g fill="url(#gTurq)" stroke="#FFF9DB" stroke-width=".5">
+                  <circle cx="50" cy="15.2" r="2.2"/>
+                  <circle cx="50" cy="84.8" r="2.2"/>
+                  <circle cx="15.2" cy="50" r="2.2"/>
+                  <circle cx="84.8" cy="50" r="2.2"/>
+                </g>
+                <circle cx="50" cy="50" r="27.5" fill="#07112E" stroke="url(#gGold)" stroke-width="1.8"/>
+                <circle cx="50" cy="50" r="24" fill="none" stroke="rgba(255,226,150,.35)" stroke-width=".8"/>
+              </svg>
+              <span id="chronicleStage" class="chronicle-stage"></span>
+            </div>
+
+            <button id="chroniclePracticeBtn" class="chronicle-practice" type="button"></button>
+          </section>
+
+          <div id="stageGrid" class="stage-grid" dir="rtl"></div>
+        </div>
       </div>
     </div>
 
