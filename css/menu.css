@@ -27,20 +27,27 @@
      هیچ فرزندی اجازه‌ی فشرده‌شدن ندارد (flex-shrink: 0)، پس کارت شاهانه هرگز
      روی دکمه‌ی «ادامه بازی» بالا نمی‌لغزد؛ اگر پنجره از حد کوتاه‌تر شود،
      overflow-y: auto تنها به‌عنوان تور ایمنی اسکرول می‌دهد. */
+  height: 100vh;
   height: 100dvh;
-  max-height: 100%;
+  max-height: 100dvh;
+  /* پوشش کامل ارتفاع دیداری حتی با پدینگ ایمن پوسته؛ پدینگ ایمن خود منو
+     جای پدینگ پوسته را در بالا/پایین جبران می‌کند تا داک هرگز بریده نشود. */
+  top: calc(-1 * max(10px, env(safe-area-inset-top)));
+  bottom: calc(-1 * max(12px, env(safe-area-inset-bottom)));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  /* شکاف عمودی پایه میان بلوک‌های صفحه؛ .crest آن را در فرمول‌های خود
+  /* شکاف عمودی سیال میان بلوک‌های صفحه؛ .crest آن را در فرمول‌های خود
      می‌خواند تا فاصله‌های سرصفحه دقیقاً قابل تنظیم بمانند. */
-  --menu-gap: 10px;
+  --menu-gap: clamp(6px, calc(1.75dvh - 6px), 10px);
   /* پدینگ پایینی نوار HUD (آینه‌ی .menu-top) برای محاسبه‌ی خلوص نشان */
-  --hud-pad-bottom: 6px;
+  --hud-pad-bottom: clamp(4px, calc(0.7dvh), 6px);
   gap: var(--menu-gap);
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
   background:
     linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0.06) 25%, rgba(10, 16, 38, 0.08) 74%, rgba(12, 16, 32, 0.48) 100%),
     url('../assets/bg-menu.jpg') center 20% / cover no-repeat,
@@ -109,12 +116,14 @@
   position: relative;
   z-index: 2;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 16px 6px;
+  padding: clamp(8px, calc(1.17dvh + 1px), 12px) 16px var(--hud-pad-bottom);
   min-width: 0;
   direction: ltr;
 }
@@ -282,6 +291,8 @@
   position: relative;
   z-index: 2;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -340,7 +351,9 @@
 .crest-plaque {
   position: relative;
   width: min(100%, 300px);
-  padding: 18px 22px 9px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: clamp(10px, calc(2.86dvh - 7.7px), 18px) 22px clamp(4px, calc(2.15dvh - 10.3px), 9px);
   border-radius: 18px;
   text-align: center;
   overflow: hidden;
@@ -394,6 +407,8 @@
   position: relative;
   z-index: 2;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   /* ارتفاع برابر با محتوا: فضای آزاد عمودی به .menu-actions می‌رسد تا
      دکمه‌ی «ادامه بازی» دقیقاً در میانه‌ی فاصله‌ی کارت شاهانه و داک ناوبری
      بنشیند. flex-shrink: 0 تضمین می‌کند کارت هرگز روی CTA نیفتد. */
@@ -405,13 +420,14 @@
 .era-wrap {
   position: relative;
   width: min(100%, 340px);
-  /* متریک‌های عمودی کارت: پرتره با ارتفاع پنجره نرم مقیاس می‌شود (۱۴۲px روی
-     نمایشگرهای بلند، ۱۱۲px روی پنجره‌های کوتاه) و پدینگ/فاصله‌ها در مدیاکوئری‌ها
-     فشرده‌تر می‌شوند. دکمه‌های پیمایش فصل هم با همین متغیرها هم‌تراز می‌مانند. */
-  --portrait-size: clamp(112px, 19vh, 142px);
-  --card-pad-top: 18px;
-  --card-pad-bottom: 24px;
-  --card-gap: 6px;
+  max-width: 100%;
+  box-sizing: border-box;
+  /* متریک‌های عمودی کارت سیال‌اند: روی نمایشگرهای بلند همان مقادیر اصلی
+     حفظ می‌شود و با کوتاه‌شدن پنجره نرم کوچک می‌شوند. */
+  --portrait-size: clamp(104px, calc(15.7dvh + 8px), 142px);
+  --card-pad-top: clamp(10px, calc(2.9dvh - 8px), 18px);
+  --card-pad-bottom: clamp(12px, calc(4.3dvh - 15px), 24px);
+  --card-gap: clamp(4px, calc(1dvh - 3px), 6px);
   --card-arch: calc(var(--portrait-size) * 1.06);
 }
 .era-card {
@@ -420,6 +436,8 @@
      اسکرول عمودی منو همچنان با مرورگر می‌ماند. */
   touch-action: pan-y;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: var(--card-pad-top) 14px var(--card-pad-bottom);
   border-radius: var(--card-arch) var(--card-arch) 20px 20px;
   display: flex;
@@ -573,10 +591,11 @@
 
 .era-meta {
   width: 100%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: clamp(3px, calc(1.2dvh - 4px), 6px);
 }
 .era-pill {
   padding: 3px 12px;
@@ -663,8 +682,8 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-top: 6px;
-  margin-bottom: 12px;
+  margin-top: clamp(2px, calc(1dvh - 3px), 6px);
+  margin-bottom: clamp(5px, calc(2dvh - 7px), 12px);
 }
 
 /* نقطه‌های صفحه‌بندی پنج فصل */
@@ -748,12 +767,14 @@
   position: relative;
   z-index: 2;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   /* این ناحیه تمام فضای آزاد میان کارت شاهانه و داک ناوبری را می‌گیرد و CTA را
      دقیقاً در مرکز عمودی آن می‌نشاند: فاصله‌ی بالای دکمه و پایین آن برابر می‌شود
      (به‌علاوه‌ی gap یکسان #menu-screen در دو سو) و دکمه به داک نمی‌چسبد. */
   flex: 1 0 auto;
   flex-shrink: 0;
-  min-height: 60px;
+  min-height: 58px;
   padding-bottom: 6px;
   display: flex;
   flex-direction: column;
@@ -880,11 +901,12 @@
 .menu-dock {
   position: relative;
   z-index: 2;
-  width: calc(100% - 16px);
-  max-width: 410px;
+  width: min(410px, calc(100% - 16px));
+  max-width: 100%;
   margin: 0 auto;
   flex: 0 0 auto;
   flex-shrink: 0;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   align-items: start;
@@ -1369,29 +1391,47 @@
 }
 
 /* ================================================================
-   SHORT VIEWPORTS · REDUCED MOTION
-   پله‌ی اول (≤760px): ریتم عمودی کمی فشرده‌تر می‌شود تا کارت و دکمه در پنجره‌های
-   کوتاه دسکتاپ جا بمانند. پله‌ی دوم (≤700px): پرتره‌ی شاه با clamp(112px, 19vh,
-   142px) نرم کوچک می‌شود و فاصله‌های درونی کارت به ۴px می‌رسد تا هر عنصر —
-   «۱۸ / ۲۰ مرحله»، «انتخاب مرحله ▾»، پنج نقطه‌ی صفحه‌بندی، کتیبه‌ی خط میخی،
-   قرص «ادامه بازی» و داک ناوبری — کاملاً دیده شود و هیچ هم‌پوشانی‌ای رخ ندهد.
+   SHORT VIEWPORTS · NARROW PHONES · REDUCED MOTION
+   مقیاس عمودی سیال (clamp/dvh) در قواعد پایه شروع می‌شود و سه پله‌ی
+   @media (max-height) آن را برای صفحه‌های کوتاه‌تر تا 568px فشرده می‌کند:
+   ≤760px، ≤680px و ≤600px. در ≤520px فقط برای حالت‌های فوق‌کوتاه/افقی
+   اسکرول عمودی نرم به‌عنوان تور ایمنی فعال می‌شود.
    ================================================================ */
 @media (max-height: 760px) {
-  #menu-screen { --menu-gap: 8px; }
-  .title-crest .crest-plaque { padding: 14px 20px 6px; }
-  .era-wrap {
-    --card-pad-top: 14px;
-    --card-pad-bottom: 20px;
-    --card-gap: 5px;
+  #menu-screen {
+    --menu-gap: 7px;
+    --hud-pad-bottom: 4px;
   }
-  .stage-pill { margin-top: 2px; }
-  .era-nav-row { margin-top: 4px; margin-bottom: 10px; }
+  .menu-top { padding-top: 8px; }
+  .title-crest .crest-emblem { width: 48px; height: 48px; margin-bottom: -12px; }
+  .title-crest .crest-plaque { padding: 13px 20px 6px; }
+  .title-crest .crest-title { font-size: clamp(18px, 5.2vw, 21px); }
+  .era-wrap {
+    --portrait-size: clamp(104px, 17.5dvh, 132px);
+    --card-pad-top: 13px;
+    --card-pad-bottom: 17px;
+    --card-gap: 4px;
+  }
+  .era-card { padding-inline: 12px; }
+  .era-meta { gap: 4px; }
+  .era-pill,
+  .era-trait { padding: 2px 11px; }
+  .era-title { font-size: clamp(18px, 5.2vw, 21px); }
+  .era-progress-txt { margin-top: 1px; }
+  .era-lock { padding: 8px; }
+  .era-lock span { font-size: 9px; line-height: 1.4; }
+  .stage-pill { margin-top: 2px; padding: 4px 13px; }
+  .era-nav-row { margin-top: 3px; margin-bottom: 8px; }
+  .menu-actions { gap: 6px; min-height: 54px; padding-bottom: 2px; margin-bottom: 0; }
+  .menu-dock { gap: 3px; padding: 6px 5px 3px; }
+  .dock-tab { height: 44px; gap: 1px; }
+  .dock-tab--hero,
+  .dock-tab.is-active { height: 48px; }
 }
-@media (max-height: 700px) {
+@media (max-height: 680px) {
   #menu-screen {
     --menu-gap: 4px;
     --hud-pad-bottom: 2px;
-    padding-bottom: max(5px, env(safe-area-inset-bottom));
   }
   .menu-top { padding: 3px 16px 2px; }
   .menu-coin,
@@ -1400,34 +1440,108 @@
   .menu-coin .coin-plus { width: 21px; height: 21px; }
   .menu-piggy .piggy-ic,
   .menu-piggy .piggy-img { width: 30px; height: 30px; }
-  .title-crest .crest-emblem { width: 40px; height: 40px; margin-bottom: -10px; }
-  .title-crest .crest-plaque { padding: 10px 18px 4px; }
+  .title-crest .crest-emblem { width: 38px; height: 38px; margin-bottom: -9px; }
+  .title-crest .crest-plaque { padding: 9px 18px 4px; }
   .title-crest .crest-title { font-size: clamp(18px, 5.2vw, 21px); }
   .era-wrap {
-    --portrait-size: clamp(112px, 19vh, 142px);
-    --card-pad-top: 10px;
-    --card-pad-bottom: 18px;
+    --portrait-size: clamp(108px, 17.5dvh, 122px);
+    --card-pad-top: 8px;
+    --card-pad-bottom: 14px;
     --card-gap: 4px;
   }
   .era-card { padding-inline: 12px; }
   .era-meta { gap: 3px; }
   .era-pill,
-  .era-trait { padding: 2px 11px; }
-  .era-title { font-size: clamp(18px, 5.2vw, 21px); }
-  .era-progress-txt { margin-top: 1px; }
-  .era-lock { padding: 8px; }
+  .era-trait { padding: 2px 10px; }
+  .era-title { font-size: clamp(17px, 5vw, 20px); }
+  .era-progress-txt { margin-top: 1px; font-size: 11px; }
+  .era-lock { padding: 7px; }
   .era-lock span { font-size: 9px; line-height: 1.4; }
-  .stage-pill { margin-top: 0; padding: 4px 13px; }
-  .era-nav-row { margin-top: 3px; margin-bottom: 8px; }
-  /* حاشیه‌ی پایینی ۳px فاصله‌ی دیواره‌ی ۶ پیکسلی CTA از داک را تضمین می‌کند
-     (۳px حاشیه + ۴px gap صفحه = ۷px ≥ ۶px)؛ ۳px بالای نوار وضعیت جبران شده است. */
-  .menu-actions { gap: 6px; min-height: 54px; padding-bottom: 0; margin-bottom: 3px; }
-  /* سکوی معبد در پنجره‌های کوتاه فشرده می‌ماند، اما پدینگ بالایی ۶px نگه داشته می‌شود
-     تا تب قهرمانِ translateY(-7px) همچنان زیر CTA بماند و با آن هم‌پوشانی نکند */
-  .menu-dock { gap: 3px; padding: 6px 5px 3px; }
-  .dock-tab { height: 44px; gap: 1px; }
+  .stage-pill { margin-top: 0; padding: 3px 12px; }
+  .era-nav-row { margin-top: 2px; margin-bottom: 7px; }
+  .menu-actions { gap: 5px; min-height: 52px; padding-bottom: 0; margin-bottom: 2px; }
+  .menu-dock { gap: 2px; padding: 5px 5px 3px; }
+  .dock-tab { height: 42px; gap: 1px; font-size: 10px; }
+  .dock-tab svg { width: 24px; height: 24px; }
   .dock-tab--hero,
-  .dock-tab.is-active { height: 48px; }
+  .dock-tab.is-active { height: 46px; }
+  .dock-tab--hero svg,
+  .dock-tab.is-active svg { width: 28px; height: 28px; }
+}
+@media (max-height: 600px) {
+  #menu-screen {
+    --menu-gap: 2px;
+    --hud-pad-bottom: 1px;
+  }
+  .menu-top { padding: 2px 16px 1px; gap: 6px; }
+  .menu-coin,
+  .menu-piggy { height: 34px; }
+  .coin-slot { width: 28px; height: 28px; }
+  .menu-coin .coin-num { font-size: 12.5px; }
+  .menu-coin .coin-plus { width: 18px; height: 18px; }
+  .menu-piggy .piggy-ic,
+  .menu-piggy .piggy-img { width: 26px; height: 26px; }
+  .menu-piggy .piggy-txt { gap: 1px; }
+  .menu-piggy .piggy-count { font-size: 11px; }
+  .menu-piggy .piggy-track { width: 42px; height: 6px; }
+  .title-crest .crest-emblem { width: 34px; height: 34px; margin-bottom: -8px; }
+  .title-crest .crest-plaque { padding: 7px 16px 2px; }
+  .title-crest .crest-title { font-size: clamp(16px, 4.8vw, 18px); }
+  .era-wrap {
+    --portrait-size: clamp(96px, 17.5dvh, 110px);
+    --card-pad-top: 6px;
+    --card-pad-bottom: 10px;
+    --card-gap: 3px;
+  }
+  .era-card { padding-inline: 10px; }
+  .era-meta { gap: 2px; }
+  .era-pill,
+  .era-trait { padding: 1px 9px; font-size: 10px; }
+  .era-title { font-size: clamp(16px, 4.6vw, 18px); }
+  .era-bar { height: 12px; }
+  .era-progress-txt { margin-top: 1px; font-size: 10.5px; }
+  .era-lock { padding: 6px; }
+  .era-lock svg { width: 20px; height: 20px; }
+  .era-lock span { font-size: 8px; line-height: 1.3; }
+  .stage-pill { margin-top: 0; padding: 2px 11px; font-size: 10.5px; }
+  .era-nav-row { margin-top: 2px; margin-bottom: 4px; }
+  .era-nav { width: 28px; height: 28px; flex-basis: 28px; }
+  .menu-actions { gap: 4px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
+  .menu-dock { gap: 2px; padding: 4px 4px 2px; }
+  .dock-tab { height: 40px; gap: 1px; font-size: 10px; }
+  .dock-tab svg { width: 22px; height: 22px; }
+  .dock-tab--hero,
+  .dock-tab.is-active { height: 44px; }
+  .dock-tab--hero svg,
+  .dock-tab.is-active svg { width: 26px; height: 26px; }
+}
+@media (max-width: 370px) {
+  .menu-top { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .menu-coin .coin-num { min-width: 2.3em; font-size: 13px; }
+  .title-crest .crest-plaque { padding-left: 16px; padding-right: 16px; }
+  .era-wrap { width: min(100%, 320px); }
+  .era-card { padding-inline: 10px; }
+  .era-pill,
+  .era-trait { max-width: 100%; padding-inline: 9px; font-size: 10px; }
+  .era-nav-row { gap: 8px; }
+  .era-dots { gap: 5px; }
+  .stage-pill { padding-inline: 11px; font-size: 10.5px; }
+  .menu-dock { gap: 2px; padding-left: 3px; padding-right: 3px; }
+  .dock-tab {
+    min-width: 0;
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 9.5px;
+  }
+  .dock-tab span { display: block; max-width: 100%; white-space: nowrap; }
+}
+@media (max-height: 520px) {
+  #menu-screen {
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-dust i,
