@@ -1556,29 +1556,37 @@ const CHRONICLE_EVENTS = [
   ]
 ];
 
-// صندوقچه‌ی مینیاتوری فیروزه‌ای-زرین با سکه‌های سرریز (درپوش بسته + حالت باز/دریافت‌شده)
+// صندوقچه‌ی زرین مینیاتوری مراحل ۱۰، ۲۰، ... (درپوش بسته + نشان تیک دریافت)
 const CHEST_ART =
   '<svg class="chest-art" viewBox="0 0 20 16" fill="none" aria-hidden="true">'
   + '<g class="chest-lid">'
-  + '<circle cx="5.4" cy="4.4" r="1.5" fill="url(#gGold)" stroke="#5E3604" stroke-width=".6"/>'
-  + '<circle cx="10" cy="3.3" r="1.7" fill="url(#gGold)" stroke="#5E3604" stroke-width=".6"/>'
-  + '<circle cx="14.6" cy="4.4" r="1.5" fill="url(#gGold)" stroke="#5E3604" stroke-width=".6"/>'
-  + '<path d="M3.4 7.4C3.4 4.8 6 3.3 10 3.3s6.6 1.5 6.6 4.1z" fill="url(#gTurq)" stroke="#FFE49E" stroke-width="1" stroke-linejoin="round"/>'
-  + '<rect x="2.8" y="7" width="14.4" height="6.4" rx="1.7" fill="url(#gTurqDeep)" stroke="#FFE49E" stroke-width="1"/>'
-  + '<rect x="5.4" y="3.9" width="1.7" height="9.5" fill="url(#gGold)" stroke="#8A4F04" stroke-width=".4"/>'
-  + '<rect x="12.9" y="3.9" width="1.7" height="9.5" fill="url(#gGold)" stroke="#8A4F04" stroke-width=".4"/>'
-  + '<rect x="8.1" y="6" width="3.8" height="4.6" rx="1.1" fill="url(#gGold)" stroke="#FFF9DB" stroke-width=".7"/>'
-  + '<circle cx="10" cy="8.2" r=".8" fill="#3B1E02"/>'
-  + '</g>'
-  + '<g class="chest-open">'
-  + '<path d="M3.4 6.2c0-2.5 2.6-4 6.6-4s6.6 1.5 6.6 4z" fill="url(#gTurq)" stroke="#FFE49E" stroke-width="1" opacity=".45"/>'
-  + '<rect x="2.8" y="7" width="14.4" height="6.4" rx="1.7" fill="url(#gTurqDeep)" stroke="#FFE49E" stroke-width="1"/>'
-  + '<path d="M6.3 10.1 8.7 12.4 13.6 7.5" stroke="#FFF9DB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+  + '<circle cx="5.2" cy="4.2" r="1.35" fill="url(#gGold)" stroke="#6B3A02" stroke-width=".5"/>'
+  + '<circle cx="10" cy="3.1" r="1.55" fill="url(#gGold)" stroke="#6B3A02" stroke-width=".5"/>'
+  + '<circle cx="14.8" cy="4.2" r="1.35" fill="url(#gGold)" stroke="#6B3A02" stroke-width=".5"/>'
+  + '<path d="M3.2 7.4C3.2 4.7 5.9 3.2 10 3.2s6.8 1.5 6.8 4.2z" fill="url(#gGold)" stroke="#7C4E14" stroke-width=".9" stroke-linejoin="round"/>'
+  + '<rect x="2.6" y="7" width="14.8" height="6.6" rx="1.8" fill="url(#gGoldDeep)" stroke="#FFE9A8" stroke-width=".9"/>'
+  + '<rect x="5.2" y="4" width="1.8" height="9.6" fill="#FFE9A8" stroke="#8A4F04" stroke-width=".4"/>'
+  + '<rect x="13" y="4" width="1.8" height="9.6" fill="#FFE9A8" stroke="#8A4F04" stroke-width=".4"/>'
+  + '<rect x="7.8" y="5.7" width="4.4" height="5" rx="1.2" fill="url(#gGold)" stroke="#FFF9DB" stroke-width=".7"/>'
+  + '<circle cx="10" cy="8" r=".85" fill="#4A2602"/>'
+  + '<path d="M10 8.4v1.5" stroke="#4A2602" stroke-width=".8" stroke-linecap="round"/>'
   + '</g></svg>';
 
-// نشان تاج/نگین سلطنتی متقارن روی لبه‌ی بالایی کاشی‌های شاخص (هر ۵ مرحله)
-const CREST_ART =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>';
+// نشان تیک سبز-زرین روی صندوقچه‌ی دریافت‌شده
+const CHEST_CHECK_ART =
+  '<span class="chest-check" aria-hidden="true">'
+  + '<svg viewBox="0 0 16 16" fill="none">'
+  + '<circle cx="8" cy="8" r="7" fill="#0F8A5F" stroke="#FFF6D6" stroke-width="1.4"/>'
+  + '<path d="M4.7 8.2 6.9 10.4 11.4 5.7" stroke="#FFFBE8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+  + '</svg></span>';
+
+// نشان‌های شاخص کاشی‌ها: طومار رویداد تاریخی (مراحل ۵، ۱۵، ...)، ستاره‌های تکمیل و نشانگر پخش
+const SCROLL_ART =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoScroll"/></svg>';
+const STAR_ART =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoStar"/></svg>';
+const PLAY_ART =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5v14L5 12z" fill="currentColor"/></svg>';
 
 const menuScreen = document.getElementById('menu-screen');
 const gameScreen = document.getElementById('game-screen');
@@ -1603,8 +1611,8 @@ function isEraLocked(index) {
   return index > chapterIndexOf(state.level);
 }
 
-// خانه‌های مراحل در کشوی «انتخاب مرحله»: ۱۰۰ خانه که فقط ۲۰ خانه‌ی فصلِ
-// انتخاب‌شده نمایش داده می‌شود (شبکه‌ی ۴×۵)
+// خانه‌های مراحل در کشوی «انتخاب مرحله»: ۱۰۰ خانه که ۲۰ خانه‌ی فصلِ
+// انتخاب‌شده نمایش داده می‌شود (شبکه‌ی ۴×۵) و با نوار پنج‌تبِ فصل‌ها مرور می‌شوند
 function buildMapNodes() {
   if (!stageGrid) return;
   const frag = document.createDocumentFragment();
@@ -1612,29 +1620,35 @@ function buildMapNodes() {
   for (let level = 1; level <= MAP_TOTAL; level++) {
     const isMilestone = level % 5 === 0;
     const isChest = level % 10 === 0;
+    const isChronicle = isMilestone && !isChest;
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'map-node'
       + (isMilestone ? ' is-milestone' : '')
-      + (isChest ? ' is-chest' : '');
+      + (isChest ? ' is-chest' : '')
+      + (isChronicle ? ' is-chronicle' : '')
+      + ((isChest || isChronicle) ? ' has-marker' : '');
     node.dataset.level = String(level);
-    node.innerHTML = `<span class="num">${toPersianNum(level)}</span>`;
+    node.innerHTML =
+      `<span class="num">${toPersianNum(level)}</span>`
+      + `<span class="tile-stars" aria-hidden="true">${STAR_ART}${STAR_ART}${STAR_ART}</span>`
+      + `<span class="tile-play" aria-hidden="true">${PLAY_ART}</span>`;
 
-    // نشان تاج سلطنتی متقارن روی لبه‌ی بالایی کاشی‌های شاخص (هر ۵ مرحله)
-    if (isMilestone) {
-      const crest = document.createElement('span');
-      crest.className = 'tile-crest';
-      crest.setAttribute('aria-hidden', 'true');
-      crest.innerHTML = CREST_ART;
-      node.appendChild(crest);
+    // نشان رویداد تاریخی (مراحل ۵، ۱۵، ...): طومار زرین کوچک، بدون تاج
+    if (isChronicle) {
+      const scroll = document.createElement('span');
+      scroll.className = 'tile-scroll';
+      scroll.setAttribute('aria-hidden', 'true');
+      scroll.innerHTML = SCROLL_ART;
+      node.appendChild(scroll);
     }
 
-    // صندوقچه‌ی مینیاتوری مراحل ۱۰، ۲۰، ... در مرکز پایین کاشی (بدون نشان گوشه)
+    // صندوقچه‌ی زرین مراحل ۱۰، ۲۰، ... در مرکز پایین کاشی
     if (isChest) {
       const chest = document.createElement('span');
       chest.className = 'map-chest';
       chest.dataset.level = String(level);
-      chest.innerHTML = CHEST_ART + '<span class="chest-label"></span>';
+      chest.innerHTML = CHEST_ART + CHEST_CHECK_ART + '<span class="chest-label"></span>';
       node.appendChild(chest);
       mapChests.push(chest);
     }
@@ -1698,20 +1712,22 @@ function syncStageSelection() {
   });
 }
 
-// کارت سفرنامه: رویداد شاخص بازه‌ی مرحله‌ی انتخاب‌شده + دکمه‌ی تمرین امن
+// کارت سفرنامه: رویداد شاخص بازه‌ی مرحله‌ی انتخاب‌شده + دکمه‌ی شروع/تکرار مرحله
 function renderChronicle(level) {
   const card = document.getElementById('chronicleCard');
   if (!card) return;
 
   const info = milestoneOf(level);
   const unlocked = state.level >= info.milestoneLevel;
-  const playable = level <= state.level;
+  const isCurrent = level === state.level;
+  const isDone = level < state.level;
+  const playable = isCurrent || isDone;
 
   card.classList.toggle('is-unlocked', unlocked);
   card.classList.toggle('is-locked', !unlocked);
 
   const stageEl = document.getElementById('chronicleStage');
-  if (stageEl) stageEl.textContent = `مرحله ${toPersianNum(info.event.stage)}`;
+  if (stageEl) stageEl.textContent = `مرحله ${toPersianNum(level)}`;
   const titleEl = document.getElementById('chronicleTitle');
   if (titleEl) titleEl.textContent = info.event.title;
   const storyEl = document.getElementById('chronicleStory');
@@ -1721,7 +1737,11 @@ function renderChronicle(level) {
 
   const practiceBtn = document.getElementById('chroniclePracticeBtn');
   if (practiceBtn) {
-    const label = `تمرین مرحله ${toPersianNum(level)}`;
+    const label = isCurrent
+      ? `شروع مرحله ${toPersianNum(level)}`
+      : isDone
+      ? `تکرار مرحله ${toPersianNum(level)}`
+      : 'مرحله قفل است';
     let labelEl = practiceBtn.querySelector('.cta-label');
     if (!labelEl) {
       // مثلث پخش چپ‌گرا (◀) متناسب با جهت خوانش راست‌به‌چپ فارسی
@@ -1734,7 +1754,10 @@ function renderChronicle(level) {
     }
     if (labelEl) labelEl.textContent = label;
     practiceBtn.dataset.level = String(level);
-    practiceBtn.classList.toggle('is-hidden', !playable);
+    practiceBtn.classList.remove('is-hidden');
+    practiceBtn.classList.toggle('is-locked', !playable);
+    practiceBtn.disabled = !playable;
+    practiceBtn.setAttribute('aria-disabled', String(!playable));
   }
 }
 
@@ -1753,6 +1776,8 @@ function selectStageTile(level) {
 }
 
 function openStageTablet() {
+  viewEraIndex = chapterIndexOf(state.level);
+  syncEraCard();
   updateMapStates();
   syncStageTablet();
   openModalById('stageModal');
@@ -1807,7 +1832,20 @@ function startPracticeLevel(level) {
   beginPractice(level);
   closeModal(document.getElementById('stageModal'));
   showScreen('game');
-  showToast(`تمرین مرحله ${toPersianNum(level)} • پیشرفت و پاداش ثبت نمی‌شود`, 'info');
+  const verb = level < state.level ? 'تکرار' : 'شروع';
+  showToast(`${verb} مرحله ${toPersianNum(level)} • پیشرفت و پاداش ثبت نمی‌شود`, 'info');
+}
+
+// هم‌گام‌سازی نوار پنج‌تبِ فصل‌ها درون لوح سفرنامه (فصل‌های قفل فقط کم‌نورند و قابل مرور)
+function syncStageChapterTabs() {
+  document.querySelectorAll('#stageChapterTabs .stage-chapter-tab').forEach(tab => {
+    const index = Number(tab.dataset.era);
+    const active = index === viewEraIndex;
+    const locked = isEraLocked(index);
+    tab.classList.toggle('is-active', active);
+    tab.classList.toggle('is-locked', locked);
+    tab.setAttribute('aria-selected', String(active));
+  });
 }
 
 // کارت شاهانه: پرتره، نماد دوران، عنوان، صفت و نوار پیشرفت فصلِ انتخاب‌شده
@@ -1854,6 +1892,8 @@ function syncEraCard() {
     dot.classList.toggle('is-active', active);
     dot.setAttribute('aria-selected', String(active));
   });
+
+  syncStageChapterTabs();
 
   // فلش‌های دو سوی نقطه‌ها (LTR): چپ فقط در فصل اول و راست فقط در فصل پنجم کم‌رنگ/غیرفعال است
   const prevBtn = document.getElementById('eraPrevBtn');
@@ -2106,6 +2146,7 @@ function bindMenuEvents() {
   const practiceBtn = document.getElementById('chroniclePracticeBtn');
   if (practiceBtn) {
     practiceBtn.addEventListener('click', () => {
+      if (practiceBtn.disabled) return;
       startPracticeLevel(Number(practiceBtn.dataset.level));
     });
   }
@@ -2161,6 +2202,14 @@ function bindMenuEvents() {
     dot.addEventListener('click', () => {
       sound.playSnap();
       setViewEra(Number(dot.dataset.era));
+    });
+  });
+
+  // نوار پنج‌تبِ فصل‌ها درون لوح سفرنامه: مرور هر ۱۰۰ مرحله
+  document.querySelectorAll('#stageChapterTabs .stage-chapter-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      sound.playSnap();
+      setViewEra(Number(tab.dataset.era));
     });
   });
 
