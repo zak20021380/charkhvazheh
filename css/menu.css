@@ -1665,6 +1665,39 @@
     0 8px 18px rgba(255, 200, 70, 0.35);
   transform: translateY(-2px) scale(1.04);
 }
+/* حلقه‌ی انتخاب روی قابِ خودِ کاشی می‌نشیند: پخ و سایه‌ی حالت تکمیل/فعلی/قفل حفظ می‌شود */
+#stageModal .map-node.is-done.is-selected {
+  box-shadow:
+    0 0 0 2px #07112E,
+    0 0 0 4px #FFE9A8,
+    0 0 16px rgba(255, 215, 110, 0.72),
+    0 3px 0 #6E4105,
+    0 6px 12px rgba(3, 8, 22, 0.32),
+    inset 0 0 0 1.5px rgba(124, 70, 4, 0.78),
+    inset 0 2px 0 rgba(255, 253, 236, 0.92),
+    inset 0 -3px 4px rgba(112, 62, 4, 0.34);
+}
+#stageModal .map-node.is-current.is-selected {
+  box-shadow:
+    0 0 0 2px #07112E,
+    0 0 0 4px #FFE9A8,
+    0 0 18px rgba(53, 224, 214, 0.55),
+    0 3px 0 #054C59,
+    0 6px 14px rgba(6, 100, 117, 0.42),
+    inset 0 0 0 1.5px rgba(255, 226, 150, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+#stageModal .map-node.is-locked.is-selected {
+  box-shadow:
+    0 0 0 2px #07112E,
+    0 0 0 4px #FFE9A8,
+    0 0 16px rgba(255, 215, 110, 0.72),
+    inset 0 1px 0 rgba(180, 204, 250, 0.15),
+    inset 0 0 0 1px rgba(5, 12, 32, 0.72),
+    inset 0 2px 5px rgba(2, 6, 18, 0.62),
+    inset 0 -1px 0 rgba(120, 148, 210, 0.09),
+    0 2px 0 #050C20;
+}
 #stageModal .map-node:active {
   transform: translateY(2px) scale(0.97);
 }
