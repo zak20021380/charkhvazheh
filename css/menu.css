@@ -1006,12 +1006,13 @@
 }
 
 /* ================================================================
-   STAGE TABLET — موزاییک سلطنتی ۵×۴ سفرنامه (Persian Royal Mosaic)
-   لوح لاجوردی با قاب زرین برس‌خورده، سربرگ فشرده‌ی ~۶۴px (عنوان فصل،
-   زیرعنوان دوران، بستن گرد چپ بالا)، نوار پیشرفت باریک زرین (~۳۱px)،
-   و شبکه‌ی ۵×۴ راست‌به‌چپ از ۲۰ کاشیِ فصلِ فعال:
-   کاشی تکمیل‌شده‌ی لاجوردی-زرین با تیک طلایی / نگین فیروزه‌ی فعلی /
-   فرورفتگی یاقوت‌کبود قفل / صندوقچه‌ی مینیاتوری مراحل ۱۰ و ۲۰.
+   STAGE TABLET — جعبه‌جواهر سفرنامه ۵×۴ (Persian Royal Jewel Box)
+   لوح لاجوردی-یاقوتی با هاله‌ی فانوس کهربایی و قاب دوپخ زرین، سربرگ
+   فشرده‌ی ~۶۴px (عنوان فصل، زیرعنوان دوران، بستن گرد چپ بالا)، نوار
+   پیشرفت زمردی-طلایی (~۳۱px)، سینی مخملین فرورفته دور شبکه، و شبکه‌ی
+   ۵×۴ راست‌به‌چپ از ۲۰ کاشیِ فصلِ فعال:
+   زمرد تکمیل‌شده / طلای خورشیدی مرحله‌ی فعلی / سنگ یاقوت‌کبود قفل /
+   صندوقچه‌ی یاقوت-آمتیست مراحل ۱۰ و ۲۰.
    ================================================================ */
 #kingsModal .q-card {
   background: linear-gradient(180deg, #1B3B82 0%, #122A63 55%, #0C1C45 100%);
@@ -1035,7 +1036,7 @@
   backdrop-filter: blur(7px);
 }
 
-/* لوح سلطنتی: گرادیان شعاعی لاجورد عمیق + قاب زرین برس‌خورده‌ی تک‌پخ */
+/* لوح سلطنتی: هاله‌ی فانوس کهربایی روی بدنه‌ی لاجوردی-یاقوتی + قاب دوپخ زرین برس‌خورده */
 #stageModal .stage-card {
   position: relative;
   width: min(100%, 430px);
@@ -1046,13 +1047,17 @@
   flex-direction: column;
   overflow: hidden;
   padding: 0;
-  border: 1.5px solid rgba(244, 198, 92, 0.8);
+  border: 2px solid #C98A1C;
   border-radius: 22px;
-  background: radial-gradient(120% 95% at 50% 20%, #132B69 0%, #081436 100%);
+  background:
+    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(255, 184, 66, 0.24) 0%, transparent 70%),
+    linear-gradient(180deg, #1B2B6B 0%, #101A45 55%, #0A102D 100%);
   box-shadow:
+    0 0 0 1px #FFE394,
     0 22px 60px rgba(2, 6, 20, 0.72),
-    0 0 26px rgba(244, 198, 92, 0.12),
-    inset 0 1px 0 rgba(255, 246, 205, 0.22);
+    0 0 28px rgba(255, 184, 66, 0.18),
+    inset 0 1px 0 rgba(255, 244, 196, 0.55),
+    inset 0 0 0 1px rgba(255, 227, 148, 0.32);
 }
 #stageModal .stage-card::before {
   content: "";
@@ -1060,8 +1065,8 @@
   inset: 3px;
   z-index: 4;
   border-radius: 17px;
-  border: 1px solid rgba(255, 238, 186, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 205, 0.14);
+  border: 1px solid rgba(255, 227, 148, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 196, 0.2);
   pointer-events: none;
 }
 #stageModal .stage-card::after {
@@ -1070,7 +1075,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% -12%, rgba(255, 224, 150, 0.12) 0%, rgba(255, 224, 150, 0) 46%);
+  background: radial-gradient(circle at 50% -12%, rgba(255, 184, 66, 0.14) 0%, rgba(255, 184, 66, 0) 46%);
 }
 
 /* سربرگ فشرده (~۶۴px): عنوان زرین فصل، زیرعنوان کم‌رنگ دوران، بستن گرد چپ بالا */
@@ -1156,7 +1161,7 @@
   #stageModal .stage-close:hover { transform: translateY(-50%) scale(1.06); }
 }
 
-/* نوار پیشرفت باریک فصل (~۳۱px): برچسب «۸ از ۲۰ مرحله» + ریل با پرشدگی زرین */
+/* نوار پیشرفت باریک فصل (~۳۱px): برچسب «۸ از ۲۰ مرحله» + ریل فرورفته با پرشدگی زمردی-طلایی */
 #stageModal .stage-progress {
   position: relative;
   z-index: 2;
@@ -1184,33 +1189,53 @@
   height: 7px;
   border-radius: 999px;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(2, 7, 20, 0.88) 0%, rgba(8, 20, 52, 0.9) 100%);
-  border: 1px solid rgba(244, 198, 92, 0.3);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 238, 180, 0.08);
+  background: linear-gradient(180deg, rgba(2, 6, 18, 0.95) 0%, rgba(5, 9, 26, 0.92) 100%);
+  border: 1px solid rgba(255, 227, 148, 0.28);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 220, 130, 0.14);
 }
 #stageModal .stage-progress-track > i {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 999px;
   transform: scaleX(0);
   transform-origin: right center;
-  background: linear-gradient(90deg, #8C570C 0%, #D89A25 34%, #F6C551 68%, #FFF0B8 100%);
-  box-shadow: 0 0 8px rgba(245, 198, 92, 0.55);
+  background: linear-gradient(90deg, #1ED492 0%, #7CE89A 45%, #FFD66B 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 10px rgba(124, 232, 154, 0.55);
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
+/* سرِ درخشان پرشدگی (لبه‌ی پیشرو در جهت راست‌به‌چپ) */
+#stageModal .stage-progress-track > i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 100%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95) 0%, rgba(255, 214, 107, 0.85) 42%, rgba(255, 214, 107, 0) 75%);
+  pointer-events: none;
+}
 
-/* شبکه‌ی موزاییک ۵×۴ مراحل فصل فعال (راست‌به‌چپ) */
+/* شبکه‌ی موزاییک ۵×۴ مراحل فصل فعال (راست‌به‌چپ) روی سینی مخملین فرورفته */
 #stageModal #stageGrid {
   position: relative;
   z-index: 1;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(8px, 2.4vw, 12px);
   direction: rtl;
   align-content: start;
-  padding: 12px clamp(12px, 3.5vw, 16px) 15px;
+  margin: 2px 12px 14px;
+  padding: 12px;
+  background: rgba(5, 9, 26, 0.52);
+  border-radius: 18px;
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 220, 130, 0.14);
 }
 
 /* کاشی پایه: مربع لمسی با گوشه‌ی ۱۴px و بازخورد فشار GPU-only */
@@ -1236,8 +1261,22 @@
   transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #stageModal .stage-tile.is-hidden { display: none; }
-#stageModal .stage-tile:active { transform: translateY(2px) scale(0.96); }
+#stageModal .stage-tile:active { transform: translateY(3px) scale(0.96); }
 #stageModal .stage-tile:focus-visible { outline: 2px solid #FFE9A8; outline-offset: 3px; z-index: 5; }
+
+/* برق شیشه‌ای پخ بالایی همه‌ی کاشی‌های جواهرنشان */
+#stageModal .stage-tile::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border-radius: 11px;
+  pointer-events: none;
+  background:
+    radial-gradient(135% 95% at 50% 0%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.1) 42%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 46%);
+  opacity: 0.55;
+}
 
 #stageModal .stage-tile-num {
   position: relative;
@@ -1249,83 +1288,71 @@
   pointer-events: none;
   user-select: none;
 }
-#stageModal .stage-tile-check {
-  position: absolute;
-  left: 50%;
-  bottom: 5px;
-  z-index: 2;
-  width: 11px;
-  height: 11px;
-  display: none;
-  transform: translateX(-50%);
-  color: #FFE69C;
-  opacity: 0.95;
-  pointer-events: none;
-}
-#stageModal .stage-tile-check svg { width: 100%; height: 100%; display: block; }
+/* روی کاشی صندوقچه، رقم کمی بالا می‌رود تا صندوقچه زیر آن جا بگیرد */
+#stageModal .stage-tile.is-chest .stage-tile-num { transform: translateY(-4px); }
 
-/* ۱) تکمیل‌شده: لاجورد حکاکی‌شده با لبه‌ی زرین، رقم شامپاینی و تیک طلایی کوچک */
+/* ۱) تکمیل‌شده: زمرد صیقلی فارسی با قاب درونی طلایی و رقم عاجی گرم (فقط رقم) */
 #stageModal .stage-tile.is-done {
-  color: #FFE69C;
-  background: linear-gradient(180deg, #1B3D8E 0%, #0F2359 100%);
-  border: 1.5px solid rgba(244, 198, 92, 0.85);
+  color: #FFF9E6;
+  background: linear-gradient(180deg, #2FE09E 0%, #129E6E 54%, #0A6B4D 100%);
+  border: 1.5px solid rgba(255, 230, 150, 0.55);
   box-shadow:
-    0 3px 0 #071230,
-    inset 0 1px 0 rgba(255, 240, 190, 0.35),
-    inset 0 -4px 8px rgba(4, 12, 36, 0.42);
+    0 4px 0 #054431, 0 7px 14px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(235, 255, 245, 0.55),
+    inset 0 0 0 1.5px rgba(255, 230, 150, 0.32),
+    inset 0 -4px 8px rgba(4, 67, 49, 0.35);
 }
 #stageModal .stage-tile.is-done .stage-tile-num {
-  color: #FFE69C;
+  color: #FFF9E6;
   text-shadow:
-    0 1px 0 #071230,
-    0 -1px 0 rgba(255, 246, 200, 0.25),
-    0 2px 3px rgba(2, 6, 18, 0.5);
+    0 1px 0 rgba(5, 68, 49, 0.9),
+    0 2px 3px rgba(2, 40, 28, 0.55);
 }
-#stageModal .stage-tile.is-done:not(.is-chest) .stage-tile-check { display: block; }
 
-/* ۲) مرحله‌ی فعلی: نگین فیروزه‌ی شاهی با قاب زرین ۲px، لب عمیق فیروزه‌ای و هاله‌ی نرم */
+/* ۲) مرحله‌ی فعلی: گوهر خورشیدی طلای شاهانه با قاب شامپاینی ۲px و هاله‌ی کهربائی */
 #stageModal .stage-tile.is-current {
-  color: #FFFFFF;
-  background: linear-gradient(180deg, #3AF2E2 0%, #0FA3B1 58%, #076675 100%);
-  border: 2px solid #FFE28A;
+  color: #162147;
+  background: linear-gradient(180deg, #FFF0A8 0%, #FFC238 48%, #E08A0B 100%);
+  border: 2px solid #FFF4C4;
   box-shadow:
-    0 3px 0 #04434E,
-    0 0 0 1px rgba(255, 232, 160, 0.35),
-    0 6px 12px rgba(2, 8, 22, 0.48),
-    0 0 16px rgba(58, 242, 226, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -5px 8px rgba(3, 58, 68, 0.45);
+    0 4px 0 #8F4D00,
+    0 0 22px rgba(255, 196, 56, 0.55),
+    0 7px 14px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 0 1.5px rgba(255, 244, 196, 0.55),
+    inset 0 -4px 8px rgba(143, 77, 0, 0.35);
 }
 #stageModal .stage-tile.is-current::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  z-index: 1;
-  border-radius: 10px;
-  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 55%);
-  opacity: 0.55;
-  pointer-events: none;
-  animation: stageCurrentGlow 3s ease-in-out infinite;
+  opacity: 0.65;
+  animation: stageCurrentGlow 2.4s ease-in-out infinite;
 }
 #stageModal .stage-tile.is-current .stage-tile-num {
-  color: #FFFFFF;
-  text-shadow: 0 1px 1px rgba(3, 44, 52, 0.7), 0 0 10px rgba(255, 255, 255, 0.35);
+  color: #162147;
+  text-shadow:
+    0 1px 0 rgba(255, 246, 200, 0.8),
+    0 -1px 0 rgba(255, 255, 255, 0.35);
 }
 @keyframes stageCurrentGlow {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.78; }
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
 }
 
-/* ۳) قفل: فرورفتگی آرام یاقوت‌کبود نیمه‌شب با رقم فولادی کم‌نور (بدون آیکون قفل) */
+/* ۳) قفل: سنگ یاقوت‌کبود-لوحی حکاکی‌شده با رقم نقره‌ای-پری‌وینکل (بدون آیکون قفل) */
 #stageModal .stage-tile.is-locked {
-  color: #7389B8;
-  background: rgba(7, 15, 38, 0.72);
-  border: 1px solid rgba(110, 145, 215, 0.16);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+  color: #7E94C8;
+  background: linear-gradient(180deg, #243366 0%, #172248 100%);
+  border: 1px solid rgba(126, 148, 200, 0.28);
+  box-shadow:
+    0 3px 0 #0B112B,
+    0 5px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(160, 190, 255, 0.16),
+    inset 0 0 0 1px rgba(160, 190, 255, 0.07),
+    inset 0 -3px 6px rgba(4, 8, 24, 0.45);
 }
+#stageModal .stage-tile.is-locked::before { opacity: 0.35; }
 #stageModal .stage-tile.is-locked .stage-tile-num {
-  color: #7389B8;
-  text-shadow: 0 1px 0 rgba(2, 6, 18, 0.7);
+  color: #7E94C8;
+  text-shadow: 0 1px 0 rgba(2, 6, 18, 0.8);
 }
 
 /* لرزش ملایم کاشی قفل‌شده هنگام ضربه (فقط transform) */
@@ -1340,39 +1367,69 @@
   80% { transform: translateX(3px); }
 }
 
-/* ۴) مراحل صندوقچه (۱۰ و ۲۰ هر فصل): رگه‌ی زر کهنه و حاشیه‌ی دوپخ */
+/* ۴) مراحل صندوقچه (۱۰ و ۲۰ هر فصل): خزانه‌ی یاقوت-آمتیست سلطنتی با قاب طلای عتیقه */
 #stageModal .stage-tile.is-chest.is-locked {
-  background:
-    linear-gradient(180deg, rgba(244, 198, 92, 0.045) 0%, rgba(244, 198, 92, 0) 70%),
-    rgba(7, 15, 38, 0.72);
-  border-color: rgba(170, 145, 84, 0.22);
+  color: #FFF1C4;
+  background: linear-gradient(180deg, #5A2D82 0%, #371758 60%, #240D3D 100%);
+  border: 1.5px solid rgba(255, 209, 102, 0.65);
   box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(244, 198, 92, 0.1);
+    0 4px 0 #160728,
+    0 7px 14px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(240, 220, 255, 0.35),
+    inset 0 0 0 1.5px rgba(255, 209, 102, 0.28),
+    inset 0 -4px 8px rgba(12, 3, 26, 0.5);
+}
+#stageModal .stage-tile.is-chest.is-locked .stage-tile-num {
+  color: #FFF1C4;
+  text-shadow: 0 1px 0 #160728, 0 2px 3px rgba(0, 0, 0, 0.55);
 }
 #stageModal .stage-tile.is-chest.is-done {
-  background:
-    linear-gradient(180deg, rgba(244, 198, 92, 0.16) 0%, rgba(244, 198, 92, 0) 58%),
-    linear-gradient(180deg, #1B3D8E 0%, #0F2359 100%);
-  border-color: rgba(244, 198, 92, 0.92);
+  color: #FFF1C4;
+  background: linear-gradient(180deg, #6D3799 0%, #452070 58%, #2C1250 100%);
+  border: 1.5px solid rgba(255, 209, 102, 0.85);
   box-shadow:
-    0 3px 0 #071230,
-    inset 0 0 0 1.5px rgba(244, 198, 92, 0.32),
-    inset 0 1px 0 rgba(255, 240, 190, 0.38),
-    inset 0 -4px 8px rgba(4, 12, 36, 0.42),
-    0 0 12px rgba(244, 198, 92, 0.12);
+    0 4px 0 #160728,
+    0 7px 14px rgba(0, 0, 0, 0.38),
+    0 0 14px rgba(255, 190, 80, 0.22),
+    inset 0 1px 0 rgba(240, 220, 255, 0.45),
+    inset 0 0 0 1.5px rgba(255, 214, 107, 0.42),
+    inset 0 -4px 8px rgba(12, 3, 26, 0.45);
+}
+#stageModal .stage-tile.is-chest.is-done .stage-tile-num {
+  color: #FFF1C4;
+  text-shadow: 0 1px 0 #160728, 0 2px 3px rgba(0, 0, 0, 0.55);
+}
+/* صندوقچه‌ی بازشدنیِ هنوز دریافت‌نشده روی کاشی تکمیل‌شده: درخشش گرم‌تر */
+#stageModal .stage-tile.is-chest.is-done:has(> .map-chest.is-claimable) {
+  background: linear-gradient(180deg, #8A4FB8 0%, #5A2D82 52%, #371758 100%);
+  border-color: #FFD66B;
+  box-shadow:
+    0 4px 0 #160728,
+    0 0 20px rgba(255, 190, 80, 0.45),
+    0 0 24px rgba(217, 70, 180, 0.28),
+    inset 0 1px 0 rgba(255, 240, 255, 0.5),
+    inset 0 0 0 1.5px rgba(255, 214, 107, 0.5),
+    inset 0 -4px 8px rgba(12, 3, 26, 0.45);
 }
 #stageModal .stage-tile.is-chest.is-current {
+  color: #FFF6D6;
+  background: linear-gradient(180deg, #A855C8 0%, #7430A3 52%, #451B6E 100%);
+  border: 2px solid #FFD66B;
   box-shadow:
-    0 3px 0 #04434E,
-    inset 0 0 0 1px rgba(255, 246, 200, 0.5),
-    0 6px 12px rgba(2, 8, 22, 0.48),
-    0 0 18px rgba(58, 242, 226, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -5px 8px rgba(3, 58, 68, 0.45);
+    0 4px 0 #160728,
+    0 0 22px rgba(255, 190, 80, 0.55),
+    0 0 26px rgba(230, 80, 190, 0.3),
+    0 7px 14px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 240, 255, 0.55),
+    inset 0 0 0 1.5px rgba(255, 214, 107, 0.55),
+    inset 0 -4px 8px rgba(12, 3, 26, 0.45);
+}
+#stageModal .stage-tile.is-chest.is-current .stage-tile-num {
+  color: #FFF6D6;
+  text-shadow: 0 1px 0 #160728, 0 2px 3px rgba(0, 0, 0, 0.55);
 }
 
-/* صندوقچه‌ی کوچک پایین‌مرکز: طلایی گرم و درخشان وقتی بازشدنی است، آرام و مات پس از دریافت */
+/* صندوقچه‌ی کوچک پایین‌مرکز: چندرنگ و زنده حتی در حالت قفل، درخشان هنگام دریافت، آرام پس از دریافت */
 #stageModal .stage-tile .map-chest {
   position: absolute;
   left: 50%;
@@ -1418,13 +1475,13 @@
   white-space: nowrap;
 }
 #stageModal .stage-tile .map-chest.is-locked {
-  color: #55678F;
-  opacity: 0.64;
+  opacity: 0.8;
+  filter: saturate(0.88) brightness(0.96);
   cursor: pointer;
 }
 #stageModal .stage-tile .map-chest.is-claimable {
-  color: #FFE08A;
-  filter: drop-shadow(0 0 4px rgba(255, 210, 90, 0.8));
+  opacity: 1;
+  filter: drop-shadow(0 0 5px rgba(255, 210, 90, 0.85)) saturate(1.15);
 }
 #stageModal .stage-tile .map-chest.is-claimable::before {
   opacity: 0.62;
@@ -1435,8 +1492,8 @@
   animation: stageChestBob 1.8s ease-in-out infinite;
 }
 #stageModal .stage-tile .map-chest.is-open {
-  color: #A88D5C;
   opacity: 0.78;
+  filter: saturate(0.72) brightness(0.88);
 }
 #stageModal .stage-tile .map-chest.is-just-claimed .chest-art {
   animation: stageChestPop 0.6s cubic-bezier(0.2, 1.4, 0.36, 1);
@@ -1461,7 +1518,7 @@
   #stageModal .stage-card { max-height: calc(100dvh - 16px); }
   #stageModal .stage-head { height: 60px; padding-top: 5px; padding-bottom: 5px; }
   #stageModal .stage-progress { height: 30px; padding-top: 3px; padding-bottom: 8px; }
-  #stageModal #stageGrid { padding-top: 10px; padding-bottom: 12px; }
+  #stageModal #stageGrid { margin-bottom: 10px; }
 }
 
 /* گوشی‌های باریک (≤۳۵۰px): بدون سرریز و با همان شبکه‌ی ۵×۴ و فاصله‌ی سیال */
@@ -1471,11 +1528,10 @@
   #stageModal .stage-era-sub { font-size: 9.5px; }
   #stageModal .stage-close { left: 9px; width: 31px; height: 31px; }
   #stageModal .stage-progress { padding-left: 11px; padding-right: 11px; gap: 7px; }
-  #stageModal #stageGrid { padding-left: 10px; padding-right: 10px; }
+  #stageModal #stageGrid { margin-left: 10px; margin-right: 10px; }
   #stageModal .stage-tile-num { font-size: 15px; }
   #stageModal .stage-tile .map-chest { width: 19px; height: 15px; bottom: 3px; }
   #stageModal .stage-tile .map-chest .chest-art { width: 19px; height: 14.25px; }
-  #stageModal .stage-tile-check { width: 10px; height: 10px; bottom: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1556,19 +1556,21 @@ const CHRONICLE_EVENTS = [
   ]
 ];
 
-// نشان تیک زرین کاشی‌های تکمیل‌شده (بدون دایره‌ی سبز)
-const STAGE_CHECK_ART =
-  '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">'
-  + '<path d="M3.4 8.3 6.5 11.4 12.6 4.9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
-  + '</svg>';
-
-// صندوقچه‌ی مینیاتوری تک‌رنگ مراحل ۱۰ و ۲۰ هر فصل (پایین‌مرکز کاشی)
+// صندوقچه‌ی مینیاتوری چندرنگ مراحل ۱۰ و ۲۰ هر فصل (پایین‌مرکز کاشی):
+// درِ چوبی-یاقوتی گرم، بدنه‌ی چوب گردویی، نوارهای طلایی، قفل گوهر فیروزه‌ای-کهربایی
 const CHEST_ART =
   '<svg class="chest-art" viewBox="0 0 24 18" fill="none" aria-hidden="true">'
-  + '<path d="M4.4 8.2C4.4 5.8 7.9 4.2 12 4.2s7.6 1.6 7.6 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
-  + '<rect x="3.4" y="7.8" width="17.2" height="7" rx="2.1" stroke="currentColor" stroke-width="1.8"/>'
-  + '<path d="M3.9 8.1h16.2M8.7 8V5.3M15.3 8V5.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
-  + '<rect x="10.1" y="9.1" width="3.8" height="3.8" rx="1.1" fill="currentColor"/>'
+  + '<path d="M3.4 9C3.4 5.1 6.9 2.7 12 2.7s8.6 2.4 8.6 6.3z" fill="#A93226" stroke="#FFD66B" stroke-width="1.1" stroke-linejoin="round"/>'
+  + '<path d="M5.5 9V4.9Q6.9 3.7 8.3 3.3V9z" fill="#FFC238"/>'
+  + '<path d="M15.7 9V3.3Q17.1 3.7 18.5 4.9V9z" fill="#FFC238"/>'
+  + '<path d="M5.3 6.3c1.1-1.5 2.9-2.4 4.9-2.6" stroke="#FFB59E" stroke-width="1" stroke-linecap="round" opacity="0.85"/>'
+  + '<rect x="3.4" y="9" width="17.2" height="7" rx="2" fill="#7A3B16" stroke="#FFD66B" stroke-width="1.1"/>'
+  + '<rect x="5.5" y="9.8" width="2.8" height="6.2" fill="#FFC238"/>'
+  + '<rect x="15.7" y="9.8" width="2.8" height="6.2" fill="#FFC238"/>'
+  + '<rect x="3.4" y="8.3" width="17.2" height="1.7" rx="0.85" fill="#FFD66B"/>'
+  + '<rect x="9.7" y="7.3" width="4.6" height="5.4" rx="1.5" fill="#FFC238" stroke="#FFF3B0" stroke-width="0.8"/>'
+  + '<path d="M12 8.5l1.6 1.9-1.6 2-1.6-2z" fill="#17D6E0"/>'
+  + '<circle cx="12" cy="10.4" r="0.75" fill="#FF9E00"/>'
   + '</svg>';
 
 const menuScreen = document.getElementById('menu-screen');
@@ -1609,8 +1611,7 @@ function buildMapNodes() {
     tile.className = 'map-node stage-tile' + (isChest ? ' is-chest' : '');
     tile.dataset.level = String(level);
     tile.innerHTML =
-      `<span class="stage-tile-num">${toPersianNum(localStage)}</span>`
-      + (isChest ? '' : `<span class="stage-tile-check" aria-hidden="true">${STAGE_CHECK_ART}</span>`);
+      `<span class="stage-tile-num">${toPersianNum(localStage)}</span>`;
 
     if (isChest) {
       const chest = document.createElement('span');
