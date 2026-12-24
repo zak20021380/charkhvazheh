@@ -812,14 +812,14 @@ function goldenFinishDay(result) {
 }
 
 // Called by ui-input.js right after applyCyclicShift (before resolveBoardScan)
-function noteDailyMove(movedLine) {
+function noteDailyMove() {
   if (!dailyRuntime.active || dailyRuntime.finished) return null;
   if (!dailyRuntime.firstMoveAt) dailyRuntime.firstMoveAt = Date.now();
   dailyRuntime.movesUsed += 1;
   dailyRuntime.refillSeq = 0;
   goldenResetRefillRng();
   // Exactly what collectNewMatches() (daily filter) will score this slide
-  const hit = (typeof collectNewMatches === 'function' && collectNewMatches(movedLine || null).length > 0);
+  const hit = (typeof collectNewMatches === 'function' && collectNewMatches().length > 0);
   dailyRuntime.moveLog.push(hit ? 'hit' : 'step');
   goldenPersist();
   goldenUpdateDailyHud();

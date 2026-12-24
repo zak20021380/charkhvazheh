@@ -6,7 +6,7 @@
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
  *  Contents: dictionary buckets + display spelling · RTL/vertical line scan ·
- *  line-scoped intentional scan (no passive lines, no auto-cascade) ·
+ *  full-board intentional scan (no auto-cascade) ·
  *  match signatures & claimed-word dedup · combo scoring · shatter + gravity +
  *  solvable refill planner (4×4 letter cap) · bomb/hint/shuffle.
  * ==========================================================================*/
@@ -85,13 +85,7 @@ function findWordsInLine(lineCells, axis) {
       }
 
       if (valid && DICT_SET.has(candidate)) {
-        matches.push({
-          word: candidate,
-          cells: subset,
-          length: len,
-          axis: axis || 'ROW',
-          direction: (axis || 'ROW') === 'COL' ? 'TTB' : 'RTL'
-        });
+        matches.push({ word: candidate, cells: subset, length: len, axis: axis || 'ROW' });
       }
     }
   }
@@ -148,14 +142,6 @@ function collectMatrixLineCells(letterMatrix, axis, index) {
   return lineCells;
 }
 
-// اسکن فقط یک ردیف یا یک ستون مشخص روی ماتریس حروف
-function scanLetterMatrixLine(letterMatrix, axis, index) {
-  const N = letterMatrix.length;
-  if ((axis !== 'ROW' && axis !== 'COL') || index < 0 || index >= N) return [];
-  return findWordsInLine(collectMatrixLineCells(letterMatrix, axis, index), axis)
-    .filter(isStraightMatch);
-}
-
 // اسکن هر ردیف (راست→چپ) و هر ستون (بالا→پایین)
 function scanLetterMatrix(letterMatrix) {
   const N = letterMatrix.length;
@@ -178,25 +164,6 @@ function findMatchesInGridMatrix(letterMatrix) {
   return scanLetterMatrix(letterMatrix);
 }
 
-// اسکن فقط همان خطی که بازیکن لغزاند (ردیف یا ستون متحرک)
-function findBoardLineMatches(axis, index) {
-  const N = gridSize;
-  if ((axis !== 'ROW' && axis !== 'COL') || index < 0 || index >= N) return [];
-  const lineCells = [];
-  if (axis === 'ROW') {
-    for (let c = N - 1; c >= 0; c--) {
-      const tile = state.grid[index] && state.grid[index][c];
-      lineCells.push({ r: index, c, letter: tile ? tile.letter : '' });
-    }
-  } else {
-    for (let r = 0; r < N; r++) {
-      const tile = state.grid[r] && state.grid[r][index];
-      lineCells.push({ r, c: index, letter: tile ? tile.letter : '' });
-    }
-  }
-  return findWordsInLine(lineCells, axis).filter(isStraightMatch);
-}
-
 function findAllBoardMatches() {
   const matrix = [];
   for (let r = 0; r < gridSize; r++) {
@@ -210,47 +177,8 @@ function findAllBoardMatches() {
   return scanLetterMatrix(matrix);
 }
 
-// خوانش فقط در جهت طبیعی: ردیف راست‌به‌چپ، ستون بالا‌به‌پایین.
-// هیچ خوانش معکوس یا چپ‌به‌راستی پذیرفته نیست.
-function isStrictReadingMatch(match) {
-  const axis = matchAxis(match);
-  const cells = (match && match.cells) || [];
-  if (!axis || cells.length < 2) return false;
-  if (match.axis && match.axis !== axis) return false;
-  if (match.direction && match.direction !== (axis === 'ROW' ? 'RTL' : 'TTB')) return false;
-
-  if (axis === 'ROW') {
-    for (let i = 1; i < cells.length; i++) {
-      if (cells[i].r !== cells[0].r || cells[i].c !== cells[i - 1].c - 1) return false;
-    }
-    return true;
-  }
-  for (let i = 1; i < cells.length; i++) {
-    if (cells[i].c !== cells[0].c || cells[i].r !== cells[i - 1].r + 1) return false;
-  }
-  return true;
-}
-
 function isTargetStageWord(word) {
   return state.targetWords.indexOf(word) !== -1;
-}
-
-// واژه‌ی جایزه (خزانه): دقیقاً ۴ حرفی و فقط با خوانش طبیعی راست‌به‌چپ/بالا‌به‌پایین.
-// واژه‌های ۳ حرفی (و ۵ حرفی) دیگر به‌طور تصادفی خزانه را پر نمی‌کنند.
-const BONUS_WORD_LENGTH = 4;
-function isQualifiedBonusMatch(match) {
-  if (!match || typeof match.word !== 'string') return false;
-  const word = normalizeWord(match.word);
-  if (word.length !== BONUS_WORD_LENGTH) return false;
-  if (match.length && match.length !== BONUS_WORD_LENGTH) return false;
-  return isStrictReadingMatch(match);
-}
-
-// واژه‌ی هدف مرحله با همان تنظیمات مراحل می‌ماند؛ غیرهدف باید سخت‌گیری بالا را رد کند
-function matchQualifiesForPlay(match) {
-  if (!match || typeof match.word !== 'string') return false;
-  if (isTargetStageWord(match.word)) return true;
-  return isQualifiedBonusMatch(match);
 }
 
 // امضای یکتای «واژه + خانه‌ها» تا یک واژه در همان جایگاه دوبار پاداش نگیرد
@@ -337,21 +265,12 @@ function unlockBoardInput() {
   state.inputLocked = false;
 }
 
-// واژه‌های تازه‌ی واجد شرایط.
-// اگر خط متحرک داده شود (لغزش بازیکن)، فقط همان ردیف/ستون اسکن می‌شود؛
-// بدون آن (فراخوانی مستقیم/آزمون) کل تخته اسکن می‌شود.
+// واژه‌های تازه‌ی روی تخته که هنوز پاداش نگرفته‌اند.
+// هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند: بازیکن ممکن است ردیفی را
+// لغزاند تا واژه‌ای عمودی در ستون بسازد و برعکس.
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
-function collectNewMatches(movedLine) {
-  const line = movedLine &&
-    (movedLine.axis === 'ROW' || movedLine.axis === 'COL') &&
-    Number.isInteger(movedLine.index)
-    ? movedLine
-    : null;
-  const matches = line
-    ? findBoardLineMatches(line.axis, line.index)
-    : findAllBoardMatches();
-  return matches.filter(match => {
-    if (!matchQualifiesForPlay(match)) return false;
+function collectNewMatches() {
+  return findAllBoardMatches().filter(match => {
     // Daily Challenge: only the 3 target words count; bonus words never fire
     // cascades, piggy flights or combo rewards in the fair 12-move race.
     if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
@@ -706,10 +625,10 @@ function playMatchSequence(matches, depth) {
   playNext();
 }
 
-// یک چرخه‌ی اسکن: اسکن خط متحرک (یا کل تخته در فراخوانی مستقیم)، و در صورت
+// یک چرخه‌ی اسکن: اسکن کامل تخته (همه‌ی ردیف‌ها و ستون‌ها)، و در صورت
 // وجود واژه‌ی تازه، ضربه‌های ۱ تا ۳. پس از پر شدن کاشی‌های تازه، اسکن
 // خودکار بعدی انجام نمی‌شود؛ لغزش آگاهانه‌ی بعدی بازیکن لازم است.
-function runCascadeCycle(depth, movedLine) {
+function runCascadeCycle(depth) {
   state.cascadeDepth = depth;
 
   // همه‌ی خانه‌های واژه‌های هدف پر شد ⇒ مرحله همان لحظه بسته می‌شود
@@ -718,7 +637,7 @@ function runCascadeCycle(depth, movedLine) {
     return;
   }
 
-  const matches = collectNewMatches(movedLine || null);
+  const matches = collectNewMatches();
   if (!matches.length) {
     finishCascade();
     return;
@@ -750,12 +669,11 @@ function finishCascade() {
   checkLevelCompletion();
 }
 
-function resolveBoardScan(isChain = false, movedLine = null) {
+function resolveBoardScan(isChain = false) {
   // Daily Challenge reuses the exact same Rubik word-finding scan, shatter,
   // gravity and solvable refill loop as the normal campaign.
-  // movedLine = { axis: 'ROW'|'COL', index } restricts the scan to the line the
-  // player actually slid; without it the whole board is scanned (direct calls).
-  runCascadeCycle(isChain ? 1 : 0, movedLine || null);
+  // هر لغزش کل تخته (همه‌ی ردیف‌ها و ستون‌ها) اسکن می‌شود.
+  runCascadeCycle(isChain ? 1 : 0);
 }
 
 
@@ -1013,10 +931,8 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   const autoSolvedNewCells = () => {
     const spots = new Map();
     scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
-      // واژه‌ی هدف باقی‌مانده یا واژه‌ی جایزه‌ی ۴ حرفیِ واجد شرایط که با
-      // دخالت خانه‌های تازه از پیش آماده شده باشد، نباید بدون حرکت بازیکن
-      // روی تخته بماند (همان منطق ضدحل‌خودکار، حالا برای جایزه‌ها هم).
-      if (!matchQualifiesForPlay(match)) return;
+      // هر واژه‌ی معتبر (هدف یا خزانه، ۳ تا ۵ حرفی) که با دخالت خانه‌های
+      // تازه از پیش آماده شده باشد، نباید بدون حرکت بازیکن روی تخته بماند.
       if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
       if (!match.cells.some(pos => newKeysNow.has(`${pos.r}.${pos.c}`))) return;
       match.cells.forEach(pos => {
@@ -1392,11 +1308,9 @@ function bestTargetAlignment(matrix, word) {
   return result;
 }
 
-// ارزش یک لغزشِ نامزد: نخست واژه‌ی هدف، بعد پیشرفتِ هدف، بعد واژه‌ی جایزه.
-// فقط همان خطِ لغزان اسکن می‌شود (همان قانون اسکن بازیکن) تا راهنما هرگز
-// حرکتی را پیشنهاد نکند که واژه‌اش در خطوط دیگر ساخته می‌شود و شلیک نمی‌کند.
-function rateHintShift(baseWords, unsolved, baseAlign, matrix, axis, index) {
-  const matches = scanLetterMatrixLine(matrix, axis, index);
+// ارزش یک لغزشِ نامزد: نخست واژه‌ی هدف، بعد پیشرفتِ هدف، بعد واژه‌ی جایزه
+function rateHintShift(baseWords, unsolved, baseAlign, matrix) {
+  const matches = scanLetterMatrix(matrix);
   const fresh = matches.filter(match => !baseWords.has(normalizeWord(match.word)));
 
   // اولویت ۱ — همان یک حرکت، یک واژه‌ی هدفِ باقی‌مانده را کامل می‌کند
@@ -1434,10 +1348,9 @@ function rateHintShift(baseWords, unsolved, baseAlign, matrix, axis, index) {
     return { tier: 2, value: gainedHits * 100 + gainedRun * 10 + improved, word: '', cells: [] };
   }
 
-  // اولویت ۳ — واژه‌ی جایزه‌ی تازه و واجد شرایط (تنها وقتی هیچ حرکتِ هدف‌محوری نیست)
+  // اولویت ۳ — واژه‌ی جایزه‌ی تازه (تنها وقتی هیچ حرکتِ هدف‌محوری نیست)
   const bonus = fresh.filter(match =>
     !isTargetStageWord(match.word) &&
-    isQualifiedBonusMatch(match) &&
     !state.claimedWords.has(normalizeWord(match.word)));
   if (bonus.length) {
     const best = bonus.reduce((a, b) => (b.length > a.length ? b : a), bonus[0]);
@@ -1483,7 +1396,7 @@ function findBestHintMove() {
       for (const dir of [1, -1]) {
         for (let steps = 1; steps <= maxSteps; steps++) {
           const matrix = shiftLetterMatrix(base, axis, index, dir, steps);
-          const rated = rateHintShift(baseWords, unsolved, baseAlign, matrix, axis, index);
+          const rated = rateHintShift(baseWords, unsolved, baseAlign, matrix);
           if (!rated.tier) continue;
           const repeated = memoryLive &&
             lastHintMove.axis === axis &&
@@ -1643,7 +1556,6 @@ function shuffleMatrixHasFreshMatch(matrix) {
   const matches = scanLetterMatrix(matrix);
   for (let i = 0; i < matches.length; i++) {
     const match = matches[i];
-    if (!matchQualifiesForPlay(match)) continue;
     const wordKey = normalizeWord(match.word);
     if (state.claimedWords && state.claimedWords.has(wordKey)) continue;
     if (state.scoredSignatures && state.scoredSignatures.has(matchSignature(match))) continue;

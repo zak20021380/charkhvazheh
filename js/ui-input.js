@@ -151,9 +151,7 @@ function onPointerUp() {
       if (shiftSteps !== 0) {
         applyCyclicShift(swipeAxis, swipeIndex, shiftSteps);
         // شمارش حرکت‌های چالش روزانه (در حالت عادی بی‌اثر است)
-        if (typeof noteDailyMove === 'function') {
-          noteDailyMove({ axis: swipeAxis, index: swipeIndex });
-        }
+        if (typeof noteDailyMove === 'function') noteDailyMove();
         sound.playSnap();
         // راهنمای چندگامی: گامِ انجام‌شده کم می‌شود و اگر گامی مانده باشد
         // هایلایت روی همان خط می‌ماند (پیش از اسکن، چون اسکن در صورت
@@ -164,9 +162,10 @@ function onPointerUp() {
       state.drag.offsetPx = 0;
 
       if (shiftSteps !== 0) {
-        // فقط همان ردیف/ستونِ لغزیده‌شده اسکن می‌شود؛ واژه‌ی بعدی پس از
-        // پر شدن کاشی‌های تازه به لغزش آگاهانه‌ی بعدی بازیکن نیاز دارد.
-        resolveBoardScan(false, { axis: swipeAxis, index: swipeIndex });
+        // اسکن کامل تخته (همه‌ی ردیف‌ها و ستون‌ها): لغزش ردیف می‌تواند واژه‌ای
+        // عمودی و لغزش ستون می‌تواند واژه‌ای افقی بسازد. پس از نشستن کاشی‌های
+        // تازه هیچ آبشار خودکاری وجود ندارد و واژه‌ی بعدی به لغزش بعدی نیاز دارد.
+        resolveBoardScan(false);
         // چالش شبانه: همان اسکن و آبشار کمپین اجرا می‌شود؛ فقط وضعیت نهایی
         // (پایان ۱۲ حرکت) پس از نشستن کاشی‌ها پیگیری می‌گردد.
         if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
