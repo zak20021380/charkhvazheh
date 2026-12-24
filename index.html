@@ -1654,6 +1654,12 @@
           <span id="dailyDateLine" class="dmn-eyebrow">چالش امروز • جدول یکسان برای همه</span>
         </header>
 
+        <nav class="dln-tabs" role="tablist" aria-label="چالش و برترین‌های امشب">
+          <button id="dailyChallengeTab" class="dln-tab" type="button" role="tab" aria-selected="true" aria-controls="dailyChallengePanel">چالش امشب</button>
+          <button id="dailyLeaderboardTab" class="dln-tab" type="button" role="tab" aria-selected="false" aria-controls="dailyLeaderboardPanel" tabindex="-1">برترین‌های امشب</button>
+        </nav>
+
+        <div id="dailyChallengePanel" class="dln-panel" role="tabpanel" aria-labelledby="dailyChallengeTab">
         <!-- STATE A — آماده برای شروع -->
         <section id="dailyStateReady" class="dmn-state" aria-label="شروع چالش شبانه">
           <p class="dmn-hook">بدون راهنما، بدون بمب؛ فقط هوشِ خودت و <b>۱۲ حرکت</b>!</p>
@@ -1793,6 +1799,32 @@
             </button>
             <button id="dailyDetailsBtn" class="dmn-ghost-btn" type="button">مشاهده جزئیات و نوار حرکت</button>
           </div>
+        </section>
+        </div>
+
+        <section id="dailyLeaderboardPanel" class="dln-panel dln-board" role="tabpanel" aria-labelledby="dailyLeaderboardTab" hidden>
+          <div class="dln-meta">
+            <span class="dln-reset">ریست تا <b id="dailyLeaderboardCountdown" dir="ltr">۰۰:۰۰:۰۰</b></span>
+            <span class="dln-criteria">کمترین حرکت • سریع‌ترین زمان</span>
+          </div>
+          <p class="dln-local-note">جدول محلی این دستگاه • فقط برنده‌های ۳ از ۳</p>
+          <div id="dailyLeaderboardList" class="dln-list" role="list" aria-label="رتبه‌بندی برنده‌های امشب" aria-busy="false"></div>
+          <div id="dailyLeaderboardMe" class="dln-pinned" hidden></div>
+          <div id="dailyLeaderboardEmpty" class="dln-empty" hidden>
+            <svg class="dln-empty-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="27" fill="#112650"/>
+              <path d="M17 39l-3-19 10 7 8-13 8 13 10-7-3 19z" fill="#E9BB61"/>
+              <path d="M19 45h26M32 22v12" stroke="#FFF0BE" stroke-width="3" stroke-linecap="round"/>
+              <path d="M8 9v6M5 12h6M54 47v6M51 50h6" stroke="#A4C5F4" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <h4>سکوی امشب هنوز خالیه!</h4>
+            <p>اولین نفری باش که ۳ واژه‌ی امشب رو شکار می‌کنه و اسمش می‌ره صدر جدول.</p>
+            <button id="dailyLeaderboardStartBtn" class="dmn-cta dln-start" type="button">
+              <svg class="dmn-cta-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoPlayCta"/></svg>
+              شروع چالش امشب
+            </button>
+          </div>
+          <p id="dailyLeaderboardStatus" class="dln-status" role="status" aria-live="polite"></p>
         </section>
       </div>
     </div>

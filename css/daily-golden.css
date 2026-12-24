@@ -991,6 +991,56 @@
   font-weight: 800;
 }
 
+/* Tonight's leaderboard — isolated from campaign and result modal. */
+#dailyModal .daily-card { border-color: rgba(160, 189, 237, 0.18); }
+#dailyModal .daily-card::before { border-color: rgba(160, 189, 237, 0.08); }
+#dailyModal .dln-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: rgba(3, 9, 26, 0.62); }
+#dailyModal .dln-tab { min-height: 40px; padding: 6px 4px; border: 0; border-radius: 11px; background: transparent; color: #B5C6E6; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; transition: background .18s, color .18s; }
+#dailyModal .dln-tab[aria-selected="true"] { background: rgba(104, 146, 218, 0.19); color: #FFE6A3; box-shadow: inset 0 1px 0 rgba(220, 235, 255, 0.12); }
+#dailyModal .dln-tab:focus-visible { outline: 2px solid #A4C5F4; outline-offset: 1px; }
+#dailyModal .dln-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; animation: dlnReveal .18s ease-out; }
+#dailyModal [hidden] { display: none !important; }
+#dailyModal .dln-board { height: min(350px, 52dvh); flex-shrink: 1; }
+#dailyModal .dln-meta { display: flex; justify-content: space-between; align-items: center; gap: 5px; direction: ltr; }
+#dailyModal .dln-reset { direction: rtl; color: #BCD0EF; font-size: 10px; white-space: nowrap; }
+#dailyModal .dln-reset b { display: inline-block; color: #9EEBDC; font-variant-numeric: tabular-nums; }
+#dailyModal .dln-criteria { direction: rtl; padding: 4px 6px; border-radius: 999px; background: rgba(146, 174, 224, .09); color: #D6E2F6; font-size: 9px; }
+#dailyModal .dln-local-note { margin: 0; font-size: 9px; color: #9DAFCD; }
+#dailyModal .dln-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #465D85 transparent; display: flex; flex-direction: column; gap: 7px; }
+#dailyModal .dln-row { flex: 0 0 auto; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 62px; padding: 8px; border-radius: 16px; background: rgba(40, 66, 116, .28); text-align: right; }
+#dailyModal .dln-row.is-me { background: rgba(70, 102, 156, .32); box-shadow: inset 3px 0 0 rgba(232, 191, 107, .65); }
+#dailyModal .dln-rank { display: flex; flex-direction: column; align-items: center; color: #CAD8F0; font-size: 12px; font-weight: 900; }
+#dailyModal .dln-rank svg { width: 29px; height: 25px; }
+#dailyModal .dln-rank.is-gold { color: #E9BB61; }
+#dailyModal .dln-rank.is-silver { color: #DCE6F7; }
+#dailyModal .dln-rank.is-bronze { color: #D99560; }
+#dailyModal .dln-name { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; font-weight: 800; }
+#dailyModal .dln-name bdi { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#dailyModal .is-me .dln-name { color: #FFE8AA; text-shadow: 0 0 12px rgba(232, 191, 107, .24); }
+#dailyModal .dln-first { padding: 1px 6px; border-radius: 999px; background: rgba(232, 191, 107, .14); color: #E9C77E; font-size: 8px; font-style: normal; white-space: nowrap; }
+#dailyModal .dln-metrics { display: grid; grid-template-columns: 16px auto; gap: 3px 5px; align-items: center; font-size: 10px; color: #D5E1F5; }
+#dailyModal .dln-metrics svg { width: 16px; height: 16px; }
+#dailyModal .dln-time { grid-column: 2; justify-self: end; font-variant-numeric: tabular-nums; color: #AEBFDC; }
+#dailyModal .dln-pinned { flex: 0 0 auto; padding-top: 5px; }
+#dailyModal .dln-pinned-label { display: block; margin-bottom: 5px; font-size: 10px; color: #E9C77E; text-align: right; }
+#dailyModal .dln-empty { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 8px 6px; }
+#dailyModal .dln-empty-crest { width: 66px; height: 66px; flex-shrink: 0; }
+#dailyModal .dln-empty h4 { margin: 0; font-size: 16px; color: #FFE6A3; }
+#dailyModal .dln-empty p { margin: 0; font-size: 11px; line-height: 1.9; color: #BCCCE7; text-wrap: balance; }
+#dailyModal .dln-start { min-height: 42px; width: auto; margin: 4px 0; padding: 6px 16px; font-size: 12px; }
+#dailyModal .dln-status { margin: 0; font-size: 11px; color: #BCCCE7; }
+#dailyModal .dln-status:empty { display: none; }
+@keyframes dlnReveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-height: 640px) {
+  #dailyModal .dln-panel { gap: 8px; }
+  #dailyModal .dln-board { height: min(320px, 50dvh); }
+  #dailyModal .dln-tab { min-height: 36px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dailyModal .dln-panel { animation: none; }
+  #dailyModal .dln-tab { transition: none; }
+}
+
 /* ================================================================
    7. JEWEL-TONED RESULT OVERLAY (#dailyRecordModal)
    ================================================================ */

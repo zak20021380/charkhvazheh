@@ -93,6 +93,9 @@ const dailyRuntime = {
   reward: 0,
   rewarded: false,
   solvedAt: 0,
+  firstMoveAt: 0,
+  durationMs: 0,
+  completedAt: 0,
   finished: false,
   refillSeq: 0,
   resultTimer: null,
@@ -301,6 +304,9 @@ function goldenSaveRecord(dateKey, patch) {
     rewarded: src.rewarded != null ? !!src.rewarded : !!prev.rewarded,
     refillSeq: Math.max(0, Math.floor(Number(src.refillSeq != null ? src.refillSeq : prev.refillSeq) || 0)),
     startedAt: Number(prev.startedAt) || Date.now(),
+    firstMoveAt: Number(prev.firstMoveAt) || Number(src.firstMoveAt) || 0,
+    durationMs: Number(prev.durationMs) || Number(src.durationMs) || 0,
+    completedAt: Number(prev.completedAt) || Number(src.completedAt) || 0,
     updatedAt: Date.now(),
     solvedAt: Math.max(0, Math.floor(Number(src.solvedAt != null ? src.solvedAt : prev.solvedAt) || 0))
   };
@@ -569,6 +575,9 @@ function goldenPersist(boardMatrix) {
     reward: dailyRuntime.reward,
     rewarded: dailyRuntime.rewarded,
     refillSeq: dailyRuntime.refillSeq,
+    firstMoveAt: dailyRuntime.firstMoveAt,
+    durationMs: dailyRuntime.durationMs,
+    completedAt: dailyRuntime.completedAt,
     solvedAt: dailyRuntime.solvedAt
   });
 }
@@ -608,6 +617,10 @@ function goldenRestoreOrCreate(dateKey) {
     dailyRuntime.rewarded = !!saved.rewarded;
     dailyRuntime.refillSeq = Math.max(0, Math.floor(Number(saved.refillSeq) || 0));
     dailyRuntime.solvedAt = Math.max(0, Math.floor(Number(saved.solvedAt) || 0));
+    // Older in-progress records use their persisted start, never a fresh timer.
+    dailyRuntime.firstMoveAt = Number(saved.firstMoveAt) || (movesUsed > 0 ? Number(saved.startedAt) || 0 : 0);
+    dailyRuntime.durationMs = Number(saved.durationMs) || 0;
+    dailyRuntime.completedAt = Number(saved.completedAt) || 0;
     goldenPersist(savedBoard);   // re-normalize the stored record (integrity-checked)
     return;
   }
@@ -624,6 +637,9 @@ function goldenRestoreOrCreate(dateKey) {
   dailyRuntime.rewarded = false;
   dailyRuntime.refillSeq = 0;
   dailyRuntime.solvedAt = 0;
+  dailyRuntime.firstMoveAt = 0;
+  dailyRuntime.durationMs = 0;
+  dailyRuntime.completedAt = 0;
   goldenPersist(board);   // persist the fresh board immediately (refresh-safe)
 }
 
@@ -666,6 +682,11 @@ function goldenInstallBoard(letters, foundTargets) {
 }
 
 function goldenFinishDay(result) {
+  if (result === 'won') {
+    const found = dailyRuntime.targetWords.filter(word => state.foundTargets.has(word));
+    if (dailyRuntime.targetWords.length !== 3 || found.length !== 3) return;
+    dailyRuntime.foundTargets = found;
+  }
   if (dailyRuntime.status === result && dailyRuntime.finished) return;
   const dateKey = dailyRuntime.dateKey || royalTodayKey();
   dailyRuntime.finished = true;
@@ -677,7 +698,10 @@ function goldenFinishDay(result) {
     const medal = goldenMedalForMoves(dailyRuntime.movesUsed);
     dailyRuntime.medal = medal;
     dailyRuntime.streak = goldenStreakBefore(dateKey) + 1;
-    dailyRuntime.solvedAt = Date.now();
+    const completedAt = Date.now();
+    dailyRuntime.completedAt = completedAt;
+    dailyRuntime.durationMs = Math.max(1000, completedAt - dailyRuntime.firstMoveAt);
+    dailyRuntime.solvedAt = completedAt;
 
     if (!dailyRuntime.rewarded) {
       dailyRuntime.rewarded = true;
@@ -709,12 +733,28 @@ function goldenFinishDay(result) {
   }
 
   goldenPersist();
+  if (result === 'won') {
+    const player = getDailyPlayerIdentity();
+    submitDailyLeaderboardScore(dateKey, {
+      id: player.id, name: player.name,
+      movesUsed: dailyRuntime.movesUsed,
+      durationMs: dailyRuntime.durationMs,
+      completedAt: dailyRuntime.completedAt,
+      medal: dailyRuntime.medal, isCurrentUser: true
+    }).then(() => {
+      if (dailyLeaderboardView.tab === 'leaderboard') refreshTonightLeaderboard();
+    }).catch(() => {
+      dailyLeaderboardView.submitError = true;
+      if (dailyLeaderboardView.tab === 'leaderboard') refreshTonightLeaderboard();
+    });
+  }
   royalRefreshMedallion();
 }
 
 // Called by ui-input.js right after applyCyclicShift (before resolveBoardScan)
 function noteDailyMove() {
   if (!dailyRuntime.active || dailyRuntime.finished) return null;
+  if (!dailyRuntime.firstMoveAt) dailyRuntime.firstMoveAt = Date.now();
   dailyRuntime.movesUsed += 1;
   dailyRuntime.refillSeq = 0;
   goldenResetRefillRng();
@@ -1326,6 +1366,165 @@ async function goldenShareRecord(record) {
 /* ────────────────────────────────────────────────────────────────
  *  ۹) Entry tablet (#dailyModal) + countdown + medallion pip
  * ──────────────────────────────────────────────────────────────── */
+const DAILY_LB_PREFIX = 'charkhvazheh_daily_lb_';
+const DAILY_LB_TOP_ROWS = 10;
+const dailyLeaderboardView = { tab: 'challenge', request: 0, submitError: false };
+
+// TODO: Supabase hook — replace only these two async repository bodies.
+// Server integration must verify Telegram initData, 3/3 completion and timing,
+// enforce UNIQUE(dateKey, id), and use server time; localStorage is not trusted.
+async function fetchDailyLeaderboard(dateKey) {
+  pruneDailyLeaderboards(royalTodayKey());
+  if (dateKey !== royalTodayKey()) return [];
+  const raw = localStorage.getItem(DAILY_LB_PREFIX + dateKey);
+  const entries = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(entries)) throw new Error('Invalid daily leaderboard');
+  const player = getDailyPlayerIdentity();
+  return entries.filter(isValidDailyLeaderboardEntry)
+    .map(entry => ({ ...entry, isCurrentUser: entry.id === player.id }))
+    .sort((a, b) => a.movesUsed - b.movesUsed || a.durationMs - b.durationMs || a.completedAt - b.completedAt);
+}
+
+async function submitDailyLeaderboardScore(dateKey, entry) {
+  pruneDailyLeaderboards(royalTodayKey());
+  if (dateKey !== royalTodayKey()) return;
+  const record = goldenLoadRecord(dateKey);
+  const player = getDailyPlayerIdentity();
+  // Local submission must match the current player's saved 3/3 win.
+  // This is a consistency check, not server-side authentication.
+  if (!record || record.status !== 'won' || !Array.isArray(record.targetWords) ||
+      record.targetWords.length !== 3 || !Array.isArray(record.foundTargets) ||
+      !record.targetWords.every(word => record.foundTargets.includes(word)) ||
+      !record.firstMoveAt || !isValidDailyLeaderboardEntry(entry) || entry.id !== player.id ||
+      entry.movesUsed !== record.movesUsed || entry.durationMs !== record.durationMs ||
+      entry.completedAt !== record.completedAt) return;
+  const key = DAILY_LB_PREFIX + dateKey;
+  const raw = localStorage.getItem(key);
+  const entries = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(entries)) throw new Error('Invalid daily leaderboard');
+  if (entries.some(saved => saved.id === entry.id)) return;
+  entries.push({ id: player.id, name: player.name, movesUsed: entry.movesUsed,
+    durationMs: entry.durationMs, completedAt: entry.completedAt,
+    medal: goldenMedalForMoves(entry.movesUsed), isCurrentUser: true });
+  localStorage.setItem(key, JSON.stringify(entries));
+}
+
+function pruneDailyLeaderboards(dateKey) {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && /^charkhvazheh_daily_lb_\d{4}-\d{2}-\d{2}$/.test(key) &&
+        key.slice(DAILY_LB_PREFIX.length) < dateKey) keys.push(key);
+  }
+  keys.forEach(key => localStorage.removeItem(key));
+}
+
+function isValidDailyLeaderboardEntry(entry) {
+  return !!entry && typeof entry.id === 'string' && !!entry.id &&
+    typeof entry.name === 'string' && !!entry.name.trim() &&
+    Number.isInteger(entry.movesUsed) && entry.movesUsed >= 1 && entry.movesUsed <= GOLDEN_MAX_MOVES &&
+    Number.isFinite(entry.durationMs) && entry.durationMs >= 1000 &&
+    Number.isFinite(entry.completedAt) && entry.completedAt > 0 && !!GOLDEN_MEDALS[entry.medal];
+}
+
+function getDailyPlayerIdentity() {
+  const user = typeof window !== 'undefined' ? window.Telegram?.WebApp?.initDataUnsafe?.user : null;
+  const name = [user?.first_name, user?.last_name].filter(value => typeof value === 'string')
+    .map(value => value.trim()).filter(Boolean).join(' ') || 'شما';
+  // One stable identity per browser profile; Telegram IDs remain distinct.
+  return { id: user?.id != null ? `telegram:${user.id}` : 'local-player', name };
+}
+
+function formatDailySolveTime(durationMs) {
+  const seconds = Math.floor(durationMs / 1000);
+  return `${toPersianNum(Math.floor(seconds / 60))}:${toPersianNum(seconds % 60).padStart(2, '۰')}`;
+}
+
+function tonightRankCrest(rank) {
+  if (rank > 3) return toPersianNum(rank);
+  return '<svg viewBox="0 0 32 28" fill="none" aria-hidden="true">'
+    + '<path d="M5 19 3 7l7 5 6-9 6 9 7-5-2 12z" fill="currentColor"/>'
+    + '<path d="M7 23h18M16 6v9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+    + '<path d="m16 13 3 3-3 3-3-3z" fill="#112650"/></svg>';
+}
+
+function tonightRowHtml(entry, rank, firstId) {
+  const kind = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+  return `<div class="dln-row${entry.isCurrentUser ? ' is-me' : ''}" role="listitem">`
+    + `<span class="dln-rank is-${kind}" aria-label="رتبه ${toPersianNum(rank)}">${tonightRankCrest(rank)}</span>`
+    + `<span class="dln-name"><bdi>${goldenEscapeHtml(entry.name)}</bdi>`
+    + (entry.id === firstId ? '<i class="dln-first">اولین نفر</i>' : '') + '</span>'
+    + `<span class="dln-metrics"><span aria-label="مدال ${GOLDEN_MEDALS[entry.medal].label}">${GOLDEN_PACE_SVG[entry.medal]}</span>`
+    + `<span>${toPersianNum(entry.movesUsed)} حرکت</span>`
+    + `<bdi class="dln-time" dir="ltr" aria-label="زمان حل">${formatDailySolveTime(entry.durationMs)}</bdi></span></div>`;
+}
+
+async function refreshTonightLeaderboard() {
+  const dateKey = royalTodayKey();
+  const request = ++dailyLeaderboardView.request;
+  const list = document.getElementById('dailyLeaderboardList');
+  const empty = document.getElementById('dailyLeaderboardEmpty');
+  const pinned = document.getElementById('dailyLeaderboardMe');
+  const status = document.getElementById('dailyLeaderboardStatus');
+  if (!list || !empty || !pinned || !status) return;
+  list.innerHTML = '';
+  list.hidden = false;
+  list.setAttribute('aria-busy', 'true');
+  empty.hidden = true;
+  pinned.hidden = true;
+  status.textContent = 'در حال دریافت برترین‌های امشب…';
+  try {
+    const rec = goldenTodayRecord();
+    // Recover an interrupted submission after refresh without inventing timings.
+    if (rec?.status === 'won' && rec.durationMs && rec.completedAt) {
+      const player = getDailyPlayerIdentity();
+      await submitDailyLeaderboardScore(dateKey, { ...player, movesUsed: rec.movesUsed,
+        durationMs: rec.durationMs, completedAt: rec.completedAt, medal: rec.medal, isCurrentUser: true });
+      dailyLeaderboardView.submitError = false;
+    }
+    const entries = await fetchDailyLeaderboard(dateKey);
+    if (request !== dailyLeaderboardView.request || dateKey !== royalTodayKey()) return;
+    const first = entries.reduce((earliest, entry) => !earliest || entry.completedAt < earliest.completedAt ? entry : earliest, null);
+    list.innerHTML = entries.slice(0, DAILY_LB_TOP_ROWS).map((entry, index) => tonightRowHtml(entry, index + 1, first.id)).join('');
+    list.hidden = entries.length === 0;
+    empty.hidden = entries.length > 0;
+    const start = document.getElementById('dailyLeaderboardStartBtn');
+    if (start) start.hidden = !!rec && (rec.status === 'won' || rec.status === 'lost');
+    const meIndex = entries.findIndex(entry => entry.isCurrentUser);
+    if (meIndex >= DAILY_LB_TOP_ROWS) {
+      pinned.innerHTML = '<span class="dln-pinned-label">رتبه‌ی تو</span><div role="list">'
+        + tonightRowHtml(entries[meIndex], meIndex + 1, first.id) + '</div>';
+      pinned.hidden = false;
+    }
+    list.scrollTop = 0;
+    status.textContent = dailyLeaderboardView.submitError ? 'ثبت رکورد انجام نشد؛ دوباره جدول را باز کن.' : '';
+  } catch (error) {
+    if (request !== dailyLeaderboardView.request || dateKey !== royalTodayKey()) return;
+    status.textContent = 'جدول در دسترس نیست؛ دوباره این زبانه را باز کن.';
+  } finally {
+    if (request === dailyLeaderboardView.request) list.setAttribute('aria-busy', 'false');
+  }
+}
+
+function selectDailyTab(tab, focus) {
+  dailyLeaderboardView.tab = tab;
+  ++dailyLeaderboardView.request;
+  const leaderboard = tab === 'leaderboard';
+  ['dailyChallengeTab', 'dailyLeaderboardTab'].forEach((id, index) => {
+    const button = document.getElementById(id);
+    if (!button) return;
+    const selected = leaderboard === (index === 1);
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    if (selected && focus) button.focus();
+  });
+  const challenge = document.getElementById('dailyChallengePanel');
+  const board = document.getElementById('dailyLeaderboardPanel');
+  if (challenge) challenge.hidden = leaderboard;
+  if (board) board.hidden = !leaderboard;
+  if (leaderboard) refreshTonightLeaderboard();
+}
+
 // Same sculpted jewel-tile sealed slots in #dailyModal as in #dailyRecordModal.
 function goldenDailyModalWordsHtml(rec) {
   return goldenJewelWordSealsHtml(rec, 'dmn-word-seal');
@@ -1436,11 +1635,12 @@ function royalRefreshDailyModal() {
 
   royalUpdateDailyCountdown();
   royalRefreshMedallion();
+  if (dailyLeaderboardView.tab === 'leaderboard') refreshTonightLeaderboard();
 }
 
 function royalUpdateDailyCountdown() {
   const text = royalFormatCountdown(royalMsToMidnight());
-  ['dailyCountdown', 'dailyProgressCountdown', 'dailyDoneCountdown'].forEach(id => {
+  ['dailyCountdown', 'dailyProgressCountdown', 'dailyDoneCountdown', 'dailyLeaderboardCountdown'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
   });
@@ -1482,6 +1682,7 @@ function royalStopDailyCountdown() {
 }
 
 function royalOpenDailyModal() {
+  selectDailyTab('challenge');
   royalRefreshDailyModal();
   openModalById('dailyModal');
   royalStartDailyCountdown();
@@ -1777,6 +1978,7 @@ function royalOpenLeaderboard() {
 function onModalClosed(modal) {
   const id = modal && modal.id;
   if (id === 'dailyModal') {
+    ++dailyLeaderboardView.request;
     royalStopDailyCountdown();
   } else if (id === 'leaderboardModal') {
     royalStopWeekCountdown();
@@ -1798,6 +2000,20 @@ function royalBindEvents() {
   royalBindClick('leaderboardMedallionBtn', () => royalOpenLeaderboard());
   royalBindClick('dailyStartBtn', () => royalStartDailyChallenge());
   royalBindClick('dailyContinueBtn', () => royalStartDailyChallenge());
+  royalBindClick('dailyChallengeTab', () => selectDailyTab('challenge'));
+  royalBindClick('dailyLeaderboardTab', () => selectDailyTab('leaderboard'));
+  royalBindClick('dailyLeaderboardStartBtn', () => royalStartDailyChallenge());
+  ['dailyChallengeTab', 'dailyLeaderboardTab'].forEach(id => {
+    const tab = document.getElementById(id);
+    if (!tab) return;
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 'challenge' : event.key === 'End' ? 'leaderboard'
+        : dailyLeaderboardView.tab === 'challenge' ? 'leaderboard' : 'challenge';
+      selectDailyTab(next, true);
+    });
+  });
   royalBindClick('dailyShareBtn', () => { goldenShareRecord(goldenTodayRecord()); });
   royalBindClick('dailyDetailsBtn', () => { royalOpenDailyDetails(); });
   royalBindClick('dailyRecordShareBtn', () => {
@@ -1809,6 +2025,7 @@ function royalBindEvents() {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') return;
       royalRefreshMedallion();
+      fetchDailyLeaderboard(royalTodayKey()).catch(() => {});
       if (dailyRuntime.active) wakeBoardLoop();
       const dailyModal = document.getElementById('dailyModal');
       if (dailyModal && dailyModal.classList && dailyModal.classList.contains('is-open')) {
@@ -1894,6 +2111,7 @@ function royalHandleDailyDeepLink() {
 
 function initDailyLeaderboard() {
   dailyRuntime.dayKey = royalTodayKey();
+  fetchDailyLeaderboard(dailyRuntime.dayKey).catch(() => {});
   royalBindEvents();
   royalRefreshMedallion();
   // نقطه‌ی ورود لینک مستقیم (پس از آماده‌شدن state و DOM در window.onload)
@@ -1905,9 +2123,10 @@ function initDailyLeaderboard() {
       const key = royalTodayKey();
       if (key === dailyRuntime.dayKey) return;
       dailyRuntime.dayKey = key;
+      fetchDailyLeaderboard(key).catch(() => {});
       royalRefreshMedallion();
       royalUpdateDailyCountdown();
-    }, 60000);
+    }, 1000);
   }
 }
 
@@ -1916,6 +2135,9 @@ function initDailyLeaderboard() {
  * ──────────────────────────────────────────────────────────────── */
 if (typeof window !== 'undefined') {
   window.CharkhLeaderboard = {
+    fetchDailyLeaderboard,
+    submitDailyLeaderboardScore,
+    getDailyPlayerIdentity,
     getWeeklyLeaderboard,
     fetchWeeklyLeaderboard: royalFetchWeeklyLeaderboard,
     getPlayerStats: royalPlayerStats,
