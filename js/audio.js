@@ -5,7 +5,7 @@
  *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
- *  Contents: SoundEngine (snap / bomb / coin) · SFX procedural synthesizer
+ *  Contents: SoundEngine (snap / coin) · SFX procedural synthesizer
  *  (tick, targetChime, piggySparkle, victory, landTick, chainChime) · mute icons.
  * ==========================================================================*/
 
@@ -44,29 +44,6 @@ class SoundEngine {
     gain.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.065);
-  }
-
-  // صدای انفجار بمب
-  playBombBlast() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(32, now + 0.38);
-
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.42);
   }
 
   // صدای سکه و جایزه

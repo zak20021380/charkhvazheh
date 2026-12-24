@@ -232,3 +232,73 @@ test('shop cards and the menu piggy control are bound to the live handlers', asy
   assert.equal(g.saved().coins, 510);
   assert.equal(g.elements.get('rewardedAdBtn').disabled, true);
 });
+
+test('reveal power-up is priced at 40 coins in the shared cost table and the dock stays balanced', () => {
+  const g = game();
+  assert.equal(g.run('POWER_UP_COSTS.reveal'), 40);
+  assert.equal(g.run('POWER_UP_COSTS.hint'), 20);
+  assert.equal(g.run('POWER_UP_COSTS.shuffle'), 15);
+  assert.equal(g.run('Object.isFrozen(POWER_UP_COSTS)'), true);
+  assert.equal(g.run('POWER_COSTS.btnReveal'), 40);
+  assert.equal(g.run('POWER_COSTS.btnHint'), 20);
+  assert.equal(g.run('POWER_COSTS.btnShuffle'), 15);
+  assert.equal(g.run('revealWordCost()'), 40);
+
+  const dock = html.slice(html.indexOf('id="btnReveal"'), html.indexOf('id="btnHint"'));
+  assert.match(dock, /<span class="power-title">کشف واژه<\/span>/);
+  assert.match(dock, /<b>۴۰<\/b>/);
+  assert.match(dock, /power-svg--reveal/);
+  assert.doesNotMatch(dock, /power-tag|۳×۳|bomb/i);
+  assert.doesNotMatch(html, /id="btnBomb"|id="bombPromptBanner"|id="cancelBombBtn"/);
+  assert.match(script, /getElementById\('btnReveal'\)\.addEventListener\('click', triggerRevealWord\)/);
+  assert.doesNotMatch(script, /toggleBombMode|executeBombAt|playBombBlast|cancelBombMode/);
+});
+
+test('spendEconomyCoins deducts atomically, flushes the save, and refuses when short', () => {
+  const g = game({ coins: 100 });
+  assert.equal(g.run('spendEconomyCoins(40)'), true);
+  assert.equal(g.run('state.coins'), 60);
+  assert.equal(g.saved().coins, 60);
+  assert.equal(g.run('spendEconomyCoins(61)'), false);
+  assert.equal(g.run('state.coins'), 60);
+  assert.equal(g.saved().coins, 60);
+  assert.equal(g.run('spendEconomyCoins(60)'), true);
+  assert.equal(g.run('state.coins'), 0);
+  assert.equal(g.saved().coins, 0);
+  assert.equal(g.run('spendEconomyCoins(-10)'), true);
+  assert.equal(g.run('state.coins'), 0);
+});
+
+test('reveal refuses when coins are short without charging or touching the board', () => {
+  const g = game({ coins: 39 });
+  g.run(`window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
+    state.targetWords = ['ابر'];
+    state.foundTargets = new Set();
+    state.mode = 'IDLE';
+    state.inputLocked = false;
+    triggerRevealWord();`);
+  assert.equal(g.run('state.coins'), 39);
+  assert.equal(g.saved().coins, 39);
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  const toasts = g.run('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].type, 'warn');
+  assert.match(toasts[0].msg, /۴۰/);
+});
+
+test('reveal is disabled during daily challenge runs and never charges coins', () => {
+  const g = game({ coins: 100 });
+  g.run(`dailyRuntime.active = true;
+    state.targetWords = ['ابر'];
+    state.foundTargets = new Set();
+    state.mode = 'IDLE';
+    state.inputLocked = false;
+    triggerRevealWord();`);
+  assert.equal(g.run('state.coins'), 100);
+  assert.equal(g.saved().coins, 100);
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+});

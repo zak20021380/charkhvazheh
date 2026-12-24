@@ -216,7 +216,7 @@ let state = {
   recentWords: [],
   // وضعیت تعاملی صفحه
   grid: [], // آرایه‌ی gridSize × gridSize از آبجکت‌های کاشی
-  mode: 'IDLE', // 'IDLE' | 'DRAGGING' | 'SNAPPING' | 'POPPING' | 'FALLING' | 'BOMB_TARGET' | 'VICTORY'
+  mode: 'IDLE', // 'IDLE' | 'DRAGGING' | 'SNAPPING' | 'POPPING' | 'FALLING' | 'VICTORY_WAIT' | 'VICTORY'
   inputLocked: false, // قفل موقت ورودی فقط در حین شکستن/سقوط کاشی‌ها
   cascadeDepth: 0,    // پله‌ی فعلی آبشار زنجیره‌ای (۰ = حرکت خود بازیکن)
   drag: {

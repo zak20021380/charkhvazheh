@@ -47,13 +47,6 @@ function onPointerDown(e) {
   // هیچ خواندنی از چیدمان (و بدون reflow) روی مختصات دقیق بنشیند
   refreshBoardRect();
 
-  if (state.mode === 'BOMB_TARGET') {
-    const pos = getPointerPos(e);
-    const cell = getCellAtPoint(pos);
-    executeBombAt(cell.r, cell.c);
-    return;
-  }
-
   if (state.mode !== 'IDLE') return;
   sound.init();
 
@@ -370,7 +363,12 @@ function updateHUD() {
 }
 
 // حالت بصری «سکه کافی نیست» برای دکمه‌های قدرت (فقط ظاهری، منطق بازی دست‌نخورده)
-const POWER_COSTS = { btnBomb: 25, btnHint: 20, btnShuffle: 15 };
+// هزینه‌ها از پیکربندی اقتصاد (js/economy.js) خوانده می‌شوند تا یک منبع حقیقت باشند.
+const POWER_COSTS = {
+  btnReveal: POWER_UP_COSTS.reveal,
+  btnHint: POWER_UP_COSTS.hint,
+  btnShuffle: POWER_UP_COSTS.shuffle
+};
 function updatePowerStates() {
   Object.keys(POWER_COSTS).forEach(id => {
     const el = document.getElementById(id);
@@ -646,7 +644,7 @@ function showToast(message, type = 'info') {
  *    ۲) شکافِ بازِ زیر تخته، درست بالای کرسی زرینِ حکاکی‌شده
  *         ← پیش‌نمایش واژه (تک‌اسلات)
  *    ۲ب) پاپ‌آپ اقدامِ شناور در مرکز صفحه (fixed، z-index: 95، ~۱۳۵۰ms)
- *         ← بنر وضعیت «خزانه پر شد!» / بر زدن / بمب حرف / کمبود سکه (تک‌اسلات)
+ *         ← بنر وضعیت «خزانه پر شد!» / بر زدن / کشف واژه / کمبود سکه (تک‌اسلات)
  *    ۳) روی پیل «امتیاز» در لوح هدف
  *         ← عدد امتیاز شناورِ ۱۶px که در ۶۵۰ms به پیل می‌رسد و محو می‌شود
  *
@@ -952,18 +950,18 @@ function showWordPreview(word, info) {
 }
 
 // پاپ‌آپ اقدامِ وسط صفحه: نشانِ زمینه‌مندِ کنار متن (چینش مجدد = فیروزه‌ی شوش،
-// بمب حرف = جرقه‌ی یاقوتی-زرین، هشدارهای سکه/وضعیت = سکه‌ی زرین)
+// کشف واژه = آذرخش زرین-یاقوتی، هشدارهای سکه/وضعیت = سکه‌ی زرین)
 let actionToastIconEl = null;
 
 const ACTION_TOAST_ICONS = {
   shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
-  bomb: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="actionToastBombG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF85A1"/><stop offset="52%" stop-color="#E11D48"/><stop offset="100%" stop-color="#F7C952"/></linearGradient></defs><path d="M12 2.4l1.9 6.3 6.3 1.9-6.3 1.9L12 18.8l-1.9-6.3-6.3-1.9 6.3-1.9z" fill="url(#actionToastBombG)" stroke="#FFE9A3" stroke-width="1"/><circle cx="12" cy="12" r="1.6" fill="#FFF7DF"/></svg>',
+  reveal: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="actionToastRevealG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFF7CC"/><stop offset="48%" stop-color="#FFC93A"/><stop offset="100%" stop-color="#E11D48"/></linearGradient></defs><path d="M13.6 1.8 5.6 12.6h4.5l-1.5 9.6 8.8-12.2h-4.6z" fill="url(#actionToastRevealG)" stroke="#FFF3C4" stroke-width="1" stroke-linejoin="round"/><path d="M18.8 3.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" fill="#FFE9A3"/></svg>',
   gold: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.8l1.65 3.35 3.7.54-2.68 2.6.63 3.68L12 15.5l-3.3 1.47.63-3.68-2.68-2.6 3.7-.54z" fill="currentColor"/></svg>'
 };
 
 function actionToastKind(message) {
   const text = String(message || '');
-  if (/بمب|انفجار/.test(text)) return 'bomb';
+  if (/کشف واژه|آشکارسازی|آذرخش/.test(text)) return 'reveal';
   if (/بُر|بر زد|بازچینی|کاشی‌ها|چینش مجدد/.test(text)) return 'shuffle';
   return 'gold';
 }
@@ -1333,9 +1331,8 @@ function bindEvents() {
   window.addEventListener('touchend', onPointerUp, { passive: true });
   window.addEventListener('touchcancel', onPointerUp, { passive: true });
 
-  // دکمه‌های قدرت کمکی
-  document.getElementById('btnBomb').addEventListener('click', toggleBombMode);
-  document.getElementById('cancelBombBtn').addEventListener('click', cancelBombMode);
+  // دکمه‌های قدرت کمکی: چینش مجدد (۱۵) — راهنما (۲۰) — کشف واژه (۴۰)
+  document.getElementById('btnReveal').addEventListener('click', triggerRevealWord);
   document.getElementById('btnHint').addEventListener('click', triggerHint);
   document.getElementById('btnShuffle').addEventListener('click', triggerShuffle);
 

@@ -33,6 +33,7 @@ function game() {
   // Isolate presentation, persistence, and random refill planning. Scanning,
   // scoring, clearing, gravity, and the cascade lifecycle all stay live.
   run(`state.soundOn = false;
+    globalThis.__originals = { checkLevelCompletion, planSolvableRefill };
     celebrateWord = () => {}; addDiscoveredWordPill = () => {};
     updateHUD = () => {}; saveProgress = () => {}; checkLevelCompletion = () => {};
     fxShards = () => {}; fxSparks = () => {}; announceCascade = () => {}; SFX.landTick = () => {};
@@ -300,4 +301,113 @@ test('everyday four-letter bonus words are detected on any stage and fill the pi
       }
     }
   }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// کشف واژه (۴۰ سکه): آشکارسازی فوری یک واژه‌ی هدف با یک ضربه — بدون هدف‌گیری
+// دومرحله‌ای، با مسیر واقعی کشف واژه، پر شدن مجدد بدون آبشار و پیروزی مرحله.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('کشف واژه costs 40 coins, reveals the target word, clears its tiles, and refills without a cascade', () => {
+  const g = game();
+  const word = 'درخت';
+  const N = 4;
+  const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
+  const cells = [...word].map((letter, k) => {
+    const r = 1, c = N - 1 - k;
+    matrix[r][c] = letter;
+    return { r, c };
+  });
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['درخت', 'جنگل'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    planSolvableRefill = __originals.planSolvableRefill;
+    let scanCalls = 0;
+    const realScan = resolveBoardScan;
+    resolveBoardScan = (...args) => { scanCalls++; return realScan(...args); };
+    const realGravity = applyGravityAndRefill;
+    applyGravityAndRefill = (...args) => {
+      globalThis.__cleared = state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile ? [] : [{ r, c }]));
+      globalThis.__claimedAtRefill = Array.from(state.claimedWords);
+      return realGravity(...args);
+    };
+    globalThis.__scanCalls = () => scanCalls;`);
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 60, 'exactly 40 coins are deducted in one tap');
+  assert.equal(g.run('state.mode'), 'POPPING');
+  assert.equal(g.run('state.inputLocked'), true);
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), [word], 'next unfound target word is marked found');
+  assert.ok(g.run('state.levelScore') > 0, 'stage score updates through the real discovery pipeline');
+  assert.equal(g.run('state.claimedWords.has(normalizeWord("درخت"))'), true);
+
+  // A second tap while the reveal is animating/locked is ignored (no double charge)
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 60);
+  assert.equal(g.run('state.mode'), 'POPPING');
+
+  g.frame(460);   // پایان فلاش ۴۵۰ms ⇒ شکستن کاشی‌های منطبق و پر شدن
+  assert.deepEqual(g.json('__cleared').map(c => `${c.r}.${c.c}`).sort(),
+    cells.map(c => `${c.r}.${c.c}`).sort(), 'only the matching word tiles are cleared');
+  assert.deepEqual(g.json('__claimedAtRefill'), [word]);
+  assert.equal(g.run('state.mode'), 'FALLING');
+
+  for (let i = 0; i < 200 && g.run('state.mode') !== 'IDLE'; i++) g.frame(16);
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run('state.grid.length'), 4);
+  assert.equal(g.run('state.grid.flat().filter(t => !t).length'), 0, 'cleared cells are refilled');
+  assert.equal(g.run('__scanCalls()'), 0, 'no auto-cascade scan runs after the refill');
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), [word], 'no other target was auto-found');
+  assert.equal(g.run('state.claimedWords.size'), 1, 'the refill never auto-claims a word');
+  assert.deepEqual(g.json(`(() => {
+    const needs = targetWordLetterNeeds(state.targetWords);
+    const counts = {};
+    state.grid.forEach(row => row.forEach(t => { counts[t.letter] = (counts[t.letter] || 0) + 1; }));
+    return Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs));
+  })()`), [], 'the 4×4 letter cap still holds after the reveal refill');
+});
+
+test('revealing the last unfound target word triggers the normal stage victory flow after the reveal', () => {
+  const g = game();
+  const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['ابر']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pendingVictory = null;`);
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 60);
+  assert.equal(g.run('state.mode'), 'POPPING');
+  assert.equal(g.run('pendingVictory'), null, 'victory waits until the reveal animation finishes');
+  assert.equal(g.run('state.level'), 12);
+
+  g.frame(460);   // پایان فلاش آشکارسازی ⇒ جریان عادی پایان مرحله
+  assert.equal(g.run('state.mode'), 'VICTORY_WAIT');
+  assert.equal(g.run('state.inputLocked'), true);
+  assert.deepEqual(g.json('pendingVictory'), {
+    level: 12,
+    reward: 54,
+    isMilestone: false,
+    solved: 1,
+    total: 1,
+    bonus: 0,
+    score: g.run('state.levelScore')
+  });
+  assert.equal(g.run('state.level'), 13, 'stage completion advances the level');
+  assert.equal(g.run('state.coins'), 60 + 54, 'the stage reward is paid after the 40-coin spend');
 });

@@ -4,7 +4,7 @@
  *  چرخ‌واژه — split stylesheet (verbatim extraction; cascade order preserved).
  *  Load order in index.html: theme.css → game.css → menu.css → modals.css
  *  Contents: HUD pills · objective card & carved slots · board frame & rivets ·
- *  bomb banner · word-discovery showcase pill · juice layer · power-up dock ·
+ *  reveal flash · word-discovery showcase pill · juice layer · power-up dock ·
  *  viewport guards.
  * ==========================================================================*/
 
@@ -115,7 +115,7 @@ canvas#boardCanvas:active {
   opacity: 0;
   box-shadow: 0 0 26px rgba(255, 193, 7, 0.85);
 }
-/* حالت فعال بمب: هاله‌ی کهربایی-طلایی تپنده هنگام هدف‌گیری خانه‌ی ۳×۳ */
+/* حالت فعال (عمومی): هاله‌ی کهربایی-طلایی تپنده */
 .power-btn.active-mode,
 .power-btn.is-active {
   border-color: #FFD54F;
@@ -569,46 +569,65 @@ canvas#boardCanvas:active {
   32% { opacity: 1; }
 }
 
-/* ================================================================
-   BOMB TARGETING BANNER (floating over the board, no layout cost)
-   ================================================================ */
-.bomb-banner {
-  position: absolute;
-  top: 6px;
-  left: 0;
-  right: 0;
-  margin-inline: auto;
-  width: max-content;
-  max-width: calc(100% - 10px);
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-  color: #3b1e02;
-  font-size: clamp(9px, 2.7vw, 11px);
-  font-weight: 900;
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 247, 214, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  animation: popIn 0.2s ease;
+/* ── فلاش زرین-یاقوتی «کشف واژه» روی گروه واژه‌ی کشف‌شده (۴۵۰ms) ────────
+ * هم‌زمان با هاله/جرقه‌های بوم جشن؛ فقط transform و box-shadow/border-color
+ * انیمیت می‌شوند و پس از پایان، ظاهر پایدار «واژه‌ی یافته» باقی می‌ماند. */
+.obj-word.fx-reveal-flash {
+  animation: revealWordFlash 450ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  will-change: transform;
 }
-.bomb-banner > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
+@keyframes revealWordFlash {
+  0% {
+    transform: scale(1);
+    border-color: rgba(255, 228, 107, 0.62);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0), 0 0 0 0 rgba(255, 210, 76, 0), inset 0 0 0 0 rgba(255, 228, 107, 0);
+  }
+  24% {
+    transform: scale(1.09);
+    border-color: #FFF1B8;
+    box-shadow:
+      0 0 0 3px rgba(255, 210, 76, 0.95),
+      0 0 28px 8px rgba(244, 63, 94, 0.85),
+      inset 0 0 18px rgba(255, 228, 107, 0.78);
+  }
+  58% {
+    transform: scale(1.03);
+    border-color: #FFE46B;
+    box-shadow:
+      0 0 0 2px rgba(255, 210, 76, 0.68),
+      0 0 20px 5px rgba(244, 63, 94, 0.52),
+      inset 0 0 12px rgba(255, 228, 107, 0.5);
+  }
+  100% {
+    transform: scale(1);
+    border-color: rgba(255, 228, 107, 0.62);
+    box-shadow: 0 0 12px rgba(255, 210, 76, 0.16);
+  }
 }
-.bomb-banner > button {
-  flex: 0 0 auto;
-  font-size: 0.9em;
-  font-weight: 900;
-  text-decoration: underline;
-  opacity: 0.85;
+/* حروفِ تازه‌روشده در همین فلاش با پاپ فنری و درخشش یاقوتی می‌نشینند */
+.obj-word.fx-reveal-flash .obj-slot.is-filled {
+  animation: revealSlotPop 450ms cubic-bezier(0.2, 1.35, 0.36, 1) backwards;
+}
+@keyframes revealSlotPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotateY(-72deg);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.2) rotateY(8deg);
+    box-shadow: 0 0 14px 3px rgba(244, 63, 94, 0.85), 0 3px 0 #AD6507;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotateY(0deg);
+    box-shadow: 0 3px 0 #AD6507, 0 5px 9px rgba(7, 16, 41, 0.32), inset 0 1px 0 #FFF8D6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obj-word.fx-reveal-flash,
+  .obj-word.fx-reveal-flash .obj-slot.is-filled { animation-duration: 1ms; }
 }
 
 /* ================================================================
@@ -1091,22 +1110,6 @@ canvas#boardCanvas.canvas-shuffle-pop {
   height: 24px;
   display: block;
   filter: drop-shadow(0 0 3px rgba(255, 213, 79, 0.5)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
-}
-/* برچسب میکرو «۳×۳» روی لبه‌ی پایین-چپ مدالیون بمب */
-.power-tag {
-  position: absolute;
-  left: -6px;
-  bottom: 0;
-  padding: 0 2.5px;
-  border-radius: 5px;
-  border: 1px solid #FFF3C4;
-  background: linear-gradient(180deg, #FFE082 0%, #E5A93B 100%);
-  box-shadow: 0 1px 0 #7C4D0B;
-  color: #230E03;
-  font-size: 7.5px;
-  font-weight: 800;
-  line-height: 1.45;
-  direction: ltr;
 }
 /* طبقه‌ی ۲ — عنوان عاجی پررنگ */
 .power-title {
@@ -1725,13 +1728,6 @@ canvas#boardCanvas.canvas-shuffle-pop {
   border-color: #F5C249;
   box-shadow: 0 5px 0 #071029, 0 12px 26px rgba(7, 16, 41, .42), 0 0 20px rgba(255, 210, 76, .28), inset 0 1px 0 rgba(255, 244, 199, .38);
 }
-#game-screen .bomb-banner {
-  color: #FFF8EC;
-  background: linear-gradient(180deg, #1B3B82, #0C1C45);
-  border: 1px solid #F5C249;
-  box-shadow: 0 4px 0 #071029, 0 8px 18px rgba(7, 16, 41, .40), inset 0 1px 0 rgba(255, 255, 255, .26);
-}
-#game-screen .bomb-banner > button { color: #FFE46B; }
 
 /* Three stacked glossy jewel medallions: circle → ribbon → coin capsule */
 #game-screen .power-dock {
@@ -1836,8 +1832,8 @@ canvas#boardCanvas.canvas-shuffle-pop {
     inset 0 2px 3px rgba(255, 255, 255, .55),
     inset 0 -5px 8px rgba(0, 0, 0, .36);
 }
-/* بمب حرف: گوهر یاقوتی-قرمز سلطنتی درخشان در قاب زر با هاله‌ی قرمز-زرین گرم */
-#game-screen #btnBomb .power-ic {
+/* کشف واژه: گوهر یاقوتی-قرمز سلطنتی درخشان در قاب زر با هاله‌ی قرمز-زرین گرم */
+#game-screen #btnReveal .power-ic {
   color: #4F0412;
   background:
     radial-gradient(circle at 35% 28%, #FF788B 0%, #D91C3B 52%, #7D071D 100%) padding-box,
@@ -1850,15 +1846,15 @@ canvas#boardCanvas.canvas-shuffle-pop {
     inset 0 2px 3px rgba(255, 255, 255, .48),
     inset 0 -5px 8px rgba(0, 0, 0, .38);
 }
-/* آیکون بمب حرف: اندازه‌ی متعادل با هم‌ردیف‌ها و جای‌گذاری نوری ایمن درون گوی یاقوتی */
-#game-screen #btnBomb .power-svg--bomb {
-  width: 67%;
-  height: 67%;
-  transform: translate(-1.5px, -2px);
+/* آذرخش سلطنتی کشف واژه: اندازه‌ی متعادل با هم‌ردیف‌ها و درخشش زرین درون گوی یاقوتی */
+#game-screen #btnReveal .power-svg--reveal {
+  width: 70%;
+  height: 70%;
+  transform: translate(0, -1px);
   overflow: visible;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 4px rgba(255, 226, 122, 0.65));
 }
-/* قاب شیشه‌ای شفاف بدون برش: آیکون SVG در مرکز و نشان ۳×۳ روی لبه */
+/* قاب شیشه‌ای شفاف بدون برش: آیکون SVG در مرکز مدالیون */
 #game-screen .power-ic-art {
   position: absolute;
   inset: -2px;
@@ -1867,16 +1863,6 @@ canvas#boardCanvas.canvas-shuffle-pop {
   justify-content: center;
   border-radius: 50%;
   overflow: visible;
-}
-#game-screen #btnBomb .power-tag { z-index: 4; }
-#game-screen .power-tag {
-  left: -5px;
-  bottom: -1px;
-  z-index: 3;
-  color: #3B166B;
-  border-color: #FFF3C4;
-  background: linear-gradient(180deg, #FFE853, #F39C12);
-  box-shadow: 0 2px 0 #B56B04;
 }
 #game-screen .power-title {
   position: relative;
@@ -1920,7 +1906,7 @@ canvas#boardCanvas.canvas-shuffle-pop {
 }
 #game-screen #btnHint .power-title::before,
 #game-screen #btnHint .power-title::after { background: #8A4F04; box-shadow: none; }
-#game-screen #btnBomb .power-title {
+#game-screen #btnReveal .power-title {
   color: #FFFFFF;
   background: linear-gradient(180deg, #E1273A, #9E1220);
   box-shadow: 0 3px 0 #6E0A13, 0 5px 8px rgba(65, 8, 20, .28), inset 0 1px 0 rgba(255, 255, 255, .32);
@@ -2258,7 +2244,7 @@ canvas#boardCanvas.canvas-shuffle-pop {
   height: 20px;
 }
 #game-screen .word-showcase.is-toast[data-action-kind="shuffle"] .action-toast-icon { color: #28E0D0; }
-#game-screen .word-showcase.is-toast[data-action-kind="bomb"] .action-toast-icon { color: #F7C952; }
+#game-screen .word-showcase.is-toast[data-action-kind="reveal"] .action-toast-icon { color: #FFB02E; }
 #game-screen .word-showcase.is-toast[data-action-kind="gold"] .action-toast-icon { color: #F7C952; }
 #game-screen .word-showcase.is-toast .ws-word {
   flex: 1 1 auto;

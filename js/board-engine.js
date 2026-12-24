@@ -1,5 +1,5 @@
 /* ============================================================================
- *  js/board-engine.js — dictionary, scan, shatter, gravity, hints, bomb
+ *  js/board-engine.js — dictionary, scan, shatter, gravity, hints, reveal
  *  ----------------------------------------------------------------------------
  *  Classic script on purpose (no type="module"): the game must keep running from
  *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
@@ -8,7 +8,7 @@
  *  Contents: dictionary buckets + display spelling · RTL/vertical line scan ·
  *  full-board intentional scan (no auto-cascade) ·
  *  match signatures & claimed-word dedup · combo scoring · shatter + gravity +
- *  solvable refill planner (4×4 letter cap) · bomb/hint/shuffle.
+ *  solvable refill planner (4×4 letter cap) · reveal/hint/shuffle.
  * ==========================================================================*/
 
 /********************************************************************
@@ -1155,69 +1155,120 @@ function applyCyclicShift(axis, index, steps) {
 
 
 /********************************************************************
- * ۹. قدرت‌های کمکی (بمب حرف، راهنمای هوشمند، بُر زدن)
+ * ۹. قدرت‌های کمکی (کشف واژه، راهنمای هوشمند، چینش مجدد)
  ********************************************************************/
-// ۱. بمب حرف (۲۵ سکه): انفجار ناحیه ۳×۳
-function toggleBombMode() {
+/* ── ۱. کشف واژه (۴۰ سکه): آشکارسازی فوری یک واژه‌ی هدف با یک ضربه ─────
+ * بدون هیچ حالت هدف‌گیریِ دومرحله‌ای: یک تپ روی دکمه، همین حالا:
+ *   ۱) نخستین واژه‌ی هدفِ کشف‌نشده‌ی مرحله را انتخاب می‌کند؛
+ *   ۲) از مسیر واقعی کشف واژه (scoreMatch) آن را «یافته» ثبت می‌کند تا
+ *      امتیاز، شمارنده‌ی ۱/۳، خانه‌های کارت هدف و ذخیره به‌روز شوند؛
+ *   ۳) اگر همان واژه روی تخته باشد، کاشی‌های منطبق را هایلایت و منفجر
+ *      می‌کند و خانه‌ها را با پرکننده‌ی حل‌پذیر (و سقف تکرار حروف ۴×۴)
+ *      پر می‌کند — بدون هیچ آبشار خودکاری؛
+ *   ۴) اگر این آخرین واژه‌ی هدف بود، پس از پایان جلوه‌ی آشکارسازی،
+ *      جریان عادی پیروزی مرحله اجرا می‌شود.
+ * ────────────────────────────────────────────────────────────────────── */
+function revealWordCost() {
+  // economy.js دیرتر از این فایل بارگذاری می‌شود؛ مقدار در زمان کلیک خوانده می‌شود
+  return typeof POWER_UP_COSTS === 'object' && POWER_UP_COSTS ? POWER_UP_COSTS.reveal : 40;
+}
+
+// نخستین واژه‌ی هدفِ کشف‌نشده‌ی مرحله (به ترتیب کارت هدف)
+function nextUnfoundTargetWord() {
+  const words = state.targetWords || [];
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    if (state.foundTargets.has(word)) continue;
+    if (state.claimedWords && state.claimedWords.has(normalizeWord(word))) continue;
+    return word;
+  }
+  return null;
+}
+
+// نخستین جایگاه واقعیِ همان واژه روی تخته (اگر همین حالا روی تخته باشد)
+function findBoardMatchForWord(word) {
+  const matches = findAllBoardMatches();
+  for (let i = 0; i < matches.length; i++) {
+    if (matches[i].word === word && isStraightMatch(matches[i])) return matches[i];
+  }
+  return null;
+}
+
+// پایان توالی آشکارسازی: پر شدن نرم خانه‌ها (یا پایان مستقیم) و سپس
+// finishCascade → checkLevelCompletion تا در صورت آخرین واژه، پیروزی اجرا شود
+function playRevealSequence(match, info, cells) {
+  const settle = () => {
+    if (cells.length) {
+      // پرکننده‌ی حل‌پذیر + enforceBoardLetterCap (۴×۴) بدون اسکن/آبشار خودکار
+      applyGravityAndRefill();
+    } else {
+      finishCascade();
+    }
+  };
+  if (typeof playRevealVfx === 'function') {
+    playRevealVfx(match, info, cells, settle);
+  } else {
+    settle();
+  }
+}
+
+function triggerRevealWord() {
   // چالش شبانه: هیچ قدرت کمکی مجاز نیست (رقابت ۱۰۰٪ عادلانه)
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
-  if (state.mode === 'BOMB_TARGET') {
-    cancelBombMode();
+  // تخته در حال انیمیشن/قفل است ⇒ ضربه نادیده گرفته می‌شود
+  if (state.mode !== 'IDLE' || state.inputLocked) return;
+
+  // واژه‌ی هدفِ کشف‌نشده‌ای باقی نمانده است
+  const word = nextUnfoundTargetWord();
+  if (!word) return;
+
+  const cost = revealWordCost();
+  if (state.coins < cost) {
+    showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
   }
-  if (state.mode !== 'IDLE') return;
 
-  if (state.coins < 25) {
-    showToast('سکه کافی نیست! (۲۵ سکه نیاز است)', 'warn');
+  // جایگاه واقعی واژه روی تخته (در صورت وجود) پیش از کسر سکه خوانده می‌شود
+  const boardMatch = findBoardMatchForWord(word);
+  const cells = boardMatch ? boardMatch.cells : [];
+  const match = {
+    word,
+    length: word.length,
+    cells,
+    axis: boardMatch ? boardMatch.axis : undefined
+  };
+
+  // کسر ۴۰ سکه از مسیر اقتصاد (موجودی + ذخیره‌ی بی‌درنگ)
+  if (!spendEconomyCoins(cost)) {
+    showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
   }
+  sound.playCoin();
 
-  state.mode = 'BOMB_TARGET';
-  document.getElementById('btnBomb').classList.add('active-mode');
-  document.getElementById('bombPromptBanner').classList.remove('hidden');
-  wakeBoardLoop();   // قاب هدف‌گیریِ تپنده از همین فریم دیده می‌شود
-}
-
-function cancelBombMode() {
-  if (state.mode === 'BOMB_TARGET') state.mode = 'IDLE';
-  document.getElementById('btnBomb').classList.remove('active-mode');
-  document.getElementById('bombPromptBanner').classList.add('hidden');
-  wakeBoardLoop();
-}
-
-function executeBombAt(centerR, centerC) {
-  state.coins -= 25;
-  cancelBombMode();
+  clearActiveHint();
   state.mode = 'POPPING';
-  sound.playBombBlast();
+  lockBoardInput();
 
-  const L = getBoardLayout();
-  let blastedCount = 0;
-
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -1; dc <= 1; dc++) {
-      const nr = centerR + dr;
-      const nc = centerC + dc;
-      if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize && state.grid[nr][nc]) {
-        spawnBurstParticles(L.x + nc * L.pitch + L.tile / 2, L.y + nr * L.pitch + L.tile / 2, '#f97316');
-        state.grid[nr][nc] = null;
-        blastedCount++;
-      }
-    }
+  // مسیر واقعی کشف واژه: قفل یکتایی، foundTargets، امتیاز، شمارنده و کمبو
+  const info = scoreMatch(match, 1);
+  if (!info) {
+    // حالت ناسازگارِ ذخیره (واژه پیش‌تر ثبت شده بود): سکه بی‌کم‌وکاست برمی‌گردد
+    state.coins += cost;
+    state.mode = 'IDLE';
+    unlockBoardInput();
+    updateHUD();
+    flushProgress();
+    return;
   }
-
-  const bonusScore = blastedCount * 25;
-  state.levelScore += bonusScore;
-  spawnFloatingText(`انفجار! +${toPersianNum(bonusScore)}`, L.x + centerC * L.pitch + L.tile / 2, L.y + centerR * L.pitch + L.tile / 2, '#fb923c');
 
   updateHUD();
-  flushProgress();
+  flushProgress();   // واژه‌ی کشف‌شده و سکه‌ی کسرشده بی‌درنگ روی دیسک می‌نشینند
+  showWordShowcase(displayWord(word), info);
+  SFX.targetChime(info.combo, 0);
 
-  // پس از سقوط و پر شدن، واژه‌های هدف باقی‌مانده روی خانه‌های تازه بازکاشته
-  // می‌شوند (هر واژه دقیقاً یک لغزش تا حل) تا مرحله هرگز قفل نشود.
-  state.cascadeDepth = 0;
-  lockBoardInput();
-  applyGravityAndRefill();
+  // جلوه‌ی ۴۵۰ms فلاش زرین-یاقوتی روی کارت واژه و کاشی‌های منطبق، سپس
+  // شکستن/پر شدن و در صورت آخرین واژه، جریان عادی پیروزی مرحله
+  playRevealSequence(match, info, cells);
 }
 
 /* ── ۲. راهنمای هوشمند (۲۰ سکه) ────────────────────────────────────────

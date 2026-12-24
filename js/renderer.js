@@ -1526,6 +1526,102 @@ function celebrateWord(match, info) {
 }
 
 
+/* ── جشن «کشف واژه» (۴۰ سکه): فلاش زرین-یاقوتی ۴۵۰ms ───────────────────
+ * روی کارت واژه‌ی کشف‌شده در سینی بالا (خانه‌ها روشن و پر می‌شوند و یک
+ * فلاش زرین-یاقوتی می‌گیرند) و روی کاشی‌های منطبقِ همان واژه روی تخته.
+ * پس از REVEAL_VFX_MS کاشی‌ها با ترکش و جرقه می‌ترکند و onDone صدا زده
+ * می‌شود تا موتور، پر شدن دوباره (بدون آبشار) و در صورت لزوم پیروزی را
+ * اجرا کند. هیچ گره‌ی DOM ماندگاری ساخته نمی‌شود.
+ * ────────────────────────────────────────────────────────────────────── */
+const REVEAL_VFX_MS = 450;
+const REVEAL_RUBY_RGB = '244, 63, 94';
+const REVEAL_GOLD_RGB = '255, 210, 76';
+
+// لرزش کوتاه لمسی روی دستگاه‌های پشتیبان (بی‌صدا در مرورگرهای بدون API)
+function hapticRevealPulse() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([12, 28, 22]);
+    }
+  } catch (err) {}
+}
+
+function playRevealVfx(match, info, cells, onDone) {
+  hapticRevealPulse();
+
+  // ۱) کارت واژه در سینی «واژه‌های پیدا شده»: روشن‌کردن حروف + فلاش زرین-یاقوتی
+  const anchor = goalWordAnchor(match.word);
+  revealWordSlots(match.word);
+  const group = findGoalWordGroup(match.word);
+  if (group) restartAnimationClass(group, 'fx-reveal-flash');
+  pulseElement(goalCardEl, 'fx-goal-pulse');
+
+  // هاله‌ی زرین + هاله و حلقه‌های یاقوتی + جرقه‌های یاقوتی-طلایی روی کارت واژه
+  fxGlow(anchor.x, anchor.y, 12, REVEAL_GOLD_RGB, REVEAL_VFX_MS, { r1: 98, peak: 0.95 });
+  fxGlow(anchor.x, anchor.y, 8, REVEAL_RUBY_RGB, REVEAL_VFX_MS - 40, { r1: 80, peak: 0.8 });
+  fxRing(anchor.x, anchor.y, 8, 54, REVEAL_RUBY_RGB, REVEAL_VFX_MS);
+  fxRing(anchor.x, anchor.y, 4, 42, REVEAL_GOLD_RGB, REVEAL_VFX_MS - 30);
+  fxSparks(anchor.x, anchor.y, 24, 0.85, SPARK_RUBY_GOLD);
+
+  // ۲) کاشی‌های منطبق روی تخته: قفل، هاله‌ی یاقوتی و جرقه
+  const L = getBoardLayout();
+  const items = [];
+  cells.forEach(cell => {
+    const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
+    if (!tile) return;
+    tile.matched = true;
+    tile.locked = true;
+    tile.flash = 0.2;
+    tile.scale = 1;
+    items.push({ cell, tile });
+
+    const p = boardToViewport(
+      L.x + cell.c * L.pitch + L.tile / 2,
+      L.y + cell.r * L.pitch + L.tile / 2
+    );
+    const side = L.tile * p.s;
+    fxGlow(p.x, p.y, side * 0.3, REVEAL_RUBY_RGB, REVEAL_VFX_MS, { r1: side * 1.25, peak: 0.85 });
+    fxRing(p.x, p.y, 4, side * 0.95, REVEAL_RUBY_RGB, REVEAL_VFX_MS);
+    fxSparks(p.x, p.y, 8, 0.55, SPARK_RUBY_GOLD);
+  });
+  wakeBoardLoop();
+
+  // ۳) نبض ۴۵۰ms: نفس ۱.۱۲× و درخشش زرین روی کاشی‌ها، سپس ترکیدن و onDone
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / REVEAL_VFX_MS);
+    const breath = Math.sin(Math.PI * Math.min(1, p / 0.86));
+    items.forEach(item => {
+      item.tile.scale = 1 + 0.12 * breath;
+      item.tile.flash = 0.2 + 0.6 * breath;
+    });
+    wakeBoardLoop();
+
+    if (p < 1) {
+      requestAnimationFrame(step);
+      return;
+    }
+
+    items.forEach(item => {
+      item.tile.scale = 1;
+      item.tile.locked = false;
+      const center = boardToViewport(
+        L.x + item.cell.c * L.pitch + L.tile / 2,
+        L.y + item.cell.r * L.pitch + L.tile / 2
+      );
+      fxShards(center.x, center.y, L.tile * center.s);
+      fxSparks(center.x, center.y, 9, 0.62, SPARK_RUBY_GOLD);
+      fxRing(center.x, center.y, 6, L.tile * center.s * 1.2, REVEAL_RUBY_RGB, 420);
+      if (state.grid[item.cell.r][item.cell.c] === item.tile) {
+        state.grid[item.cell.r][item.cell.c] = null;
+      }
+    });
+    if (onDone) onDone();
+  }
+  requestAnimationFrame(step);
+}
+
+
 /********************************************************************
  * ۱۱. ذرات انفجار و متن‌های شناور روی بوم (Particles & Floating Banners)
  ********************************************************************/
@@ -3310,7 +3406,7 @@ function boardMotionActive() {
 
   const mode = state.mode;
   if (mode === 'DRAGGING' || mode === 'SNAPPING' || mode === 'POPPING' ||
-      mode === 'FALLING' || mode === 'BOMB_TARGET') return true;
+      mode === 'FALLING') return true;
 
   if (state.particles.length || state.floatingTexts.length) return true;
   // شِوِرون‌های راهنما بی‌وقفه می‌لغزند؛ در حالت «کاهش حرکت» ساکن‌اند
@@ -3569,30 +3665,6 @@ function renderBoard(now) {
   // ۳.۱ نشانه‌های جهت‌دار: موج نور روی کانال + شِوِرون‌های برداریِ
   // لغزنده روی ریلِ بیرونی — هر دو دقیقاً هم‌جهت با (dirX, dirY)ِ بنر
   if (hintGeom) drawHintDirectionCues(ctx, L, now, hintReduced, hintGeom);
-
-  // ۳.۵ قاب رونیکِ تپنده‌ی حالت هدف‌گیری بمب: همه‌ی اسلب‌ها هدفِ مجازند
-  if (state.mode === 'BOMB_TARGET') {
-    const pulse = 0.5 + 0.5 * Math.sin(now * 0.009);
-    const grow = Math.max(2, L.gap * 0.5);
-    const bx = gridX - grow;
-    const by = gridY - grow;
-    const bs = span + grow * 2;
-    const br = cellRadius + grow;
-    const rimW = Math.max(2.5, tile * 0.05);
-
-    ctx.save();
-    ctx.strokeStyle = `rgba(28, 224, 208, ${0.45 + pulse * 0.45})`;
-    ctx.lineWidth = rimW;
-    drawRoundedRect(ctx, bx, by, bs, bs, br);
-    ctx.stroke();
-
-    const innerW = Math.max(1.2, tile * 0.022);
-    ctx.strokeStyle = `rgba(255, 213, 79, ${0.4 + pulse * 0.5})`;
-    ctx.lineWidth = innerW;
-    drawRoundedRect(ctx, bx + rimW, by + rimW, bs - rimW * 2, bs - rimW * 2, Math.max(4, br - rimW));
-    ctx.stroke();
-    ctx.restore();
-  }
 
   // ۴. بروزرسانی و رسم ذرات انفجار (Particles)
   for (let i = state.particles.length - 1; i >= 0; i--) {

@@ -5,10 +5,30 @@
  *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
- *  Contents: piggy bank modal + shatter reward · bonus-word banking · coin
- *  grants with FX · shop packs · window.GameMonetization rewarded-ad bridge
- *  (30s cooldown, SDK adapter, 120s timeout) · milestone chest claims.
+ *  Contents: power-up cost table + coin spending · piggy bank modal + shatter
+ *  reward · bonus-word banking · coin grants with FX · shop packs ·
+ *  window.GameMonetization rewarded-ad bridge (30s cooldown, SDK adapter, 120s
+ *  timeout) · milestone chest claims.
  * ==========================================================================*/
+
+/* ── هزینه‌ی قدرت‌های کمکی: منبع یگانه برای موتور بازی، HUD و دکمه‌ها ─────
+ * ترتیب نمایش در داک پایین: [چینش مجدد ۱۵] — [راهنما ۲۰] — [کشف واژه ۴۰]
+ * ======================================================================*/
+const POWER_UP_COSTS = Object.freeze({
+  shuffle: 15,
+  hint: 20,
+  reveal: 40
+});
+
+// برداشت اتمی سکه برای قدرت‌های کمکی: موجودی و ذخیره‌ی بی‌درنگ هم‌زمان
+// به‌روز می‌شوند و اگر موجودی کافی نباشد هیچ تغییری رخ نمی‌دهد.
+function spendEconomyCoins(cost) {
+  const amount = Math.max(0, Math.floor(Number(cost) || 0));
+  if (state.coins < amount) return false;
+  state.coins -= amount;
+  flushProgress();   // تراکنش اقتصادی هرگز به تعویق نمی‌افتد
+  return true;
+}
 
 /* ── نوار قلک: مقیاسِ transform به‌جای width ─────────────────────────────
  * transition روی width هر فریم چیدمان و رنگ‌آمیزی مجدد نوار را تحمیل می‌کرد.
