@@ -1850,10 +1850,11 @@ canvas#boardCanvas.canvas-shuffle-pop {
     inset 0 2px 3px rgba(255, 255, 255, .48),
     inset 0 -5px 8px rgba(0, 0, 0, .38);
 }
-/* آیکون بمب حرف: بزرگ‌تر و سنگین‌تر داخل گوی یاقوتی با سایه‌ی زمینی */
+/* آیکون بمب حرف: اندازه‌ی متعادل با هم‌ردیف‌ها و جای‌گذاری نوری ایمن درون گوی یاقوتی */
 #game-screen #btnBomb .power-svg--bomb {
-  width: 82%;
-  height: 82%;
+  width: 67%;
+  height: 67%;
+  transform: translate(-1.5px, -2px);
   overflow: visible;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
 }
