@@ -33,6 +33,7 @@ const DAILY_TELEGRAM_APP_URL = '';
 
 const DAILY_STORE_KEY = 'charkhvazheh_daily_v1';
 const GOLDEN_STORE_KEY = 'charkhvazheh_golden_daily_v1';
+const DIAMOND_STORE_KEY = 'charkhvazheh_daily_diamonds_v1';
 const DAILY_MODE_LEVEL = 35;          // snapshot marker only — the daily board is built locally
 const DAILY_REWARD_COINS = 50;
 const DAILY_SCORE_STAGE = 100;
@@ -112,6 +113,9 @@ const dailyRuntime = {
 let royalToastTimer = null;
 let goldenCrestSeq = 0;
 let goldenRefillRng = null;
+let pendingDiamondDelta = 0;
+let royalDiamondHudInstalled = false;
+let royalDiamondScreenHookInstalled = false;
 
 /* ────────────────────────────────────────────────────────────────
  *  ۱) Date helpers — local calendar date, deterministic seed, Persian date
@@ -313,6 +317,62 @@ function goldenSaveRecord(dateKey, patch) {
   store.records[dateKey] = next;
   goldenWriteStore(store);
   return next;
+}
+
+/* ────────────────────────────────────────────────────────────────
+ *  ۳.۱) الماس هر واژه‌ی تازه در چالش شبانه (دفتر کلِ ضدتکرار)
+ *      هر واژه فقط یک‌بار برای هر dateKey پاداش می‌دهد؛ رفرش یا پخش
+ *      دوباره‌ی معما هرگز نمی‌تواند همان واژه را دوباره‌شماری کند.
+ * ──────────────────────────────────────────────────────────────── */
+function royalLoadDiamondLedger() {
+  try {
+    const raw = localStorage.getItem(DIAMOND_STORE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.awarded && typeof parsed.awarded === 'object') {
+        return { version: 1, awarded: parsed.awarded };
+      }
+    }
+  } catch (error) { /* corrupted / unavailable storage → clean ledger */ }
+  return { version: 1, awarded: {} };
+}
+
+function royalWriteDiamondLedger(ledger) {
+  try {
+    const keys = Object.keys(ledger.awarded).sort();
+    if (keys.length > DAILY_STORE_HISTORY) {
+      keys.slice(0, keys.length - DAILY_STORE_HISTORY).forEach(key => { delete ledger.awarded[key]; });
+    }
+    localStorage.setItem(DIAMOND_STORE_KEY, JSON.stringify({ version: 1, awarded: ledger.awarded }));
+  } catch (error) { /* storage full / private mode — in-memory state still consistent */ }
+}
+
+function royalDiamondEarnedForDate(dateKey) {
+  const ledger = royalLoadDiamondLedger();
+  const list = ledger.awarded[dateKey];
+  return Array.isArray(list) ? list.length : 0;
+}
+
+function royalDailyAwardDiamonds(dateKey, newWords) {
+  if (!dateKey || !Array.isArray(newWords) || !newWords.length) return 0;
+  const ledger = royalLoadDiamondLedger();
+  const awarded = Array.isArray(ledger.awarded[dateKey]) ? ledger.awarded[dateKey].slice() : [];
+  let fresh = 0;
+  for (let i = 0; i < newWords.length; i++) {
+    const word = normalizeWord(String(newWords[i] || ''));
+    if (!word || awarded.indexOf(word) !== -1) continue;
+    awarded.push(word);
+    fresh++;
+  }
+  if (!fresh) return 0;
+  ledger.awarded[dateKey] = awarded;
+  royalWriteDiamondLedger(ledger);   // دفتر کل پیش از اعتبار دادن ثبت می‌شود
+  if (typeof addDiamonds === 'function') addDiamonds(fresh);
+  else { state.diamonds = getDiamonds() + fresh; flushProgress(); }
+  pendingDiamondDelta += fresh;
+  royalSyncDiamondPill();
+  royalSpawnDiamondPop(fresh);
+  return fresh;
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -769,9 +829,16 @@ function noteDailyMove() {
 // Called by finishCascade() once the slide's shatter + refill have fully settled
 function onDailyCascadeSettled() {
   if (!dailyRuntime.active) return;
-  const before = dailyRuntime.foundTargets.length;
+  const beforeTargets = dailyRuntime.foundTargets.slice();
+  const before = beforeTargets.length;
   const found = dailyRuntime.targetWords.filter(w => state.foundTargets.has(w));
   dailyRuntime.foundTargets = found;
+  // هر واژه‌ی هدف تازه در چالش شبانه ← +۱ الماس (محافظت‌شده به‌ازای dateKey+واژه)
+  const newlyFound = found.filter(w => beforeTargets.indexOf(w) === -1);
+  if (newlyFound.length) {
+    const dateKey = dailyRuntime.dateKey || royalTodayKey();
+    royalDailyAwardDiamonds(dateKey, newlyFound);
+  }
   if (found.length > before && dailyRuntime.moveLog.length) {
     dailyRuntime.moveLog[dailyRuntime.moveLog.length - 1] = 'hit';
   }
@@ -865,6 +932,105 @@ function goldenRenderMoveTrack() {
     html += `<i class="dmj-pip ${cls}${latest}" aria-hidden="true"></i>`;
   }
   host.innerHTML = html;
+}
+
+/* ────────────────────────────────────────────────────────────────
+ *  ۶.۱) Royal Diamond Pill — HUD sync, jewel pop, return celebration
+ * ──────────────────────────────────────────────────────────────── */
+function royalSyncDiamondPill() {
+  const count = document.getElementById('menuDiamondCount');
+  if (count) count.textContent = toPersianNum(getDiamonds());
+}
+
+function royalSpawnDiamondPop(gain) {
+  const host = document.getElementById('dailyObjectiveMeta');
+  if (!host || typeof host.appendChild !== 'function' || typeof document.createElement !== 'function') return;
+  const pop = document.createElement('span');
+  pop.className = 'diamond-jewel-pop';
+  pop.setAttribute('aria-hidden', 'true');
+  pop.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#icoRoyalDiamond"/></svg><b>+'
+    + toPersianNum(gain) + '</b>';
+  host.appendChild(pop);
+  setTimeout(() => { if (typeof pop.remove === 'function') pop.remove(); }, 1100);
+}
+
+function installRoyalDiamondHUD() {
+  if (royalDiamondHudInstalled || typeof syncMenuHUD !== 'function') return;
+  royalDiamondHudInstalled = true;
+  const render = syncMenuHUD;
+  syncMenuHUD = function () {
+    render();
+    royalSyncDiamondPill();
+  };
+  royalSyncDiamondPill();
+}
+
+function royalCelebrateDiamondReturn() {
+  const delta = Math.max(0, Math.floor(pendingDiamondDelta));
+  if (!delta) return;
+  pendingDiamondDelta = 0;
+  const pill = document.getElementById('menuDiamondPill');
+  const num = document.getElementById('menuDiamondCount');
+  const tag = document.getElementById('menuDiamondDelta');
+  const target = getDiamonds();
+  const start = Math.max(0, target - delta);
+
+  if (pill) {
+    pill.classList.remove('is-celebrating');
+    void pill.offsetWidth;
+    pill.classList.add('is-celebrating');
+    setTimeout(() => pill.classList.remove('is-celebrating'), 1650);
+  }
+  if (num) {
+    const steps = Math.min(delta, 12);
+    const stepMs = 70;
+    let step = 0;
+    const tick = () => {
+      step++;
+      const shown = step >= steps ? target : start + Math.round((delta * step) / steps);
+      num.textContent = toPersianNum(shown);
+      if (step < steps) setTimeout(tick, stepMs);
+    };
+    num.textContent = toPersianNum(start);
+    setTimeout(tick, 120);
+  }
+  if (tag) {
+    tag.textContent = `+${toPersianNum(delta)}`;
+    tag.classList.remove('is-visible');
+    void tag.offsetWidth;
+    tag.classList.add('is-visible');
+    setTimeout(() => {
+      tag.classList.remove('is-visible');
+      tag.textContent = '';
+    }, 1650);
+  }
+}
+
+function royalSetDiamondPopover(open) {
+  const popover = document.getElementById('menuDiamondPopover');
+  const pill = document.getElementById('menuDiamondPill');
+  if (!popover) return;
+  const show = !!open;
+  popover.classList.toggle('hidden', !show);
+  if (pill) pill.setAttribute('aria-expanded', String(show));
+  if (show) {
+    const cta = document.getElementById('diamondDailyCta');
+    const rec = goldenLoadRecord(royalTodayKey());
+    const played = !!rec && (rec.status === 'won' || rec.status === 'lost');
+    if (cta) cta.classList.toggle('hidden', played);
+  }
+}
+
+function installRoyalDiamondReturnHook() {
+  if (royalDiamondScreenHookInstalled || typeof showScreen !== 'function') return;
+  royalDiamondScreenHookInstalled = true;
+  const baseShowScreen = showScreen;
+  showScreen = function (name) {
+    if (name !== 'menu') royalSetDiamondPopover(false);
+    const enteringMenu = name === 'menu' && typeof activeScreen !== 'undefined' && activeScreen !== 'menu';
+    baseShowScreen(name);
+    if (enteringMenu) royalCelebrateDiamondReturn();
+  };
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -1225,6 +1391,12 @@ function goldenOpenResultModal(kind) {
   if (streakEl) streakEl.textContent = won ? streakText : moveText;
   const rewardEl = document.getElementById('dailyRecordReward');
   if (rewardEl) rewardEl.textContent = won ? `+${toPersianNum(reward)} سکه` : streakText;
+  const diamondNote = document.getElementById('dailyRecordDiamondNote');
+  const earnedDiamonds = royalDiamondEarnedForDate(rec.date || royalTodayKey());
+  if (diamondNote) {
+    diamondNote.classList.toggle('hidden', earnedDiamonds <= 0);
+    diamondNote.textContent = earnedDiamonds > 0 ? `+${toPersianNum(earnedDiamonds)} الماس` : '';
+  }
 
   const gridEl = document.getElementById('dailyResultGrid');
   if (gridEl) gridEl.innerHTML = goldenResultGridHtml(rec.moveLog || [], rec.movesUsed);
@@ -2045,8 +2217,27 @@ function royalBindEvents() {
     goldenShareRecord(goldenCurrentResultRecord());
   });
   royalBindClick('dailyRecordMenuBtn', () => royalLeaveDailyToMenu());
+  royalBindClick('menuDiamondPill', () => {
+    const popover = document.getElementById('menuDiamondPopover');
+    const open = !!(popover && popover.classList && popover.classList.contains('hidden'));
+    royalSetDiamondPopover(open);
+  });
+  royalBindClick('diamondDailyCta', () => {
+    royalSetDiamondPopover(false);
+    royalOpenDailyModal();
+  });
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('pointerdown', event => {
+      const popover = document.getElementById('menuDiamondPopover');
+      if (!popover || popover.classList.contains('hidden')) return;
+      const target = event && event.target;
+      if (target && typeof target.closest === 'function' && target.closest('.menu-diamond-wrap')) return;
+      royalSetDiamondPopover(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event && event.key === 'Escape') royalSetDiamondPopover(false);
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') return;
       royalRefreshMedallion();
@@ -2137,6 +2328,8 @@ function royalHandleDailyDeepLink() {
 function initDailyLeaderboard() {
   dailyRuntime.dayKey = royalTodayKey();
   fetchDailyLeaderboard(dailyRuntime.dayKey).catch(() => {});
+  installRoyalDiamondHUD();
+  installRoyalDiamondReturnHook();
   royalBindEvents();
   royalRefreshMedallion();
   // نقطه‌ی ورود لینک مستقیم (پس از آماده‌شدن state و DOM در window.onload)

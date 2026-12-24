@@ -111,7 +111,7 @@
 
 /* ================================================================
    MENU — TOP HUD (synced with #game-screen, direction: ltr)
-   نوار دو آیتمی متعادل: کپسول سکه (چپ) و کپسول صندوقچه (راست)
+   نوار سه آیتمی متعادل: سکه (چپ) • الماس (مرکز) • صندوقچه (راست)
    ================================================================ */
 .menu-top {
   position: relative;
@@ -123,8 +123,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: clamp(8px, calc(1.17dvh + 1px), 12px) 16px var(--hud-pad-bottom);
+  gap: clamp(6px, 2vw, 10px);
+  padding: clamp(8px, calc(1.17dvh + 1px), 12px) clamp(10px, 3.5vw, 16px) var(--hud-pad-bottom);
   min-width: 0;
   direction: ltr;
 }
@@ -190,6 +190,222 @@
   background: linear-gradient(180deg, #8CE88F 0%, #2E9E3F 100%);
   border: 1.5px solid #EAFBEA;
   box-shadow: 0 2px 0 #1C6B2A, inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ================================================================
+   MENU — ROYAL DIAMOND PILL (الماس شبانه)
+   هم‌جنس کپسول سکه/صندوقچه + جلای یخی فیروزه‌ای و درخشش بلوری
+   ================================================================ */
+.menu-diamond-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.menu-diamond {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 3px 11px 3px 5px;
+  gap: 5px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  cursor: pointer;
+  overflow: hidden;
+  direction: ltr;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 2px solid #F5C249;
+  box-shadow:
+    0 3px 0 #071029,
+    0 6px 12px rgba(7, 16, 41, 0.32),
+    inset 0 1px 0 rgba(145, 240, 255, 0.35),
+    inset 0 1px 0 rgba(255, 246, 205, 0.38),
+    0 0 14px rgba(56, 217, 255, 0.18);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.25s ease;
+}
+.menu-diamond:active { transform: scale(0.94); filter: brightness(1.14); }
+.menu-diamond .diamond-gem-slot {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #F5C249;
+  background: radial-gradient(circle at 35% 28%, #215FA8 0%, #0A1C47 100%);
+  box-shadow: 0 2px 4px rgba(7, 16, 41, 0.5), inset 0 1px 0 rgba(145, 240, 255, 0.35);
+}
+.menu-diamond .diamond-gem {
+  display: block;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 0 4px rgba(56, 217, 255, 0.7));
+}
+.menu-diamond .diamond-num {
+  min-width: 1.7em;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  color: #FFFFFF;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px #071029, 0 0 8px rgba(92, 232, 255, 0.55);
+}
+/* جاروب نور مورب بلوری هر ~۶ ثانیه */
+.diamond-shimmer {
+  position: absolute;
+  top: -30%;
+  left: -60%;
+  width: 42%;
+  height: 160%;
+  transform: skewX(-22deg);
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(224, 255, 255, 0.5) 48%, rgba(145, 240, 255, 0.18) 72%, transparent 100%);
+  animation: diamondSweep 6s ease-in-out infinite;
+}
+@keyframes diamondSweep {
+  0%, 78% { left: -60%; opacity: 0; }
+  82% { opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+/* نبض جشن بازگشت به منو */
+.menu-diamond.is-celebrating { animation: diamondCelebrate 1.6s ease-out; }
+@keyframes diamondCelebrate {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, 0.32),
+      inset 0 1px 0 rgba(145, 240, 255, 0.35), 0 0 14px rgba(56, 217, 255, 0.18);
+  }
+  18% {
+    transform: scale(1.07);
+    box-shadow: 0 3px 0 #071029, 0 0 24px rgba(56, 217, 255, 0.85),
+      0 0 38px rgba(245, 194, 73, 0.5), inset 0 1px 0 rgba(224, 255, 255, 0.75);
+  }
+  55% {
+    transform: scale(1.02);
+    box-shadow: 0 3px 0 #071029, 0 0 16px rgba(56, 217, 255, 0.55),
+      inset 0 1px 0 rgba(145, 240, 255, 0.5);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 3px 0 #071029, 0 6px 12px rgba(7, 16, 41, 0.32),
+      inset 0 1px 0 rgba(145, 240, 255, 0.35), 0 0 14px rgba(56, 217, 255, 0.18);
+  }
+}
+/* برچسب +{delta} شناور زیر کپسول */
+.diamond-delta {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translate(-50%, 0);
+  padding: 2px 9px;
+  border-radius: 999px;
+  direction: rtl;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #E8FFFF;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(180deg, rgba(20, 78, 142, 0.96), rgba(7, 28, 72, 0.96));
+  border: 1px solid rgba(140, 240, 255, 0.85);
+  box-shadow: 0 0 12px rgba(56, 217, 255, 0.65), inset 0 1px 0 rgba(224, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(7, 16, 41, 0.8);
+}
+.diamond-delta.is-visible { animation: diamondDeltaFloat 1.6s ease-out forwards; }
+@keyframes diamondDeltaFloat {
+  0% { opacity: 0; transform: translate(-50%, 3px) scale(0.82); }
+  18% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+  70% { opacity: 1; transform: translate(-50%, -5px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+}
+/* پاپ‌اوور کشف الماس */
+.diamond-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  box-sizing: border-box;
+  width: 214px;
+  max-width: calc(100vw - 24px);
+  padding: 11px 13px 11px;
+  border-radius: 15px;
+  direction: rtl;
+  text-align: right;
+  background: linear-gradient(165deg, rgba(22, 48, 106, 0.97) 0%, rgba(8, 22, 60, 0.98) 100%);
+  border: 1.5px solid rgba(140, 240, 255, 0.58);
+  box-shadow: 0 10px 26px rgba(2, 8, 26, 0.65), 0 0 18px rgba(56, 217, 255, 0.22),
+    inset 0 1px 0 rgba(145, 240, 255, 0.35);
+  animation: diamondPopIn 0.18s ease-out;
+}
+.diamond-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  transform: rotate(45deg);
+  background: #16306A;
+  border-left: 1.5px solid rgba(140, 240, 255, 0.58);
+  border-top: 1.5px solid rgba(140, 240, 255, 0.58);
+}
+.diamond-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #E8FFFF;
+  text-shadow: 0 1px 2px #071029;
+}
+.diamond-pop-gem {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 4px rgba(56, 217, 255, 0.7));
+}
+.diamond-pop-copy {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: rgba(232, 248, 255, 0.9);
+}
+.diamond-pop-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 9px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #06183A;
+  background: linear-gradient(180deg, #E0FFFF 0%, #7FEAFF 45%, #38C9F0 100%);
+  border: 1px solid #F2FFFF;
+  box-shadow: 0 2px 0 #0A4A8A, 0 0 12px rgba(56, 217, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.diamond-pop-cta:active { transform: translateY(1px); filter: brightness(1.08); }
+@keyframes diamondPopIn {
+  from { opacity: 0; transform: translate(-50%, -5px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 /* کپسول صندوقچه‌ی فیروزه‌ای */
@@ -1662,11 +1878,16 @@
     --menu-gap: 4px;
     --hud-pad-bottom: 2px;
   }
-  .menu-top { padding: 3px 16px 2px; }
+  .menu-top { padding: 3px clamp(10px, 3.5vw, 16px) 2px; }
   .menu-coin,
-  .menu-piggy { height: 38px; }
+  .menu-piggy,
+  .menu-diamond { height: 38px; }
   .coin-slot { width: 32px; height: 32px; }
   .menu-coin .coin-plus { width: 21px; height: 21px; }
+  .menu-diamond { padding: 3px 9px 3px 4px; gap: 4px; }
+  .menu-diamond .diamond-gem-slot { width: 28px; height: 28px; }
+  .menu-diamond .diamond-gem { width: 23px; height: 23px; }
+  .menu-diamond .diamond-num { font-size: 12.5px; }
   .menu-piggy .piggy-ic,
   .menu-piggy .piggy-img { width: 30px; height: 30px; }
   .title-crest .crest-emblem { width: 38px; height: 38px; margin-bottom: -9px; }
@@ -1702,12 +1923,17 @@
     --menu-gap: 2px;
     --hud-pad-bottom: 1px;
   }
-  .menu-top { padding: 2px 16px 1px; gap: 6px; }
+  .menu-top { padding: 2px clamp(10px, 3.5vw, 16px) 1px; gap: clamp(6px, 2vw, 10px); }
   .menu-coin,
-  .menu-piggy { height: 34px; }
+  .menu-piggy,
+  .menu-diamond { height: 34px; }
   .coin-slot { width: 28px; height: 28px; }
   .menu-coin .coin-num { font-size: 12.5px; }
   .menu-coin .coin-plus { width: 18px; height: 18px; }
+  .menu-diamond { padding: 2px 8px 2px 3px; gap: 3px; }
+  .menu-diamond .diamond-gem-slot { width: 25px; height: 25px; }
+  .menu-diamond .diamond-gem { width: 20px; height: 20px; }
+  .menu-diamond .diamond-num { font-size: 11.5px; min-width: 1.5em; }
   .menu-piggy .piggy-ic,
   .menu-piggy .piggy-img { width: 26px; height: 26px; }
   .menu-piggy .piggy-txt { gap: 1px; }
@@ -1747,6 +1973,9 @@
 @media (max-width: 370px) {
   .menu-top { padding-left: 10px; padding-right: 10px; gap: 6px; }
   .menu-coin .coin-num { min-width: 2.3em; font-size: 13px; }
+  .menu-diamond { padding-inline: 3px 8px; }
+  .menu-diamond .diamond-num { font-size: 12px; min-width: 1.5em; }
+  .diamond-popover { width: 200px; }
   .title-crest .crest-plaque { padding-left: 16px; padding-right: 16px; }
   .era-wrap { width: min(100%, 320px); }
   .era-card { padding-inline: 10px; }
@@ -1774,5 +2003,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-dust i,
-  .crest-shimmer { animation: none; }
+  .crest-shimmer,
+  .diamond-shimmer { animation: none; }
+  .menu-diamond.is-celebrating {
+    animation: none;
+    box-shadow: 0 3px 0 #071029, 0 0 18px rgba(56, 217, 255, 0.5),
+      inset 0 1px 0 rgba(145, 240, 255, 0.35);
+  }
 }

@@ -196,6 +196,7 @@ const ctx = canvas.getContext('2d');
 let state = {
   level: 1,
   coins: 150,
+  diamonds: 0,
   piggyCount: 0,
   claimedChests: [],
   rewardedAdReadyAt: 0,
@@ -307,6 +308,9 @@ function loadSave() {
   if (typeof parsed.coins === 'number' && parsed.coins >= 0) {
     state.coins = Math.floor(parsed.coins);
   }
+  if (typeof parsed.diamonds === 'number' && parsed.diamonds >= 0) {
+    state.diamonds = Math.floor(parsed.diamonds);
+  }
   if (typeof parsed.piggyCount === 'number' && parsed.piggyCount >= 0) {
     state.piggyCount = Math.min(PIGGY_CAPACITY, Math.floor(parsed.piggyCount));
   }
@@ -362,6 +366,7 @@ function flushProgress() {
       v: 4,
       level: real ? real.level : state.level,
       coins: real ? real.coins : state.coins,
+      diamonds: getDiamonds(),
       piggyCount: real ? real.piggyCount : state.piggyCount,
       claimedChests: real ? real.claimedChests : state.claimedChests,
       rewardedAdReadyAt: state.rewardedAdReadyAt,
@@ -381,6 +386,20 @@ function saveProgress() {
     saveTimer = null;
     flushProgress();
   }, SAVE_DEBOUNCE_MS);
+}
+
+// الماس‌های شبانه: موجودی پایدار و نامنفی در کنار سکه‌ها (تراکنش بی‌درنگ)
+function getDiamonds() {
+  const n = Math.floor(Number(state.diamonds));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function addDiamonds(amount) {
+  const delta = Math.floor(Number(amount));
+  if (!Number.isFinite(delta) || delta <= 0) return getDiamonds();
+  state.diamonds = getDiamonds() + delta;
+  flushProgress();
+  return state.diamonds;
 }
 
 // ۵.۳ — انتخاب حرف بر اساس وزن فارسی و توازن مصوت/صامت
