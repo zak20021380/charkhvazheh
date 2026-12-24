@@ -84,7 +84,6 @@ const MILESTONE_STAGE_REWARD = 50;
 const RECENT_TARGET_WORDS_CAP = 45;  // ~۱۵ مرحله × ۳ واژه هدف، سرد شدن چرخان
 const AD_REWARD = 60;
 const AD_COOLDOWN_MS = 30000;
-const COIN_PRODUCTS = Object.freeze({ coins_300: 300, coins_1000: 1000 });
 const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 
 // ۴.۱ — طرح مرحله: شبکه، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
@@ -245,6 +244,7 @@ let state = {
   piggyCount: 0,
   claimedChests: [],
   rewardedAdReadyAt: 0,
+  starterPackClaimed: false,
   soundOn: true,
   hapticsEnabled: true,
   boardNonce: 0,
@@ -370,6 +370,9 @@ function loadSave() {
   if (Number.isFinite(parsed.rewardedAdReadyAt) && parsed.rewardedAdReadyAt > 0) {
     state.rewardedAdReadyAt = Math.min(parsed.rewardedAdReadyAt, Date.now() + AD_COOLDOWN_MS);
   }
+  if (parsed.starterPackClaimed === true) {
+    state.starterPackClaimed = true;
+  }
   if (typeof parsed.soundOn === 'boolean') {
     state.soundOn = parsed.soundOn;
     sound.enabled = parsed.soundOn;
@@ -447,6 +450,7 @@ function flushProgress() {
       piggyCount: real ? real.piggyCount : state.piggyCount,
       claimedChests: real ? real.claimedChests : state.claimedChests,
       rewardedAdReadyAt: state.rewardedAdReadyAt,
+      starterPackClaimed: state.starterPackClaimed === true,
       soundOn: state.soundOn,
       hapticsEnabled: state.hapticsEnabled,
       boardNonce: real ? real.boardNonce : state.boardNonce,

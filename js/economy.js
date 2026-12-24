@@ -135,32 +135,195 @@ function breakPiggyBank() {
 }
 
 
+/* ── فروشگاه شاهانه: منبع یگانه‌ی بسته‌های سکه ─────────────────────────────
+ * قیمت‌ها به استارز تلگرام (⭐) هستند و ستون فقرات فروشگاه از همین جدول
+ * خوانده می‌شود: COIN_PRODUCTS، برچسب قیمت دکمه‌ها و منطق خرید.
+ * SHOP_SANDBOX_MODE فقط وقتی فعال است که SDK پرداخت متصل نباشد؛ در حالت
+ * اتصال SDK، خرید واقعی همیشه از مسیر تأیید SDK عبور می‌کند.
+ * ======================================================================*/
+const SHOP_SANDBOX_MODE = true;
+
+const SHOP_PACKS = Object.freeze([
+  Object.freeze({
+    id: 'starter_750',
+    coins: 750,
+    stars: 35,
+    title: 'گنجینه‌ی آغازین',
+    ribbon: '۲× ارزش • فقط یک‌بار',
+    note: 'معادل ۱۸ کشف واژه',
+    oneTime: true
+  }),
+  Object.freeze({ id: 'pack_300', coins: 300, stars: 25, title: 'کیسه طلا' }),
+  Object.freeze({
+    id: 'pack_1000',
+    coins: 1000,
+    stars: 65,
+    title: 'صندوقچه محبوب',
+    badge: 'پرطرفدارترین',
+    bonus: '+۱۵٪ هدیه',
+    featured: true
+  }),
+  Object.freeze({
+    id: 'pack_2500',
+    coins: 2500,
+    stars: 125,
+    title: 'گنج سلطنتی',
+    badge: 'بهترین ارزش',
+    bonus: '+۴۰٪ هدیه'
+  }),
+  Object.freeze({
+    id: 'pack_6000',
+    coins: 6000,
+    stars: 250,
+    title: 'خزانه شاهنشاهی',
+    bonus: '+۶۵٪ هدیه'
+  })
+]);
+
+const COIN_PRODUCTS = Object.freeze(
+  SHOP_PACKS.reduce((map, pack) => { map[pack.id] = pack.coins; return map; }, {})
+);
+
+function getShopPack(sku) {
+  return SHOP_PACKS.find(pack => pack.id === sku) || null;
+}
+
+function formatShopCoins(n) {
+  const digits = String(Math.max(0, Math.floor(Number(n) || 0)));
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '٬').replace(/\d/g, d => PERSIAN_DIGITS[d]);
+}
+
 let monetizationSDK = window.GameMonetizationSDK || window.GameMonetization || null;
 let adPending = false;
 let purchasePending = false;
 let cancelAdPreview = null;
 let shopCooldownTimer = null;
+let shopBalanceAnimating = false;
+let shopBalanceFallback = null;
+let shopBalanceAnimToken = 0;
+
+function syncShopBalance() {
+  const el = document.getElementById('shopCoinBalance');
+  if (!el || shopBalanceAnimating) return;
+  el.textContent = toPersianNum(state.coins);
+}
+
+// شمارنده‌ی موجودی سربرگ: از مقدار قبلی تا مقدار تازه بالا می‌رود؛ اگر rAF
+// در دسترس نباشد یا تب پنهان باشد، تایمر پشتیبان عدد نهایی را تضمین می‌کند.
+function animateShopBalance(from, to) {
+  const el = document.getElementById('shopCoinBalance');
+  if (!el) return;
+  const token = ++shopBalanceAnimToken;
+  if (shopBalanceFallback) { clearTimeout(shopBalanceFallback); shopBalanceFallback = null; }
+  const start = Math.max(0, Math.floor(Number(from) || 0));
+  const end = Math.max(0, Math.floor(Number(to) || 0));
+  const reduceMotion = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (start === end || reduceMotion || typeof requestAnimationFrame !== 'function') {
+    shopBalanceAnimating = false;
+    el.textContent = toPersianNum(state.coins);
+    return;
+  }
+  shopBalanceAnimating = true;
+  el.textContent = toPersianNum(end);
+  const pill = document.getElementById('shopBalancePill');
+  if (pill && pill.classList) {
+    pill.classList.remove('is-ticking');
+    void pill.offsetWidth;
+    pill.classList.add('is-ticking');
+    setTimeout(() => pill.classList.remove('is-ticking'), 560);
+  }
+  const t0 = performance.now();
+  const duration = 520;
+  const finish = () => {
+    if (token !== shopBalanceAnimToken) return;
+    shopBalanceAnimating = false;
+    if (shopBalanceFallback) { clearTimeout(shopBalanceFallback); shopBalanceFallback = null; }
+    el.textContent = toPersianNum(state.coins);
+  };
+  const step = now => {
+    if (token !== shopBalanceAnimToken) return;
+    const t = Math.min(1, Math.max(0, (now - t0) / duration));
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = toPersianNum(Math.round(start + (end - start) * eased));
+    if (t < 1) requestAnimationFrame(step);
+    else finish();
+  };
+  requestAnimationFrame(step);
+  shopBalanceFallback = setTimeout(finish, duration + 80);
+}
+
+function syncStarterPackUI() {
+  const card = document.getElementById('shopStarterCard');
+  if (!card) return;
+  const claimed = state.starterPackClaimed === true;
+  card.classList.toggle('is-claimed', claimed);
+  if (claimed) {
+    card.setAttribute('aria-hidden', 'true');
+    if (!card.classList.contains('is-claiming')) card.hidden = true;
+  } else {
+    card.hidden = false;
+    card.setAttribute('aria-hidden', 'false');
+  }
+}
+
+function pulseShopCard(button) {
+  if (!button || !button.classList) return;
+  button.classList.remove('is-burst');
+  void button.offsetWidth;
+  button.classList.add('is-burst');
+  setTimeout(() => button.classList.remove('is-burst'), 760);
+}
+
+function playStarterClaimed(card) {
+  if (!card || !card.classList) return;
+  card.classList.add('is-claimed', 'is-claiming');
+  setTimeout(() => {
+    card.classList.remove('is-claiming');
+    card.hidden = true;
+  }, 520);
+}
 
 function syncShopUI() {
   const seconds = Math.max(0, Math.ceil((state.rewardedAdReadyAt - Date.now()) / 1000));
   const busy = adPending || purchasePending;
   const adButton = document.getElementById('rewardedAdBtn');
-  adButton.disabled = busy || seconds > 0;
-  adButton.setAttribute('aria-busy', String(adPending));
-  document.getElementById('rewardedAdBadge').textContent = adPending ? 'در حال پخش…'
-    : seconds ? `${toPersianNum(seconds)} ثانیه` : '+۶۰ سکه';
+  if (adButton) {
+    adButton.disabled = busy || seconds > 0;
+    adButton.setAttribute('aria-busy', String(adPending));
+  }
+  const adBadge = document.getElementById('rewardedAdBadge');
+  if (adBadge) {
+    adBadge.textContent = adPending ? 'در حال پخش…'
+      : seconds ? `${toPersianNum(seconds)} ثانیه` : '+۶۰ سکه';
+  }
+  const starterClaimed = state.starterPackClaimed === true;
   document.querySelectorAll('#shopModal [data-sku]').forEach(button => {
-    button.disabled = busy;
+    const pack = getShopPack(button.dataset.sku);
+    const claimed = !!(pack && pack.oneTime && starterClaimed);
+    button.disabled = busy || claimed;
     button.setAttribute('aria-busy', String(purchasePending));
+    if (pack) {
+      button.dataset.coins = String(pack.coins);
+      const price = button.querySelector('[data-pack-price]');
+      if (price) price.textContent = toPersianNum(pack.stars);
+      const coins = button.querySelector('[data-pack-coins]');
+      if (coins) coins.textContent = formatShopCoins(pack.coins);
+    }
   });
-  document.querySelectorAll('[data-purchase-tag]').forEach(tag => {
-    tag.textContent = purchasePending ? 'در حال دریافت…' : monetizationSDK ? 'خرید بسته' : 'دریافت آزمایشی';
-  });
-  document.getElementById('shopModeNote').textContent = monetizationSDK
-    ? 'سکه‌ها پس از تأیید خرید به موجودی شما اضافه می‌شوند.'
-    : 'خریدها در حالت آزمایشی رایگان هستند.';
+  syncStarterPackUI();
+  syncShopBalance();
+  const modeNote = document.getElementById('shopModeNote');
+  if (modeNote) {
+    modeNote.textContent = monetizationSDK
+      ? 'سکه‌ها پس از تأیید خرید به موجودی شما اضافه می‌شوند.'
+      : SHOP_SANDBOX_MODE
+        ? 'حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه'
+        : 'فروشگاه در حال حاضر در دسترس نیست.';
+  }
   clearTimeout(shopCooldownTimer);
-  if (seconds && document.getElementById('shopModal').classList.contains('is-open')) {
+  const shopModal = document.getElementById('shopModal');
+  if (seconds && shopModal && shopModal.classList.contains('is-open')) {
     shopCooldownTimer = setTimeout(syncShopUI, 250);
   }
 }
@@ -241,18 +404,39 @@ async function showRewardedAd(onReward) {
 }
 
 async function purchaseProduct(sku, coins) {
-  if (!Object.prototype.hasOwnProperty.call(COIN_PRODUCTS, sku) || COIN_PRODUCTS[sku] !== coins || purchasePending || adPending) return false;
+  const pack = getShopPack(sku);
+  if (!pack || pack.coins !== coins || purchasePending || adPending) return false;
+  if (pack.oneTime && state.starterPackClaimed === true) {
+    showToast('گنجینه‌ی آغازین قبلاً دریافت شده است.', 'info');
+    return false;
+  }
+  const sandbox = !monetizationSDK && SHOP_SANDBOX_MODE === true;
+  if (!monetizationSDK && !sandbox) {
+    showToast('فروشگاه در حال حاضر در دسترس نیست.', 'info');
+    return false;
+  }
   purchasePending = true;
-  const testMode = !monetizationSDK;
   syncShopUI();
   try {
-    const confirmed = testMode || await runNativeMonetization(() => monetizationSDK.purchaseProduct(sku, coins));
+    const confirmed = sandbox || await runNativeMonetization(() => monetizationSDK.purchaseProduct(sku, coins));
     if (!confirmed) {
       showToast('خرید تأیید نشد؛ می‌توانید دوباره امتحان کنید.', 'info');
       return false;
     }
-    grantEconomyCoins(coins, economyOrigin(document.querySelector(`#shopModal [data-sku="${sku}"]`)),
-      `${testMode ? 'خرید آزمایشی انجام شد!' : 'خرید موفق!'} +${toPersianNum(coins)} سکه`);
+    const before = state.coins;
+    const button = document.querySelector(`#shopModal [data-sku="${sku}"]`);
+    if (pack.oneTime) state.starterPackClaimed = true;
+    const message = pack.oneTime
+      ? `گنجینه‌ی آغازین گشوده شد! +${toPersianNum(pack.coins)} سکه`
+      : sandbox
+        ? `بسته گشوده شد! +${toPersianNum(pack.coins)} سکه`
+        : `خرید موفق! +${toPersianNum(pack.coins)} سکه`;
+    grantEconomyCoins(pack.coins, economyOrigin(button), message);
+    sound.playCoin();
+    triggerHaptic('success');
+    pulseShopCard(button);
+    if (pack.oneTime) playStarterClaimed(document.getElementById('shopStarterCard'));
+    animateShopBalance(before, state.coins);
     return true;
   } finally {
     purchasePending = false;

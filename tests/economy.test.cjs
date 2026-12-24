@@ -41,7 +41,6 @@ function game(saved = null) {
   const packs = [...html.matchAll(/<button[^>]*data-sku="([^"]+)" data-coins="(\d+)"/g)].map(m => {
     const button = new Element(); button.dataset = { sku: m[1], coins: m[2] }; return button;
   });
-  const tags = packs.map(() => new Element());
   document = {
     hidden: false, activeElement: null,
     getElementById: id => elements.get(id),
@@ -52,7 +51,6 @@ function game(saved = null) {
     },
     querySelectorAll(selector) {
       if (selector === '#shopModal [data-sku]') return packs;
-      if (selector === '[data-purchase-tag]') return tags;
       if (selector.startsWith('.q-modal')) return [...elements.values()].filter(e =>
         e.classList.contains('q-modal') && (!selector.includes('.is-open') || e.classList.contains('is-open')));
       return [];
@@ -181,13 +179,64 @@ test('closing the ad early never grants coins or starts cooldown', async () => {
   assert.equal(g.run('state.rewardedAdReadyAt'), 0);
 });
 
-test('both test packs credit the configured amounts and reject invalid products', async () => {
+test('all SHOP_PACKS credit their exact coin amounts and persist cleanly', async () => {
   const g = game();
-  assert.equal(await g.bridge.purchaseProduct('coins_300', 300), true);
-  assert.equal(await g.bridge.purchaseProduct('coins_1000', 1000), true);
-  assert.equal(await g.bridge.purchaseProduct('coins_300', 9999), false);
+  const packs = g.json('SHOP_PACKS.map(pack => ({ id: pack.id, coins: pack.coins, stars: pack.stars }))');
+  assert.deepEqual(packs.map(pack => pack.id), ['starter_750', 'pack_300', 'pack_1000', 'pack_2500', 'pack_6000']);
+  assert.deepEqual(packs.map(pack => pack.coins), [750, 300, 1000, 2500, 6000]);
+  assert.deepEqual(packs.map(pack => pack.stars), [35, 25, 65, 125, 250]);
+  assert.equal(g.run('Object.isFrozen(SHOP_PACKS)'), true);
+  assert.deepEqual(g.json('COIN_PRODUCTS'), {
+    starter_750: 750, pack_300: 300, pack_1000: 1000, pack_2500: 2500, pack_6000: 6000
+  });
+
+  let expected = 150;
+  for (const pack of packs) {
+    assert.equal(await g.bridge.purchaseProduct(pack.id, pack.coins), true);
+    expected += pack.coins;
+    assert.equal(g.run('state.coins'), expected);
+    assert.equal(g.saved().coins, expected);
+  }
+  assert.equal(await g.bridge.purchaseProduct('pack_300', 9999), false);
   assert.equal(await g.bridge.purchaseProduct('unknown', 300), false);
-  assert.equal(g.saved().coins, 1450);
+  assert.equal(g.saved().coins, expected);
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run('state.coins'), expected);
+  assert.equal(reloaded.saved().coins, expected);
+});
+
+test('starter_750 is a one-time offer that persists its claim and refuses a second claim', async () => {
+  const g = game();
+  assert.equal(g.run('state.starterPackClaimed'), false);
+  assert.equal(await g.bridge.purchaseProduct('starter_750', 750), true);
+  assert.equal(g.run('state.starterPackClaimed'), true);
+  assert.equal(g.saved().starterPackClaimed, true);
+  assert.equal(g.saved().coins, 900);
+  assert.equal(await g.bridge.purchaseProduct('starter_750', 750), false);
+  assert.equal(g.run('state.coins'), 900);
+  assert.equal(g.saved().coins, 900);
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run('state.starterPackClaimed'), true);
+  assert.equal(await reloaded.bridge.purchaseProduct('starter_750', 750), false);
+  assert.equal(reloaded.run('state.coins'), 900);
+  reloaded.run('syncShopUI();');
+  assert.equal(reloaded.elements.get('shopStarterCard').hidden, true);
+
+  const fresh = game();
+  await fresh.bridge.purchaseProduct('starter_750', 750);
+  const card = fresh.elements.get('shopStarterCard');
+  assert.equal(card.classList.contains('is-claimed'), true);
+  fresh.tick(600);
+  assert.equal(card.hidden, true);
+});
+
+test('shop UI syncs prices, balance, and sandbox caption from SHOP_PACKS', () => {
+  const g = game();
+  g.run('syncShopUI();');
+  assert.equal(g.run('SHOP_SANDBOX_MODE'), true);
+  assert.equal(g.elements.get('shopModeNote').textContent, 'حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه');
+  assert.equal(g.elements.get('shopCoinBalance').textContent, '۱۵۰');
+  assert.equal(g.elements.get('rewardedAdBadge').textContent, '+۶۰ سکه');
 });
 
 test('SDK rewards are idempotent and failed native purchases do not fall back to test mode', async () => {
@@ -198,7 +247,7 @@ test('SDK rewards are idempotent and failed native purchases do not fall back to
   }), true);
   assert.equal(await g.bridge.showRewardedAd(), true);
   assert.equal(g.saved().coins, 210);
-  assert.equal(await g.bridge.purchaseProduct('coins_300', 300), false);
+  assert.equal(await g.bridge.purchaseProduct('pack_300', 300), false);
   assert.equal(g.saved().coins, 210);
 });
 
@@ -206,13 +255,13 @@ test('native purchase waits for confirmation, blocks reentry, and times out safe
   const g = game();
   let confirm;
   g.bridge.attachSDK({ showRewardedAd: () => false, purchaseProduct: () => new Promise(resolve => { confirm = resolve; }) });
-  const pending = g.bridge.purchaseProduct('coins_300', 300);
-  assert.equal(await g.bridge.purchaseProduct('coins_1000', 1000), false);
+  const pending = g.bridge.purchaseProduct('pack_300', 300);
+  assert.equal(await g.bridge.purchaseProduct('pack_1000', 1000), false);
   assert.equal(g.bridge.attachSDK(null), false);
   confirm(true);
   assert.equal(await pending, true);
   assert.equal(g.saved().coins, 450);
-  const timedOut = g.bridge.purchaseProduct('coins_300', 300);
+  const timedOut = g.bridge.purchaseProduct('pack_300', 300);
   g.tick(120000);
   assert.equal(await timedOut, false);
   confirm(true);
@@ -225,7 +274,8 @@ test('shop cards and the menu piggy control are bound to the live handlers', asy
   g.run('bindMenuEvents();');
   g.elements.get('menuPiggyBtn').listeners.click[0]();
   assert.equal(g.elements.get('piggyModal').classList.contains('is-open'), true);
-  await g.packs[0].listeners.click[0]();
+  const pack300 = g.packs.find(pack => pack.dataset.sku === 'pack_300');
+  await pack300.listeners.click[0]();
   assert.equal(g.saved().coins, 450);
   const ad = g.elements.get('rewardedAdBtn').listeners.click[0]();
   g.tick(3000);

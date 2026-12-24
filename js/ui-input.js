@@ -1972,6 +1972,7 @@ function syncEconomyCopy() {
 function syncMenuHUD() {
   const coins = document.getElementById('menuCoinCount');
   if (coins) coins.textContent = toPersianNum(state.coins);
+  if (typeof syncShopBalance === 'function') syncShopBalance();
 
   const piggyText = document.getElementById('menuPiggyText');
   if (piggyText) piggyText.textContent = `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
@@ -2105,7 +2106,11 @@ function openModalById(id) {
   if (id === 'settingsModal') syncSettingsUI();
   if (id === 'piggyModal') syncPiggyModal();
   modal.classList.add('is-open');
-  if (id === 'shopModal') syncShopUI();
+  if (id === 'shopModal') {
+    syncShopUI();
+    const shopScroll = modal.querySelector('.shop-scroll');
+    if (shopScroll) shopScroll.scrollTop = 0;
+  }
   syncOverlayState();
   const firstButton = modal.querySelector('button:not(:disabled)');
   if (firstButton) firstButton.focus({ preventScroll: true });
