@@ -1706,42 +1706,27 @@
         </button>
         <div class="dres-crest" id="dailyResultCrest" aria-hidden="true"></div>
         <span class="dres-eyebrow" id="dailyResultEyebrow">چالش شبانه • #۱</span>
-        <h3 id="dailyRecordTitle" class="dres-title">شبِ الماسی!</h3>
-        <p id="dailyRecordSub" class="dres-sub">هر ۳ واژه رو تو کمترین حرکت شکار کردی!</p>
+        <h3 id="dailyRecordTitle" class="dres-title">ترکوندی! الماس مالِ توئه</h3>
+        <p id="dailyRecordSub" class="dres-sub"></p>
 
-        <div class="dres-word-wrap">
-          <span id="dailyResultWordLabel" class="dres-word-label">واژه‌های امشب</span>
-          <div id="dailyResultWord" class="dres-word" dir="rtl"></div>
-        </div>
+        <div id="dailyResultWord" class="dres-word" dir="rtl" role="list" aria-label="واژه‌های یافته و مهرهای قفل‌شده"></div>
 
-        <div class="dres-stats">
-          <div class="dres-stat">
-            <span class="dres-stat-ic">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.4v17.2M3.4 12h17.2M9.4 6l2.6-2.6L14.6 6M9.4 18l2.6 2.6L14.6 18M6 9.4L3.4 12 6 14.6M18 9.4l2.6 2.6L18 14.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            <span class="dres-stat-label">حرکت</span>
-            <b id="dailyRecordMoves">۵ از ۱۲</b>
+        <div class="dres-summary">
+          <div class="dres-stats">
+            <div class="dres-stat">
+              <span id="dailyResultFirstLabel" class="dres-stat-label">حرکت</span>
+              <b id="dailyRecordMoves">۵ از ۱۲</b>
+            </div>
+            <div class="dres-stat">
+              <span id="dailyResultSecondLabel" class="dres-stat-label">رکورد پیاپی</span>
+              <b id="dailyResultStreak">۱ شب</b>
+            </div>
+            <div id="dailyResultThirdStat" class="dres-stat dres-stat--reward">
+              <span id="dailyResultThirdLabel" class="dres-stat-label">جایزه</span>
+              <b id="dailyRecordReward">+۵۰ سکه</b>
+            </div>
           </div>
-          <span class="dres-divider" aria-hidden="true"></span>
-          <div class="dres-stat">
-            <span class="dres-stat-ic">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.4 3.4a8.6 8.6 0 1 0 5.2 15.2A7.2 7.2 0 0 1 15.4 3.4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M17.6 7.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor"/></svg>
-            </span>
-            <span class="dres-stat-label">رکورد شبانه</span>
-            <b id="dailyResultStreak">۱ روز</b>
-          </div>
-          <span class="dres-divider" aria-hidden="true"></span>
-          <div class="dres-stat dres-stat--reward">
-            <span class="dres-stat-ic"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg></span>
-            <span class="dres-stat-label">جایزه</span>
-            <b id="dailyRecordReward">+۵۰ سکه</b>
-          </div>
-        </div>
-        <p id="dailyResultBonusNote" class="dres-bonus-note hidden"></p>
-
-        <div class="dres-grid-wrap">
-          <span class="dres-grid-label">نوار ۱۲ حرکت تو <i class="dres-legend-hit" aria-hidden="true"></i> واژه <i class="dres-legend-step" aria-hidden="true"></i> حرکت</span>
-          <div id="dailyResultGrid" class="dres-grid" aria-hidden="true"></div>
+          <div id="dailyResultGrid" class="dres-grid" role="img" aria-label="رد حرکت‌های امشب"></div>
         </div>
 
         <p class="dres-countdown-line">چالش بعدی تا <b id="dailyResultCountdown" dir="ltr">۰۰:۰۰:۰۰</b></p>
@@ -1751,7 +1736,7 @@
             <path d="M20.2 3.4 3.6 10.2c-.8.3-.8 1.4 0 1.7l6.1 2.1 2.2 6c.3.8 1.4.8 1.7 0l7-16.1c.3-.7-.4-1.4-1.1-1.1z" fill="currentColor" opacity=".9"/>
             <path d="M10.1 14.1 20 4.4" stroke="#7A4802" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-          <span>ارسال رکورد و کل‌کل در تلگرام</span>
+          <span id="dailyResultShareLabel">بفرست تو گروه که بسوزن!</span>
         </button>
         <button id="dailyRecordMenuBtn" class="dres-menu-btn" type="button">بازگشت به منو</button>
       </div>

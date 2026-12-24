@@ -968,16 +968,6 @@ function goldenCrestSvg(kind) {
     lost: { a: '#C7D4F4', b: '#7E93C8', c: '#3D4F8C', ring: '#8FA6E0' }
   }[key];
 
-  let rays = '';
-  for (let i = 0; i < 12; i++) {
-    const fill = i % 2 ? '#FFE9A3' : `url(#${uid}Gold)`;
-    rays += `<path d="M60 5l4.6 14.4L60 26l-4.6-6.6z" fill="${fill}" transform="rotate(${i * 30} 60 60)"/>`;
-  }
-  let innerRays = '';
-  for (let i = 0; i < 8; i++) {
-    innerRays += `<path d="M60 15.6l3 9.6L60 30l-3-4.8z" transform="rotate(${22.5 + i * 45} 60 60)"/>`;
-  }
-
   let emblem = '';
   if (key === 'diamond') {
     emblem = `<path d="M41 50 51 37h18l10 13-19 32z" fill="url(#${uid}Main)" stroke="#F2FFFF" stroke-width="1.6" stroke-linejoin="round"/>`
@@ -988,8 +978,8 @@ function goldenCrestSvg(kind) {
       + `<circle cx="60" cy="38.4" r="3.2" fill="#FFF6D6"/>`
       + `<circle cx="37.6" cy="45.6" r="2.4" fill="#FFE9A3"/><circle cx="82.4" cy="45.6" r="2.4" fill="#FFE9A3"/>`;
   } else if (key === 'silver') {
-    emblem = `<path d="M69 39.4a22 22 0 1 0 6.4 36.4 17.6 17.6 0 0 1-6.4-36.4z" fill="url(#${uid}Main)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>`
-      + `<path d="M71 52l2.4 5.4 5.4 2.4-5.4 2.4-2.4 5.4-2.4-5.4-5.4-2.4 5.4-2.4z" fill="#FFFFFF" opacity=".92"/>`;
+    emblem = `<path d="M42 50 51 39h18l9 11-18 30z" fill="url(#${uid}Main)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>`
+      + `<path d="M42 50h36M51 39l9 41 9-41" fill="none" stroke="#FFFFFF" stroke-opacity=".65" stroke-width="1.2"/>`;
   } else {
     emblem = `<path d="M69 40.4a21 21 0 1 0 6.2 35.2 16.8 16.8 0 0 1-6.2-35.2z" fill="url(#${uid}Main)" stroke="#C7D4F4" stroke-width="1.4" stroke-linejoin="round"/>`
       + `<path d="M44 44l1.7 4 4 1.7-4 1.7-1.7 4-1.7-4-4-1.7 4-1.7z" fill="#8FA6E0" opacity=".8"/>`
@@ -1008,10 +998,9 @@ function goldenCrestSvg(kind) {
         <stop offset="0%" stop-color="#2A57BE"/><stop offset="56%" stop-color="#15327A"/><stop offset="100%" stop-color="#081838"/>
       </radialGradient>
     </defs>
-    <g stroke="#8A4F04" stroke-width=".6" stroke-linejoin="round">${rays}</g>
-    <g fill="#FFE9A3" opacity=".9">${innerRays}</g>
-    <circle cx="60" cy="60" r="36" fill="url(#${uid}Lapis)" stroke="url(#${uid}Gold)" stroke-width="4.5"/>
-    <circle cx="60" cy="60" r="30" fill="none" stroke="${pal.ring}" stroke-width="1.2" stroke-dasharray="2 4.2" opacity=".7"/>
+    <circle cx="60" cy="60" r="48" fill="none" stroke="${pal.ring}" stroke-width=".7" opacity=".18"/>
+    <circle cx="60" cy="60" r="42" fill="url(#${uid}Lapis)" stroke="${pal.ring}" stroke-width="1.8"/>
+    <circle cx="60" cy="60" r="36" fill="none" stroke="${pal.ring}" stroke-width=".8" opacity=".3"/>
     ${emblem}
   </svg>`;
 }
@@ -1053,16 +1042,20 @@ function goldenResultGridHtml(moveLog, movesUsed) {
   return html;
 }
 
-// The 3 target words, highlighting found vs. missed (on loss)
-function goldenResultWordsHtml(rec, won) {
+// Unfound targets contribute only their length, never letters or hidden attributes.
+function goldenResultWordsHtml(rec) {
   const found = rec.foundTargets || [];
-  const words = rec.targetWords || [];
-  return words.map((word, i) => {
-    const isFound = won || found.indexOf(word) !== -1;
-    const letters = Array.from(displayWord(word) || '');
-    return `<div class="dres-word-group${isFound ? ' is-found' : ' is-missed'}">`
-      + letters.map((ch, k) => `<span class="dres-tile ${isFound ? 'dres-tile--gold' : 'dres-tile--slate'}" style="--i:${i * 4 + k}">${ch}</span>`).join('')
-      + `</div>`;
+  return (rec.targetWords || []).map(word => {
+    const isFound = found.indexOf(word) !== -1;
+    const text = isFound
+      ? String(displayWord(word) || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+      : Array.from(displayWord(word) || '').map(() => '؟').join(' ');
+    const icon = isFound
+      ? '<path d="m5 12 4 4L19 6"/>'
+      : '<rect x="6" y="10" width="12" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/>';
+    return `<div class="dres-word-seal ${isFound ? 'is-found' : 'is-sealed'}" role="listitem" aria-label="${isFound ? 'واژه‌ی یافته' : 'واژه‌ی قفل‌شده'}">`
+      + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`
+      + `<span>${text}</span></div>`;
   }).join('');
 }
 
@@ -1073,7 +1066,6 @@ function goldenOpenResultModal(kind) {
   const status = (kind === 'won' || kind === 'lost') ? kind : (rec.status === 'lost' ? 'lost' : 'won');
   const won = status === 'won';
   const medalKey = won ? (GOLDEN_MEDALS[rec.medal] ? rec.medal : goldenMedalForMoves(rec.movesUsed)) : 'lost';
-  const medal = won ? GOLDEN_MEDALS[medalKey] : null;
   const moves = Math.max(0, Math.floor(Number(rec.movesUsed) || 0));
   const challengeNo = Math.max(1, Math.floor(Number(rec.challengeNo) || royalDailyNumber(rec.date || royalTodayKey())));
   const streak = Math.max(0, Math.floor(Number(rec.streak) || 0));
@@ -1084,50 +1076,43 @@ function goldenOpenResultModal(kind) {
   const crest = document.getElementById('dailyResultCrest');
   if (crest) crest.innerHTML = goldenCrestSvg(medalKey);
   const eyebrow = document.getElementById('dailyResultEyebrow');
-  if (eyebrow) eyebrow.textContent = `چالش شبانه • #${toPersianNum(challengeNo)}${medal ? ` • مدال ${medal.label}` : ''}`;
+  if (eyebrow) eyebrow.textContent = `چالش شبانه • #${toPersianNum(challengeNo)}`;
 
+  const foundCount = (rec.foundTargets || []).length;
+  const copyKey = won ? medalKey : foundCount === 2 ? 'nearMiss' : foundCount === 1 ? 'partial' : 'zero';
+  const copy = {
+    diamond: ['ترکوندی! الماس مالِ توئه', `فقط تو ${toPersianNum(moves)} حرکت جمعش کردی! عمراً کسی تو گروه به گردِ پات برسه.`, 'بفرست تو گروه که بسوزن!'],
+    gold: ['دمت گرم! طلا رو شکار کردی', `تو ${toPersianNum(moves)} حرکت کلِ جدول رو قورت دادی؛ فرداشب بریم واسه الماس!`, 'ارسال رکورد و کل‌کل'],
+    silver: ['لبِ مرز بردی، ولی بردی!', `نفس‌گیر بود ولی تو حرکت ${toPersianNum(moves)} کارو تموم کردی. آفرین!`, 'بفرست ببین رفیقت می‌زنه؟'],
+    nearMiss: ['آخ! فقط یه واژه کم آوردی!', 'تا یه قدمی برد رفتی رفیق! واژه‌ی آخر قفل موند—ببین رفیقت از پسش برمیاد؟', 'بفرست ببین رفیقت می‌تونه؟'],
+    partial: ['امشب جدول سرسخت بود!', 'یه واژه‌ش رو زدی، دوتای دیگه سر‌به‌مُهر موندن. فرداشب انتقام بگیر!', 'بفرست ببین کی از پسش برمیاد؟'],
+    zero: ['امشب جدول رو دستت بلند شد!', 'واژه‌های امشب لو نمی‌رن! بفرست تو گروه ببین اصلاً کسی می‌تونه بزنه‌ش؟', 'بفرست ببین کی از پسش برمیاد؟']
+  }[copyKey];
   const titleEl = document.getElementById('dailyRecordTitle');
   const subEl = document.getElementById('dailyRecordSub');
-  if (won) {
-    if (medalKey === 'diamond') {
-      if (titleEl) titleEl.textContent = 'شبِ الماسی!';
-      if (subEl) subEl.textContent = `هر ۳ واژه رو تو ${toPersianNum(moves)} حرکت شکار کردی؛ رکوردی درخشان زدی!`;
-    } else if (medalKey === 'gold') {
-      if (titleEl) titleEl.textContent = 'شبِ طلایی!';
-      if (subEl) subEl.textContent = 'عالی بود! فقط چند حرکت تا مدال الماس فاصله داشتی؛ فردا شب سریع‌تر باش.';
-    } else {
-      if (titleEl) titleEl.textContent = 'شبِ نقره‌ای!';
-      if (subEl) subEl.textContent = 'هر ۳ واژه پیدا شد؛ برای مدال طلا یا الماس کم‌حرکت‌تر حل کن.';
-    }
-  } else {
-    if (titleEl) titleEl.textContent = 'امشب فرصت تمام شد!';
-    if (subEl) subEl.textContent = `${toPersianNum((rec.foundTargets || []).length)} از ۳ واژه پیدا شد؛ واژه‌های باقی‌مانده پایین رونمایی می‌شوند.`;
-  }
+  const shareLabel = document.getElementById('dailyResultShareLabel');
+  if (titleEl) titleEl.textContent = copy[0];
+  if (subEl) subEl.textContent = copy[1];
+  if (shareLabel) shareLabel.textContent = copy[2];
 
   const wordEl = document.getElementById('dailyResultWord');
-  if (wordEl) wordEl.innerHTML = goldenResultWordsHtml(rec, won);
-  const wordLabel = document.getElementById('dailyResultWordLabel');
-  if (wordLabel) wordLabel.textContent = won ? 'واژه‌های امشب' : 'واژه‌های امشب (طلایی: یافته • خاکستری: نایافته)';
-
+  if (wordEl) wordEl.innerHTML = goldenResultWordsHtml(rec);
+  const moveText = `${toPersianNum(moves)} از ${toPersianNum(GOLDEN_MAX_MOVES)}`;
+  const streakText = `${toPersianNum(streak)} شب`;
+  const firstLabel = document.getElementById('dailyResultFirstLabel');
+  const secondLabel = document.getElementById('dailyResultSecondLabel');
+  const thirdLabel = document.getElementById('dailyResultThirdLabel');
+  if (firstLabel) firstLabel.textContent = won ? 'حرکت' : 'واژه‌ها';
+  if (secondLabel) secondLabel.textContent = won ? 'رکورد پیاپی' : 'حرکت';
+  if (thirdLabel) thirdLabel.textContent = won ? 'جایزه' : 'رکورد پیاپی';
+  const thirdStat = document.getElementById('dailyResultThirdStat');
+  if (thirdStat) thirdStat.classList.toggle('dres-stat--reward', won);
   const movesEl = document.getElementById('dailyRecordMoves');
-  if (movesEl) movesEl.textContent = `${toPersianNum(moves)} از ${toPersianNum(GOLDEN_MAX_MOVES)}`;
+  if (movesEl) movesEl.textContent = won ? moveText : `${toPersianNum(foundCount)} از ۳`;
   const streakEl = document.getElementById('dailyResultStreak');
-  if (streakEl) streakEl.textContent = `${toPersianNum(streak)} روز`;
+  if (streakEl) streakEl.textContent = won ? streakText : moveText;
   const rewardEl = document.getElementById('dailyRecordReward');
-  if (rewardEl) {
-    rewardEl.textContent = won
-      ? (reward > 0 ? `+${toPersianNum(reward)} سکه` : 'ثبت شد')
-      : 'بدون جایزه';
-  }
-  const bonusEl = document.getElementById('dailyResultBonusNote');
-  if (bonusEl) {
-    if (won && medal && medalKey === 'diamond') {
-      bonusEl.textContent = `شامل ${toPersianNum(GOLDEN_DIAMOND_BONUS)} سکه‌ی ویژه‌ی مدال الماس`;
-      bonusEl.classList.remove('hidden');
-    } else {
-      bonusEl.classList.add('hidden');
-    }
-  }
+  if (rewardEl) rewardEl.textContent = won ? `+${toPersianNum(reward)} سکه` : streakText;
 
   const gridEl = document.getElementById('dailyResultGrid');
   if (gridEl) gridEl.innerHTML = goldenResultGridHtml(rec.moveLog || [], rec.movesUsed);
@@ -1171,7 +1156,11 @@ function goldenShareText(record) {
     lines.push(`${medal.emoji} مدال ${medal.label} | 🎯 ${toPersianNum(moves)} حرکت`);
   } else {
     const found = (rec.foundTargets || []).length;
-    lines.push(`🎯 ${toPersianNum(moves)} حرکت | ❌ ${toPersianNum(found)} از ۳ واژه`);
+    lines.push(found === 2
+      ? '🔥 فقط یه واژه تا برد کم آوردم! آخری هنوز قفله'
+      : found === 1
+        ? '🔥 یه واژه‌ش رو زدم؛ دوتای دیگه هنوز سر‌به‌مُهرن'
+        : '🔥 جدول امشب بدجور سخته! من نتونستم جمعش کنم');
   }
   const log = (rec.moveLog || []).slice(0, GOLDEN_MAX_MOVES);
   if (log.length) {
@@ -1180,7 +1169,7 @@ function goldenShareText(record) {
   if (rec.status === 'won') {
     lines.push(`۳ واژه‌ی امشب رو تو ${toPersianNum(moves)} حرکت زدم! ببینم تو با چند حرکت می‌زنی 👇`);
   } else {
-    lines.push(`امشب نتونستم هر ۳ واژه رو بگیرم؛ ببینم تو با چند حرکت می‌زنی 👇`);
+    lines.push('ببینم تو گروه کی می‌تونه اینو بزنه؟ 👇');
   }
   return lines.join('\n');
 }
