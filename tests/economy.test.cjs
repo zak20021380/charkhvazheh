@@ -151,7 +151,7 @@ test('actual match scoring fills the bank only for unique bonus words', () => {
   assert.equal(g.run('state.claimedWords.size'), 2);
 });
 
-test('bonus word discovery shows the display word, glides a pill to the piggy bank, and cleans up', () => {
+test('bonus word discovery suppresses the bottom word banner, glides a pill to the piggy bank, and cleans up', () => {
   const g = game();
   const display = 'آچار';
   const normalized = 'اچار';
@@ -181,10 +181,10 @@ test('bonus word discovery shows the display word, glides a pill to the piggy ba
   assert.equal(g.run('state.piggyCount - pendingPiggyFlights.size'), 0,
     'HUD waits for the pill arrival before counting the bonus word');
 
-  // Bottom/HUD feedback banner shows the display spelling and piggy tag.
-  assert.equal(g.elements.get('wsWord').textContent, display);
-  assert.equal(g.elements.get('wsTag').textContent, '+۱ خزانه');
-  assert.equal(g.elements.get('wsTag').classList.contains('is-piggy'), true);
+  // Bottom-of-grid found-word banner is removed for bonus words as well.
+  assert.equal(g.elements.get('wordShowcase'), undefined);
+  assert.equal(g.elements.get('wsWord'), undefined);
+  assert.equal(g.elements.get('wsTag'), undefined);
 
   // Floating pill is created with the display word and chest tag.
   const host = g.elements.get('game-screen');

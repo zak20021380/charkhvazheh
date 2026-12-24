@@ -4,7 +4,7 @@
  *  چرخ‌واژه — split stylesheet (verbatim extraction; cascade order preserved).
  *  Load order in index.html: theme.css → game.css → menu.css → modals.css
  *  Contents: HUD pills · objective card & carved slots · board frame & rivets ·
- *  reveal flash · word-discovery showcase pill · juice layer · power-up dock ·
+ *  reveal flash · status toast · juice layer · power-up dock ·
  *  viewport guards.
  * ==========================================================================*/
 
@@ -704,145 +704,6 @@ canvas#boardCanvas:active {
   z-index: 999;
 }
 
-/* ================================================================
-   WORD DISCOVERY SHOWCASE — پیل شیشه‌ای فیروزه‌ای شاهانه و برنج چکش‌خورده
-   داخل .board-stage و همیشه زیر کارت هدف می‌نشیند، پس هرگز روی
-   #hudGoalSlots نمی‌افتد. فقط ۱۲۵۰ms می‌ماند و در ۲۲۰ms محو می‌شود؛
-   هیچ نشانگر ماندگاری روی صفحه باقی نمی‌ماند.
-   ================================================================ */
-.word-showcase {
-  position: absolute;
-  top: 3px;
-  left: 50%;
-  z-index: 9;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 3px clamp(5px, 1.6vw, 8px);
-  direction: rtl;
-  /* max-content لازم است تا پیلِ مطلق از left:50% نصفِ عرض را نگیرد */
-  width: max-content;
-  max-width: calc(100% - 8px);
-  padding: 6px clamp(10px, 3vw, 14px) 7px;
-  border-radius: 999px;
-  pointer-events: none;
-  white-space: nowrap;
-  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
-  /* بدنه‌ی شیشه‌ای فیروزه‌ای شاهانه با لبه‌ی برنج چکش‌خورده */
-  background: linear-gradient(180deg, rgba(34, 98, 108, 0.96) 0%, rgba(16, 54, 64, 0.98) 100%);
-  border: 1.5px solid #F2C666;
-  box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(0, 0, 0, 0.45),
-    0 0 20px rgba(245, 194, 86, 0.38),
-    inset 0 1px 0 rgba(255, 238, 200, 0.34),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
-  opacity: 0;
-  transform: translateX(-50%) translateY(-7px) scale(0.86);
-  transition: opacity 220ms ease, transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: opacity, transform;
-}
-.word-showcase.is-on {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
-  transition: opacity 110ms ease-out, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* عبارت تحسین: همان خانواده‌ی طلاییِ دورخط‌دارِ پاپ‌آپ واژه‌ی اضافه، در مقیاس پیل */
-.ws-praise {
-  flex: 1 0 100%;
-  display: grid;
-  text-align: center;
-  white-space: normal;
-  text-wrap: balance;
-  font-size: clamp(11px, 3.4vw, 14px);
-  font-weight: 900;
-  line-height: 1.35;
-  letter-spacing: 0.2px;
-  filter: drop-shadow(0 2px 4px rgba(15, 4, 30, 0.75));
-}
-.ws-praise-stroke,
-.ws-praise-fill { grid-area: 1 / 1; }
-.ws-praise-stroke {
-  color: #230842;
-  -webkit-text-stroke: 2.5px #230842;
-  paint-order: stroke fill;
-  -webkit-text-fill-color: #230842;
-}
-.ws-praise-fill {
-  background: linear-gradient(180deg, #FFFBE0 0%, #FFD24C 55%, #F59E0B 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-.ws-word {
-  flex: 0 0 auto;
-  padding: 1px 9px 2px;
-  border-radius: 999px;
-  font-size: clamp(15px, 4.7vw, 20px);
-  font-weight: 900;
-  line-height: 1.25;
-  letter-spacing: 0.3px;
-  color: #FFF7DC;
-  background: rgba(255, 236, 179, 0.13);
-  border: 1px solid rgba(242, 198, 102, 0.42);
-  text-shadow:
-    0 0 10px rgba(245, 185, 66, 0.55),
-    0 1px 2px rgba(0, 0, 0, 0.7);
-}
-
-.ws-tag {
-  flex: 0 0 auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: clamp(8.5px, 2.5vw, 10px);
-  font-weight: 800;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-.ws-tag.is-goal {
-  color: #FFE9A3;
-  background: rgba(245, 185, 66, 0.14);
-  border: 1px solid rgba(245, 185, 66, 0.42);
-}
-.ws-tag.is-piggy {
-  color: #FCD34D;
-  background: rgba(251, 146, 60, 0.16);
-  border: 1px solid rgba(251, 146, 60, 0.45);
-  /* برچسب «+۱ خزانه» چپ‌به‌راست خوانده شود تا علامت + سمت چپ رقم بماند */
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.ws-points {
-  flex: 0 0 auto;
-  font-size: clamp(12px, 3.6vw, 15px);
-  font-weight: 900;
-  line-height: 1.3;
-  color: #FFD66B;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-.ws-combo {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: clamp(8.5px, 2.5vw, 10px);
-  font-weight: 900;
-  line-height: 1.4;
-  color: #FFEDD5;
-  background: linear-gradient(180deg, #F97316 0%, #C2410C 100%);
-  border: 1px solid rgba(255, 237, 213, 0.55);
-  box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
-}
-
 /* ── Floating 3-layer arcade callout ─────────────────────────────────────────
    قابِ مستطیلیِ سنگین حذف شده است: پاپ‌آپ واژه‌ی اضافه بدون پس‌زمینه، بدون
    حاشیه و بدون سایه‌ی کارت، سبک روی .board-stage شناور می‌ماند تا شبکه‌ی تخته
@@ -1136,20 +997,6 @@ canvas#boardCanvas.canvas-shuffle-pop {
 @media (prefers-reduced-motion: reduce) {
   canvas#boardCanvas.canvas-lock-pulse { animation: none; }
   canvas#boardCanvas.canvas-shuffle-pop { animation: none; }
-  .word-showcase { transition-duration: 60ms; }
-  .word-showcase.is-on { transition-duration: 60ms; }
-}
-
-/* صفحه‌های کوتاه: پیل جمع‌وجورتر می‌شود تا کمترین سطح تخته را بپوشاند */
-@media (max-height: 700px) {
-  .word-showcase {
-    top: 1px;
-    gap: 2px 5px;
-    padding: 3px 9px 4px;
-  }
-  .ws-praise { font-size: clamp(10px, 3vw, 12px); }
-  .ws-word { font-size: clamp(14px, 4.2vw, 17px); }
-  .ws-points { font-size: clamp(11px, 3.2vw, 13px); }
 }
 
 /* درخشش گرم و متحرک روی قاب چوب گردو/برنجی تخته هنگام فعال بودن کمبو.
@@ -1923,11 +1770,6 @@ canvas#boardCanvas.canvas-shuffle-pop {
   box-shadow: 0 0 24px 2px rgba(255, 210, 76, .58);
 }
 #game-screen .board-frame.combo-fever { border-color: transparent; }
-#game-screen .word-showcase {
-  background: linear-gradient(180deg, rgba(27, 59, 130, .98), rgba(12, 28, 69, .98));
-  border-color: #F5C249;
-  box-shadow: 0 5px 0 #071029, 0 12px 26px rgba(7, 16, 41, .42), 0 0 20px rgba(255, 210, 76, .28), inset 0 1px 0 rgba(255, 244, 199, .38);
-}
 
 /* Three stacked glossy jewel medallions: circle → ribbon → coin capsule */
 #game-screen .power-dock {
@@ -2172,12 +2014,13 @@ canvas#boardCanvas.canvas-shuffle-pop {
 /* ROYAL_RENDERER_UPDATE */
 
 /* ============================================================================
-   FEEDBACK CORRIDORS — سه راهروی بازخوردِ بدون هم‌پوشانی در #game-screen
-   ۱) شکافِ لوح هدف ← لبه‌ی بالای تخته   : بنر ستایشِ earned (تک‌اسلات)
-   ۲) شکافِ لبه‌ی پایین تخته ← کرسی زرین : پیش‌نمایش واژه / بنر وضعیت (تک‌اسلات)
+   FEEDBACK CORRIDORS — راهروهای بازخوردِ بدون هم‌پوشانی در #game-screen
+   ۱) شکافِ لوح هدف ← لبه‌ی بالای تخته   : بنر ستایش / آبشار (تک‌اسلات)
+   ۲) مرکز صفحه (fixed)                  : پاپ‌آپ پیام وضعیت (فقط وضعیت، نه واژه)
    ۳) روی پیل «امتیاز»                   : عدد امتیاز شناورِ ۱۶px (۶۵۰ms)
-   ارتفاع هر شکاف با --fb-gap-top / --fb-gap-bottom از هندسه‌ی واقعی صفحه
-   (positionFeedbackZones) تنظیم می‌شود؛ لوح هدف و اسلب‌های سنگی دست‌نخورده‌اند.
+   ۴) راهروی کرسی زرین ← داک قدرت        : بنر راهنما (#hintBanner)
+   ارتفاع شکاف بالا با --fb-gap-top و جای بنر راهنما با --hint-dock-h از هندسه‌ی
+   واقعی صفحه (positionFeedbackZones) تنظیم می‌شود.
    ========================================================================== */
 
 /* ── راهرو ۱ — بنر ستایشِ earned: روبان لاجوردی-زرینِ نیمه‌شفاف ─────────── */
@@ -2376,33 +2219,24 @@ canvas#boardCanvas.canvas-shuffle-pop {
   100% { opacity: 0; transform: translate(-50%, -8px) scale(.94); }
 }
 
-/* ── راهرو ۲ — پیش‌نمایش واژه و بنر وضعیت، در شکافِ زیر تخته ─────────── */
-#game-screen .word-showcase {
-  top: auto;
-  bottom: calc(var(--fb-gap-bottom, 60px) / 2);
-  transform: translateX(-50%) translateY(50%) scale(.86);
-}
-#game-screen .word-showcase.is-on {
-  transform: translateX(-50%) translateY(50%) scale(1);
-}
-/* بنر وضعیت / پاپ‌آپ اقدام: پلاک شناورِ لاجوردی-زرین در مرکز صفحه —
-   کاملاً بیرون از شکافِ زیر تخته و کرسی زرین، پس هرگز بریده نمی‌شود و
-   پشت هیچ نوار تزئینی پنهان نمی‌ماند؛ لمس‌ها از آن می‌گذرند. پیش‌نمایش
-   واژه (بدون is-toast) همچنان در شکافِ زیر تخته می‌نشیند. */
-#game-screen .word-showcase.is-toast {
+/* ── راهرو ۲ — پاپ‌آپ وضعیت / پاپ‌آپ اقدام: پلاک شناورِ لاجوردی-زرین در مرکز صفحه ──
+   این پلاک فقط برای پیام‌های وضعیت («خزانه پر شد!»، کمبود سکه، بر زدن و ...) است
+   و کاملاً بیرون از شکافِ زیر تخته و کرسی زرین می‌نشیند. پیل متنیِ واژه‌های
+   یافته‌شده در پایین تخته حذف شده و هیچ عنصر یا قاعده‌ی CSS برای آن وجود ندارد.
+   لمس‌ها از پاپ‌آپ وضعیت می‌گذرند و با بنر راهنما (#hintBanner) هم‌پوشانی ندارد. */
+#game-screen .game-status-toast {
   position: fixed;
   top: 50%;
   left: 50%;
-  bottom: auto;
   z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: max-content;
   max-width: min(82vw, 310px);
   padding: 10px 20px;
   border-radius: 16px;
   border: 1.5px solid #F7C952;
-  /* بدون backdrop-filter: این پلاک ۹۶–۹۸٪ کدر است، پس blur عملاً هیچ چیزی
-     اضافه نمی‌کرد و فقط هزینه‌ی GPU داشت؛ جایش خطِ داخلیِ روشن و یک هاله‌ی
-     لاجوردیِ گرم، همان عمق شیشه‌ای را می‌دهد. */
   background:
     linear-gradient(118deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.015) 46%, rgba(255, 224, 140, 0.06) 100%),
     linear-gradient(180deg, rgba(15, 33, 82, 0.96) 0%, rgba(7, 16, 44, 0.98) 100%);
@@ -2412,6 +2246,8 @@ canvas#boardCanvas.canvas-shuffle-pop {
     inset 0 1px 0 rgba(255, 248, 214, 0.45),
     inset 0 0 0 1px rgba(255, 240, 175, 0.12);
   pointer-events: none;
+  direction: rtl;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
   flex-wrap: nowrap;
   gap: 8px;
   white-space: normal;
@@ -2422,15 +2258,12 @@ canvas#boardCanvas.canvas-shuffle-pop {
   transition: opacity 260ms ease, transform 260ms ease;
   will-change: opacity, transform;
 }
-#game-screen .word-showcase.is-toast.is-on {
+#game-screen .game-status-toast.is-on {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
   transition: opacity 180ms ease-out, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-#game-screen .word-showcase .action-toast-icon {
-  display: none;
-}
-#game-screen .word-showcase.is-toast .action-toast-icon {
+#game-screen .game-status-toast .gst-icon {
   order: -1; /* در چیدمان راست‌به‌چپ نخستین خانه است: سمت راست متن */
   flex: 0 0 auto;
   display: inline-flex;
@@ -2441,20 +2274,17 @@ canvas#boardCanvas.canvas-shuffle-pop {
   color: #F7C952;
   pointer-events: none;
 }
-#game-screen .word-showcase.is-toast .action-toast-icon svg {
+#game-screen .game-status-toast .gst-icon svg {
   display: block;
   width: 20px;
   height: 20px;
 }
-#game-screen .word-showcase.is-toast[data-action-kind="shuffle"] .action-toast-icon { color: #28E0D0; }
-#game-screen .word-showcase.is-toast[data-action-kind="reveal"] .action-toast-icon { color: #FFB02E; }
-#game-screen .word-showcase.is-toast[data-action-kind="gold"] .action-toast-icon { color: #F7C952; }
-#game-screen .word-showcase.is-toast .ws-word {
+#game-screen .game-status-toast[data-action-kind="shuffle"] .gst-icon { color: #28E0D0; }
+#game-screen .game-status-toast[data-action-kind="reveal"] .gst-icon { color: #FFB02E; }
+#game-screen .game-status-toast[data-action-kind="gold"] .gst-icon { color: #F7C952; }
+#game-screen .game-status-toast .gst-text {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
   color: #FFF7DF;
   font-size: 14.5px;
   font-weight: 800;
@@ -2465,8 +2295,8 @@ canvas#boardCanvas.canvas-shuffle-pop {
   white-space: normal;
 }
 @media (prefers-reduced-motion: reduce) {
-  #game-screen .word-showcase.is-toast,
-  #game-screen .word-showcase.is-toast.is-on { transition-duration: 60ms; }
+  #game-screen .game-status-toast,
+  #game-screen .game-status-toast.is-on { transition-duration: 60ms; }
 }
 
 /* ── بنر راهنمای گام‌شمار — راهروی بازِ میان کرسی زرین و داک قدرت ────────

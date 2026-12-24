@@ -645,8 +645,8 @@ function positionToastLayer() {
 }
 
 function showToast(message, type = 'info') {
-  // در صفحه‌ی بازی، بنر وضعیت تک‌اسلاتِ شکافِ پایین تخته را می‌گیرد
-  // (هرگز روی تخته، روی گوی‌ها یا روی بنر ستایش نمی‌افتد)
+  // در صفحه‌ی بازی، پاپ‌آپ وضعیتِ شناور در مرکز صفحه پیام را نشان می‌دهد
+  // (مستقل از بنر راهنما و بدون هیچ پیل متنی در پایین تخته)
   if (activeScreen === 'game' && showGameStatus(message, type)) return;
 
   positionToastLayer();
@@ -673,28 +673,26 @@ function showToast(message, type = 'info') {
 /* ============================================================================
  *  ۱۲.۵ — راهروهای بازخورد در #game-screen (بدون هیچ هم‌پوشانی)
  *  ----------------------------------------------------------------------------
- *  سه راهروی کاملاً جدا، تا هیچ دو بازخوردی روی هم نیفتند:
+ *  راهروهای کاملاً جدا، تا هیچ دو بازخوردی روی هم نیفتند:
  *    ۱) شکافِ بازِ میان لوح هدف و لبه‌ی بالای تخته
- *         ← بنر ستایشِ earned (تک‌اسلات، ۸۵۰ms پاپ و محو)
- *    ۲) شکافِ بازِ زیر تخته، درست بالای کرسی زرینِ حکاکی‌شده
- *         ← پیش‌نمایش واژه (تک‌اسلات)
- *    ۲ب) پاپ‌آپ اقدامِ شناور در مرکز صفحه (fixed، z-index: 95، ~۱۳۵۰ms)
- *         ← بنر وضعیت «خزانه پر شد!» / بر زدن / کشف واژه / کمبود سکه (تک‌اسلات)
+ *         ← بنر ستایشِ earned / اعلان آبشار (تک‌اسلات، ۸۵۰ms پاپ و محو)
+ *    ۲) پاپ‌آپ اقدامِ شناور در مرکز صفحه (fixed، z-index: 95، ~۱۳۵۰ms)
+ *         ← پیام وضعیت «خزانه پر شد!» / بر زدن / کمبود سکه (تک‌اسلات و مستقل)
  *    ۳) روی پیل «امتیاز» در لوح هدف
  *         ← عدد امتیاز شناورِ ۱۶px که در ۶۵۰ms به پیل می‌رسد و محو می‌شود
+ *    ۴) راهروی میان کرسی زرین و داک قدرت
+ *         ← بنر راهنمای گام‌شمار (#hintBanner) با گره و استایل اختصاصی
  *
- *  قواعد ستایش (earned-only):
- *    · واژه‌ی اضافه (خزانه) هرگز هیچ بنر متنی نمی‌گیرد — فقط پرواز گوی
- *      طلایی-فیروزه‌ای به #piggyBtn و پالس/درخشش کپسول خزانه.
+ *  پیل متنیِ واژه‌ی یافته در پایین تخته کاملاً حذف شده است (هم برای واژه‌های
+ *  هدف و هم خزانه). قواعد ستایش (earned-only):
+ *    · واژه‌ی اضافه (خزانه) هیچ بنر متنی نمی‌گیرد — فقط پیل شناورِ پرواز به
+ *      #piggyBtn، پرواز گوی طلایی-فیروزه‌ای و پالس/درخشش کپسول خزانه.
  *    · هر واژه‌ی هدفِ تازه (۳، ۴ و ۵+ حرفی) روبان اختصاصی
  *      #targetPraiseRibbon را روی لبه‌ی پایینی لوح هدف می‌گیرد.
  *    · روبان .praise-ribbon این بخش فقط برای اعلان آبشار می‌ماند.
  * ==========================================================================*/
 const PRAISE_RIBBON_MS = 850;     // پاپ و محو نرم بنر ستایش
 const SCORE_FLOAT_MS = 650;       // محو کامل عدد امتیاز شناور
-const PREVIEW_HOLD_MS = 950;      // مکث پیش‌نمایش واژه در شکاف پایین
-const BONUS_PREVIEW_HOLD_MS = 1800; // مکث خوانای بنر پایین برای واژه‌ی خزانه
-const STATUS_HOLD_MS = 2400;      // مکث بنر وضعیت (خزانه پر شد / راهنما / ...)
 const ACTION_TOAST_TOTAL_MS = 1350; // چرخه‌ی کامل پاپ‌آپ اقدامِ وسط صفحه
 const ACTION_TOAST_EXIT_MS = 260;   // محوِ شناورِ رو به بالا (-10px) در پایان چرخه
 const ACTION_TOAST_HOLD_MS = ACTION_TOAST_TOTAL_MS - ACTION_TOAST_EXIT_MS; // نمایش تا آغاز محو
@@ -924,33 +922,63 @@ function showFloatingScore(gained) {
 }
 
 
-/* ── راهرو ۲: اسلات تک‌ظرفیتیِ شکاف پایین تخته (پیش‌نمایش واژه / بنر وضعیت) ── */
+/* ── پاپ‌آپ وضعیت اقدام در مرکز صفحه (گرهی کاملاً مستقل از بنر راهنما) ────── */
+let gameStatusToastEl = null;
+let gameStatusTextEl = null;
+let gameStatusIconEl = null;
 let statusSlotTimer = null;
 let statusClearTimer = null;
 
-// محتوای اسلات تا پایان محو شدن (۲۲۰ms) دست‌نخورده می‌ماند تا پیل هرگز
-// «خالی» دیده نشود؛ تنها پس از آن متن و کلاسِ بنر پاک می‌شوند.
+function ensureGameStatusToast() {
+  if (gameStatusToastEl && gameStatusToastEl.isConnected !== false) return gameStatusToastEl;
+  if (typeof document === 'undefined' ||
+      typeof document.createElement !== 'function' ||
+      typeof document.getElementById !== 'function') return null;
+  const host = document.getElementById('game-screen');
+  if (!host || typeof host.appendChild !== 'function') return null;
+
+  const el = document.createElement('div');
+  el.id = 'gameStatusToast';
+  el.className = 'game-status-toast';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.setAttribute('aria-atomic', 'true');
+  el.setAttribute('dir', 'rtl');
+
+  const icon = document.createElement('span');
+  icon.className = 'gst-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  el.appendChild(icon);
+
+  const text = document.createElement('span');
+  text.className = 'gst-text';
+  el.appendChild(text);
+
+  host.appendChild(el);
+  gameStatusToastEl = el;
+  gameStatusIconEl = icon;
+  gameStatusTextEl = text;
+  return el;
+}
+
+// محتوای پاپ‌آپ تا پایان محو شدن دست‌نخورده می‌ماند و سپس پاک می‌شود.
 function hideStatusSlot() {
   if (statusSlotTimer) { clearTimeout(statusSlotTimer); statusSlotTimer = null; }
-  if (!showcaseEl) return;
-  showcaseEl.classList.remove('is-on');
+  const el = gameStatusToastEl;
+  if (!el) return;
+  el.classList.remove('is-on');
 
   if (statusClearTimer) clearTimeout(statusClearTimer);
   statusClearTimer = setTimeout(() => {
     statusClearTimer = null;
-    if (!showcaseEl || showcaseEl.classList.contains('is-on')) return;   // اسلات دوباره پر شد
-    showcaseEl.classList.remove('is-toast');
-    if (showcaseEl.dataset) delete showcaseEl.dataset.actionKind;
-    if (showcaseWordEl) showcaseWordEl.textContent = '';
-    if (showcasePointsEl) showcasePointsEl.textContent = '';
-    if (showcaseTagEl) showcaseTagEl.classList.add('hidden');
-    if (showcaseComboEl) showcaseComboEl.classList.add('hidden');
-    if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
+    if (!gameStatusToastEl || gameStatusToastEl.classList.contains('is-on')) return;
+    if (gameStatusToastEl.dataset) delete gameStatusToastEl.dataset.actionKind;
+    if (gameStatusTextEl) gameStatusTextEl.textContent = '';
   }, 320);
 }
 
 function armStatusSlot(holdMs) {
-  const el = showcaseEl;
+  const el = gameStatusToastEl;
   if (!el) return false;
   if (statusClearTimer) { clearTimeout(statusClearTimer); statusClearTimer = null; }
   restartAnimationClass(el, 'is-on');
@@ -960,55 +988,6 @@ function armStatusSlot(holdMs) {
     hideStatusSlot();
   }, holdMs);
   return true;
-}
-
-// پیش‌نمایش واژه‌ی هدف: واژه + برچسب + امتیاز + نشان کمبو — بدون هیچ عبارت تحسینی
-function showWordPreview(word, info) {
-  const el = showcaseEl;
-  if (!el) return false;
-  const data = info || {};
-
-  el.classList.remove('is-toast');
-  if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
-  if (showcaseWordEl) showcaseWordEl.textContent = word;
-  if (showcaseTagEl) {
-    showcaseTagEl.classList.remove('hidden', 'is-piggy');
-    showcaseTagEl.classList.add('is-goal');
-    showcaseTagEl.textContent = 'واژه معما';
-  }
-  if (showcasePointsEl) showcasePointsEl.textContent = `+${toPersianNum(data.gained || 0)}`;
-  const combo = data.combo || 1;
-  if (showcaseComboEl) {
-    showcaseComboEl.textContent = `🔥 ${toPersianNum(combo)}x`;
-    showcaseComboEl.classList.toggle('hidden', combo < 2);
-  }
-  return armStatusSlot(PREVIEW_HOLD_MS);
-}
-
-// پیش‌نمایش واژه‌ی خزانه در بنر پایین: واژه‌ی نمایشی + برچسب طلایی «+۱ خزانه»
-// مکث ۱.۸ ثانیه‌ای با محو نرم (۲۲۰ms در css/game.css) تا نام واژه کاملاً خوانا بماند.
-function showBonusWordPreview(word, info) {
-  const el = showcaseEl;
-  if (!el) return false;
-  const data = info || {};
-
-  el.classList.remove('is-toast');
-  if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
-  if (showcaseWordEl) showcaseWordEl.textContent = word;
-  if (showcaseTagEl) {
-    showcaseTagEl.classList.remove('hidden', 'is-goal');
-    showcaseTagEl.classList.add('is-piggy');
-    showcaseTagEl.textContent = data.piggyGain === false
-      ? 'خزانه پر'
-      : `+${toPersianNum(1)} خزانه`;
-  }
-  if (showcasePointsEl) showcasePointsEl.textContent = `+${toPersianNum(data.gained || 0)}`;
-  const combo = data.combo || 1;
-  if (showcaseComboEl) {
-    showcaseComboEl.textContent = `🔥 ${toPersianNum(combo)}x`;
-    showcaseComboEl.classList.toggle('hidden', combo < 2);
-  }
-  return armStatusSlot(BONUS_PREVIEW_HOLD_MS);
 }
 
 /* ── پیل شناور واژه‌ی خزانه: مکث خوانا ← پرواز نرم به کپسول خزانه ─────────
@@ -1223,8 +1202,6 @@ function spawnBonusWordFlight(word, info, match) {
 
 // پاپ‌آپ اقدامِ وسط صفحه: نشانِ زمینه‌مندِ کنار متن (چینش مجدد = فیروزه‌ی شوش،
 // کشف واژه = آذرخش زرین-یاقوتی، هشدارهای سکه/وضعیت = سکه‌ی زرین)
-let actionToastIconEl = null;
-
 const ACTION_TOAST_ICONS = {
   shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
   reveal: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="actionToastRevealG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFF7CC"/><stop offset="48%" stop-color="#FFC93A"/><stop offset="100%" stop-color="#E11D48"/></linearGradient></defs><path d="M13.6 1.8 5.6 12.6h4.5l-1.5 9.6 8.8-12.2h-4.6z" fill="url(#actionToastRevealG)" stroke="#FFF3C4" stroke-width="1" stroke-linejoin="round"/><path d="M18.8 3.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" fill="#FFE9A3"/></svg>',
@@ -1239,33 +1216,21 @@ function actionToastKind(message) {
 }
 
 function ensureActionToastIcon(kind) {
-  if (!actionToastIconEl || !actionToastIconEl.isConnected) {
-    if (!showcaseEl || typeof document.createElement !== 'function' || typeof showcaseEl.appendChild !== 'function') return null;
-    const el = document.createElement('span');
-    el.className = 'action-toast-icon';
-    el.setAttribute('aria-hidden', 'true');
-    showcaseEl.appendChild(el);
-    actionToastIconEl = el;
-  }
-  if (actionToastIconEl) actionToastIconEl.innerHTML = ACTION_TOAST_ICONS[kind] || ACTION_TOAST_ICONS.gold;
-  return actionToastIconEl;
+  if (!gameStatusIconEl) return null;
+  gameStatusIconEl.innerHTML = ACTION_TOAST_ICONS[kind] || ACTION_TOAST_ICONS.gold;
+  return gameStatusIconEl;
 }
 
-// بنر وضعیت تک‌اسلات در مرکز صفحه: «خزانه پر شد! (+X سکه)»، راهنما، کمبود سکه و ...
-// چرخه‌ی ~۱۳۵۰ms: ورود فنری ۱۸۰ms، مکث خوانا، سپس محوِ شناورِ ۲۶۰ms؛
-// armStatusSlot تایمر قبلی را باطل و اسلات را از نو مسلح می‌کند.
+// بنر وضعیت تک‌اسلات در مرکز صفحه: «خزانه پر شد! (+X سکه)»، کمبود سکه و ...
+// فقط برای پیام‌های وضعیت — هرگز برای نام واژه/امتیاز/کمبوی واژه‌های یافته‌شده.
+// چرخه‌ی ~۱۳۵۰ms: ورود فنری ۱۸۰ms، مکث خوانا، سپس محوِ شناورِ ۲۶۰ms.
 function showGameStatus(message, type) {
-  const el = showcaseEl;
+  const el = ensureGameStatusToast();
   if (!el) return false;
   const kind = actionToastKind(message, type);
   if (el.dataset) el.dataset.actionKind = kind;
   ensureActionToastIcon(kind);
-  el.classList.add('is-toast');
-  if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
-  if (showcaseTagEl) showcaseTagEl.classList.add('hidden');
-  if (showcasePointsEl) showcasePointsEl.textContent = '';
-  if (showcaseComboEl) showcaseComboEl.classList.add('hidden');
-  if (showcaseWordEl) showcaseWordEl.textContent = message;
+  if (gameStatusTextEl) gameStatusTextEl.textContent = message;
   return armStatusSlot(ACTION_TOAST_HOLD_MS);
 }
 
@@ -1406,19 +1371,18 @@ function positionFeedbackZones() {
  * توابع نمایشیِ renderer.js را با نسخه‌ی «earned-only» جایگزین می‌کنیم.
  * رنگ‌آمیزی اسلب‌های سنگی تخت‌جمشید و لوح هدف ۱۰۰٪ دست‌نخورده می‌مانند. */
 
-// واژه‌ی اضافه: هیچ پاپ‌آپی، هیچ بنر متنی — فقط پرواز گوی و پالس خزانه
+// واژه‌ی اضافه: هیچ پاپ‌آپ متنی — فقط پرواز پیل شناور و گوی‌ها و پالس خزانه
 showBonusWordPopup = function () {};
 
-// پیش‌نمایش واژه‌ی هدف در شکاف پایین تخته، بدون عبارت تحسین.
-// واژه‌ی خزانه: بنر خوانای ۱.۸ ثانیه‌ای + پیل شناور با پرواز نرم به کپسول خزانه.
+// پیل متنیِ پایین تخته برای هیچ واژه‌ای (هدف یا خزانه) نمایش داده نمی‌شود.
+// واژه‌ی خزانه فقط پیل شناورِ پرواز به کپسول خزانه را می‌سازد؛ واژه‌ی هدف
+// بازخورد خودش را روی کاشی‌ها، #targetPraiseRibbon و گوی طلاییِ کارت هدف دارد.
 showWordShowcase = function (word, info, match) {
   const data = info || {};
   if (data.isTargetWord === false) {
     data.bonusPillActive = spawnBonusWordFlight(word, data, match);
-    showBonusWordPreview(word, data);
-    return;
   }
-  showWordPreview(word, data);
+  return false;
 };
 
 hideWordShowcase = function () { hideStatusSlot(); };

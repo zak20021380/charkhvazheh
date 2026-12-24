@@ -1,26 +1,21 @@
 /* ============================================================================
- *  js/renderer.js — showcase pill, board canvas, #fx-canvas juice layer
+ *  js/renderer.js — board canvas, #fx-canvas juice layer
  *  ----------------------------------------------------------------------------
  *  Classic script on purpose (no type="module"): the game must keep running from
  *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
- *  Contents: word-discovery showcase pill · combo frame glow · #fx-canvas juice
+ *  Contents: combo frame glow · #fx-canvas juice
  *  layer (pops, rings, sparks, shards, callouts, orbs, coin bursts, confetti,
  *  shake) · board layout & glyph metrics · offscreen honey-oak grain cache ·
  *  3D tile painter · HUD particle helpers · the renderBoard loop.
  * ==========================================================================*/
 
 /********************************************************************
- * ۷.۰ — پیل نمایش کشف واژه (Word Discovery Showcase)
- *    یک پیل شیشه‌ای فیروزه‌ای-برنجی که داخل .board-stage (زیر کارت هدف)
- *    می‌نشیند، هیچ رویدادی را نمی‌گیرد و هیچ‌گاه روی خانه‌های واژه
- *    نمی‌افتد. فقط SHOWCASE_HOLD_MS می‌ماند و بعد در ۲۲۰ms محو می‌شود
- *    (مدت محو در css/game.css تعریف شده است)؛ پس هیچ نشانگر ماندگاری
- *    روی صفحه باقی نمی‌ماند. برای کشف واژه‌ی هدف، یک عبارت تحسین کوتاه
- *    و غیرتکراری هم کنار واژه، امتیاز و نشان کمبو می‌نشیند.
+ * ۷.۰ — بازخورد واژه (بدون پیل متنی در پایین تخته)
+ *    پیل متنیِ کشف واژه برای واژه‌های هدف و خزانه حذف شده است؛ بازخورد
+ *    واژه در ui-input.js با روبان ستایش، گوی‌های طلایی و پیل شناورِ خزانه اجرا می‌شود.
  ********************************************************************/
-const SHOWCASE_HOLD_MS = 1250;
 
 /* ── بازراه‌اندازی انیمیشن CSS بدون هیچ reflow اجباری ─────────────────────
  * الگوی قدیمی «classList.remove → void el.offsetWidth → classList.add» هر بار
@@ -52,118 +47,9 @@ function restartAnimationClass(el, cls) {
   if (animationRestartQueue.length === 1) requestAnimationFrame(flushAnimationRestarts);
 }
 
-const showcaseEl = document.getElementById('wordShowcase');
-const showcasePraiseEl = document.getElementById('wsPraise');
-const showcasePraiseStrokeEl = document.getElementById('wsPraiseStroke');
-const showcasePraiseFillEl = document.getElementById('wsPraiseFill');
-const showcaseWordEl = document.getElementById('wsWord');
-const showcaseTagEl = document.getElementById('wsTag');
-const showcasePointsEl = document.getElementById('wsPoints');
-const showcaseComboEl = document.getElementById('wsCombo');
-
-// عبارت‌های تحسین کوتاه برای کشف واژه‌ی هدف؛ هیچ‌کدام پشت‌سرهم تکرار نمی‌شوند
-const TARGET_PRAISE_FINAL = [
-  'شاهکار! آخرین قفل هم باز شد!',
-  'تمام! چه پایانِ بی‌نقصی!',
-  'ایول! کل معما رو فتح کردی!'
-];
-const TARGET_PRAISE_COMBO = [
-  'چه رگباری! هوش کلامیت غوغا می‌کنه!',
-  'فوق‌العاده‌ست! پشت‌سرهم می‌ترکونی!',
-  'ایول! توقف‌ناپذیر شدی!'
-];
-const TARGET_PRAISE_STANDARD = [
-  'ایول! چه شکار دقیقی!',
-  'دمت گرم! فوق‌العاده بود!',
-  'محشره! دقیق زدی تو هدف!',
-  'آفرین! چشم تیزبینی داری!',
-  'عالیه! ذهنت برق می‌زنه!',
-  'بی‌نظیر! خیلی تمیز پیداش کردی!',
-  'ایول به این هوش و دقت!',
-  'حرف نداره! عالی چیدی!'
-];
-
-let lastTargetPraiseIndex = -1;
-
-// تحسین متناسب با وضعیت: آخرین واژه‌ی هدف، زنجیره‌ی کمبو، یا کشف معمولی
-function pickTargetPraise({ combo, remainingTargets } = {}) {
-  const pool = remainingTargets === 0
-    ? TARGET_PRAISE_FINAL
-    : (combo || 1) >= 2 ? TARGET_PRAISE_COMBO : TARGET_PRAISE_STANDARD;
-
-  let index = Math.floor(Math.random() * pool.length);
-  if (pool.length > 1 && index === lastTargetPraiseIndex) {
-    index = (index + 1) % pool.length;   // هرگز همان عبارت قبلی تکرار نمی‌شود
-  }
-  lastTargetPraiseIndex = index;
-  return pool[index];
-}
-
-// واژه‌های هدفی که هنوز پیدا نشده‌اند (واژه‌ی تازه قبلاً ثبت شده است)
-function remainingTargetCount() {
-  const words = state.targetWords || [];
-  return words.filter(word => !state.foundTargets.has(word)).length;
-}
-
-let showcaseTimer = null;
-
-// واژه‌ی کشف‌شده، برچسب نوع، امتیاز و نشان کمبو را کنار هم می‌چیند
-function showWordShowcase(word, info) {
-  if (info && info.isTargetWord === false) {
-    showBonusWordPopup(word, info);
-    return;
-  }
-  if (!showcaseEl) return;
-  const data = info || {};
-
-  if (showcaseWordEl) showcaseWordEl.textContent = word;
-  if (showcasePointsEl) showcasePointsEl.textContent = `+${toPersianNum(data.gained || 0)}`;
-
-  const isGoal = !!data.isNewTarget;
-  if (showcaseTagEl) {
-    showcaseTagEl.textContent = isGoal ? 'واژه معما' : data.piggyGain ? 'قلک +۱' : 'واژه جایزه';
-    showcaseTagEl.classList.toggle('is-goal', isGoal);
-    showcaseTagEl.classList.toggle('is-piggy', !isGoal);
-  }
-
-  const combo = data.combo || 1;
-  if (showcaseComboEl) {
-    showcaseComboEl.textContent = `🔥 ${toPersianNum(combo)}x`;
-    showcaseComboEl.classList.toggle('hidden', combo < 2);
-  }
-
-  // تحسین فقط برای کشف تازه‌ی واژه‌ی هدف مرحله
-  if (showcasePraiseEl) {
-    if (isGoal) {
-      const praise = pickTargetPraise({
-        combo,
-        remainingTargets: remainingTargetCount()
-      });
-      // دو لایه: دورخطِ آلوییِ پشتی + گرادیانِ طلاییِ رویی
-      if (showcasePraiseStrokeEl) showcasePraiseStrokeEl.textContent = praise;
-      if (showcasePraiseFillEl) showcasePraiseFillEl.textContent = praise;
-    }
-    showcasePraiseEl.classList.toggle('hidden', !isGoal);
-  }
-
-  if (showcaseTimer) clearTimeout(showcaseTimer);
-
-  // بازراه‌اندازی گذار ورود تا پاپ نرم از نو اجرا شود
-  restartAnimationClass(showcaseEl, 'is-on');
-
-  showcaseTimer = setTimeout(() => {
-    showcaseEl.classList.remove('is-on');
-    showcaseTimer = null;
-  }, SHOWCASE_HOLD_MS);
-}
-
-function hideWordShowcase() {
-  if (showcaseTimer) {
-    clearTimeout(showcaseTimer);
-    showcaseTimer = null;
-  }
-  if (showcaseEl) showcaseEl.classList.remove('is-on');
-}
+// جای‌نگهدارهای سازگاری — نسخه‌ی نهایی در ui-input.js جایگزین این دو می‌شود.
+function showWordShowcase() {}
+function hideWordShowcase() {}
 
 const bonusPopupEl = document.getElementById('bonusWordPopup');
 const bonusPraiseStrokeEl = document.getElementById('bonusPraiseStroke');
@@ -254,7 +140,7 @@ function showBonusWordPopup(word, info) {
 }
 
 // کمبو فقط با درخشش گرم قاب چوبی نشان داده می‌شود؛ هیچ نشان شناوری
-// روی کارت هدف نمی‌نشیند (پیل نمایش واژه جای آن را گرفته است).
+// روی کارت هدف یا پایین تخته نمی‌نشیند.
 function updateComboUI() {
   const frame = document.querySelector('.board-frame');
   const active = currentCombo >= 2 && activeScreen === 'game';
