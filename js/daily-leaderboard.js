@@ -1008,10 +1008,12 @@ function royalCelebrateDiamondReturn() {
 
 function royalSetDiamondPopover(open) {
   const popover = document.getElementById('menuDiamondPopover');
+  const backdrop = document.getElementById('menuDiamondBackdrop');
   const pill = document.getElementById('menuDiamondPill');
   if (!popover) return;
   const show = !!open;
   popover.classList.toggle('hidden', !show);
+  if (backdrop) backdrop.classList.toggle('hidden', !show);
   if (pill) pill.setAttribute('aria-expanded', String(show));
   if (show) {
     const cta = document.getElementById('diamondDailyCta');
@@ -2222,6 +2224,7 @@ function royalBindEvents() {
     const open = !!(popover && popover.classList && popover.classList.contains('hidden'));
     royalSetDiamondPopover(open);
   });
+  royalBindClick('menuDiamondBackdrop', () => royalSetDiamondPopover(false));
   royalBindClick('diamondDailyCta', () => {
     royalSetDiamondPopover(false);
     royalOpenDailyModal();
