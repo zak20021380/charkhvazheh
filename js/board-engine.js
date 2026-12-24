@@ -252,6 +252,12 @@ function unlockBoardInput() {
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
 function collectNewMatches() {
   return findAllBoardMatches().filter(match => {
+    // Daily Challenge: only the 3 target words count; bonus words never fire
+    // cascades, piggy flights or combo rewards in the fair 12-move race.
+    if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
+      return state.targetWords.indexOf(match.word) !== -1 &&
+        !state.foundTargets.has(match.word);
+    }
     if (state.claimedWords.has(normalizeWord(match.word))) return false;
     return !state.scoredSignatures.has(matchSignature(match));
   });
@@ -636,13 +642,15 @@ function finishCascade() {
   unlockBoardInput();
   updateHUD();
   saveProgress();
+  // Daily Challenge: sync the exact settled board / found words / move log
+  // after every slide's cascade (refills included) before victory checks.
+  if (typeof onDailyCascadeSettled === 'function') onDailyCascadeSettled();
   checkLevelCompletion();
 }
 
 function resolveBoardScan(isChain = false) {
-  // Daily Challenge ("Golden Row" mode): no word scanning, no shattering and
-  // no cascade — each slide is evaluated as a Wordle-style guess instead.
-  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
+  // Daily Challenge reuses the exact same Rubik word-finding scan, shatter,
+  // gravity and solvable refill loop as the normal campaign.
   runCascadeCycle(isChain ? 1 : 0);
 }
 
@@ -684,6 +692,9 @@ function rowHasDetectableWord(rowCells, word) {
 // نتیجه: هر واژه‌ی حل‌نشده دقیقاً با یک لغزش حلقوی (۱ تا ۳ حرکت مجاز) ساخته می‌شود،
 // پس بازیکن هرگز به بن‌بست نمی‌رسد.
 function planSolvableRefill(baseCells, newSlots, quiet) {
+  // Daily Challenge: deterministic refill stream seeded by date + move count,
+  // so every player gets the exact same board after the same slides.
+  const refillRand = (typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
   const N = gridSize;
   const cells = cloneCells(baseCells);
   const newKeys = new Set(newSlots.map(slot => `${slot.r}.${slot.c}`));
@@ -755,7 +766,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   }
   newSlots.forEach(slot => {
     if (cells[slot.r][slot.c].letter) return;
-    const ch = pickCleanFillerLetter(Math.random, contextLetters, remaining);
+    const ch = pickCleanFillerLetter(refillRand, contextLetters, remaining);
     contextLetters.push(ch);
     cells[slot.r][slot.c] = {
       letter: ch,
@@ -780,9 +791,9 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       const pool = fresh.length ? fresh : spare;
       if (!pool.length) break;
 
-      const c = pool[Math.floor(Math.random() * pool.length)];
+      const c = pool[Math.floor(refillRand() * pool.length)];
       cells[r][c] = {
-        letter: pickCleanFillerLetter(Math.random, boardContextExcept(r, c), remaining),
+        letter: pickCleanFillerLetter(refillRand, boardContextExcept(r, c), remaining),
         isTarget: false
       };
     }
@@ -853,7 +864,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
         for (const pos of candidates) {
           const previous = cells[pos.r][pos.c];
           cells[pos.r][pos.c] = {
-            letter: pickCleanFillerLetter(Math.random, boardContextExcept(pos.r, pos.c), remaining),
+            letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
             isTarget: false
           };
           if (!keepsPlantedWords(pos.r)) {
@@ -907,7 +918,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     const saved = spots.map(pos => ({ pos, cell: cells[pos.r][pos.c] }));
     spots.forEach(pos => {
       cells[pos.r][pos.c] = {
-        letter: pickCleanFillerLetter(Math.random, boardContextExcept(pos.r, pos.c), remaining),
+        letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
         isTarget: false
       };
     });

@@ -163,10 +163,9 @@ function onPointerUp() {
 
       if (shiftSteps !== 0) {
         resolveBoardScan(false);
-        // چالش شبانه: ارزیابی وردل همان لحظه در noteDailyMove انجام شده؛
-        // اسکن/آبشار کمپین اجرا نمی‌شود و تخته به حالت پایدار برمی‌گردد.
+        // چالش شبانه: همان اسکن و آبشار کمپین اجرا می‌شود؛ فقط وضعیت نهایی
+        // (پایان ۱۲ حرکت) پس از نشستن کاشی‌ها پیگیری می‌گردد.
         if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
-          if (state.mode !== 'VICTORY' && state.mode !== 'VICTORY_WAIT') state.mode = 'IDLE';
           if (typeof onDailyGoldenSlideResolved === 'function') onDailyGoldenSlideResolved();
         }
       } else {

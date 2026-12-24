@@ -3,12 +3,13 @@
  *  ----------------------------------------------------------------------------
  *  چرخ‌واژه — additive classic script loaded right after js/ui-input.js.
  *  Contents:
- *   ۱) "Golden Row Rubik-Wordle" Daily Challenge (چالش شبانه‌ی خط طلایی):
- *      · deterministic date-seeded 4-letter Persian secret word (TARGET_WORDS)
- *      · deterministic 4×4 board with the secret placed on Row 1 (Persian RTL)
- *        and 5–6 verified wrap slides → always solvable in ≤ 6 moves
- *      · 12-move limit, zero power-ups, live 2-pass Wordle feedback on Row 1
- *      · medal tiers (Diamond ≤5 · Gold ≤8 · Silver ≤12) + daily streak
+ *   ۱) "Midnight 12-Move Rubik Challenge" (چالش شبانه • ۱۲ حرکت):
+ *      · deterministic date-seeded 3 everyday Persian target words
+ *        (two 4-letter + one 3-letter from TARGET_WORDS) and a deterministic
+ *        4×4 board built with the EXACT campaign placement / refill helpers
+ *      · the exact familiar Rubik word-finding loop (`resolveBoardScan`) —
+ *        zero new rules, zero power-ups, strict 12-move cap
+ *      · medal tiers (Diamond ≤6 · Gold ≤9 · Silver ≤12) + daily streak
  *      · anti-cheat persistence in localStorage after EVERY slide (separate key;
  *        the campaign save/board is mirrored through practiceSnapshot and never
  *        modified or advanced)
@@ -20,34 +21,37 @@
  *  Hooks called from js/ui-input.js / js/board-engine.js / js/renderer.js
  *  (all guarded with typeof there):
  *    isDailyGoldenActive() · isDailyGoldenFinished() · noteDailyMove() ·
- *    onDailyGoldenSlideResolved() · dailyGoldenTileInfo(tile) ·
- *    onDailyPuzzleSolved() · handleDailyVictory(summary) · onExitDailyMode() ·
- *    onModalClosed(modal) · initDailyLeaderboard()
+ *    onDailyCascadeSettled() · onDailyGoldenSlideResolved() ·
+ *    dailyRefillRand() · onDailyPuzzleSolved() · handleDailyVictory(summary) ·
+ *    onExitDailyMode() · onModalClosed(modal) · initDailyLeaderboard()
  * ==========================================================================*/
 
 const DAILY_STORE_KEY = 'charkhvazheh_daily_v1';
 const GOLDEN_STORE_KEY = 'charkhvazheh_golden_daily_v1';
-const DAILY_MODE_LEVEL = 35;          // snapshot marker only — the golden board is built locally
+const DAILY_MODE_LEVEL = 35;          // snapshot marker only — the daily board is built locally
 const DAILY_REWARD_COINS = 50;
 const DAILY_SCORE_STAGE = 100;
 const DAILY_SCORE_DAILY = 250;
 const DAILY_EPOCH_UTC = Date.UTC(2025, 2, 21);   // 1 Farvardin 1404 → challenge #1
 const DAILY_STORE_HISTORY = 120;
 
-/* ── Golden Row constants ─────────────────────────────────────────────── */
+/* ── Midnight 12-Move constants ─────────────────────────────────────────── */
 const GOLDEN_SIZE = 4;
-const GOLDEN_ROW = 1;                 // the Golden Target Row (2nd row from the top)
 const GOLDEN_MAX_MOVES = 12;
-const GOLDEN_MIN_SLIDES = 5;
-const GOLDEN_MAX_SLIDES = 6;
+const GOLDEN_WORD_LENGTHS = [4, 4, 3];
 const GOLDEN_DIAMOND_BONUS = 25;
-const GOLDEN_DIAMOND_MAX = 5;         // 1–5 moves  → Diamond
-const GOLDEN_GOLD_MAX = 8;            // 6–8 moves  → Gold (9–12 → Silver)
-const GOLDEN_DECOY_POOL = ['ا', 'ن', 'ر', 'د', 'م', 'س', 'ت', 'ب', 'ک', 'ی', 'و', 'ه', 'ل', 'ش', 'پ', 'گ', 'ز', 'ف', 'ج', 'خ', 'چ', 'ح'];
+const GOLDEN_DIAMOND_MAX = 6;         // 1–6 moves   → Diamond (+75 coins)
+const GOLDEN_GOLD_MAX = 9;            // 7–9 moves   → Gold (+50)
+                                      // 10–12 moves → Silver (+50)
 const GOLDEN_MEDALS = {
-  diamond: { key: 'diamond', label: 'الماس', emoji: '💎', maxMoves: 5 },
-  gold: { key: 'gold', label: 'طلا', emoji: '🥇', maxMoves: 8 },
+  diamond: { key: 'diamond', label: 'الماس', emoji: '💎', maxMoves: 6 },
+  gold: { key: 'gold', label: 'طلا', emoji: '🥇', maxMoves: 9 },
   silver: { key: 'silver', label: 'نقره', emoji: '🥈', maxMoves: 12 }
+};
+const GOLDEN_PACE_SVG = {
+  diamond: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 4h11.6l3.2 5.2L12 20.8 3 9.2z" fill="#7FEAFF" stroke="#F2FFFF" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 9.2h18M8.6 4l1.4 5.2L12 20.8l2-11.6L15.4 4" fill="none" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="1"/></svg>',
+  gold: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 13.8 5.8 6.4l4 3L12 4.8l2.2 4.6 4-3-1.4 7.4z" fill="#F7C24C" stroke="#FFF6D6" stroke-width="1" stroke-linejoin="round"/><rect x="7" y="14.2" width="10" height="2.8" rx="1.4" fill="#F7C24C" stroke="#FFF6D6" stroke-width=".8"/></svg>',
+  silver: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4" fill="#D7E1F2" stroke="#FFFFFF" stroke-width="1.2"/><path d="M14.4 7.2a5.6 5.6 0 1 0 2.4 8.6 4.7 4.7 0 0 1-2.4-8.6z" fill="#5B6C8A" stroke="#EEF4FF" stroke-width=".8" stroke-linejoin="round"/></svg>'
 };
 
 // ۱۵ رقیب نمونه‌ی فارسی برای تالار برترین‌ها (امتیازها هر هفته با seed تازه می‌چینند)
@@ -73,12 +77,11 @@ const dailyRuntime = {
   active: false,
   dateKey: null,
   challengeNo: 0,
-  secret: '',
+  targetWords: [],
   board: [],
+  foundTargets: [],
   movesUsed: 0,
-  moveHistory: [],
-  discovered: {},
-  lastStatuses: null,   // array[4] indexed by RTL word position (0 = rightmost)
+  moveLog: [],          // 'step' (no word) | 'hit' (≥1 word found)
   status: 'playing',    // 'playing' | 'won' | 'lost'
   streak: 0,
   medal: null,
@@ -86,6 +89,7 @@ const dailyRuntime = {
   rewarded: false,
   solvedAt: 0,
   finished: false,
+  refillSeq: 0,
   resultTimer: null,
   resultCountdownId: null,
   countdownId: null,
@@ -94,22 +98,16 @@ const dailyRuntime = {
   dayKey: null,
   modalDateKey: null,
   suppressRecordExit: false,
-  savedLastBuilt: null,
-  lastRecord: null
+  savedLastBuilt: null
 };
 
 let royalToastTimer = null;
 let goldenCrestSeq = 0;
+let goldenRefillRng = null;
 
 /* ────────────────────────────────────────────────────────────────
  *  ۱) Date helpers — local calendar date, deterministic seed, Persian date
  * ──────────────────────────────────────────────────────────────── */
-function royalNow() {
-  return (typeof performance !== 'undefined' && performance && typeof performance.now === 'function')
-    ? performance.now()
-    : Date.now();
-}
-
 function royalPad2(n) {
   return String(n).padStart(2, '0');
 }
@@ -228,7 +226,7 @@ function royalSaveRecord(dateKey, record) {
 }
 
 /* ────────────────────────────────────────────────────────────────
- *  ۳) Golden daily store — exact in-progress / completed puzzle state
+ *  ۳) Daily puzzle store — exact in-progress / completed state
  *     (separate key: anti-cheat restore, never touches campaign save)
  * ──────────────────────────────────────────────────────────────── */
 function goldenLoadStore() {
@@ -271,28 +269,32 @@ function goldenSaveRecord(dateKey, patch) {
   const board = Array.isArray(src.board)
     ? src.board.map(row => (Array.isArray(row) ? row.join('') : String(row || '')))
     : (Array.isArray(prev.board) ? prev.board : []);
-  const history = Array.isArray(src.moveHistory)
-    ? src.moveHistory.map(row => (Array.isArray(row) ? row.slice(0, GOLDEN_SIZE) : []))
-    : (Array.isArray(prev.moveHistory) ? prev.moveHistory : []);
-  const discovered = src.discovered && typeof src.discovered === 'object'
-    ? { ...src.discovered }
-    : (prev.discovered && typeof prev.discovered === 'object' ? { ...prev.discovered } : {});
+  const targets = Array.isArray(src.targetWords)
+    ? src.targetWords.slice(0, 6).map(w => normalizeWord(String(w || ''))).filter(Boolean)
+    : (Array.isArray(prev.targetWords) ? prev.targetWords.slice() : []);
+  const found = Array.isArray(src.foundTargets)
+    ? src.foundTargets.slice(0, 6).map(w => normalizeWord(String(w || ''))).filter(w => targets.indexOf(w) !== -1)
+    : (Array.isArray(prev.foundTargets) ? prev.foundTargets.slice() : []);
+  const moveLog = Array.isArray(src.moveLog)
+    ? src.moveLog.slice(0, GOLDEN_MAX_MOVES).map(s => (s === 'hit' ? 'hit' : 'step'))
+    : (Array.isArray(prev.moveLog) ? prev.moveLog.slice(0, GOLDEN_MAX_MOVES) : []);
   const status = (src.status === 'playing' || src.status === 'won' || src.status === 'lost')
     ? src.status
     : (prev.status === 'won' || prev.status === 'lost' ? prev.status : 'playing');
   const next = {
     date: dateKey,
     challengeNo: Math.max(1, Math.floor(Number(src.challengeNo != null ? src.challengeNo : prev.challengeNo) || royalDailyNumber(dateKey))),
-    secretWord: String(src.secretWord != null ? src.secretWord : (prev.secretWord || '')),
+    targetWords: targets,
     board,
+    foundTargets: found,
     movesUsed: Math.max(0, Math.min(GOLDEN_MAX_MOVES, Math.floor(Number(src.movesUsed != null ? src.movesUsed : prev.movesUsed) || 0))),
-    moveHistory: history,
-    discovered,
+    moveLog,
     status,
     streak: Math.max(0, Math.floor(Number(src.streak != null ? src.streak : prev.streak) || 0)),
     medal: src.medal !== undefined ? src.medal : (prev.medal || null),
     reward: Math.max(0, Math.floor(Number(src.reward != null ? src.reward : prev.reward) || 0)),
     rewarded: src.rewarded != null ? !!src.rewarded : !!prev.rewarded,
+    refillSeq: Math.max(0, Math.floor(Number(src.refillSeq != null ? src.refillSeq : prev.refillSeq) || 0)),
     startedAt: Number(prev.startedAt) || Date.now(),
     updatedAt: Date.now(),
     solvedAt: Math.max(0, Math.floor(Number(src.solvedAt != null ? src.solvedAt : prev.solvedAt) || 0))
@@ -303,43 +305,38 @@ function goldenSaveRecord(dateKey, patch) {
 }
 
 /* ────────────────────────────────────────────────────────────────
- *  ۴) Deterministic secret word + guaranteed-solvable 4×4 puzzle
+ *  ۴) Deterministic 3-word daily Rubik puzzle
+ *     Reuses the EXACT campaign placement / filler / scan helpers so the
+ *     familiar word-finding loop works with zero learning curve.
  * ──────────────────────────────────────────────────────────────── */
-function goldenWordPool() {
-  if (typeof TARGET_BY_LEN !== 'undefined' && TARGET_BY_LEN[4] && TARGET_BY_LEN[4].length) {
-    return TARGET_BY_LEN[4].filter(word => typeof word === 'string' && word.length === GOLDEN_SIZE);
+function goldenDateBefore(dateKey) {
+  const parts = String(dateKey || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return dateKey;
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  d.setDate(d.getDate() - 1);
+  return royalDateKeyOf(d);
+}
+
+// ۳ واژه‌ی روزمره و قطعی برای امروز (دو ۴حرفی + یک ۳حرفی، بدون تکرار دیروز)
+function goldenTargetWordsFor(dateKey) {
+  const rng = createRng(`charkhvazheh:daily-rubik:${dateKey}:words`);
+  const yesterday = goldenDateBefore(dateKey);
+  const yRng = createRng(`charkhvazheh:daily-rubik:${yesterday}:words`);
+  let words = pickTargetWords(GOLDEN_WORD_LENGTHS, rng, []);
+  const prevWords = pickTargetWords(GOLDEN_WORD_LENGTHS, yRng, []);
+  if (prevWords.length === words.length && words.every((w, i) => w === prevWords[i])) {
+    const pool = (typeof TARGET_BY_LEN !== 'undefined' && TARGET_BY_LEN[3] && TARGET_BY_LEN[3].length)
+      ? TARGET_BY_LEN[3] : [];
+    if (pool.length) {
+      const pick = pool[rng.int(pool.length)];
+      if (words.indexOf(pick) === -1) words[2] = pick;
+      else words[2] = pool[(pool.indexOf(pick) + 1) % pool.length];
+    }
   }
-  const raw = (typeof window !== 'undefined' && window.TARGET_WORDS && Array.isArray(window.TARGET_WORDS[4]))
-    ? window.TARGET_WORDS[4] : [];
-  return raw
-    .map(word => (typeof normalizeWord === 'function' ? normalizeWord(String(word || '')) : String(word || '')))
-    .filter(word => word.length === GOLDEN_SIZE);
+  return words;
 }
 
-// One clean 4-letter everyday Persian word per local date (never repeats yesterday)
-function goldenSecretWordFor(dateKey) {
-  const pool = goldenWordPool();
-  if (!pool.length) return '';
-  const rng = createRng(`charkhvazheh:golden-daily:${dateKey}:word`);
-  let index = rng.int(pool.length);
-  const parts = String(dateKey).split('-').map(Number);
-  if (parts.length === 3 && parts.every(Number.isFinite)) {
-    const y = new Date(parts[0], parts[1] - 1, parts[2]);
-    y.setDate(y.getDate() - 1);
-    const yRng = createRng(`charkhvazheh:golden-daily:${royalDateKeyOf(y)}:word`);
-    if (yRng.int(pool.length) === index) index = (index + 1) % pool.length;
-  }
-  return pool[index];
-}
-
-// Row 1 read in Persian RTL order: column 3 → 2 → 1 → 0
-function goldenRowString(cells) {
-  const row = cells[GOLDEN_ROW];
-  return `${row[3]}${row[2]}${row[1]}${row[0]}`;
-}
-
-// Same wrap-around semantics as applyCyclicShift / shiftCells (steps > 0 → right/down)
-function goldenShiftCells(cells, axis, index, steps) {
+function goldenShiftMatrix(cells, axis, index, steps) {
   const N = GOLDEN_SIZE;
   const k = ((steps % N) + N) % N;
   if (!k) return;
@@ -353,133 +350,105 @@ function goldenShiftCells(cells, axis, index, steps) {
   }
 }
 
-function goldenCloneCells(cells) {
-  return cells.map(row => row.slice());
-}
-
-function goldenWordOnLine(cells, axis, index) {
-  if (axis === 'ROW') {
-    const row = cells[index];
-    return `${row[3]}${row[2]}${row[1]}${row[0]}`;
-  }
-  let line = '';
-  for (let r = 0; r < GOLDEN_SIZE; r++) line += cells[r][index];
-  return line;
-}
-
-function goldenWordAppearsAnywhere(cells, word) {
-  for (let i = 0; i < GOLDEN_SIZE; i++) {
-    if (goldenWordOnLine(cells, 'ROW', i) === word) return true;
-    if (goldenWordOnLine(cells, 'COL', i) === word) return true;
-  }
-  return false;
-}
-
-// Is the Golden Row solvable within `depth` row/column slides? (24 moves per ply)
-function goldenSolvedWithin(cells, word, depth) {
-  for (let a = 0; a < 2; a++) {
-    const axis = a === 0 ? 'ROW' : 'COL';
-    for (let index = 0; index < GOLDEN_SIZE; index++) {
-      for (let steps = 1; steps < GOLDEN_SIZE; steps++) {
-        const next = goldenCloneCells(cells);
-        goldenShiftCells(next, axis, index, steps);
-        if (goldenRowString(next) === word) return true;
-        if (depth > 1 && goldenSolvedWithin(next, word, depth - 1)) return true;
+// آیا با حداکثر `depth` لغزش می‌توان نخستین واژه‌ی هدف را ساخت؟ (جست‌وجوی محدود)
+function goldenFirstWordWithinDepth(cells, targetSet, depth) {
+  const N = GOLDEN_SIZE;
+  function search(letters, left) {
+    if (scanLetterMatrix(letters).some(m => targetSet.has(m.word))) return true;
+    if (left <= 0) return false;
+    for (let a = 0; a < 2; a++) {
+      const axis = a === 0 ? 'ROW' : 'COL';
+      for (let index = 0; index < N; index++) {
+        for (let steps = 1; steps < N; steps++) {
+          const next = letters.map(row => row.slice());
+          if (axis === 'ROW') {
+            for (let c = 0; c < N; c++) next[index][(c + steps) % N] = letters[index][c];
+          } else {
+            for (let r = 0; r < N; r++) next[(r + steps) % N][index] = letters[r][index];
+          }
+          if (search(next, left - 1)) return true;
+        }
       }
     }
+    return false;
   }
-  return false;
+  return search(cells.map(row => row.map(cell => cell.letter)), depth);
 }
 
-// Deterministic puzzle: secret on Row 1 (RTL) + balanced decoy letters (never
-// from the secret word) + 5–6 verified wrap slides. Every slide is invertible,
-// so applying the inverses in reverse order solves the board in ≤ 6 moves.
-function goldenBuildPuzzle(dateKey, secret) {
-  const word = String(secret || '');
+function goldenBuildPuzzle(dateKey, targets) {
   const N = GOLDEN_SIZE;
-  const secretSet = new Set(word.split(''));
-  const pool = GOLDEN_DECOY_POOL.filter(ch => !secretSet.has(ch));
+  const targetSet = new Set(targets);
   let fallback = null;
 
-  for (let attempt = 0; attempt < 160; attempt++) {
-    // 1) base board — secret word in RTL order on the Golden Target Row
-    const cells = Array.from({ length: N }, () => Array(N).fill(''));
-    for (let k = 0; k < N; k++) cells[GOLDEN_ROW][N - 1 - k] = word[k] || '';
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const rng = createRng(`charkhvazheh:daily-rubik:${dateKey}:layout:${attempt}`);
+    const cells = emptyCellMatrix(N);
+    let placed = true;
+    for (const word of targets) {
+      if (!placeWord(cells, N, word, rng)) { placed = false; break; }
+    }
+    if (!placed) continue;
 
-    // 2) balanced decoy letters (least-used first; never the secret's letters)
-    const rng = createRng(`charkhvazheh:golden-daily:${dateKey}:fill:${attempt}`);
-    const counts = {};
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        if (cells[r][c]) continue;
-        const eligible = pool.filter(ch => (counts[ch] || 0) < 2);
-        const list = eligible.length ? eligible : pool.slice();
-        let min = Infinity;
-        for (let i = 0; i < list.length; i++) {
-          const n = counts[list[i]] || 0;
-          if (n < min) min = n;
+    fillEmptyCells(cells, N, rng, targets);
+
+    // شکستن واژه‌های ناخواسته (همان پالایش مرحله‌های معمولی)
+    for (let guard = 0; guard < 24; guard++) {
+      const incidental = incidentalMatches(cells, N, targetSet);
+      if (!incidental.length) break;
+      let changed = false;
+      for (const match of incidental) {
+        const free = match.cells.filter(pos => !cells[pos.r][pos.c].isTarget);
+        if (!free.length) continue;
+        const spot = free[rng.int(free.length)];
+        const boardLetters = [];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (r === spot.r && c === spot.c) continue;
+            if (cells[r][c].letter) boardLetters.push(cells[r][c].letter);
+          }
         }
-        const least = list.filter(ch => (counts[ch] || 0) === min);
-        const ch = least[rng.int(least.length)];
-        counts[ch] = (counts[ch] || 0) + 1;
-        cells[r][c] = ch;
+        let fresh = pickCleanFillerLetter(rng, boardLetters, targets);
+        for (let retry = 0; fresh === cells[spot.r][spot.c].letter && retry < 6; retry++) {
+          fresh = pickCleanFillerLetter(rng, boardLetters, targets);
+        }
+        cells[spot.r][spot.c] = { letter: fresh, isTarget: false };
+        changed = true;
       }
+      if (!changed) break;
     }
 
-    // 3) scramble with 5–6 deterministic slides (axes alternate; the first slide
-    //    always touches Row 1 so the secret word never stays in place)
-    const srng = createRng(`charkhvazheh:golden-daily:${dateKey}:scramble:${attempt}`);
-    const slideCount = GOLDEN_MIN_SLIDES + srng.int(GOLDEN_MAX_SLIDES - GOLDEN_MIN_SLIDES + 1);
-    const scrambled = goldenCloneCells(cells);
-    const moves = [];
-    let prevAxis = null;
-    for (let i = 0; i < slideCount; i++) {
-      const axis = i === 0
-        ? (srng() < 0.5 ? 'ROW' : 'COL')
-        : (prevAxis === 'ROW' ? 'COL' : 'ROW');
-      let index = srng.int(N);
-      if (i === 0 && axis === 'ROW') index = GOLDEN_ROW;
+    // برهم‌زدن دو‌محوره (\(3..5\) لغزش وارون‌پذیر): مسیر حل تضمین‌شده است
+    const srng = createRng(`charkhvazheh:daily-rubik:${dateKey}:scramble:${attempt}`);
+    const shifts = [];
+    let axis = srng() < 0.5 ? 'ROW' : 'COL';
+    const count = 3 + srng.int(3);
+    for (let i = 0; i < count; i++) {
+      const index = srng.int(N);
       const steps = 1 + srng.int(N - 1);
-      goldenShiftCells(scrambled, axis, index, steps);
-      moves.push({ axis, index, steps });
-      prevAxis = axis;
+      goldenShiftMatrix(cells, axis, index, steps);
+      shifts.push({ axis, index, steps });
+      axis = axis === 'ROW' ? 'COL' : 'ROW';
     }
 
-    if (goldenRowString(scrambled) === word) continue;
-    if (!fallback) fallback = { board: scrambled, moves, slideCount };
-    if (goldenWordAppearsAnywhere(scrambled, word)) continue;
-    if (goldenSolvedWithin(scrambled, word, 2)) continue;   // no 1–2 move accidental solve
-    return { board: scrambled, moves, slideCount };
+    if (preformedWords(cells, N, targetSet).size) continue;
+    if (countOneStepTargetSolves(cells, N, targetSet) > 0) continue;
+
+    const board = cellsToLetterMatrix(cells);
+    if (!fallback) fallback = board;
+    // نخستین واژه حداکثر با ۳ لغزش ساخته شود ⇒ الماس در ۴–۶ حرکت ممکن است
+    if (!goldenFirstWordWithinDepth(cells, targetSet, 3)) continue;
+    return board;
   }
 
-  // Practically unreachable safety net: keep scrambling deterministically until
-  // Row 1 is no longer the secret word (solvability is still guaranteed).
-  const base = fallback ? fallback.board : Array.from({ length: N }, () => Array(N).fill(pool[0] || 'ن'));
-  for (let i = 0; i < 40 && goldenRowString(base) === word; i++) {
-    goldenShiftCells(base, 'ROW', GOLDEN_ROW, 1);
-  }
-  return { board: base, moves: [], slideCount: 0 };
-}
-
-// Strict 2-pass Wordle evaluation (guess & secret are normalized arrays, RTL order)
-function goldenEvaluate(guess, secret) {
-  const len = GOLDEN_SIZE;
-  const s = String(secret || '').split('');
-  const result = new Array(len).fill('absent');
-  const remaining = {};
-  for (let i = 0; i < len; i++) {
-    if (guess[i] === s[i]) result[i] = 'correct';
-    else remaining[s[i]] = (remaining[s[i]] || 0) + 1;
-  }
-  for (let i = 0; i < len; i++) {
-    if (result[i] === 'correct') continue;
-    const ch = guess[i];
-    if ((remaining[ch] || 0) > 0) {
-      result[i] = 'present';
-      remaining[ch] -= 1;
+  if (fallback) return fallback;
+  // پشتیبان نهایی (عملاً دست‌نیافتنی): چیدمان واژه‌ها در ۳ ردیف مجزا
+  const cells = emptyCellMatrix(N);
+  targets.slice(0, N).forEach((word, row) => {
+    for (let k = 0; k < word.length && k < N; k++) {
+      cells[row][N - 1 - k] = { letter: word[k], isTarget: true };
     }
-  }
-  return result;
+  });
+  return cellsToLetterMatrix(cells);
 }
 
 function goldenMedalForMoves(moves) {
@@ -489,13 +458,13 @@ function goldenMedalForMoves(moves) {
   return 'silver';
 }
 
-// Best medal still achievable from the current move count (the "on pace" badge)
+// بهترین مدالی که هنوز با حرکت‌های باقی‌مانده ممکن است («روی ریتم فعلی»)
 function goldenPaceMedal() {
   if (dailyRuntime.status === 'won') return dailyRuntime.medal || goldenMedalForMoves(dailyRuntime.movesUsed);
-  if (dailyRuntime.status === 'lost') return null;
+  if (dailyRuntime.status === 'lost') return 'silver';
   const used = Math.max(0, dailyRuntime.movesUsed);
-  if (used < GOLDEN_DIAMOND_MAX) return 'diamond';
-  if (used < GOLDEN_GOLD_MAX) return 'gold';
+  if (used <= GOLDEN_DIAMOND_MAX) return 'diamond';
+  if (used <= GOLDEN_GOLD_MAX) return 'gold';
   return 'silver';
 }
 
@@ -515,7 +484,7 @@ function goldenStreakBefore(dateKey) {
   return streak;
 }
 
-function goldenBoardFromRecord(record, secret) {
+function goldenBoardFromRecord(record, targets) {
   if (!record || !Array.isArray(record.board) || record.board.length !== GOLDEN_SIZE) return null;
   const board = [];
   for (let r = 0; r < GOLDEN_SIZE; r++) {
@@ -526,11 +495,12 @@ function goldenBoardFromRecord(record, secret) {
     if (chars.some(ch => !ch || ch === ' ')) return null;
     board.push(chars);
   }
-  // integrity: every secret letter must still exist on the board
+  // integrity: every remaining target word's letters must still exist on the board
   const counts = {};
   board.forEach(row => row.forEach(ch => { counts[ch] = (counts[ch] || 0) + 1; }));
+  const remaining = targets.filter(w => (record.foundTargets || []).indexOf(w) === -1);
   const need = {};
-  String(secret || '').split('').forEach(ch => { need[ch] = (need[ch] || 0) + 1; });
+  remaining.forEach(word => word.split('').forEach(ch => { need[ch] = (need[ch] || 0) + 1; }));
   const keys = Object.keys(need);
   for (let i = 0; i < keys.length; i++) {
     if ((counts[keys[i]] || 0) < need[keys[i]]) return null;
@@ -539,7 +509,7 @@ function goldenBoardFromRecord(record, secret) {
 }
 
 /* ────────────────────────────────────────────────────────────────
- *  ۵) Daily runtime — flags + hooks used by the engine / renderer
+ *  ۵) Daily runtime — flags + deterministic refill hook
  * ──────────────────────────────────────────────────────────────── */
 function isDailyMode() {
   return !!dailyRuntime.active;
@@ -553,16 +523,15 @@ function isDailyGoldenFinished() {
   return !!dailyRuntime.active && !!dailyRuntime.finished;
 }
 
-// Renderer hook: null outside daily mode; otherwise { golden, status }
-function dailyGoldenTileInfo(tile) {
-  if (!dailyRuntime.active || !tile) return null;
-  const golden = tile.r === GOLDEN_ROW;
-  let status = null;
-  if (golden && dailyRuntime.lastStatuses) {
-    const pos = GOLDEN_SIZE - 1 - tile.c;   // column 3 → word position 0 (RTL)
-    status = dailyRuntime.lastStatuses[pos] || null;
-  }
-  return { golden, status };
+// Deterministic refill RNG consumed by planSolvableRefill() in board-engine.js
+function goldenResetRefillRng() {
+  goldenRefillRng = dailyRuntime.active
+    ? createRng(`charkhvazheh:daily-rubik:${dailyRuntime.dateKey}:refill:${dailyRuntime.movesUsed}:${dailyRuntime.refillSeq}`)
+    : null;
+}
+
+function dailyRefillRand() {
+  return goldenRefillRng ? goldenRefillRng() : Math.random();
 }
 
 function royalSyncDailyCoins() {
@@ -584,51 +553,47 @@ function goldenPersist(boardMatrix) {
   }).join(''));
   goldenSaveRecord(dateKey, {
     challengeNo: dailyRuntime.challengeNo,
-    secretWord: dailyRuntime.secret,
+    targetWords: dailyRuntime.targetWords,
     board,
+    foundTargets: dailyRuntime.foundTargets,
     movesUsed: dailyRuntime.movesUsed,
-    moveHistory: dailyRuntime.moveHistory,
-    discovered: dailyRuntime.discovered,
+    moveLog: dailyRuntime.moveLog,
     status: dailyRuntime.status,
     streak: dailyRuntime.streak,
     medal: dailyRuntime.medal,
     reward: dailyRuntime.reward,
     rewarded: dailyRuntime.rewarded,
+    refillSeq: dailyRuntime.refillSeq,
     solvedAt: dailyRuntime.solvedAt
   });
 }
 
-// Restore today's exact board/moves/history or create a fresh deterministic puzzle
+// Restore today's exact board/moves/log or create a fresh deterministic puzzle
 function goldenRestoreOrCreate(dateKey) {
-  const secret = dailyRuntime.secret;
+  const targets = dailyRuntime.targetWords;
   const saved = goldenLoadRecord(dateKey);
-  const savedBoard = (saved && saved.secretWord === secret) ? goldenBoardFromRecord(saved, secret) : null;
+  const savedSamePuzzle = saved &&
+    Array.isArray(saved.targetWords) && saved.targetWords.length === targets.length &&
+    saved.targetWords.every((w, i) => w === targets[i]);
+  const savedBoard = savedSamePuzzle ? goldenBoardFromRecord(saved, targets) : null;
 
   if (savedBoard) {
-    const history = (Array.isArray(saved.moveHistory) ? saved.moveHistory : [])
-      .filter(row => Array.isArray(row) && row.length === GOLDEN_SIZE &&
-        row.every(s => s === 'correct' || s === 'present' || s === 'absent'))
-      .slice(0, GOLDEN_MAX_MOVES)
-      .map(row => row.slice());
-    const discovered = {};
-    if (saved.discovered && typeof saved.discovered === 'object') {
-      Object.keys(saved.discovered).forEach(ch => {
-        const st = saved.discovered[ch];
-        if (ch.length === 1 && (st === 'correct' || st === 'present' || st === 'absent')) discovered[ch] = st;
-      });
-    }
-    const movesUsed = history.length;
-    const rowLetters = savedBoard[GOLDEN_ROW].slice().reverse().join('');
-    const allCorrect = rowLetters === secret;
+    const found = (Array.isArray(saved.foundTargets) ? saved.foundTargets : [])
+      .filter(w => targets.indexOf(w) !== -1);
+    const moveLog = (Array.isArray(saved.moveLog) ? saved.moveLog : [])
+      .slice(0, GOLDEN_MAX_MOVES).map(s => (s === 'hit' ? 'hit' : 'step'));
+    const movesUsed = Math.max(moveLog.length, Math.min(GOLDEN_MAX_MOVES, Math.floor(Number(saved.movesUsed) || 0)));
+    while (moveLog.length < movesUsed) moveLog.push('step');
+    const allFound = found.length === targets.length;
     let status = (saved.status === 'won' || saved.status === 'lost' || saved.status === 'playing') ? saved.status : 'playing';
-    if (allCorrect) status = 'won';
+    if (allFound) status = 'won';
     else if (status === 'won') status = movesUsed >= GOLDEN_MAX_MOVES ? 'lost' : 'playing';
     else if (movesUsed >= GOLDEN_MAX_MOVES) status = 'lost';
 
     dailyRuntime.board = savedBoard;
+    dailyRuntime.foundTargets = found;
     dailyRuntime.movesUsed = movesUsed;
-    dailyRuntime.moveHistory = history;
-    dailyRuntime.discovered = discovered;
+    dailyRuntime.moveLog = moveLog;
     dailyRuntime.status = status;
     dailyRuntime.streak = Math.max(0, Math.floor(Number(saved.streak) || 0));
     dailyRuntime.medal = status === 'won'
@@ -636,36 +601,36 @@ function goldenRestoreOrCreate(dateKey) {
       : null;
     dailyRuntime.reward = Math.max(0, Math.floor(Number(saved.reward) || 0));
     dailyRuntime.rewarded = !!saved.rewarded;
+    dailyRuntime.refillSeq = Math.max(0, Math.floor(Number(saved.refillSeq) || 0));
     dailyRuntime.solvedAt = Math.max(0, Math.floor(Number(saved.solvedAt) || 0));
-    dailyRuntime.lastStatuses = movesUsed > 0 ? goldenEvaluate(rowLetters.split(''), secret) : null;
     goldenPersist(savedBoard);   // re-normalize the stored record (integrity-checked)
     return;
   }
 
-  const built = goldenBuildPuzzle(dateKey, secret);
-  dailyRuntime.board = built.board;
+  const board = goldenBuildPuzzle(dateKey, targets);
+  dailyRuntime.board = board;
+  dailyRuntime.foundTargets = [];
   dailyRuntime.movesUsed = 0;
-  dailyRuntime.moveHistory = [];
-  dailyRuntime.discovered = {};
+  dailyRuntime.moveLog = [];
   dailyRuntime.status = 'playing';
   dailyRuntime.streak = goldenStreakBefore(dateKey);
   dailyRuntime.medal = null;
   dailyRuntime.reward = 0;
   dailyRuntime.rewarded = false;
+  dailyRuntime.refillSeq = 0;
   dailyRuntime.solvedAt = 0;
-  dailyRuntime.lastStatuses = null;
-  goldenPersist(built.board);   // persist the fresh board immediately (refresh-safe)
+  goldenPersist(board);   // persist the fresh board immediately (refresh-safe)
 }
 
-// Install the golden board as the live 4×4 grid (campaign state stays in practiceSnapshot)
-function goldenInstallBoard(letters) {
+// Install the daily board as the live 4×4 grid (campaign state stays in practiceSnapshot)
+function goldenInstallBoard(letters, foundTargets) {
   gridSize = GOLDEN_SIZE;
   state.level = DAILY_MODE_LEVEL;
   state.boardNonce = (Number(state.boardNonce) || 0) + 1;
-  state.targetWords = [];
-  state.foundTargets = new Set();
+  state.targetWords = dailyRuntime.targetWords.slice();
+  state.foundTargets = new Set(foundTargets || []);
   state.scoredSignatures = new Set();
-  state.claimedWords = new Set();
+  state.claimedWords = new Set(state.foundTargets);
   state.levelScore = 0;
   // NOTE: levelWords / levelLongWords / stageBonusWords / recentWords belong to
   // the campaign stage summary and are never touched here, so the campaign
@@ -686,7 +651,7 @@ function goldenInstallBoard(letters) {
   if (typeof fxReset === 'function') fxReset();
   if (typeof resetTargetPraiseState === 'function') resetTargetPraiseState();
   if (typeof slotRevealQueue !== 'undefined') slotRevealQueue = 0;
-  // force the campaign objective slots to rebuild empty (no target words in daily mode)
+  // force the campaign objective slots to rebuild for the 3 daily target words
   if (typeof goalSlotsSignature !== 'undefined') goalSlotsSignature = '\u0000';
   if (typeof buildObjectiveSlots === 'function') buildObjectiveSlots();
   if (typeof resizeCanvas === 'function') resizeCanvas();
@@ -696,6 +661,7 @@ function goldenInstallBoard(letters) {
 }
 
 function goldenFinishDay(result) {
+  if (dailyRuntime.status === result && dailyRuntime.finished) return;
   const dateKey = dailyRuntime.dateKey || royalTodayKey();
   dailyRuntime.finished = true;
   dailyRuntime.status = result;
@@ -741,76 +707,82 @@ function goldenFinishDay(result) {
   royalRefreshMedallion();
 }
 
-// Called by ui-input.js after a slide has been applied (applyCyclicShift + noteDailyMove)
+// Called by ui-input.js right after applyCyclicShift (before resolveBoardScan)
 function noteDailyMove() {
   if (!dailyRuntime.active || dailyRuntime.finished) return null;
-  const N = GOLDEN_SIZE;
-  const guess = [];
-  for (let pos = 0; pos < N; pos++) {
-    const c = N - 1 - pos;   // RTL reading order: rightmost column first
-    const tile = state.grid[GOLDEN_ROW] && state.grid[GOLDEN_ROW][c];
-    guess.push(tile ? tile.letter : '');
-  }
-
   dailyRuntime.movesUsed += 1;
-  const statuses = goldenEvaluate(guess, dailyRuntime.secret);
-  dailyRuntime.lastStatuses = statuses;
-  dailyRuntime.moveHistory.push(statuses);
-
-  // discovered-letters memory: correct > present > absent, never downgraded
-  for (let pos = 0; pos < N; pos++) {
-    const ch = guess[pos];
-    if (!ch) continue;
-    const prev = dailyRuntime.discovered[ch];
-    const next = statuses[pos];
-    if (prev === 'correct') continue;
-    if (next === 'correct') dailyRuntime.discovered[ch] = 'correct';
-    else if (next === 'present' && prev !== 'present') dailyRuntime.discovered[ch] = 'present';
-    else if (next === 'absent' && !prev) dailyRuntime.discovered[ch] = 'absent';
-  }
-
-  if (statuses.every(s => s === 'correct')) {
-    goldenFinishDay('won');
-  } else if (dailyRuntime.movesUsed >= GOLDEN_MAX_MOVES) {
-    goldenFinishDay('lost');
-  } else {
-    goldenPersist();
-  }
-
+  dailyRuntime.refillSeq = 0;
+  goldenResetRefillRng();
+  // Exactly what collectNewMatches() (daily filter) will score this slide
+  const hit = (typeof collectNewMatches === 'function' && collectNewMatches().length > 0);
+  dailyRuntime.moveLog.push(hit ? 'hit' : 'step');
+  goldenPersist();
   goldenUpdateDailyHud();
-  if (typeof wakeBoardLoop === 'function') wakeBoardLoop();
-  return statuses;
+  return hit ? 'hit' : 'step';
 }
 
-// Called by ui-input.js once the snap animation + evaluation finished
-function onDailyGoldenSlideResolved() {
+// Called by finishCascade() once the slide's shatter + refill have fully settled
+function onDailyCascadeSettled() {
   if (!dailyRuntime.active) return;
-  if (dailyRuntime.status !== 'won' && dailyRuntime.status !== 'lost') return;
-  dailyRuntime.finished = true;
-  state.inputLocked = true;
+  const before = dailyRuntime.foundTargets.length;
+  const found = dailyRuntime.targetWords.filter(w => state.foundTargets.has(w));
+  dailyRuntime.foundTargets = found;
+  if (found.length > before && dailyRuntime.moveLog.length) {
+    dailyRuntime.moveLog[dailyRuntime.moveLog.length - 1] = 'hit';
+  }
+  dailyRuntime.refillSeq += 1;
+
+  const allFound = found.length === dailyRuntime.targetWords.length;
+  // Win is finalized by onDailyPuzzleSolved() → goldenFinishDay('won') inside the
+  // normal campaign victory celebration; here only the 12-move loss closes early.
+  if (dailyRuntime.status === 'playing' && !allFound && dailyRuntime.movesUsed >= GOLDEN_MAX_MOVES) {
+    dailyRuntime.status = 'lost';
+    dailyRuntime.finished = true;
+    state.inputLocked = true;
+  }
+
+  goldenPersist();
+  goldenUpdateDailyHud();
+  if (dailyRuntime.status === 'lost') goldenScheduleResult('lost', 900);
+}
+
+function goldenScheduleResult(status, delay) {
   const dateKey = dailyRuntime.dateKey;
-  const status = dailyRuntime.status;
   if (dailyRuntime.resultTimer) clearTimeout(dailyRuntime.resultTimer);
   dailyRuntime.resultTimer = setTimeout(() => {
     dailyRuntime.resultTimer = null;
     if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
     goldenOpenResultModal(status);
-  }, 720);
+  }, delay);
 }
 
-// Legacy hooks kept as safe no-ops for the campaign victory pipeline
-function onDailyPuzzleSolved() {}
-function handleDailyVictory() { return false; }
+// Safety net for the 12-move loss when a slide produces no cascade at all
+function onDailyGoldenSlideResolved() {
+  if (!dailyRuntime.active) return;
+  const modal = document.getElementById('dailyRecordModal');
+  const open = !!(modal && modal.classList && modal.classList.contains('is-open'));
+  if (dailyRuntime.status === 'lost' && !open) goldenScheduleResult('lost', 720);
+}
+
+// Campaign victory pipeline hooks — daily win is handled via handleDailyVictory
+function onDailyPuzzleSolved() {
+  if (dailyRuntime.active && dailyRuntime.status !== 'lost') goldenFinishDay('won');
+}
+
+function handleDailyVictory() {
+  if (!dailyRuntime.active) return false;
+  goldenFinishDay('won');
+  goldenOpenResultModal('won');
+  return true;
+}
 
 /* ────────────────────────────────────────────────────────────────
- *  ۶) Daily HUD (top panel + discovery tray)
+ *  ۶) Daily HUD — header pill, objective meta strip, 12-move jewel track
  * ──────────────────────────────────────────────────────────────── */
 function goldenUpdateDailyHud() {
   const noText = `#${toPersianNum(dailyRuntime.challengeNo || 1)}`;
   const noEl = document.getElementById('dailyChallengeNo');
   if (noEl && noEl.textContent !== noText) noEl.textContent = noText;
-  const badgeNo = document.getElementById('dailyHudNo');
-  if (badgeNo && badgeNo.textContent !== noText) badgeNo.textContent = noText;
 
   const left = Math.max(0, GOLDEN_MAX_MOVES - dailyRuntime.movesUsed);
   const leftEl = document.getElementById('dailyMovesLeft');
@@ -822,65 +794,32 @@ function goldenUpdateDailyHud() {
     pill.classList.toggle('is-ruby', left <= 2);
   }
 
-  const pace = goldenPaceMedal();
-  if (typeof document.querySelectorAll === 'function') {
-    const medals = document.querySelectorAll('#dailyHudPanel .dhp-medal');
-    for (let i = 0; i < medals.length; i++) {
-      const el = medals[i];
-      const active = el.dataset && el.dataset.medal === pace;
-      el.classList.toggle('is-active', active);
-      el.classList.toggle('is-dim', !!pace && !active);
-    }
-  }
+  const pace = goldenPaceMedal() || 'silver';
+  const paceIcon = document.getElementById('dailyPaceIcon');
+  if (paceIcon) paceIcon.innerHTML = GOLDEN_PACE_SVG[pace] || GOLDEN_PACE_SVG.silver;
+  const paceText = document.getElementById('dailyPaceText');
+  if (paceText) paceText.textContent = `${GOLDEN_MEDALS[pace].label} ≤ ${toPersianNum(GOLDEN_MEDALS[pace].maxMoves)}`;
+  const pacePill = document.getElementById('dailyPacePill');
+  if (pacePill) pacePill.dataset.medal = pace;
+  const foundEl = document.getElementById('dailyFoundCount');
+  const foundCount = dailyRuntime.foundTargets.length;
+  if (foundEl) foundEl.textContent = `${toPersianNum(foundCount)} / ${toPersianNum(dailyRuntime.targetWords.length || 3)}`;
 
-  goldenRenderTrail();
-  goldenRenderDiscovery();
+  goldenRenderMoveTrack();
 }
 
-function goldenRenderTrail() {
-  const host = document.getElementById('dailyMoveTrail');
+function goldenRenderMoveTrack() {
+  const host = document.getElementById('dailyMoveJewels');
   if (!host) return;
-  const history = dailyRuntime.moveHistory;
+  const log = dailyRuntime.moveLog;
   let html = '';
   for (let i = 0; i < GOLDEN_MAX_MOVES; i++) {
-    const row = history[i];
-    if (row) {
-      const dots = row.map(s => `<i class="dmt-dot is-${s}"></i>`).join('');
-      const latest = i === history.length - 1 ? ' is-latest' : '';
-      html += `<span class="dmt-slot is-done${latest}">${dots}</span>`;
-    } else {
-      html += '<span class="dmt-slot is-empty"></span>';
-    }
+    const entry = log[i];
+    const cls = entry === 'hit' ? 'is-hit' : entry === 'step' ? 'is-step' : 'is-empty';
+    const latest = (i === log.length - 1 && dailyRuntime.movesUsed > 0) ? ' is-latest' : '';
+    html += `<i class="dmj-pip ${cls}${latest}" aria-hidden="true"></i>`;
   }
   host.innerHTML = html;
-}
-
-function goldenRenderDiscovery() {
-  const host = document.getElementById('dailyDiscoveryList');
-  if (!host) return;
-  const order = { correct: 0, present: 1, absent: 2 };
-  const entries = Object.keys(dailyRuntime.discovered).map((letter, index) => ({
-    letter,
-    status: dailyRuntime.discovered[letter],
-    index
-  }));
-  entries.sort((a, b) => (order[a.status] - order[b.status]) || (a.index - b.index));
-
-  if (!entries.length) {
-    host.innerHTML = '<span class="ddt-empty">اولین حرکت را انجام بده تا حروف بررسی‌شده اینجا جمع شوند</span>';
-  } else {
-    host.innerHTML = entries.map(entry => {
-      const label = entry.status === 'correct' ? 'جای درست' : entry.status === 'present' ? 'در واژه هست' : 'در واژه نیست';
-      return `<span class="ddt-badge is-${entry.status}" role="listitem" aria-label="${entry.letter} ${label}">${entry.letter}</span>`;
-    }).join('');
-  }
-  const countEl = document.getElementById('dailyDiscoveryCount');
-  if (countEl) {
-    const correct = entries.filter(entry => entry.status === 'correct').length;
-    countEl.textContent = entries.length
-      ? `${toPersianNum(entries.length)} حرف • ${toPersianNum(correct)} درست`
-      : 'هنوز حرفی آزمایش نشده';
-  }
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -918,7 +857,7 @@ function royalStartDailyChallenge() {
   }
   dailyRuntime.dateKey = dateKey;
   dailyRuntime.challengeNo = royalDailyNumber(dateKey);
-  dailyRuntime.secret = goldenSecretWordFor(dateKey);
+  dailyRuntime.targetWords = goldenTargetWordsFor(dateKey);
   dailyRuntime.finished = false;
 
   // بستن مودال‌ها بدون فعال‌شدن قلاب «خروج از حالت شبانه»
@@ -935,7 +874,7 @@ function royalStartDailyChallenge() {
   const gameEl = document.getElementById('game-screen');
   if (gameEl && gameEl.classList) gameEl.classList.add('is-daily', 'daily-mode');
 
-  goldenInstallBoard(dailyRuntime.board);
+  goldenInstallBoard(dailyRuntime.board, dailyRuntime.foundTargets);
   if (dailyRuntime.status !== 'playing') {
     dailyRuntime.finished = true;
     state.inputLocked = true;
@@ -960,7 +899,7 @@ function royalStartDailyChallenge() {
     showToast(
       dailyRuntime.movesUsed > 0
         ? 'ادامه‌ی چالش امشب • از همان‌جا که بودی'
-        : 'چالش شبانه شروع شد! واژه را روی ردیف طلایی بچین',
+        : 'چالش شبانه شروع شد! ۳ واژه رو تو ۱۲ حرکت پیدا کن',
       'info'
     );
   }
@@ -980,7 +919,7 @@ function royalTeardownDaily() {
   dailyRuntime.active = false;
   dailyRuntime.finished = false;
   dailyRuntime.status = 'playing';
-  dailyRuntime.lastStatuses = null;
+  goldenResetRefillRng();
 
   // بازگردانی حافظه‌ی مولد مرحله تا تخته‌ی کمپین دقیقاً مثل قبل بازسازی شود
   const saved = dailyRuntime.savedLastBuilt;
@@ -1082,9 +1021,10 @@ function goldenRuntimeRecord() {
   return {
     date: dateKey,
     challengeNo: dailyRuntime.challengeNo,
-    secretWord: dailyRuntime.secret,
+    targetWords: dailyRuntime.targetWords.slice(),
+    foundTargets: dailyRuntime.foundTargets.slice(),
     movesUsed: dailyRuntime.movesUsed,
-    moveHistory: dailyRuntime.moveHistory,
+    moveLog: dailyRuntime.moveLog.slice(),
     status: dailyRuntime.status,
     streak: dailyRuntime.streak,
     medal: dailyRuntime.medal,
@@ -1101,15 +1041,28 @@ function goldenCurrentResultRecord() {
   return goldenTodayRecord();
 }
 
-function goldenResultGridHtml(history) {
-  const rows = (history || []).filter(row => Array.isArray(row) && row.length === GOLDEN_SIZE);
-  if (!rows.length) return '';
-  return rows.map((row, i) => {
-    const cells = row.map(s => {
-      const st = s === 'correct' ? 'correct' : s === 'present' ? 'present' : 'absent';
-      return `<i class="dres-cell is-${st}"></i>`;
-    }).join('');
-    return `<div class="dres-row${i === rows.length - 1 ? ' is-latest' : ''}">${cells}</div>`;
+// Compact visual emerald / royal-blue move strip for the result card
+function goldenResultGridHtml(moveLog, movesUsed) {
+  const used = Math.min(GOLDEN_MAX_MOVES, Math.max(0, Math.floor(Number(movesUsed) || (moveLog || []).length)));
+  let html = '';
+  for (let i = 0; i < GOLDEN_MAX_MOVES; i++) {
+    const entry = (moveLog || [])[i];
+    const cls = entry === 'hit' ? 'is-hit' : entry === 'step' ? 'is-step' : 'is-empty';
+    html += `<i class="dres-pip ${cls}"></i>`;
+  }
+  return html;
+}
+
+// The 3 target words, highlighting found vs. missed (on loss)
+function goldenResultWordsHtml(rec, won) {
+  const found = rec.foundTargets || [];
+  const words = rec.targetWords || [];
+  return words.map((word, i) => {
+    const isFound = won || found.indexOf(word) !== -1;
+    const letters = Array.from(displayWord(word) || '');
+    return `<div class="dres-word-group${isFound ? ' is-found' : ' is-missed'}">`
+      + letters.map((ch, k) => `<span class="dres-tile ${isFound ? 'dres-tile--gold' : 'dres-tile--slate'}" style="--i:${i * 4 + k}">${ch}</span>`).join('')
+      + `</div>`;
   }).join('');
 }
 
@@ -1122,7 +1075,6 @@ function goldenOpenResultModal(kind) {
   const medalKey = won ? (GOLDEN_MEDALS[rec.medal] ? rec.medal : goldenMedalForMoves(rec.movesUsed)) : 'lost';
   const medal = won ? GOLDEN_MEDALS[medalKey] : null;
   const moves = Math.max(0, Math.floor(Number(rec.movesUsed) || 0));
-  const secretDisplay = displayWord(rec.secretWord || '');
   const challengeNo = Math.max(1, Math.floor(Number(rec.challengeNo) || royalDailyNumber(rec.date || royalTodayKey())));
   const streak = Math.max(0, Math.floor(Number(rec.streak) || 0));
   const reward = won ? Math.max(0, Math.floor(Number(rec.reward) || 0)) : 0;
@@ -1139,25 +1091,23 @@ function goldenOpenResultModal(kind) {
   if (won) {
     if (medalKey === 'diamond') {
       if (titleEl) titleEl.textContent = 'شبِ الماسی!';
-      if (subEl) subEl.textContent = `فوق‌العاده بود! واژه‌ی شب را در ${toPersianNum(moves)} حرکت روی ردیف طلایی نشاندی.`;
+      if (subEl) subEl.textContent = `هر ۳ واژه رو تو ${toPersianNum(moves)} حرکت شکار کردی؛ رکوردی درخشان زدی!`;
     } else if (medalKey === 'gold') {
       if (titleEl) titleEl.textContent = 'شبِ طلایی!';
       if (subEl) subEl.textContent = 'عالی بود! فقط چند حرکت تا مدال الماس فاصله داشتی؛ فردا شب سریع‌تر باش.';
     } else {
       if (titleEl) titleEl.textContent = 'شبِ نقره‌ای!';
-      if (subEl) subEl.textContent = 'طلسم شبانه شکست؛ برای مدال طلا یا الماس باید کم‌حرکت‌تر حل کنی.';
+      if (subEl) subEl.textContent = 'هر ۳ واژه پیدا شد؛ برای مدال طلا یا الماس کم‌حرکت‌تر حل کن.';
     }
   } else {
     if (titleEl) titleEl.textContent = 'امشب فرصت تمام شد!';
-    if (subEl) subEl.textContent = 'واژه‌ی امشب رونمایی شد؛ فردا شب دوباره روی ردیف طلایی امتحان کن!';
+    if (subEl) subEl.textContent = `${toPersianNum((rec.foundTargets || []).length)} از ۳ واژه پیدا شد؛ واژه‌های باقی‌مانده پایین رونمایی می‌شوند.`;
   }
 
   const wordEl = document.getElementById('dailyResultWord');
-  if (wordEl) {
-    const letters = Array.from(secretDisplay || '');
-    wordEl.innerHTML = letters.map((ch, i) =>
-      `<span class="dres-tile ${won ? 'dres-tile--gold' : 'dres-tile--slate'}" style="--i:${i}">${ch}</span>`).join('');
-  }
+  if (wordEl) wordEl.innerHTML = goldenResultWordsHtml(rec, won);
+  const wordLabel = document.getElementById('dailyResultWordLabel');
+  if (wordLabel) wordLabel.textContent = won ? 'واژه‌های امشب' : 'واژه‌های امشب (طلایی: یافته • خاکستری: نایافته)';
 
   const movesEl = document.getElementById('dailyRecordMoves');
   if (movesEl) movesEl.textContent = `${toPersianNum(moves)} از ${toPersianNum(GOLDEN_MAX_MOVES)}`;
@@ -1180,7 +1130,7 @@ function goldenOpenResultModal(kind) {
   }
 
   const gridEl = document.getElementById('dailyResultGrid');
-  if (gridEl) gridEl.innerHTML = goldenResultGridHtml(rec.moveHistory || []);
+  if (gridEl) gridEl.innerHTML = goldenResultGridHtml(rec.moveLog || [], rec.movesUsed);
   const countdownEl = document.getElementById('dailyResultCountdown');
   if (countdownEl) countdownEl.textContent = royalFormatCountdown(royalMsToMidnight());
 
@@ -1220,13 +1170,18 @@ function goldenShareText(record) {
     const medal = GOLDEN_MEDALS[rec.medal] || GOLDEN_MEDALS.silver;
     lines.push(`${medal.emoji} مدال ${medal.label} | 🎯 ${toPersianNum(moves)} حرکت`);
   } else {
-    lines.push(`🎯 ${toPersianNum(moves)} حرکت | ❌ حل نشد`);
+    const found = (rec.foundTargets || []).length;
+    lines.push(`🎯 ${toPersianNum(moves)} حرکت | ❌ ${toPersianNum(found)} از ۳ واژه`);
   }
-  (rec.moveHistory || []).forEach(row => {
-    if (!Array.isArray(row) || !row.length) return;
-    lines.push(row.map(s => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬛')).join(''));
-  });
-  lines.push('کی تو گروه می‌تونه رکورد منو بزنه؟ 👇');
+  const log = (rec.moveLog || []).slice(0, GOLDEN_MAX_MOVES);
+  if (log.length) {
+    lines.push(log.map(s => (s === 'hit' ? '🟩' : '🟦')).join(''));
+  }
+  if (rec.status === 'won') {
+    lines.push(`۳ واژه‌ی امشب رو تو ${toPersianNum(moves)} حرکت زدم! ببینم تو با چند حرکت می‌زنی 👇`);
+  } else {
+    lines.push(`امشب نتونستم هر ۳ واژه رو بگیرم؛ ببینم تو با چند حرکت می‌زنی 👇`);
+  }
   return lines.join('\n');
 }
 
@@ -1341,7 +1296,7 @@ function royalRefreshDailyModal() {
   if (hint) {
     hint.textContent = inProgress
       ? `تا الان ${toPersianNum(record.movesUsed)} حرکت انجام دادی؛ ${toPersianNum(Math.max(0, GOLDEN_MAX_MOVES - record.movesUsed))} حرکت باقی مانده.`
-      : 'چالش شبانه‌ی خط طلایی (۱۲ حرکت • بدون راهنما) — واژه‌ی ۴ حرفی امروز را روی ردیف طلایی بچین؛ هر حرکت رنگ‌های راهنما می‌دهد.';
+      : 'چالش شبانه‌ی ۱۲ حرکتی (۳ واژه • بدون راهنما) — ۳ واژه‌ی امشب رو تو حداکثر ۱۲ حرکت روی تخته پیدا کن.';
   }
 
   if (played) {
@@ -1352,7 +1307,10 @@ function royalRefreshDailyModal() {
     const title = document.getElementById('dailySolvedTitle');
     if (title) title.textContent = won ? `مدال ${medal.label} امشب مال توست!` : 'امشب فرصت تمام شد!';
     const sub = document.getElementById('dailySolvedSub');
-    if (sub) sub.innerHTML = `واژه‌ی امروز: <b>${displayWord(record.secretWord || '')}</b>`;
+    if (sub) {
+      const words = (record.targetWords || []).map(w => displayWord(w)).join(' • ');
+      sub.innerHTML = words ? `واژه‌های امشب: <b>${words}</b>` : 'نتیجه‌ی امشب ثبت شد';
+    }
     const medalEl = document.getElementById('dailyBestMedal');
     if (medalEl) medalEl.textContent = won ? medal.label : '—';
     const movesEl = document.getElementById('dailyBestMoves');
@@ -1569,7 +1527,7 @@ function royalCrownSvg(kind) {
     + `<path d="M7 25.5 4.6 9.5l9.8 6.8L24 4.6l9.6 11.7 9.8-6.8L41 25.5z" fill="url(#${gid})" stroke="#FFF6DC" stroke-width="1.2" stroke-linejoin="round"/>`
     + `<path d="M9.5 12.6l1.6 8.6" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>`
     + `<rect x="7" y="24.5" width="34" height="6.2" rx="2.6" fill="url(#${gid})" stroke="#FFF6DC" stroke-width="1.1"/>`
-    + `<rect x="10" y="26.6" width="28" height="1.4" rx=".7" fill="#FFFFFF" fill-opacity=".32"/>`
+    + `<rect x="9.5" y="26.6" width="28" height="1.4" rx=".7" fill="#FFFFFF" fill-opacity=".32"/>`
     + `<circle cx="24" cy="4.6" r="2.2" fill="${palette[0]}" stroke="#8A4F04" stroke-width=".7"/>`
     + `<circle cx="4.6" cy="9.5" r="2" fill="${palette[0]}" stroke="#8A4F04" stroke-width=".7"/>`
     + `<circle cx="43.4" cy="9.5" r="2" fill="${palette[0]}" stroke="#8A4F04" stroke-width=".7"/>`
@@ -1766,9 +1724,9 @@ if (typeof window !== 'undefined') {
     getDailyChallengeNumber: royalDailyNumber,
     startDailyChallenge: royalStartDailyChallenge,
     shareTodayRecord: () => goldenShareRecord(goldenTodayRecord()),
-    // Golden Row daily surface (QA / backend)
+    // Midnight 12-Move daily surface (QA / backend)
     getGoldenTodayState: goldenTodayRecord,
-    getGoldenSecretWord: goldenSecretWordFor,
+    getGoldenTargetWords: goldenTargetWordsFor,
     getGoldenShareText: goldenShareText
   };
 }

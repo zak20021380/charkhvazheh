@@ -1,5 +1,5 @@
 /* ============================================================================
- *  css/daily-golden.css — "Golden Row Rubik-Wordle" night theme
+ *  css/daily-golden.css — "Midnight 12-Move Rubik Challenge" night theme
  *  ----------------------------------------------------------------------------
  *  چرخ‌واژه — additive stylesheet loaded last. EVERY rule below is scoped to
  *  #game-screen.daily-mode, #dailyModal, #dailyRecordModal or the daily-only
@@ -7,9 +7,9 @@
  *  Contents:
  *   ۱) Starlit royal night sky (#game-screen.daily-mode)
  *   ۲) Board stage + plinth night styling
- *   ۳) Top "Golden Row" HUD panel (replaces the objective card contents)
- *   ۴) Header daily badge (moon + challenge number)
- *   ۵) Bottom "Discovered Letters" tray (replaces the 3 power-ups)
+ *   ۳) Top header bar — home + ONE centered brushed-gold pill + coins
+ *   ۴) Objective card — familiar slots + compact moves/medal meta strip
+ *   ۵) Bottom 12-Move Jewel Track (replaces the 3 power-ups)
  *   ۶) Entry tablet tweaks (#dailyModal)
  *   ۷) Jewel-toned result overlay (#dailyRecordModal)
  *   ۸) Compact viewports + reduced motion
@@ -54,7 +54,7 @@
 }
 
 /* ================================================================
-   2. BOARD STAGE + PLINTH — night glass slab
+   2. BOARD STAGE + PLINTH — night glass slab, familiar royal tiles
    ================================================================ */
 #game-screen.daily-mode .board-stage::before {
   background:
@@ -82,15 +82,76 @@
 }
 
 /* ================================================================
-   3. TOP "GOLDEN ROW" HUD PANEL — inside .objective-card
+   3. TOP HEADER BAR — home + ONE centered brushed-gold pill + coins
    ================================================================ */
-.daily-hud-panel { display: none; }
+#dailyHeaderPill { display: none; }
+#game-screen.daily-mode .hud-top { min-height: 52px; padding: 6px 10px; }
+#game-screen.daily-mode .stage-badge,
+#game-screen.daily-mode .piggy-pill,
+#game-screen.daily-mode .settings-popover,
+#game-screen.daily-mode #coinPlusBtn { display: none; }
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #21489E 0%, #132C6C 55%, #0A1738 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 3px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.38);
+}
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn svg { width: 20px; height: 20px; }
+
+#game-screen.daily-mode #dailyHeaderPill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  direction: rtl;
+  font-size: 13px;
+  font-weight: 900;
+  color: #0B1C48;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #FFF0A8 0%, #F5BE3E 52%, #C9800F 100%);
+  border: 2px solid #FFF6D0;
+  box-shadow:
+    0 3px 0 #6E3A02,
+    0 7px 16px rgba(3, 7, 22, 0.48),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.6);
+}
+.dhp-moon-sm {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(107, 58, 2, 0.4));
+}
+.dhp-bullet { color: rgba(70, 38, 4, 0.65); font-style: normal; }
+#game-screen.daily-mode #dailyHeaderPill b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ================================================================
+   4. OBJECTIVE CARD — familiar 3 slot groups + compact meta strip
+   ================================================================ */
+.daily-obj-meta { display: none; }
 
 #game-screen.daily-mode .objective-card {
-  padding: 8px 12px 9px;
+  padding: 7px 11px 9px;
   border: 2px solid #F5C249;
   border-radius: 18px;
-  gap: 3px;
+  gap: 5px;
   background:
     linear-gradient(125deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 34%, rgba(255, 224, 140, 0.06) 100%),
     linear-gradient(168deg, rgba(17, 36, 90, 0.94) 0%, rgba(11, 24, 66, 0.95) 48%, rgba(6, 14, 42, 0.96) 100%);
@@ -102,63 +163,29 @@
     inset 0 -2px 6px rgba(2, 6, 20, 0.5);
 }
 #game-screen.daily-mode .objective-card::after { display: none; }
-#game-screen.daily-mode .objective-card > .obj-filigree,
-#game-screen.daily-mode .objective-card > .obj-corner,
-#game-screen.daily-mode .objective-card > .obj-clasp,
-#game-screen.daily-mode .objective-card > .obj-spark,
-#game-screen.daily-mode .objective-card > .obj-topline,
-#game-screen.daily-mode .objective-card > #hudGoalSlots { display: none; }
-#game-screen.daily-mode #dailyHudPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  min-width: 0;
-  direction: rtl;
-}
-
-.dhp-top {
+#game-screen.daily-mode .objective-card > .obj-topline { display: none; }
+#game-screen.daily-mode #dailyObjectiveMeta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 22px;
+  width: 100%;
+  min-height: 26px;
+  direction: ltr;   /* physical left = moves pill, physical right = medal + found */
 }
-.dhp-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 900;
-  color: #FFF3C4;
-  white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(2, 6, 20, 0.85);
-}
-.dhp-moon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  display: block;
-  filter: drop-shadow(0 0 4px rgba(255, 226, 138, 0.55));
-}
-.dhp-sep { color: rgba(255, 226, 138, 0.6); font-size: 11px; }
-.dhp-no {
-  color: #FFE46B;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.3px;
-}
-.dhp-moves-pill {
+
+/* Bold, high-contrast Moves Left Pill */
+.dom-moves-pill {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: baseline;
-  gap: 3px;
-  padding: 2px 10px 3px;
+  gap: 4px;
+  padding: 3px 12px 4px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.25;
+  direction: rtl;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
   color: #0B1C48;
   white-space: nowrap;
   background: linear-gradient(180deg, #FFE678 0%, #F5B019 55%, #C97306 100%);
@@ -166,301 +193,171 @@
   box-shadow: 0 2px 0 #663502, inset 0 1px 0 rgba(255, 255, 255, 0.6);
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-.dhp-moves-pill b {
-  font-size: 13.5px;
+.dom-moves-pill b {
+  font-size: 16px;
   font-weight: 900;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.dhp-moves-pill.is-amber {
+.dom-moves-pill.is-amber {
   color: #2A1503;
   background: linear-gradient(180deg, #FFD27A 0%, #F59E0B 55%, #B45309 100%);
   border-color: #FFF1C4;
-  box-shadow: 0 2px 0 #6B3204, 0 0 10px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 0 #6B3204, 0 0 12px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
-.dhp-moves-pill.is-ruby {
+.dom-moves-pill.is-ruby {
   color: #FFF5F7;
   background: linear-gradient(180deg, #FF9AA8 0%, #E11D48 55%, #881337 100%);
   border-color: #FFE1E7;
-  box-shadow: 0 2px 0 #5C0A1F, 0 0 12px rgba(244, 63, 94, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 0 #5C0A1F, 0 0 14px rgba(244, 63, 94, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   text-shadow: 0 1px 1px rgba(60, 6, 20, 0.7);
 }
 
-.dhp-medals {
-  display: flex;
+/* Live Target Medal Pill + found count */
+.dom-pace-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 20px;
-}
-.dhp-medal {
-  flex: 1 1 0;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 2px 4px;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 800;
-  line-height: 1.2;
-  color: rgba(214, 226, 255, 0.62);
-  white-space: nowrap;
-  background: rgba(5, 11, 32, 0.62);
-  border: 1px solid rgba(245, 194, 73, 0.2);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
-  transition: opacity 0.2s ease, filter 0.2s ease, background 0.2s ease;
-}
-.dhp-medal svg {
-  width: 13px;
-  height: 13px;
-  flex: 0 0 auto;
-  display: block;
-  opacity: 0.55;
-  filter: saturate(0.35);
-}
-.dhp-medal i { font-style: normal; }
-.dhp-medal b {
-  font-weight: 900;
-  color: rgba(255, 232, 168, 0.72);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-.dhp-medal.is-dim { opacity: 0.52; }
-.dhp-medal.is-active {
-  color: #0B1C48;
-  border-color: #FFF4B8;
-  background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 58%, #C9800F 100%);
-  box-shadow: 0 2px 0 #7E4B08, 0 0 10px rgba(255, 214, 102, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-.dhp-medal.is-active svg { opacity: 1; filter: none; }
-.dhp-medal.is-active b { color: #2A1503; }
-.dhp-medal.is-active[data-medal="diamond"] {
-  background: linear-gradient(180deg, #E8FBFF 0%, #7FE9F5 52%, #1FA9C4 100%);
-  border-color: #F2FFFF;
-  box-shadow: 0 2px 0 #0A5A6E, 0 0 12px rgba(80, 220, 240, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-.dhp-medal.is-active[data-medal="silver"] {
-  background: linear-gradient(180deg, #FFFFFF 0%, #D7E1F2 52%, #93A4C2 100%);
-  border-color: #F4F8FF;
-  box-shadow: 0 2px 0 #55647F, inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
-.dhp-hint-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 15px;
-  min-width: 0;
-}
-.dhp-hint {
-  min-width: 0;
-  font-size: 8.5px;
-  font-weight: 700;
-  line-height: 1.5;
-  color: rgba(255, 244, 214, 0.88);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dhp-legend {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 7.5px;
-  font-weight: 700;
-  color: rgba(216, 228, 255, 0.72);
-  white-space: nowrap;
-}
-.dhp-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-  margin-inline-start: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 1px rgba(0, 0, 0, 0.4);
-}
-.dhp-legend .dhp-dot:first-child { margin-inline-start: 0; }
-.dhp-dot--correct { background: linear-gradient(180deg, #2FE09E, #0F8C60); }
-.dhp-dot--present { background: linear-gradient(180deg, #FFE78F, #F2B029); }
-.dhp-dot--absent { background: linear-gradient(180deg, #33406E, #141B36); }
-
-.dhp-trail {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 14px;
   direction: rtl;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #FFF6D8;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(7, 16, 44, 0.9) 0%, rgba(14, 30, 74, 0.84) 100%);
+  border: 1.5px solid rgba(245, 194, 73, 0.62);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 240, 175, 0.2);
 }
-.dmt-slot {
-  width: 12px;
-  height: 12px;
+.dom-pace-icon {
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
-  border-radius: 3.5px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 1px;
-  padding: 1.5px;
-  box-sizing: border-box;
+  place-items: center;
 }
-.dmt-slot.is-empty {
-  background: rgba(4, 9, 26, 0.6);
-  border: 1px solid rgba(245, 194, 73, 0.18);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+.dom-pace-icon svg { width: 16px; height: 16px; display: block; }
+.dom-pace-text { color: #FFE49A; }
+.dom-pace-pill[data-medal="diamond"] {
+  border-color: rgba(127, 234, 255, 0.8);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(80, 220, 240, 0.35);
 }
-.dmt-slot.is-done {
-  background: rgba(4, 9, 26, 0.74);
-  border: 1px solid rgba(245, 194, 73, 0.42);
-  box-shadow: 0 1px 0 rgba(3, 7, 22, 0.6);
+.dom-pace-pill[data-medal="diamond"] .dom-pace-text { color: #BFF7FF; }
+.dom-pace-pill[data-medal="silver"] .dom-pace-text { color: #E8EFFC; }
+.dom-pace-sep { color: rgba(255, 226, 138, 0.55); font-style: normal; }
+.dom-found-count {
+  font-variant-numeric: tabular-nums;
+  color: #FFFDF2;
+  padding-inline-start: 1px;
 }
-.dmt-slot.is-latest {
-  border-color: #FFF0A8;
-  box-shadow: 0 0 8px rgba(255, 214, 102, 0.7);
+
+/* Night harmony for the familiar word slot groups (gleaming gold when filled) */
+#game-screen.daily-mode .obj-slots { gap: 6px 7px; }
+#game-screen.daily-mode .obj-word {
+  background: rgba(6, 14, 44, 0.62);
+  border-color: rgba(245, 194, 73, 0.42);
+  box-shadow: inset 0 1px 3px rgba(2, 6, 20, 0.55);
 }
-.dmt-dot { display: block; border-radius: 1px; }
-.dmt-dot.is-correct { background: #2FE09E; }
-.dmt-dot.is-present { background: #F2B029; }
-.dmt-dot.is-absent { background: #2A3560; }
+#game-screen.daily-mode .obj-slot {
+  background: linear-gradient(180deg, rgba(255, 248, 225, 0.14) 0%, rgba(255, 232, 175, 0.06) 100%);
+  border-color: rgba(245, 194, 73, 0.5);
+  box-shadow: inset 0 2px 5px rgba(2, 6, 20, 0.55);
+}
+#game-screen.daily-mode .obj-slot.is-filled {
+  color: #2A1503;
+  background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 55%, #C9800F 100%);
+  border: 1.5px solid #FFF6D0;
+  box-shadow: 0 3px 0 #7E4B08, 0 0 10px rgba(255, 214, 102, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+#game-screen.daily-mode .obj-word.is-done {
+  background: linear-gradient(180deg, rgba(47, 224, 158, 0.24) 0%, rgba(245, 194, 73, 0.2) 100%);
+  border-color: rgba(110, 231, 183, 0.75);
+  box-shadow: 0 0 14px rgba(47, 224, 158, 0.32);
+}
 
 /* ================================================================
-   4. HEADER DAILY BADGE — moon + challenge number
+   5. BOTTOM 12-MOVE JEWEL TRACK — replaces the power-up dock
    ================================================================ */
-#game-screen.daily-mode .stage-badge {
-  height: 44px;
-  padding: 3px 12px 3px 8px;
-  border-radius: 999px;
-  border-width: 2px;
-  background: linear-gradient(180deg, #21489E 0%, #132C6C 55%, #0A1738 100%);
-  box-shadow:
-    0 3px 0 #7D4B08,
-    0 5px 12px rgba(5, 10, 28, 0.5),
-    0 0 16px rgba(86, 132, 255, 0.32),
-    inset 0 1px 0 #FFF0A6,
-    inset 0 -3px 6px rgba(3, 8, 24, 0.45);
-}
-.dhb-moon {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  display: block;
-  filter: drop-shadow(0 0 5px rgba(255, 226, 138, 0.55)) drop-shadow(0 1px 2px rgba(4, 9, 26, 0.6));
-}
-#game-screen.daily-mode .dhb-title { color: #FFE9A3; font-size: 10px; }
-#game-screen.daily-mode .dhb-stat strong { font-size: 12.5px; color: #FFE46B; letter-spacing: 0.4px; }
-
-/* ================================================================
-   5. BOTTOM "DISCOVERED LETTERS" TRAY — replaces the power-up dock
-   ================================================================ */
-#dailyDiscoveryTray { display: none; }
+#dailyMoveTrack { display: none; }
 #game-screen.daily-mode .power-dock {
   grid-template-columns: 1fr;
   gap: 0;
-  padding: 2px 10px calc(9px + env(safe-area-inset-bottom));
+  padding: 0 10px calc(8px + env(safe-area-inset-bottom));
 }
 #game-screen.daily-mode .power-dock .power-btn { display: none; }
-#game-screen.daily-mode #dailyDiscoveryTray {
+#game-screen.daily-mode #dailyMoveTrack {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
   width: 100%;
   min-width: 0;
-  min-height: 96px;
-  padding: 7px 10px 8px;
-  border-radius: 18px;
+  padding: 8px 12px 7px;
+  border-radius: 16px;
   direction: rtl;
   background:
-    radial-gradient(110% 100% at 100% 0%, rgba(245, 194, 73, 0.10) 0%, rgba(245, 194, 73, 0) 55%),
-    linear-gradient(180deg, rgba(5, 11, 34, 0.9) 0%, rgba(9, 20, 54, 0.84) 100%);
-  border: 1.5px solid rgba(245, 194, 73, 0.44);
+    radial-gradient(110% 100% at 50% 0%, rgba(245, 194, 73, 0.08) 0%, rgba(245, 194, 73, 0) 55%),
+    linear-gradient(180deg, rgba(5, 11, 34, 0.92) 0%, rgba(9, 20, 54, 0.86) 100%);
+  border: 1.5px solid rgba(245, 194, 73, 0.46);
   box-shadow:
     inset 0 2px 8px rgba(0, 0, 0, 0.62),
     0 3px 0 rgba(3, 7, 22, 0.55),
     inset 0 -1px 0 rgba(255, 240, 168, 0.12);
 }
-.ddt-head {
-  flex: 0 0 auto;
+.dmj-jewels {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-.ddt-title {
-  display: inline-flex;
-  align-items: center;
   gap: 5px;
-  flex: 0 0 auto;
-  font-size: 11px;
-  font-weight: 900;
-  color: #FFE49A;
-  white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(2, 6, 20, 0.85);
+  width: 100%;
+  direction: ltr;
 }
-.ddt-title svg { width: 14px; height: 14px; flex: 0 0 auto; display: block; }
-.ddt-sub {
+.dmj-pip {
+  flex: 1 1 0;
+  height: 16px;
+  max-width: 20px;
   min-width: 0;
-  font-size: 9px;
-  font-weight: 700;
-  color: rgba(206, 222, 255, 0.66);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  border-radius: 6px;
+  box-sizing: border-box;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
-.ddt-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 4px;
-  overflow: hidden;
+.dmj-pip.is-empty {
+  background: rgba(4, 9, 26, 0.72);
+  border: 1px solid rgba(120, 145, 210, 0.22);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
 }
-.ddt-empty {
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.8;
-  color: rgba(196, 212, 246, 0.52);
+.dmj-pip.is-step {
+  background: linear-gradient(180deg, #A9C7FF 0%, #4B78D8 52%, #244AA2 100%);
+  border: 1px solid #D4E6FF;
+  box-shadow: 0 1px 0 #0A1A48, inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
-.ddt-badge {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1;
-  animation: ddtBadgeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+.dmj-pip.is-hit {
+  background: linear-gradient(180deg, #7BFAD0 0%, #22C98D 52%, #0A7E57 100%);
+  border: 1px solid #C4FFEA;
+  box-shadow: 0 1px 0 #05402C, 0 0 10px rgba(47, 224, 158, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
-.ddt-badge.is-correct {
-  color: #FFFDF2;
-  background: linear-gradient(180deg, #2FE09E 0%, #0F8C60 58%, #07543A 100%);
-  border: 1px solid #9AF7D3;
-  box-shadow: 0 2px 0 #05402C, 0 0 8px rgba(47, 224, 158, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  text-shadow: 0 1px 1px rgba(3, 52, 34, 0.6);
+.dmj-pip.is-latest.is-hit { animation: dmjEmeraldPop 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.dmj-pip.is-latest.is-step { animation: dmjStepPop 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes dmjEmeraldPop {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.28); }
+  100% { transform: scale(1); }
 }
-.ddt-badge.is-present {
-  color: #0B1C48;
-  background: linear-gradient(180deg, #FFE78F 0%, #F2B029 58%, #B56B05 100%);
-  border: 1px solid #FFF4C4;
-  box-shadow: 0 2px 0 #7A4802, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+@keyframes dmjStepPop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
-.ddt-badge.is-absent {
-  color: #9FB0D6;
-  background: linear-gradient(180deg, #232E52 0%, #141B36 100%);
-  border: 1px solid rgba(120, 140, 196, 0.42);
-  box-shadow: inset 0 1px 0 rgba(160, 185, 240, 0.14);
-}
-@keyframes ddtBadgeIn {
-  from { opacity: 0; transform: scale(0.6); }
-  to { opacity: 1; transform: scale(1); }
+.dmj-micro-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: rgba(255, 232, 168, 0.82);
+  text-shadow: 0 1px 2px rgba(2, 6, 20, 0.8);
 }
 
 /* ================================================================
@@ -559,17 +456,16 @@
 
 .dres-word-wrap {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 5px 10px 6px;
+  gap: 6px;
+  padding: 7px 10px 8px;
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(5, 12, 34, 0.78) 0%, rgba(10, 22, 56, 0.6) 100%);
   border: 1px solid rgba(245, 194, 73, 0.32);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 .dres-word-label {
-  flex: 0 0 auto;
   font-size: 9.5px;
   font-weight: 800;
   color: rgba(255, 232, 168, 0.82);
@@ -577,22 +473,23 @@
 }
 .dres-word {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 5px;
   direction: rtl;
 }
+.dres-word-group { display: flex; align-items: center; justify-content: center; gap: 4px; direction: rtl; }
 .dres-tile {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 900;
   line-height: 1;
   animation: dresTileIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms);
+  animation-delay: calc(var(--i, 0) * 35ms);
 }
 .dres-tile--gold {
   color: #0B1C48;
@@ -656,27 +553,47 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 8px 7px;
+  gap: 5px;
+  padding: 7px 8px 8px;
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(5, 12, 34, 0.78) 0%, rgba(10, 22, 56, 0.6) 100%);
   border: 1px solid rgba(245, 194, 73, 0.3);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
 }
-.dres-grid-label { font-size: 9px; font-weight: 800; color: rgba(255, 232, 168, 0.8); }
-.dres-grid {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  justify-content: center;
-  gap: 3px 14px;
-  direction: rtl;
+.dres-grid-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  color: rgba(255, 232, 168, 0.8);
 }
-.dres-row { display: flex; gap: 2px; direction: rtl; }
-.dres-cell { display: block; width: 12px; height: 12px; border-radius: 3px; }
-.dres-cell.is-correct { background: linear-gradient(180deg, #2FE09E, #0F8C60); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
-.dres-cell.is-present { background: linear-gradient(180deg, #FFE78F, #F2B029); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
-.dres-cell.is-absent { background: #1B2444; box-shadow: inset 0 0 0 1px rgba(120, 140, 196, 0.28); }
-.dres-row.is-latest .dres-cell.is-correct { box-shadow: 0 0 5px rgba(47, 224, 158, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.dres-legend-hit, .dres-legend-step {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.dres-legend-hit { background: linear-gradient(180deg, #2FE09E, #0F8C60); }
+.dres-legend-step { background: linear-gradient(180deg, #5E8BE8, #244AA2); }
+.dres-grid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  direction: ltr;
+}
+.dres-pip {
+  flex: 1 1 0;
+  height: 13px;
+  max-width: 18px;
+  border-radius: 4px;
+}
+.dres-pip.is-hit { background: linear-gradient(180deg, #2FE09E, #0F8C60); box-shadow: 0 0 7px rgba(47, 224, 158, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.dres-pip.is-step { background: linear-gradient(180deg, #7DA6F5, #2A4FA6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.dres-pip.is-empty { background: #1B2444; box-shadow: inset 0 0 0 1px rgba(120, 140, 196, 0.28); }
 
 .dres-countdown-line {
   margin: 0;
@@ -734,49 +651,42 @@
    8. COMPACT VIEWPORTS + REDUCED MOTION
    ================================================================ */
 @media (max-height: 640px) {
-  #game-screen.daily-mode .objective-card { padding: 6px 10px 7px; gap: 2px; }
-  #game-screen.daily-mode #dailyHudPanel { gap: 2px; }
-  .dhp-top { min-height: 20px; }
-  .dhp-title { font-size: 12px; }
-  .dhp-moves-pill { padding: 1px 9px 2px; }
-  .dhp-moves-pill b { font-size: 12.5px; }
-  .dhp-medals { min-height: 18px; }
-  .dhp-medal { padding: 1px 3px; font-size: 9px; }
-  .dhp-hint-row { min-height: 14px; }
-  .dhp-trail { height: 13px; }
-  .dmt-slot { width: 11px; height: 11px; }
+  #game-screen.daily-mode .hud-top { min-height: 48px; padding: 5px 10px; }
+  #game-screen.daily-mode #dailyHeaderPill { height: 32px; font-size: 12px; }
+  #game-screen.daily-mode .objective-card { padding: 6px 10px 7px; gap: 4px; }
+  #game-screen.daily-mode #dailyObjectiveMeta { min-height: 24px; }
+  .dom-moves-pill { padding: 2px 10px 3px; font-size: 10px; }
+  .dom-moves-pill b { font-size: 14.5px; }
+  .dom-pace-pill { padding: 2px 9px; font-size: 10px; }
   #game-screen.daily-mode .power-dock { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
-  #game-screen.daily-mode #dailyDiscoveryTray { min-height: 91px; padding: 6px 9px 7px; gap: 4px; }
-  .ddt-badge { width: 22px; height: 22px; font-size: 12px; border-radius: 7px; }
-  #dailyRecordModal .daily-result-card { gap: 6px; padding: 12px 12px 11px; }
-  .dres-crest { width: 82px; height: 82px; }
+  #game-screen.daily-mode #dailyMoveTrack { padding: 6px 10px 6px; gap: 4px; }
+  .dmj-pip { height: 14px; }
+  #dailyRecordModal .daily-result-card { gap: 5px; padding: 11px 12px 10px; }
+  .dres-crest { width: 78px; height: 78px; }
   .dres-title { font-size: 19px; }
-  .dres-tile { width: 34px; height: 34px; font-size: 19px; }
-  .dres-cell { width: 11px; height: 11px; }
+  .dres-tile { width: 29px; height: 29px; font-size: 16px; }
 }
 @media (max-width: 380px) {
-  .dhp-hint { font-size: 8px; }
-  .dhp-legend { font-size: 7px; gap: 1px; }
-  .dhp-dot { width: 5px; height: 5px; margin-inline-start: 2px; }
-  .dhp-medal { font-size: 9px; gap: 2px; padding-inline: 3px; }
-  .dhp-medal svg { width: 12px; height: 12px; }
+  #game-screen.daily-mode #dailyHeaderPill { padding: 0 11px; font-size: 12px; gap: 5px; }
+  .dom-moves-pill { padding: 2px 9px 3px; }
+  .dom-pace-pill { gap: 4px; padding: 2px 8px; }
+  .dom-pace-icon svg { width: 14px; height: 14px; }
+  .dmj-jewels { gap: 3px; }
+  .dmj-pip { height: 14px; border-radius: 5px; }
 }
 @media (max-width: 350px) {
-  .dhp-title { font-size: 12px; gap: 4px; }
-  .dhp-hint { font-size: 7.5px; }
-  .dhp-legend { font-size: 6.5px; }
-  .dhp-medal { font-size: 8.5px; }
-  .dhp-medal svg { width: 11px; height: 11px; }
-  .dhp-trail { gap: 2px; }
-  .dmt-slot { width: 10px; height: 10px; }
+  #game-screen.daily-mode #dailyHeaderPill { font-size: 11px; padding: 0 9px; }
+  .dom-moves-pill b { font-size: 13.5px; }
+  .dom-pace-pill { font-size: 9.5px; }
   .dres-stat b { font-size: 10.5px; }
   .dres-stat-label { font-size: 8px; }
-  .dres-tile { width: 32px; height: 32px; font-size: 18px; }
+  .dres-tile { width: 27px; height: 27px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dres-crest::before,
-  .ddt-badge,
-  .dres-tile { animation: none !important; }
-  .dhp-moves-pill,
+  .dres-tile,
+  .dmj-pip.is-latest { animation: none !important; }
+  .dom-moves-pill,
+  .dmj-pip,
   .dres-menu-btn { transition: none; }
 }
