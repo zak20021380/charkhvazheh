@@ -464,6 +464,87 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords) {
   return best;
 }
 
+// سقف تکرار حروف روی تخته‌ی ۴×۴: هیچ حرفی بیش از ۲ بار هم‌زمان روی ۱۶ خانه
+// نمی‌نشیند، مگر آنکه واژه‌های هدفِ همان مرحله خودشان به ۳ نسخه یا بیشتر از
+// آن حرف نیاز داشته باشند. خانه‌های محافظت‌شده (حروف کاشته‌شده‌ی واژه‌های هدف)
+// هرگز دست نمی‌خورند؛ فقط نسخه‌های اضافیِ غیرمحافظت‌شده با حروف پرکننده‌ی
+// زیر سقف جایگزین می‌شوند تا سقف حتی پس از کاشت واژه‌های هدف هم پابرجا بماند.
+const BOARD_LETTER_REPEAT_CAP = 2;
+const LETTER_CAP_GRID_SIZE = 4;
+
+function targetWordLetterNeeds(words) {
+  const needs = {};
+  (Array.isArray(words) ? words : []).forEach(raw => {
+    const word = normalizeWord(String(raw || ''));
+    for (let i = 0; i < word.length; i++) {
+      needs[word[i]] = (needs[word[i]] || 0) + 1;
+    }
+  });
+  return needs;
+}
+
+function letterRepeatCap(ch, needs) {
+  return Math.max(BOARD_LETTER_REPEAT_CAP, (needs && needs[ch]) || 0);
+}
+
+function pickLetterWithinRepeatCap(rand, counts, needs, avoid) {
+  const random = typeof rand === 'function' ? rand : Math.random;
+  const pool = CLEAN_FILLER_POOL.slice();
+  RARE_FILLER_LETTERS.forEach(ch => {
+    if (needs && needs[ch]) pool.push(ch);
+  });
+  const eligible = pool.filter(ch =>
+    ch !== avoid && (counts[ch] || 0) < letterRepeatCap(ch, needs)
+  );
+  if (!eligible.length) return null;
+  const index = Math.floor(random() * eligible.length);
+  return eligible[Math.max(0, Math.min(eligible.length - 1, index))];
+}
+
+function enforceBoardLetterCap(cells, N, rand, goalWords, protectedKeys, preferredKeys) {
+  if (N !== LETTER_CAP_GRID_SIZE) return cells;
+  const random = typeof rand === 'function' ? rand : Math.random;
+  const needs = targetWordLetterNeeds(goalWords || state.targetWords);
+  const protectedSet = protectedKeys instanceof Set ? protectedKeys : null;
+  const preferredSet = preferredKeys instanceof Set ? preferredKeys : new Set(preferredKeys || []);
+
+  const counts = {};
+  cells.forEach(row => row.forEach(cell => {
+    if (cell && cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1;
+  }));
+
+  Object.keys(counts).forEach(ch => {
+    let excess = counts[ch] - letterRepeatCap(ch, needs);
+    if (excess <= 0) return;
+
+    const candidates = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const cell = cells[r][c];
+        if (!cell || cell.letter !== ch) continue;
+        const key = `${r}.${c}`;
+        const locked = protectedSet ? protectedSet.has(key) : !!cell.isTarget;
+        if (locked) continue;
+        const tier = preferredSet.has(key) ? 0 : (cell.isTarget ? 2 : 1);
+        candidates.push({ r, c, tier });
+      }
+    }
+    candidates.sort((a, b) => a.tier - b.tier);
+
+    for (let i = 0; i < candidates.length && excess > 0; i++) {
+      const pos = candidates[i];
+      const next = pickLetterWithinRepeatCap(random, counts, needs, ch);
+      if (!next) break;
+      counts[ch] -= 1;
+      counts[next] = (counts[next] || 0) + 1;
+      cells[pos.r][pos.c] = { letter: next, isTarget: false };
+      excess -= 1;
+    }
+  });
+
+  return cells;
+}
+
 let seedBag = [];
 function pickSmartLetter(currentGridLetters = []) {
   if (seedBag.length === 0 && Math.random() < 0.35) {
@@ -616,6 +697,8 @@ function fillEmptyCells(cells, N, rng, goalWords) {
       cells[r][c] = { letter: ch, isTarget: false };
     }
   }
+  // سقف تکرار حروف روی تخته‌ی ۴×۴ (حروف هدف محافظت‌شده‌اند و دست نمی‌خورند)
+  enforceBoardLetterCap(cells, N, rng, goals, null, null);
 }
 
 function matrixToTileGrid(cells) {

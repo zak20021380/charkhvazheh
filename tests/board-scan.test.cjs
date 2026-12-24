@@ -119,10 +119,10 @@ test('scanning respects direction and gaps and never wraps around an edge', () =
 
 test('a claimed longer word cannot hide a fresh substring', () => {
   const g = game();
-  g.sandbox.testMatrix = placement(4, 'ROW', 0, 0, 'کاهو').matrix;
-  g.run(`gridSize = 4; state.grid = testMatrix.map((row, r) =>
-    row.map((letter, c) => createTile(letter, r, c))); state.claimedWords.add('کاهو');`);
-  assert.deepEqual(g.json('collectNewMatches().map(match => match.word)'), ['کاه', 'اهو']);
+  g.sandbox.testMatrix = placement(5, 'ROW', 0, 0, 'سپیده').matrix;
+  g.run(`gridSize = 5; state.grid = testMatrix.map((row, r) =>
+    row.map((letter, c) => createTile(letter, r, c))); state.claimedWords.add('سپیده');`);
+  assert.deepEqual(g.json('collectNewMatches().map(match => match.word)'), ['سپید']);
 });
 
 test('scan output is always one straight row or column — never L-shaped or diagonal', () => {
@@ -154,8 +154,9 @@ test('scan output is always one straight row or column — never L-shaped or dia
 
 test('an L-shaped pair resolves one straight word at a time', () => {
   const g = game();
+  // «کاهو» افقی (۴ حرفی، جایزه‌ی واجد شرایط) در ردیف ۰ و «کوه» عمودی (هدف) در ستون ۴
   const matrix = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
-  matrix[0][4] = 'ک'; matrix[0][3] = 'ا'; matrix[0][2] = 'ه';
+  matrix[0][4] = 'ک'; matrix[0][3] = 'ا'; matrix[0][2] = 'ه'; matrix[0][1] = 'و';
   matrix[1][4] = 'و'; matrix[2][4] = 'ه';
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 5; state.targetWords = ['کوه'];
@@ -172,8 +173,8 @@ test('an L-shaped pair resolves one straight word at a time', () => {
   g.frame(330);   // ضربه ۲ — متلاشی شدن
 
   // فقط واژه‌ی افقی (ردیف ۰) شکست؛ خانه‌ی مشترک رفته و واژه‌ی عمودی کنار گذاشته شد
-  assert.deepEqual(g.json('clearedCells').map(cell => `${cell.r}.${cell.c}`).sort(), ['0.2', '0.3', '0.4']);
-  assert.deepEqual(g.json('claimedAtShatter'), ['کاه']);
+  assert.deepEqual(g.json('clearedCells').map(cell => `${cell.r}.${cell.c}`).sort(), ['0.1', '0.2', '0.3', '0.4']);
+  assert.deepEqual(g.json('claimedAtShatter'), ['کاهو']);
 });
 
 for (const size of [4, 5]) {
@@ -187,7 +188,8 @@ for (const size of [4, 5]) {
           : { r: start === 0 ? 3 : 0, c: size - 1 };
         matrix[extra.r][extra.c] = 'ا';
         g.sandbox.testMatrix = matrix;
-        g.run(`gridSize = ${size}; state.targetWords = ['کوه'];
+        // «شنا» واژه‌ی هدف مرحله است (واژه‌های هدف ۳ حرفی مثل قبل شناسایی می‌شوند)
+        g.run(`gridSize = ${size}; state.targetWords = ['شنا', 'کوه'];
           state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
           const originalGravity = applyGravityAndRefill;
           applyGravityAndRefill = (...args) => {
