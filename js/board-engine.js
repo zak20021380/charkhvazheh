@@ -640,6 +640,9 @@ function finishCascade() {
 }
 
 function resolveBoardScan(isChain = false) {
+  // Daily Challenge ("Golden Row" mode): no word scanning, no shattering and
+  // no cascade — each slide is evaluated as a Wordle-style guess instead.
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   runCascadeCycle(isChain ? 1 : 0);
 }
 
@@ -1111,6 +1114,8 @@ function applyCyclicShift(axis, index, steps) {
  ********************************************************************/
 // ۱. بمب حرف (۲۵ سکه): انفجار ناحیه ۳×۳
 function toggleBombMode() {
+  // چالش شبانه: هیچ قدرت کمکی مجاز نیست (رقابت ۱۰۰٪ عادلانه)
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode === 'BOMB_TARGET') {
     cancelBombMode();
     return;
@@ -1425,6 +1430,7 @@ function clearActiveHint() {
 }
 
 function triggerHint() {
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
   if (state.coins < HINT_COST) {
     showToast('سکه کافی نیست! (۲۰ سکه نیاز است)', 'warn');
@@ -1757,6 +1763,7 @@ function applyShuffleMatrix(matrix) {
 
 // ۳. چینش مجدد هوشمند (۱۵ سکه): فقط همان حروف موجود تخته جابه‌جا می‌شوند
 function triggerShuffle() {
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
   if (state.coins < SHUFFLE_COST) {
     showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');

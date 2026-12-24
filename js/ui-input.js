@@ -40,6 +40,8 @@ function getCellAtPoint(pos) {
 function onPointerDown(e) {
   // قفل موقت: فقط در حین شکستن/سقوط کاشی‌ها (بلافاصله پس از نشستن آزاد می‌شود)
   if (state.inputLocked) return;
+  // چالش شبانه: پس از پایان چالش (برد/باخت) هیچ حرکتی پذیرفته نیست
+  if (typeof isDailyGoldenFinished === 'function' && isDailyGoldenFinished()) return;
 
   // یک‌بار در شروع لمس، مستطیل بوم تازه می‌شود تا کل حرکتِ انگشت بدون
   // هیچ خواندنی از چیدمان (و بدون reflow) روی مختصات دقیق بنشیند
@@ -161,6 +163,12 @@ function onPointerUp() {
 
       if (shiftSteps !== 0) {
         resolveBoardScan(false);
+        // چالش شبانه: ارزیابی وردل همان لحظه در noteDailyMove انجام شده؛
+        // اسکن/آبشار کمپین اجرا نمی‌شود و تخته به حالت پایدار برمی‌گردد.
+        if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
+          if (state.mode !== 'VICTORY' && state.mode !== 'VICTORY_WAIT') state.mode = 'IDLE';
+          if (typeof onDailyGoldenSlideResolved === 'function') onDailyGoldenSlideResolved();
+        }
       } else {
         state.mode = 'IDLE';
       }

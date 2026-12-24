@@ -2326,8 +2326,259 @@ function tileSpriteBundle(tile, px, py, paintSize, flagBits, bright) {
   return bundle;
 }
 
+/* ── DAILY CHALLENGE ("Golden Row") tile + rail painting ──────────────────
+ * Only reached when dailyGoldenTileInfo(tile) returns an object, i.e. while
+ * the Daily Challenge is active. Campaign tiles keep their marble sprites.
+ * ======================================================================*/
+const DAILY_GOLDEN_ROW_INDEX = 1;
+
+const DAILY_TILE_PALETTES = {
+  neutral: {
+    rimTop: '#F4DCA4', rimBot: '#A9762C',
+    top: '#FFFDF8', mid: '#F7EEDB', bot: '#E7D9BD',
+    gloss0: 'rgba(255,255,255,0.55)', gloss1: 'rgba(255,255,255,0)',
+    shade1: 'rgba(120,86,38,0.20)', diag: 'rgba(255,255,255,0.20)',
+    innerRim: 'rgba(255,255,255,0.55)', letter: '#0B1C48', letterShadow: 'rgba(255,255,255,0.75)'
+  },
+  golden: {
+    rimTop: '#FFE9A3', rimBot: '#A86408',
+    top: '#FFF8E0', mid: '#FFE7A8', bot: '#F2C36A',
+    gloss0: 'rgba(255,255,255,0.62)', gloss1: 'rgba(255,255,255,0)',
+    shade1: 'rgba(140,84,6,0.22)', diag: 'rgba(255,255,255,0.26)',
+    innerRim: 'rgba(255,252,235,0.7)', letter: '#0B1C48', letterShadow: 'rgba(255,250,225,0.8)'
+  },
+  correct: {
+    rimTop: '#7CF5C6', rimBot: '#06563A',
+    top: '#2FE09E', mid: '#0F8C60', bot: '#07543A',
+    gloss0: 'rgba(255,255,255,0.42)', gloss1: 'rgba(255,255,255,0)',
+    shade1: 'rgba(2,34,22,0.32)', diag: 'rgba(255,255,255,0.20)',
+    innerRim: 'rgba(210,255,236,0.55)', letter: '#FFFDF2', letterShadow: 'rgba(3,52,34,0.55)'
+  },
+  present: {
+    rimTop: '#FFF6C8', rimBot: '#8E5202',
+    top: '#FFE78F', mid: '#F2B029', bot: '#B56B05',
+    gloss0: 'rgba(255,255,255,0.5)', gloss1: 'rgba(255,255,255,0)',
+    shade1: 'rgba(92,46,0,0.28)', diag: 'rgba(255,255,255,0.22)',
+    innerRim: 'rgba(255,250,220,0.6)', letter: '#0B1C48', letterShadow: 'rgba(255,248,214,0.5)'
+  },
+  absent: {
+    rimTop: '#33406E', rimBot: '#0B1026',
+    top: '#232E52', mid: '#1A2342', bot: '#141B36',
+    gloss0: 'rgba(150,175,235,0.16)', gloss1: 'rgba(150,175,235,0)',
+    shade1: 'rgba(2,5,16,0.4)', diag: 'rgba(160,185,240,0.08)',
+    innerRim: 'rgba(120,140,196,0.35)', letter: '#9FB0D6', letterShadow: 'rgba(4,8,22,0.6)'
+  }
+};
+
+function drawDailyTile(tile, drawX, drawY, size, info) {
+  if (!(size > 0)) return;
+  const cx = drawX + size / 2;
+  const cy = drawY + size / 2 + (tile.yOffset || 0);
+  const scale = tile.scale === undefined ? 1 : tile.scale;
+  const p = info.status ? DAILY_TILE_PALETTES[info.status] : (info.golden ? DAILY_TILE_PALETTES.golden : DAILY_TILE_PALETTES.neutral);
+
+  const inset = Math.max(1.5, size * 0.04);
+  const w = size - inset * 2;
+  const x = -w / 2;
+  const y = -w / 2;
+  const r = Math.max(7, size * 0.2);
+
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // soft drop shadow (offset slab, no shadowBlur in the frame loop)
+  ctx.fillStyle = 'rgba(3, 7, 22, 0.42)';
+  drawRoundedRect(ctx, x, y + size * 0.055, w, w, r);
+  ctx.fill();
+
+  // bevelled rim
+  const rim = ctx.createLinearGradient(0, y, 0, y + w);
+  rim.addColorStop(0, p.rimTop);
+  rim.addColorStop(1, p.rimBot);
+  ctx.fillStyle = rim;
+  drawRoundedRect(ctx, x, y, w, w, r);
+  ctx.fill();
+
+  // jewel face
+  const pad = Math.max(1.4, size * 0.042);
+  const fx = x + pad;
+  const fy = y + pad;
+  const fw = w - pad * 2;
+  const fh = w - pad * 2;
+  const fr = Math.max(5, r - pad * 0.85);
+  const face = ctx.createLinearGradient(0, fy, 0, fy + fh);
+  face.addColorStop(0, p.top);
+  face.addColorStop(0.52, p.mid);
+  face.addColorStop(1, p.bot);
+  ctx.fillStyle = face;
+  drawRoundedRect(ctx, fx, fy, fw, fh, fr);
+  ctx.fill();
+
+  // gloss + depth inside the face
+  ctx.save();
+  drawRoundedRect(ctx, fx, fy, fw, fh, fr);
+  ctx.clip();
+
+  const gloss = ctx.createLinearGradient(0, fy, 0, fy + fh * 0.55);
+  gloss.addColorStop(0, p.gloss0);
+  gloss.addColorStop(1, p.gloss1);
+  ctx.fillStyle = gloss;
+  ctx.beginPath();
+  ctx.ellipse(0, fy + fh * 0.06, fw * 0.62, fh * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const shade = ctx.createLinearGradient(0, fy + fh * 0.56, 0, fy + fh);
+  shade.addColorStop(0, 'rgba(0,0,0,0)');
+  shade.addColorStop(1, p.shade1);
+  ctx.fillStyle = shade;
+  ctx.fillRect(fx, fy + fh * 0.56, fw, fh * 0.44);
+
+  const diag = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+  diag.addColorStop(0, 'rgba(255,255,255,0)');
+  diag.addColorStop(0.34, p.diag);
+  diag.addColorStop(0.5, 'rgba(255,255,255,0)');
+  diag.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = diag;
+  ctx.fillRect(fx, fy, fw, fh);
+  ctx.restore();
+
+  // crisp inner highlight rim
+  ctx.strokeStyle = p.innerRim;
+  ctx.lineWidth = Math.max(1, size * 0.018);
+  drawRoundedRect(ctx, fx + 0.5, fy + 0.5, fw - 1, fh - 1, fr);
+  ctx.stroke();
+
+  // letter
+  const letter = tile.letter || '';
+  if (letter) {
+    const fontSize = Math.max(10, Math.round(Math.min(fw, fh) * 0.60));
+    ctx.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    const off = getGlyphOffset(letter, fontSize);
+    if (p.letterShadow) {
+      ctx.fillStyle = p.letterShadow;
+      ctx.fillText(letter, off.x, off.y + Math.max(1, size * 0.018));
+    }
+    ctx.fillStyle = p.letter;
+    ctx.fillText(letter, off.x, off.y);
+  }
+  ctx.restore();
+}
+
+function dailyGoldenRowRect(L) {
+  const grow = Math.max(3, L.gap * 0.62);
+  return {
+    x: L.x - grow,
+    y: L.y + DAILY_GOLDEN_ROW_INDEX * L.pitch - grow,
+    w: L.span + grow * 2,
+    h: L.tile + grow * 2,
+    r: Math.max(10, L.tile * 0.2 + grow * 0.6)
+  };
+}
+
+// Soft golden outer glow + dark rail bed behind the Golden Row (drawn pre-tiles)
+function drawDailyGoldenRowBack(L, now) {
+  const rect = dailyGoldenRowRect(L);
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  const pulse = reduced ? 0.6 : 0.5 + 0.5 * Math.sin(now * 0.0032);
+  ctx.save();
+  ctx.globalAlpha = 0.16 + pulse * 0.10;
+  ctx.strokeStyle = '#FFD76A';
+  ctx.lineWidth = L.tile * 0.22;
+  drawRoundedRect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r);
+  ctx.stroke();
+
+  ctx.globalAlpha = 0.26 + pulse * 0.12;
+  ctx.strokeStyle = '#FFE9A3';
+  ctx.lineWidth = L.tile * 0.10;
+  drawRoundedRect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r);
+  ctx.stroke();
+
+  ctx.globalAlpha = 0.6;
+  ctx.strokeStyle = 'rgba(6, 12, 34, 0.9)';
+  ctx.lineWidth = Math.max(4.5, L.tile * 0.075);
+  drawRoundedRect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Crisp brushed-gold rail + ornate corner brackets + diamond studs (drawn over tiles)
+function drawDailyGoldenRowFront(L, now) {
+  const rect = dailyGoldenRowRect(L);
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  const pulse = reduced ? 0.6 : 0.5 + 0.5 * Math.sin(now * 0.0032);
+  const railW = Math.max(2.4, L.tile * 0.045);
+  const grad = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
+  grad.addColorStop(0, '#B56B05');
+  grad.addColorStop(0.18, '#FFE9A3');
+  grad.addColorStop(0.42, '#F2B43B');
+  grad.addColorStop(0.62, '#FFF3C4');
+  grad.addColorStop(0.84, '#E09A2B');
+  grad.addColorStop(1, '#9E5A04');
+
+  ctx.save();
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = railW;
+  drawRoundedRect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r);
+  ctx.stroke();
+
+  const inset = railW * 0.5;
+  ctx.strokeStyle = `rgba(255, 250, 224, ${0.45 + pulse * 0.35})`;
+  ctx.lineWidth = Math.max(1, railW * 0.36);
+  drawRoundedRect(ctx, rect.x + inset, rect.y + inset, rect.w - inset * 2, rect.h - inset * 2, Math.max(4, rect.r - inset));
+  ctx.stroke();
+
+  // ornate corner brackets
+  const arm = Math.max(10, L.tile * 0.24);
+  const out = Math.max(2, L.gap * 0.2);
+  const x0 = rect.x - out;
+  const y0 = rect.y - out;
+  const x1 = rect.x + rect.w + out;
+  const y1 = rect.y + rect.h + out;
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = railW * 1.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const corners = [
+    [x0, y0, 1, 1],
+    [x1, y0, -1, 1],
+    [x0, y1, 1, -1],
+    [x1, y1, -1, -1]
+  ];
+  for (let i = 0; i < corners.length; i++) {
+    const c = corners[i];
+    ctx.beginPath();
+    ctx.moveTo(c[0] + c[2] * arm, c[1]);
+    ctx.lineTo(c[0], c[1]);
+    ctx.lineTo(c[0], c[1] + c[3] * arm);
+    ctx.stroke();
+
+    const stud = Math.max(2.2, railW * 0.95);
+    ctx.save();
+    ctx.translate(c[0], c[1]);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = `rgba(255, 246, 208, ${0.82 + pulse * 0.18})`;
+    ctx.fillRect(-stud, -stud, stud * 2, stud * 2);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = false, hintLift = 1) {
   if (!(size > 0)) return;
+
+  // Daily Challenge ("Golden Row"): jewel-toned tiles painted straight on canvas
+  if (typeof dailyGoldenTileInfo === 'function') {
+    const dailyInfo = dailyGoldenTileInfo(tile);
+    if (dailyInfo) {
+      drawDailyTile(tile, drawX, drawY, size, dailyInfo);
+      return;
+    }
+  }
 
   const { sx, sy } = renderScale;
   const cx = drawX + size / 2;
@@ -3308,6 +3559,13 @@ function boardMotionActive() {
   if (boardFinale.active) return true;
   if (FX.pops.length) return true;                       // موج پاپ کاشی‌ها (scale روی کاشی)
 
+  // Daily Challenge: the Golden Row rail breathes gently, so keep the loop awake
+  // (sleeps under reduced motion; the board loop pauses while a modal is open).
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive() &&
+      !(typeof prefersReducedMotion === 'function' && prefersReducedMotion())) {
+    return true;
+  }
+
   const mode = state.mode;
   if (mode === 'DRAGGING' || mode === 'SNAPPING' || mode === 'POPPING' ||
       mode === 'FALLING' || mode === 'BOMB_TARGET') return true;
@@ -3408,6 +3666,10 @@ function renderBoard(now) {
   //    می‌نشینند. پیش‌تر یک بومِ خالیِ هم‌اندازه‌ی تخته هر فریم drawImage
   //    می‌شد که هیچ پیکسلی نمی‌کشید — حالا کاملاً حذف شده است.
   drawMatchConnectors(L);
+
+  // Daily Challenge: glowing Golden Target Row (Row index 1) behind the tiles
+  const dailyModeActive = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
+  if (dailyModeActive) drawDailyGoldenRowBack(L, now);
 
   // Hint track behind the tiles + idle directional nudge (zero while any
   // drag/snap is in progress, zero under reduced motion; the demand loop
@@ -3519,6 +3781,9 @@ function renderBoard(now) {
 
   // مُهرِ اسپرایت‌ها transform را جابه‌جا می‌کند؛ به transform پایه برگرد
   ctx.setTransform(renderScale.sx, 0, 0, renderScale.sy, 0, 0);
+
+  // Daily Challenge: brushed-gold rail + corner brackets over the Golden Row
+  if (dailyModeActive) drawDailyGoldenRowFront(L, now);
 
   // Spotlight isolation: light royal lapis veil over every non-target tile.
   if (hintGeom) drawHintVeil(ctx, L, hintGeom);
