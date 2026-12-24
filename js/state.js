@@ -252,6 +252,8 @@ let state = {
   targetWords: [],
   foundTargets: new Set(),
   scoredSignatures: new Set(),
+  // حروف راهنمای بازشده‌ی هر واژه‌ی هدف (کلید: واژه‌ی نرمال‌شده ← آرایه‌ی اندیس حروف)
+  revealedClues: {},
   // قفل یکتایی مرحله: هر واژه (بر اساس رشته‌ی نرمال‌شده) فقط یک‌بار پاداش می‌گیرد
   claimedWords: new Set(),
   // آمار مرحله جاری
@@ -323,6 +325,48 @@ function shuffleInPlace(list, rng) {
   return list;
 }
 
+// نرمال‌سازی حروف راهنمای بازشده: کلید نرمال‌شده، اندیس‌های یکتا و معتبر،
+// و همیشه دست‌کم یک حرف پنهان (حداکثر word.length - 1 اندیس)
+function normalizeRevealedClues(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  Object.keys(raw).forEach(key => {
+    const word = normalizeWord(String(key || ''));
+    if (!word) return;
+    const list = Array.isArray(raw[key]) ? raw[key] : [];
+    const maxReveal = Math.max(0, word.length - 1);
+    const merged = new Set(out[word] || []);
+    list.forEach(value => {
+      const idx = Number(value);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= word.length) return;
+      merged.add(idx);
+    });
+    const indices = Array.from(merged).sort((a, b) => a - b).slice(0, maxReveal);
+    if (indices.length) out[word] = indices;
+    else delete out[word];
+  });
+  return out;
+}
+
+// اندیس‌های معتبر حروف راهنمای یک واژه‌ی هدف (همیشه دست‌کم یک حرف پنهان)
+function revealedClueIndices(word) {
+  const key = normalizeWord(String(word || ''));
+  const raw = state.revealedClues && typeof state.revealedClues === 'object'
+    ? state.revealedClues[key]
+    : null;
+  if (!Array.isArray(raw)) return [];
+  const maxReveal = Math.max(0, key.length - 1);
+  const out = [];
+  raw.forEach(value => {
+    const idx = Number(value);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= key.length) return;
+    if (out.indexOf(idx) !== -1) return;
+    out.push(idx);
+  });
+  out.sort((a, b) => a - b);
+  return out.slice(0, maxReveal);
+}
+
 // ۵.۲ — حافظه‌ی محلی (کش موقت تا اتصال Supabase)
 function loadSave() {
   let parsed = null;
@@ -388,6 +432,9 @@ function loadSave() {
   }
   if (Array.isArray(parsed.foundTargets)) {
     state.foundTargets = new Set(parsed.foundTargets);
+  }
+  if (parsed.revealedClues && typeof parsed.revealedClues === 'object' && !Array.isArray(parsed.revealedClues)) {
+    state.revealedClues = normalizeRevealedClues(parsed.revealedClues);
   }
   // واژه‌های یکتای claim‌شده (کلید: رشته‌ی نرمال‌شده)
   if (Array.isArray(parsed.claimedWords)) {
@@ -456,6 +503,7 @@ function flushProgress() {
       boardNonce: real ? real.boardNonce : state.boardNonce,
       levelScore: real ? real.levelScore : state.levelScore,
       foundTargets: Array.from(real ? real.foundTargets : state.foundTargets),
+      revealedClues: normalizeRevealedClues(real ? real.revealedClues : state.revealedClues),
       claimedWords: Array.from(real ? real.claimedWords : state.claimedWords),
       recentTargetWords: real
         ? real.recentTargetWords.slice()
@@ -1121,6 +1169,17 @@ function loadLevel(levelNum, nonce, options) {
     if (!state.foundTargets.size) state.levelScore = 0;
     // قفل واژه‌ها هم فقط در همان مرحله معتبر است
     if (!sameStage) state.claimedWords = new Set();
+    // حروف راهنمای بازشده هم فقط برای واژه‌های هدفِ همین مرحله و کشف‌نشده معتبرند
+    const normalizedClues = normalizeRevealedClues(state.revealedClues);
+    const keptClues = {};
+    if (sameStage) {
+      Object.keys(normalizedClues).forEach(word => {
+        if (valid.has(word) && !state.foundTargets.has(word)) {
+          keptClues[word] = normalizedClues[word];
+        }
+      });
+    }
+    state.revealedClues = keptClues;
   } else {
     state.foundTargets = new Set();
     state.levelScore = 0;
@@ -1130,6 +1189,7 @@ function loadLevel(levelNum, nonce, options) {
     state.recentWords = [];
     // مرحله‌ی تازه ⇒ تنها جایی که قفل یکتایی واژه‌ها پاک می‌شود
     state.claimedWords = new Set();
+    state.revealedClues = {};
   }
 
   // مرحله‌ی تازه‌ی کمپین ⇒ واژه‌های هدفش وارد فهرست سرد شدن ۱۵ مرحله‌ای می‌شوند

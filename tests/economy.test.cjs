@@ -14,14 +14,24 @@ function game(saved = null) {
       this.id = id; this.dataset = {}; this.style = {}; this.children = [];
       this.attributes = {}; this.isConnected = true; this.textContent = '';
       this.listeners = {}; this.queries = new Map();
-      const names = new Set(classes.split(/\s+/));
+      this._classes = new Set(classes.split(/\s+/).filter(Boolean));
       this.classList = {
-        add: (...items) => items.forEach(item => names.add(item)),
-        remove: (...items) => items.forEach(item => names.delete(item)),
-        contains: item => names.has(item),
-        toggle: (item, force = !names.has(item)) => force ? names.add(item) : names.delete(item)
+        add: (...items) => items.forEach(item => this._classes.add(item)),
+        remove: (...items) => items.forEach(item => this._classes.delete(item)),
+        contains: item => this._classes.has(item),
+        toggle: (item, force = !this._classes.has(item)) => {
+          if (force) this._classes.add(item); else this._classes.delete(item);
+          return force;
+        }
       };
     }
+    get className() { return Array.from(this._classes).join(' '); }
+    set className(value) {
+      this._classes.clear();
+      String(value || '').split(/\s+/).filter(Boolean).forEach(item => this._classes.add(item));
+    }
+    set innerHTML(value) { if (value === '') this.children = []; }
+    get innerHTML() { return ''; }
     getContext() { return paint; }
     getBoundingClientRect() { return { left: 100, top: 100, width: 80, height: 40, bottom: 140 }; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
@@ -33,7 +43,19 @@ function game(saved = null) {
       if (!this.queries.has(selector)) this.queries.set(selector, new Element());
       return this.queries.get(selector);
     }
-    querySelectorAll() { return []; }
+    querySelectorAll(selector) {
+      const classes = String(selector || '').split('.').filter(Boolean);
+      if (!classes.length) return [];
+      const out = [];
+      const walk = node => {
+        for (const child of node.children) {
+          if (classes.every(cls => child.classList.contains(cls))) out.push(child);
+          walk(child);
+        }
+      };
+      walk(this);
+      return out;
+    }
   }
   for (const match of html.matchAll(/<\w+[^>]*\bid="([^"]+)"[^>]*>/g)) {
     elements.set(match[1], new Element(match[1], match[0].match(/class="([^"]*)"/)?.[1]));
@@ -296,7 +318,8 @@ test('reveal power-up is priced at 40 coins in the shared cost table and the doc
   assert.equal(g.run('revealWordCost()'), 40);
 
   const dock = html.slice(html.indexOf('id="btnReveal"'), html.indexOf('id="btnHint"'));
-  assert.match(dock, /<span class="power-title">کشف واژه<\/span>/);
+  assert.match(dock, /<span class="power-title">کشف حرف<\/span>/);
+  assert.match(dock, /aria-label="کشف حرف/);
   assert.match(dock, /<b>۴۰<\/b>/);
   assert.match(dock, /power-svg--reveal/);
   assert.doesNotMatch(dock, /power-tag|۳×۳|bomb/i);
@@ -334,6 +357,7 @@ test('reveal refuses when coins are short without charging or touching the board
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.inputLocked'), false);
   assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.deepEqual(g.json('state.revealedClues'), {});
   const toasts = g.run('window.__toasts');
   assert.equal(toasts.length, 1);
   assert.equal(toasts[0].type, 'warn');
@@ -352,6 +376,146 @@ test('reveal is disabled during daily challenge runs and never charges coins', (
   assert.equal(g.saved().coins, 100);
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.deepEqual(g.json('state.revealedClues'), {});
+});
+
+test('کشف حرف deducts 40 coins, reveals 1–2 clue letters, and never solves, scores, clears, or wins', () => {
+  const g = game({ coins: 200 });
+  const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
+  [...'درخت'].forEach((letter, k) => { matrix[1][3 - k] = letter; });
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.levelScore = 0;
+    state.targetWords = ['درخت', 'ابر'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {};
+    state.grid = ${JSON.stringify(matrix)}.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    scheduleVictoryFinale = () => {};
+    pendingVictory = null;`);
+  const beforeGrid = g.json('state.grid.map(row => row.map(t => t.letter))');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 160, '40 coins deducted');
+  assert.equal(g.saved().coins, 160, 'coin spend is flushed immediately');
+  assert.deepEqual(g.saved().revealedClues, g.json('state.revealedClues'), 'clue indices persist with progress');
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 2, '4-letter word reveals two clue letters');
+  assert.ok(g.run('state.revealedClues["درخت"].length < "درخت".length'), 'at least one letter stays hidden');
+  assert.equal(g.run('state.foundTargets.size'), 0, 'word is not marked found');
+  assert.equal(g.run('state.claimedWords.size'), 0, 'word is not claimed');
+  assert.equal(g.run('state.levelScore'), 0, 'no score is awarded');
+  assert.equal(g.run('state.mode'), 'IDLE', 'board stays idle');
+  assert.equal(g.run('state.inputLocked'), false, 'board input stays unlocked');
+  assert.equal(g.run('state.level'), 12, 'stage does not advance');
+  assert.equal(g.run('pendingVictory'), null, 'no victory is triggered');
+  assert.deepEqual(g.json('state.grid.map(row => row.map(t => t.letter))'), beforeGrid, 'board tiles are untouched');
+
+  // Only the newly revealed slots in the top tray carry the clue state.
+  const host = g.elements.get('hudGoalSlots');
+  const group = host.querySelectorAll('.obj-word').find(item => item.dataset.word === 'درخت');
+  const slots = group.querySelectorAll('.obj-slot');
+  const clueIndices = g.json('state.revealedClues["درخت"]');
+  slots.forEach((slot, i) => {
+    assert.equal(slot.classList.contains('obj-slot--clue'), clueIndices.includes(i),
+      `slot ${i} clue class matches revealed indices`);
+    assert.equal(slot.textContent, clueIndices.includes(i) ? 'درخت'[i] : '');
+  });
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 120);
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 3, '4-letter word caps at three revealed letters');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.levelScore'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+
+  // The first word is exhausted; the next tap moves to the next unfound target word.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 80);
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 3);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1, '3-letter word reveals one clue letter');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.levelScore'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 40);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
+  assert.ok(g.run('state.revealedClues["ابر"].length < "ابر".length'), 'one letter always remains hidden');
+
+  // No revealable clue slots remain anywhere ⇒ friendly toast and no charge.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 40, 'exhausted clues never charge coins');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+  const toasts = g.run('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');
+});
+
+test('revealedClues persists with stage progress, survives reload, and resets on a new stage', () => {
+  const g = game({ level: 12, coins: 100 });
+  const targets = g.json('buildLevelBoard(12, 0).targets');
+  g.run(`state.targetWords = ${JSON.stringify(targets)};
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {};
+    state.mode = 'IDLE'; state.inputLocked = false;
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {};
+    triggerRevealWord();`);
+  const clues = g.json('state.revealedClues');
+  const expectedFirst = targets[0].length <= 3 ? 1 : 2;
+  assert.equal(clues[targets[0]].length, expectedFirst, 'first target word receives clue letters');
+  assert.deepEqual(g.saved().revealedClues, clues, 'clues are persisted in the save payload');
+
+  const reloaded = game(g.saved());
+  assert.deepEqual(reloaded.json('state.revealedClues'), clues, 'clues reload from the save');
+
+  reloaded.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    loadLevel(12, 0, { keepProgress: true });`);
+  assert.deepEqual(reloaded.json('state.revealedClues'), clues, 'same-stage keepProgress preserves clues');
+
+  reloaded.run(`loadLevel(13, 0);`);
+  assert.deepEqual(reloaded.json('state.revealedClues'), {}, 'a new stage resets revealed clues');
+
+  // A stale save whose clues belong to another stage is dropped on keepProgress.
+  reloaded.run(`state.level = 13; state.revealedClues = ${JSON.stringify(clues)};
+    loadLevel(12, 0, { keepProgress: true });`);
+  assert.deepEqual(reloaded.json('state.revealedClues'), {}, 'cross-stage clues are discarded');
+});
+
+test('objective tray renders clue letters with .obj-slot--clue and transitions to golden solved slots', () => {
+  const g = game();
+  g.run(`state.targetWords = ['درخت', 'ابر'];
+    state.foundTargets = new Set();
+    state.revealedClues = { 'درخت': [0, 2] };
+    buildObjectiveSlots();`);
+  const host = g.elements.get('hudGoalSlots');
+  const groups = host.querySelectorAll('.obj-word');
+  assert.equal(groups.length, 2);
+  const group = groups.find(item => item.dataset.word === 'درخت');
+  const slots = group.querySelectorAll('.obj-slot');
+  assert.equal(slots.length, 4);
+  assert.equal(slots[0].classList.contains('obj-slot--clue'), true);
+  assert.equal(slots[0].textContent, 'د');
+  assert.equal(slots[1].classList.contains('obj-slot--clue'), false);
+  assert.equal(slots[1].textContent, '');
+  assert.equal(slots[2].classList.contains('obj-slot--clue'), true);
+  assert.equal(slots[2].textContent, 'خ');
+  assert.equal(slots[3].classList.contains('obj-slot--clue'), false);
+  assert.equal(slots[3].textContent, '');
+  assert.equal(slots.some(slot => slot.classList.contains('is-filled')), false, 'clue slots are not solved tiles');
+
+  // Finding the word normally transitions every slot to the golden solved state.
+  g.run(`state.foundTargets = new Set(['درخت']); buildObjectiveSlots();`);
+  assert.equal(slots.every(slot => slot.classList.contains('is-filled')), true);
+  assert.equal(slots.every(slot => !slot.classList.contains('obj-slot--clue')), true);
+  assert.equal(slots.map(slot => slot.textContent).join(''), 'درخت');
+  g.run(`revealWordSlots('درخت');`);
+  assert.equal(g.run('state.revealedClues["درخت"]'), undefined, 'clue entry is cleared once found');
 });
 
 test('tightened stage, milestone, chest, piggy and ad rates stay balanced', () => {

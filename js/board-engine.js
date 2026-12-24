@@ -305,7 +305,13 @@ function scoreMatch(match, cascadeDepth) {
 
   const isTargetWord = state.targetWords.indexOf(match.word) !== -1;
   const isNewTarget = isTargetWord && !state.foundTargets.has(match.word);
-  if (isNewTarget) state.foundTargets.add(match.word);
+  if (isNewTarget) {
+    state.foundTargets.add(match.word);
+    // واژه با لغزش واقعی پیدا شد ⇒ حروف راهنمای آن دیگر لازم نیستند
+    if (state.revealedClues && typeof state.revealedClues === 'object') {
+      delete state.revealedClues[wordKey];
+    }
+  }
 
   // کمبو و امتیاز اضافه‌ی زنجیره (ضریب آبشار روی کمبو سوار می‌شود)
   const combo = registerWordDiscovery();
@@ -1268,61 +1274,48 @@ function applyCyclicShift(axis, index, steps) {
 
 
 /********************************************************************
- * ۹. قدرت‌های کمکی (کشف واژه، راهنمای هوشمند، چینش مجدد)
+ * ۹. قدرت‌های کمکی (کشف حرف، راهنمای هوشمند، چینش مجدد)
  ********************************************************************/
-/* ── ۱. کشف واژه (۴۰ سکه): آشکارسازی فوری یک واژه‌ی هدف با یک ضربه ─────
- * بدون هیچ حالت هدف‌گیریِ دومرحله‌ای: یک تپ روی دکمه، همین حالا:
- *   ۱) نخستین واژه‌ی هدفِ کشف‌نشده‌ی مرحله را انتخاب می‌کند؛
- *   ۲) از مسیر واقعی کشف واژه (scoreMatch) آن را «یافته» ثبت می‌کند تا
- *      امتیاز، شمارنده‌ی ۱/۳، خانه‌های کارت هدف و ذخیره به‌روز شوند؛
- *   ۳) اگر همان واژه روی تخته باشد، کاشی‌های منطبق را هایلایت و منفجر
- *      می‌کند و خانه‌ها را با پرکننده‌ی حل‌پذیر (و سقف تکرار حروف ۴×۴)
- *      پر می‌کند — بدون هیچ آبشار خودکاری؛
- *   ۴) اگر این آخرین واژه‌ی هدف بود، پس از پایان جلوه‌ی آشکارسازی،
- *      جریان عادی پیروزی مرحله اجرا می‌شود.
+/* ── ۱. کشف حرف (۴۰ سکه): آشکارسازی ۱ تا ۲ حرف راهنما در سینی هدف ─────
+ * بدون حل خودکار واژه: هر تپ فقط ۱ حرف (واژه‌ی ۳ حرفی) یا حداکثر ۲ حرف
+ * (واژه‌ی ۴/۵ حرفی) را در کارت هدف روشن می‌کند و همیشه دست‌کم یک حرف
+ * پنهان می‌ماند تا بازیکن خودش واژه را روی تخته بسازد. نه امتیازی ثبت
+ * می‌شود، نه کاشی‌ای می‌شکند/پر می‌شود و نه پیروزی مرحله اجرا می‌شود.
  * ────────────────────────────────────────────────────────────────────── */
 function revealWordCost() {
   // economy.js دیرتر از این فایل بارگذاری می‌شود؛ مقدار در زمان کلیک خوانده می‌شود
   return typeof POWER_UP_COSTS === 'object' && POWER_UP_COSTS ? POWER_UP_COSTS.reveal : 40;
 }
 
-// نخستین واژه‌ی هدفِ کشف‌نشده‌ی مرحله (به ترتیب کارت هدف)
-function nextUnfoundTargetWord() {
+// نخستین واژه‌ی هدفِ کشف‌نشده که هنوز جای خالی برای حرف راهنما دارد
+function nextClueTargetWord() {
   const words = state.targetWords || [];
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
     if (state.foundTargets.has(word)) continue;
     if (state.claimedWords && state.claimedWords.has(normalizeWord(word))) continue;
-    return word;
+    const revealed = revealedClueIndices(word);
+    if (revealed.length < Math.max(0, word.length - 1)) return word;
   }
   return null;
 }
 
-// نخستین جایگاه واقعیِ همان واژه روی تخته (اگر همین حالا روی تخته باشد)
-function findBoardMatchForWord(word) {
-  const matches = findAllBoardMatches();
-  for (let i = 0; i < matches.length; i++) {
-    if (matches[i].word === word && isStraightMatch(matches[i])) return matches[i];
+// انتخاب متوازنِ اندیس‌های تازه: ۳ حرفی ⇒ ۱ حرف، ۴/۵ حرفی ⇒ تا ۲ حرف
+function pickClueIndices(word, alreadyRevealed, count) {
+  const len = word.length;
+  const revealedSet = new Set(alreadyRevealed);
+  const unrevealed = [];
+  for (let i = 0; i < len; i++) {
+    if (!revealedSet.has(i)) unrevealed.push(i);
   }
-  return null;
-}
-
-// پایان توالی آشکارسازی: پر شدن نرم خانه‌ها (یا پایان مستقیم) و سپس
-// finishCascade → checkLevelCompletion تا در صورت آخرین واژه، پیروزی اجرا شود
-function playRevealSequence(match, info, cells) {
-  const settle = () => {
-    if (cells.length) {
-      // پرکننده‌ی حل‌پذیر + enforceBoardLetterCap (۴×۴) بدون اسکن/آبشار خودکار
-      applyGravityAndRefill();
-    } else {
-      finishCascade();
-    }
-  };
-  if (typeof playRevealVfx === 'function') {
-    playRevealVfx(match, info, cells, settle);
+  const picks = [];
+  if (count <= 1) {
+    if (unrevealed.length) picks.push(unrevealed[Math.floor((unrevealed.length - 1) / 2)]);
   } else {
-    settle();
+    for (let k = 0; k < unrevealed.length && picks.length < count; k += 2) picks.push(unrevealed[k]);
+    for (let k = 1; k < unrevealed.length && picks.length < count; k += 2) picks.push(unrevealed[k]);
   }
+  return picks.sort((a, b) => a - b);
 }
 
 function triggerRevealWord() {
@@ -1331,9 +1324,12 @@ function triggerRevealWord() {
   // تخته در حال انیمیشن/قفل است ⇒ ضربه نادیده گرفته می‌شود
   if (state.mode !== 'IDLE' || state.inputLocked) return;
 
-  // واژه‌ی هدفِ کشف‌نشده‌ای باقی نمانده است
-  const word = nextUnfoundTargetWord();
-  if (!word) return;
+  // نخستین واژه‌ی هدفِ کشف‌نشده که هنوز حرف راهنمای بازنشده دارد
+  const word = nextClueTargetWord();
+  if (!word) {
+    showToast('همه‌ی حروف راهنمای این مرحله باز شده‌اند', 'info');
+    return;
+  }
 
   const cost = revealWordCost();
   if (state.coins < cost) {
@@ -1341,15 +1337,16 @@ function triggerRevealWord() {
     return;
   }
 
-  // جایگاه واقعی واژه روی تخته (در صورت وجود) پیش از کسر سکه خوانده می‌شود
-  const boardMatch = findBoardMatchForWord(word);
-  const cells = boardMatch ? boardMatch.cells : [];
-  const match = {
-    word,
-    length: word.length,
-    cells,
-    axis: boardMatch ? boardMatch.axis : undefined
-  };
+  const key = normalizeWord(word);
+  const already = revealedClueIndices(word);
+  const maxTotal = Math.max(0, word.length - 1);
+  const perTap = word.length <= 3 ? 1 : 2;
+  const count = Math.min(perTap, maxTotal - already.length);
+  const picks = count > 0 ? pickClueIndices(word, already, count) : [];
+  if (!picks.length) {
+    showToast('همه‌ی حروف راهنمای این مرحله باز شده‌اند', 'info');
+    return;
+  }
 
   // کسر ۴۰ سکه از مسیر اقتصاد (موجودی + ذخیره‌ی بی‌درنگ)
   if (!spendEconomyCoins(cost)) {
@@ -1357,33 +1354,22 @@ function triggerRevealWord() {
     showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
   }
-  sound.playCoin();
-  triggerHaptic('medium');   // استفاده از قدرت کمکی
 
-  clearActiveHint();
-  state.mode = 'POPPING';
-  lockBoardInput();
-
-  // مسیر واقعی کشف واژه: قفل یکتایی، foundTargets، امتیاز، شمارنده و کمبو
-  const info = scoreMatch(match, 1);
-  if (!info) {
-    // حالت ناسازگارِ ذخیره (واژه پیش‌تر ثبت شده بود): سکه بی‌کم‌وکاست برمی‌گردد
-    state.coins += cost;
-    state.mode = 'IDLE';
-    unlockBoardInput();
-    updateHUD();
-    flushProgress();
-    return;
+  if (!state.revealedClues || typeof state.revealedClues !== 'object' || Array.isArray(state.revealedClues)) {
+    state.revealedClues = {};
   }
+  state.revealedClues[key] = already.concat(picks).sort((a, b) => a - b).slice(0, maxTotal);
+  flushProgress();   // حروف راهنمای تازه و سکه‌ی کسرشده بی‌درنگ روی دیسک می‌نشینند
 
+  // فقط خانه‌های تازه‌روشده‌ی همان واژه در سینی هدف روشن و جشن می‌شوند؛
+  // تخته، امتیاز، foundTargets و جریان پیروزی دست‌نخورده می‌مانند.
   updateHUD();
-  flushProgress();   // واژه‌ی کشف‌شده و سکه‌ی کسرشده بی‌درنگ روی دیسک می‌نشینند
-  showWordShowcase(displayWord(word), info);
-  SFX.targetChime(info.combo, 0);
-
-  // جلوه‌ی ۴۵۰ms فلاش زرین-یاقوتی روی کارت واژه و کاشی‌های منطبق، سپس
-  // شکستن/پر شدن و در صورت آخرین واژه، جریان عادی پیروزی مرحله
-  playRevealSequence(match, info, cells);
+  if (typeof playClueRevealVfx === 'function') {
+    playClueRevealVfx(word, picks);
+  } else {
+    SFX.piggySparkle();
+    triggerHaptic('medium');
+  }
 }
 
 /* ── ۲. راهنمای هوشمند (۲۰ سکه) ────────────────────────────────────────

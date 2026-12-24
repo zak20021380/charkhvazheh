@@ -208,6 +208,7 @@ function fillWordSlots(group, word, delay) {
   const letters = targetWordLetters(word);
   group.querySelectorAll('.obj-slot').forEach((slot, i) => {
     if (slot.classList.contains('is-filled')) return;
+    slot.classList.remove('obj-slot--clue', 'fx-clue-pop');
     slot.textContent = letters[i] || '';
     slot.style.animationDelay = `${delay + i * 70}ms`;
     slot.classList.add('is-filled');
@@ -286,14 +287,27 @@ function buildObjectiveSlots() {
     const word = group.dataset.word;
     const filled = state.foundTargets.has(word);
     group.classList.toggle('is-done', filled);
+    const slotEls = group.querySelectorAll('.obj-slot');
 
     if (!filled) {
-      group.querySelectorAll('.obj-slot').forEach(slot => {
+      const letters = targetWordLetters(word);
+      const clueSet = new Set(revealedClueIndices(word));
+      slotEls.forEach((slot, i) => {
         slot.classList.remove('is-filled');
-        slot.textContent = '';
+        if (clueSet.has(i)) {
+          slot.classList.add('obj-slot--clue');
+          slot.textContent = letters[i] || '';
+        } else {
+          slot.classList.remove('obj-slot--clue', 'fx-clue-pop');
+          slot.textContent = '';
+        }
       });
-    } else if (rebuilt) {
-      fillWordSlots(group, word, 0);
+    } else {
+      const hasClueSlots = Array.from(slotEls).some(slot => slot.classList.contains('obj-slot--clue'));
+      if (rebuilt || hasClueSlots) {
+        slotEls.forEach(slot => slot.classList.remove('obj-slot--clue', 'fx-clue-pop'));
+        fillWordSlots(group, word, 0);
+      }
     }
   });
 }
@@ -304,6 +318,12 @@ function revealWordSlots(word) {
   if (!group) return false;
   group.classList.add('is-done');
   group.setAttribute('aria-label', displayWord(word));
+  if (state.revealedClues && typeof state.revealedClues === 'object') {
+    delete state.revealedClues[normalizeWord(word)];
+  }
+  group.querySelectorAll('.obj-slot').forEach(slot => {
+    slot.classList.remove('obj-slot--clue', 'fx-clue-pop');
+  });
   fillWordSlots(group, word, 0);
   return true;
 }
@@ -968,7 +988,7 @@ const ACTION_TOAST_ICONS = {
 
 function actionToastKind(message) {
   const text = String(message || '');
-  if (/کشف واژه|آشکارسازی|آذرخش/.test(text)) return 'reveal';
+  if (/کشف واژه|کشف حرف|آشکارسازی|آذرخش/.test(text)) return 'reveal';
   if (/بُر|بر زد|بازچینی|کاشی‌ها|چینش مجدد/.test(text)) return 'shuffle';
   return 'gold';
 }
@@ -1348,7 +1368,7 @@ function bindEvents() {
   window.addEventListener('touchend', onPointerUp, { passive: true });
   window.addEventListener('touchcancel', onPointerUp, { passive: true });
 
-  // دکمه‌های قدرت کمکی: چینش مجدد (۱۵) — راهنما (۲۰) — کشف واژه (۴۰)
+  // دکمه‌های قدرت کمکی: چینش مجدد (۱۵) — راهنما (۲۰) — کشف حرف (۴۰)
   document.getElementById('btnReveal').addEventListener('click', triggerRevealWord);
   document.getElementById('btnHint').addEventListener('click', triggerHint);
   document.getElementById('btnShuffle').addEventListener('click', triggerShuffle);
@@ -1765,6 +1785,7 @@ function beginPractice(level) {
       boardNonce: state.boardNonce,
       levelScore: state.levelScore,
       foundTargets: new Set(state.foundTargets),
+      revealedClues: normalizeRevealedClues(state.revealedClues),
       claimedWords: new Set(state.claimedWords),
       recentTargetWords: state.recentTargetWords.slice()
     };
@@ -1793,6 +1814,7 @@ function exitPracticeMode() {
     state.boardNonce = snapshot.boardNonce;
     state.levelScore = snapshot.levelScore;
     state.foundTargets = new Set(snapshot.foundTargets);
+    state.revealedClues = normalizeRevealedClues(snapshot.revealedClues);
     state.claimedWords = new Set(snapshot.claimedWords);
     if (Array.isArray(snapshot.recentTargetWords)) {
       state.recentTargetWords = snapshot.recentTargetWords.slice();

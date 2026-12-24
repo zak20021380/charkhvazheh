@@ -304,101 +304,230 @@ test('everyday four-letter bonus words are detected on any stage and fill the pi
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// کشف واژه (۴۰ سکه): آشکارسازی فوری یک واژه‌ی هدف با یک ضربه — بدون هدف‌گیری
-// دومرحله‌ای، با مسیر واقعی کشف واژه، پر شدن مجدد بدون آبشار و پیروزی مرحله.
+// کشف حرف (۴۰ سکه): آشکارسازی ۱ تا ۲ حرف راهنما در سینی هدف — بدون حل
+// خودکار واژه، بدون امتیاز/شکستن/پر شدن تخته و بدون پیروزی مرحله.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('کشف واژه costs 40 coins, reveals the target word, clears its tiles, and refills without a cascade', () => {
+test('کشف حرف reveals one clue letter for a 3-letter target without solving, scoring, clearing, or winning', () => {
   const g = game();
-  const word = 'درخت';
+  const word = 'ابر';
   const N = 4;
   const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
-  const cells = [...word].map((letter, k) => {
-    const r = 1, c = N - 1 - k;
-    matrix[r][c] = letter;
-    return { r, c };
-  });
+  [...word].forEach((letter, k) => { matrix[1][N - 1 - k] = letter; });
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
     state.coins = 100; state.levelScore = 0;
-    state.targetWords = ['درخت', 'جنگل'];
+    state.targetWords = ['ابر'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {};
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
     fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
-    planSolvableRefill = __originals.planSolvableRefill;
+    SFX.victoryFanfare = () => {};
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    pendingVictory = null;
     let scanCalls = 0;
     const realScan = resolveBoardScan;
     resolveBoardScan = (...args) => { scanCalls++; return realScan(...args); };
+    let refillCalls = 0;
     const realGravity = applyGravityAndRefill;
-    applyGravityAndRefill = (...args) => {
-      globalThis.__cleared = state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile ? [] : [{ r, c }]));
-      globalThis.__claimedAtRefill = Array.from(state.claimedWords);
-      return realGravity(...args);
-    };
-    globalThis.__scanCalls = () => scanCalls;`);
+    applyGravityAndRefill = (...args) => { refillCalls++; return realGravity(...args); };
+    let scoreCalls = 0;
+    const realScore = scoreMatch;
+    scoreMatch = (...args) => { scoreCalls++; return realScore(...args); };
+    globalThis.__counts = () => ({ scanCalls, refillCalls, scoreCalls });`);
+  const beforeGrid = g.json('state.grid.map(row => row.map(t => t.letter))');
 
   g.run('triggerRevealWord()');
   assert.equal(g.run('state.coins'), 60, 'exactly 40 coins are deducted in one tap');
-  assert.equal(g.run('state.mode'), 'POPPING');
-  assert.equal(g.run('state.inputLocked'), true);
-  assert.deepEqual(g.json('Array.from(state.foundTargets)'), [word], 'next unfound target word is marked found');
-  assert.ok(g.run('state.levelScore') > 0, 'stage score updates through the real discovery pipeline');
-  assert.equal(g.run('state.claimedWords.has(normalizeWord("درخت"))'), true);
+  assert.equal(g.run('state.mode'), 'IDLE', 'board stays idle');
+  assert.equal(g.run('state.inputLocked'), false, 'board input stays unlocked');
+  assert.equal(g.run('state.foundTargets.size'), 0, 'the target word is not marked found');
+  assert.equal(g.run('state.claimedWords.size'), 0, 'the word is not claimed');
+  assert.equal(g.run('state.levelScore'), 0, 'no score is awarded');
+  assert.equal(g.run('state.level'), 12, 'stage does not advance');
+  assert.equal(g.run('pendingVictory'), null, 'no victory is triggered');
+  assert.deepEqual(g.json('state.grid.map(row => row.map(t => t.letter))'), beforeGrid,
+    'board tiles are untouched');
+  assert.deepEqual(g.json('__counts()'), { scanCalls: 0, refillCalls: 0, scoreCalls: 0 },
+    'no scan, refill, or scoreMatch runs');
+  const firstClues = g.json('state.revealedClues["ابر"]');
+  assert.equal(firstClues.length, 1, 'a 3-letter word reveals exactly one clue letter per tap');
+  assert.ok(firstClues[0] >= 0 && firstClues[0] < word.length);
+  assert.ok(firstClues.length < word.length, 'at least one letter stays hidden');
 
-  // A second tap while the reveal is animating/locked is ignored (no double charge)
+  // Second tap reveals the second (and final) clue letter; one letter still stays hidden.
   g.run('triggerRevealWord()');
-  assert.equal(g.run('state.coins'), 60);
-  assert.equal(g.run('state.mode'), 'POPPING');
+  assert.equal(g.run('state.coins'), 20);
+  const secondClues = g.json('state.revealedClues["ابر"]');
+  assert.equal(secondClues.length, 2, '3-letter word caps at two revealed clue letters');
+  assert.equal(new Set(secondClues).size, 2, 'revealed indices are unique');
+  assert.ok(secondClues.length < word.length, 'one letter always remains hidden');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.levelScore'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+  assert.deepEqual(g.json('state.grid.map(row => row.map(t => t.letter))'), beforeGrid);
 
-  g.frame(460);   // پایان فلاش ۴۵۰ms ⇒ شکستن کاشی‌های منطبق و پر شدن
-  assert.deepEqual(g.json('__cleared').map(c => `${c.r}.${c.c}`).sort(),
-    cells.map(c => `${c.r}.${c.c}`).sort(), 'only the matching word tiles are cleared');
-  assert.deepEqual(g.json('__claimedAtRefill'), [word]);
-  assert.equal(g.run('state.mode'), 'FALLING');
-
-  for (let i = 0; i < 200 && g.run('state.mode') !== 'IDLE'; i++) g.frame(16);
-  assert.equal(g.run('state.mode'), 'IDLE');
-  assert.equal(g.run('state.inputLocked'), false);
-  assert.equal(g.run('state.grid.length'), 4);
-  assert.equal(g.run('state.grid.flat().filter(t => !t).length'), 0, 'cleared cells are refilled');
-  assert.equal(g.run('__scanCalls()'), 0, 'no auto-cascade scan runs after the refill');
-  assert.deepEqual(g.json('Array.from(state.foundTargets)'), [word], 'no other target was auto-found');
-  assert.equal(g.run('state.claimedWords.size'), 1, 'the refill never auto-claims a word');
-  assert.deepEqual(g.json(`(() => {
-    const needs = targetWordLetterNeeds(state.targetWords);
-    const counts = {};
-    state.grid.forEach(row => row.forEach(t => { counts[t.letter] = (counts[t.letter] || 0) + 1; }));
-    return Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs));
-  })()`), [], 'the 4×4 letter cap still holds after the reveal refill');
+  // Third tap: no revealable clue slots left ⇒ friendly toast, no coin deduction.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 20, 'exhausted clues never charge coins');
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
+  const toasts = g.run('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('pendingVictory'), null);
 });
 
-test('revealing the last unfound target word triggers the normal stage victory flow after the reveal', () => {
+test('کشف حرف reveals two clue letters for 4- and 5-letter targets and always leaves at least one hidden', () => {
+  for (const word of ['درخت', 'باران']) {
+    const g = game();
+    const N = word.length === 5 ? 5 : 4;
+    const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
+    g.sandbox.testMatrix = matrix;
+    g.run(`gridSize = ${N};
+      state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+      state.coins = 200; state.levelScore = 0;
+      state.targetWords = ['${word}'];
+      state.foundTargets = new Set(); state.claimedWords = new Set();
+      state.scoredSignatures = new Set(); state.stageBonusWords = [];
+      state.revealedClues = {};
+      state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+      window.__toasts = [];
+      showToast = (msg, type) => window.__toasts.push({ msg, type });
+      fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+      SFX.victoryFanfare = () => {};
+      checkLevelCompletion = __originals.checkLevelCompletion;
+      scheduleVictoryFinale = () => {};
+      pulseStageClearCard = () => {};
+      pendingVictory = null;`);
+    const beforeGrid = g.json('state.grid.map(row => row.map(t => t.letter))');
+
+    g.run('triggerRevealWord()');
+    assert.equal(g.run('state.coins'), 160, `${word}: 40 coins deducted`);
+    const first = g.json(`state.revealedClues['${word}']`);
+    assert.equal(first.length, 2, `${word}: first tap reveals two clue letters`);
+    assert.ok(first.length < word.length, `${word}: at least one letter stays hidden`);
+    assert.equal(g.run('state.foundTargets.size'), 0, `${word}: not marked found`);
+    assert.equal(g.run('state.levelScore'), 0, `${word}: no score`);
+    assert.equal(g.run('state.mode'), 'IDLE');
+    assert.equal(g.run('pendingVictory'), null);
+    assert.deepEqual(g.json('state.grid.map(row => row.map(t => t.letter))'), beforeGrid);
+
+    g.run('triggerRevealWord()');
+    assert.equal(g.run('state.coins'), 120);
+    const second = g.json(`state.revealedClues['${word}']`);
+    assert.equal(second.length, word.length - 1, `${word}: caps at word.length - 1 revealed letters`);
+    assert.equal(new Set(second).size, second.length, `${word}: unique indices`);
+    second.forEach(idx => assert.ok(Number.isInteger(idx) && idx >= 0 && idx < word.length));
+    assert.ok(second.length < word.length, `${word}: at least one letter remains hidden`);
+    assert.equal(g.run('state.foundTargets.size'), 0);
+    assert.equal(g.run('state.levelScore'), 0);
+    assert.equal(g.run('pendingVictory'), null);
+
+    g.run('triggerRevealWord()');
+    assert.equal(g.run('state.coins'), 120, `${word}: no charge when no clue slots remain`);
+    assert.equal(g.run(`state.revealedClues['${word}'].length`), word.length - 1);
+    const toasts = g.run('window.__toasts');
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');
+  }
+});
+
+test('کشف حرف moves to the next unfound target word once the first word has no revealable clue slots', () => {
   const g = game();
   const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 200; state.levelScore = 0;
+    state.targetWords = ['ابر', 'درخت'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {};
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    pendingVictory = null;`);
+
+  g.run('triggerRevealWord()');
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 120);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
+  assert.equal(g.run('state.revealedClues["درخت"]'), undefined, 'second word waits until the first is exhausted');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 80);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 2, 'next unfound target word receives the clues');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.levelScore'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 40);
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 3);
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 40, 'no charge once every target word has no revealable slots');
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.levelScore'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+  const toasts = g.run('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');
+});
+
+test('finding a word manually after clue reveals works normally and transitions it to found', () => {
+  const g = game();
+  const word = 'ابر';
+  const N = 4;
+  const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
+  [...word].forEach((letter, k) => { matrix[1][N - 1 - k] = letter; });
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
     state.coins = 100; state.levelScore = 0;
     state.targetWords = ['ابر']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {};
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
     fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
     SFX.victoryFanfare = () => {};
     checkLevelCompletion = __originals.checkLevelCompletion;
     scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
     pendingVictory = null;`);
 
   g.run('triggerRevealWord()');
-  assert.equal(g.run('state.coins'), 60);
-  assert.equal(g.run('state.mode'), 'POPPING');
-  assert.equal(g.run('pendingVictory'), null, 'victory waits until the reveal animation finishes');
-  assert.equal(g.run('state.level'), 12);
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 20);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('pendingVictory'), null, 'revealing clues never wins the stage');
 
-  g.frame(460);   // پایان فلاش آشکارسازی ⇒ جریان عادی پایان مرحله
+  // Player now forms the word on the board and slides: the normal scan finds it.
+  g.run('resolveBoardScan()');
+  g.frame(760);   // ضربه ۱ — قفل و نمایش
+  g.frame(330);   // ضربه ۲ — متلاشی شدن
+  for (let i = 0; g.pendingFrames && i < 200; i++) g.frame(16);
+
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), [word], 'manual find marks the word found');
+  assert.ok(g.run('state.levelScore') > 0, 'manual find scores normally');
+  assert.equal(g.run('state.revealedClues["ابر"]'), undefined, 'clue entry is cleared once the word is found');
   assert.equal(g.run('state.mode'), 'VICTORY_WAIT');
-  assert.equal(g.run('state.inputLocked'), true);
+  assert.equal(g.run('state.level'), 13, 'normal stage victory advances the level');
+  assert.equal(g.run('state.coins'), 20 + 18, 'normal stage reward is paid after the clue spend');
   assert.deepEqual(g.json('pendingVictory'), {
     level: 12,
     reward: 18,
@@ -408,8 +537,6 @@ test('revealing the last unfound target word triggers the normal stage victory f
     bonus: 0,
     score: g.run('state.levelScore')
   });
-  assert.equal(g.run('state.level'), 13, 'stage completion advances the level');
-  assert.equal(g.run('state.coins'), 60 + 18, 'the stage reward is paid after the 40-coin spend');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

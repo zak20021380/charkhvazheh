@@ -499,6 +499,20 @@ canvas#boardCanvas:active {
   pointer-events: none;
 }
 
+/* خانه‌ی حرف راهنما (کشف حرف): عاجی گرم با حاشیه‌ی کهربایی و حرف تیره —
+   به‌روشنی از کاشی زرینِ حل‌شده‌ی .is-filled جداست */
+.obj-slot.obj-slot--clue:not(.is-filled) {
+  color: #3A1D05;
+  background: linear-gradient(180deg, #FFF6DE 0%, #F7D9A0 100%);
+  border: 1.5px solid #E8A93C;
+  box-shadow:
+    0 3px 0 #C98A2E,
+    0 5px 8px rgba(7, 16, 41, 0.28),
+    inset 0 1px 0 #FFFFFF;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.obj-slot.obj-slot--clue::after { opacity: 0; }
+
 /* خانه‌ی کشف‌شده: کاشی مینیاتوری چوب بلوط عسلیِ حکاکی‌شده، هم‌جنس تخته‌ی اصلی */
 .obj-slot.is-filled {
   color: #230E03;
@@ -628,6 +642,30 @@ canvas#boardCanvas:active {
 @media (prefers-reduced-motion: reduce) {
   .obj-word.fx-reveal-flash,
   .obj-word.fx-reveal-flash .obj-slot.is-filled { animation-duration: 1ms; }
+}
+
+/* ── پاپ کوتاه حرف راهنمای تازه‌روشده (کشف حرف) ───────────────────────── */
+.obj-slot.fx-clue-pop {
+  animation: clueSlotPop 520ms cubic-bezier(0.2, 1.35, 0.36, 1) backwards;
+}
+@keyframes clueSlotPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotateY(-72deg);
+    box-shadow: 0 0 0 0 rgba(255, 196, 86, 0);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.18) rotateY(8deg);
+    box-shadow: 0 0 14px 3px rgba(255, 196, 86, 0.9), 0 3px 0 #C98A2E;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotateY(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obj-slot.fx-clue-pop { animation-duration: 1ms; }
 }
 
 /* ================================================================
@@ -1663,6 +1701,26 @@ canvas#boardCanvas.canvas-shuffle-pop {
 }
 #game-screen .obj-slots--compact .obj-slot.is-filled {
   box-shadow: 0 2px 0 #AD6507, 0 3px 6px rgba(7, 16, 41, .3), inset 0 1px 0 #FFF8D6;
+}
+/* خانه‌ی حرف راهنما (کشف حرف) روی شیشه‌ی بازی: کاشی عاجی-کهربایی با رینگ زرین */
+#game-screen .obj-slot.obj-slot--clue:not(.is-filled) {
+  color: #3A1D05;
+  background: linear-gradient(180deg, #FFF8E6 0%, #F6D79A 100%);
+  border: 1.5px solid #E8A93C;
+  box-shadow:
+    0 3px 0 #C98A2E,
+    0 5px 8px rgba(7, 16, 41, 0.28),
+    inset 0 0 0 1px rgba(255, 244, 214, 0.85),
+    inset 0 1px 0 #FFFFFF;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+#game-screen .obj-slot.obj-slot--clue::after { content: none; }
+#game-screen .obj-slots--compact .obj-slot.obj-slot--clue:not(.is-filled) {
+  box-shadow:
+    0 2px 0 #C98A2E,
+    0 3px 6px rgba(7, 16, 41, 0.28),
+    inset 0 0 0 1px rgba(255, 244, 214, 0.85),
+    inset 0 1px 0 #FFFFFF;
 }
 
 /* ── جشن پایانی چهارحالته: تاج زرینِ مدالیون مرحله (حالت D — گرداب) ──

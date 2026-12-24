@@ -726,6 +726,7 @@ function goldenInstallBoard(letters, foundTargets) {
   state.foundTargets = new Set(foundTargets || []);
   state.scoredSignatures = new Set();
   state.claimedWords = new Set(state.foundTargets);
+  state.revealedClues = {};
   state.levelScore = 0;
   // NOTE: levelWords / levelLongWords / stageBonusWords / recentWords belong to
   // the campaign stage summary and are never touched here, so the campaign
@@ -1068,6 +1069,7 @@ function royalStartDailyChallenge() {
       boardNonce: state.boardNonce,
       levelScore: state.levelScore,
       foundTargets: new Set(state.foundTargets),
+      revealedClues: normalizeRevealedClues(state.revealedClues),
       claimedWords: new Set(state.claimedWords)
     };
     dailyRuntime.savedLastBuilt = {
