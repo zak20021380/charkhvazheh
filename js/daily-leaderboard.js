@@ -41,6 +41,20 @@ const DAILY_SCORE_DAILY = 250;
 const DAILY_EPOCH_UTC = Date.UTC(2025, 2, 21);   // 1 Farvardin 1404 → challenge #1
 const DAILY_STORE_HISTORY = 120;
 
+/* ── Tonight's Best mock dataset ("برترین‌های امشب") ─────────────────────────
+ * TOGGLE: USE_DAILY_LEADERBOARD_MOCK
+ *   true  → merges 7 mock winners (3/3 solved) IN MEMORY ONLY into today's
+ *           "برترین‌های امشب" tab inside #dailyModal so podium crowns, ranked
+ *           rows, move/time badges and mobile scrolling can be inspected before
+ *           connecting Supabase.
+ *   false → disables mocks completely; list shows only real (or future remote)
+ *           entries immediately.
+ * NEVER persisted: mock entries are merged in fetchDailyLeaderboard() AFTER
+ * localStorage is read and are never written back to localStorage. Turning this
+ * flag to false (or switching fetchDailyLeaderboard to Supabase) leaves zero
+ * stale mock data behind. */
+const USE_DAILY_LEADERBOARD_MOCK = true;
+
 /* ── Midnight 12-Move constants ─────────────────────────────────────────── */
 const GOLDEN_SIZE = 4;
 const GOLDEN_MAX_MOVES = 12;
@@ -1569,6 +1583,44 @@ const DAILY_LB_PREFIX = 'charkhvazheh_daily_lb_';
 const DAILY_LB_TOP_ROWS = 10;
 const dailyLeaderboardView = { tab: 'challenge', request: 0, submitError: false };
 
+// ۷ برنده‌ی نمونه (همه ۳ از ۳) فقط برای بازبینی بصری «برترین‌های امشب» تحت USE_DAILY_LEADERBOARD_MOCK.
+// #2 و #3 عمداً ۶ حرکت برابر با زمان‌های ۵۴ و ۷۳ ثانیه دارند تا تای‌بریک زمان دیده شود؛
+// minuteOffset هم completedAt (زمان ثبت / submittedAt) را به ترتیب صعودی می‌چیند تا لایه‌ی سوم تای‌بریک هم مشخص باشد.
+const DAILY_LB_MOCK_PLAYERS = [
+  { name: 'آرشام پارسی', movesUsed: 5, seconds: 42, minuteOffset: 14 },
+  { name: 'نیلوفر آذری', movesUsed: 6, seconds: 54, minuteOffset: 27 },
+  { name: 'کاوه راد', movesUsed: 6, seconds: 73, minuteOffset: 39 },
+  { name: 'سپیده تهرانی', movesUsed: 7, seconds: 88, minuteOffset: 55 },
+  { name: 'بهرام زندی', movesUsed: 8, seconds: 115, minuteOffset: 78 },
+  { name: 'مهسا شیرازی', movesUsed: 9, seconds: 144, minuteOffset: 112 },
+  { name: 'پرهام کیانی', movesUsed: 11, seconds: 189, minuteOffset: 149 }
+];
+
+// تای‌بریک سه‌سطحه‌ی مشترک برای همه‌ی ورودی‌ها (واقعی و نمونه): moves → time (durationMs) → submittedAt (completedAt)
+function compareDailyLeaderboardEntries(a, b) {
+  return a.movesUsed - b.movesUsed || a.durationMs - b.durationMs || a.completedAt - b.completedAt;
+}
+
+// خروجی هم‌شِمای رکوردهای واقعی؛ تابع خالص و بدون هیچ خواندن/نوشتن روی localStorage.
+function getDailyLeaderboardMockEntries(dateKey) {
+  const parts = String(dateKey || '').split('-').map(Number);
+  const midnight = parts.length === 3 && parts.every(Number.isFinite)
+    ? new Date(parts[0], parts[1] - 1, parts[2]).getTime()
+    : Date.now();
+  const now = Date.now();
+  const total = DAILY_LB_MOCK_PLAYERS.length;
+  return DAILY_LB_MOCK_PLAYERS.map((mock, index) => ({
+    id: `mock:daily:${dateKey}:${index + 1}`,
+    name: mock.name,
+    movesUsed: mock.movesUsed,
+    durationMs: mock.seconds * 1000,
+    // زمان ثبت همیشه مثبت، در گذشته و دقیقاً صعودی (کمینه‌ی دو دنباله‌ی اکیداً صعودی)
+    completedAt: Math.min(midnight + mock.minuteOffset * 60000, now - (total - index) * 60000),
+    medal: goldenMedalForMoves(mock.movesUsed),
+    isCurrentUser: false
+  }));
+}
+
 // TODO: Supabase hook — replace only these two async repository bodies.
 // Server integration must verify Telegram initData, 3/3 completion and timing,
 // enforce UNIQUE(dateKey, id), and use server time; localStorage is not trusted.
@@ -1579,9 +1631,25 @@ async function fetchDailyLeaderboard(dateKey) {
   const entries = raw ? JSON.parse(raw) : [];
   if (!Array.isArray(entries)) throw new Error('Invalid daily leaderboard');
   const player = getDailyPlayerIdentity();
-  return entries.filter(isValidDailyLeaderboardEntry)
+  const seenIds = new Set();
+  const merged = [];
+  for (const entry of entries) {
+    if (!isValidDailyLeaderboardEntry(entry) || seenIds.has(entry.id)) continue;
+    seenIds.add(entry.id);
+    merged.push(entry);
+  }
+  // ادغام صرفاً در حافظه: localStorage فقط رکورد واقعی بازیکن را دارد و هرگز داده‌ی نمونه نمی‌گیرد.
+  if (USE_DAILY_LEADERBOARD_MOCK) {
+    for (const mock of getDailyLeaderboardMockEntries(dateKey)) {
+      if (!seenIds.has(mock.id)) {
+        seenIds.add(mock.id);
+        merged.push(mock);
+      }
+    }
+  }
+  return merged
     .map(entry => ({ ...entry, isCurrentUser: entry.id === player.id }))
-    .sort((a, b) => a.movesUsed - b.movesUsed || a.durationMs - b.durationMs || a.completedAt - b.completedAt);
+    .sort(compareDailyLeaderboardEntries);
 }
 
 async function submitDailyLeaderboardScore(dateKey, entry) {
