@@ -377,20 +377,26 @@ function playMatchLock(cells, onDone) {
 
   const t0 = performance.now();
   function step(now) {
-    const p = Math.min(1, (now - t0) / MATCH_LOCK_MS);
-    const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
+    try {
+      const p = Math.min(1, (now - t0) / MATCH_LOCK_MS);
+      const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
 
-    items.forEach(item => {
-      item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
-      item.tile.flash = 0.18 + 0.3 * breath;
-    });
-    wakeBoardLoop();
+      items.forEach(item => {
+        item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
+        item.tile.flash = 0.18 + 0.3 * breath;
+      });
+      wakeBoardLoop();
 
-    if (p < 1) {
-      requestAnimationFrame(step);
-      return;
+      if (p < 1) {
+        requestAnimationFrame(step);
+        return;
+      }
+      onDone();
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای قفل واژه؛ بازگردانی جریان:', err);
+      ensureBoardFilled();
+      finishCascade();
     }
-    onDone();
   }
 
   requestAnimationFrame(step);
@@ -413,35 +419,46 @@ function shatterMatchedCells(cells, onDone) {
   lockBoardInput();
   wakeBoardLoop();
 
+  if (!items.length) {
+    if (onDone) onDone();
+    return;
+  }
+
   const t0 = performance.now();
   function step(now) {
-    const p = Math.min(1, (now - t0) / SHATTER_MS);
-    const scale = 1 + (SHATTER_SCALE - 1) * easeOutCubic(p);
-    items.forEach(item => {
-      item.tile.scale = scale;
-      item.tile.flash = 0.45 + 0.55 * p;
-    });
-    wakeBoardLoop();
+    try {
+      const p = Math.min(1, (now - t0) / SHATTER_MS);
+      const scale = 1 + (SHATTER_SCALE - 1) * easeOutCubic(p);
+      items.forEach(item => {
+        item.tile.scale = scale;
+        item.tile.flash = 0.45 + 0.55 * p;
+      });
+      wakeBoardLoop();
 
-    if (p < 1) {
-      requestAnimationFrame(step);
-      return;
-    }
-
-    const L = getBoardLayout();
-    items.forEach(item => {
-      const center = boardToViewport(
-        L.x + item.cell.c * L.pitch + L.tile / 2,
-        L.y + item.cell.r * L.pitch + L.tile / 2
-      );
-      fxShards(center.x, center.y, L.tile * center.s);   // ترکش چوب
-      fxSparks(center.x, center.y, 7, 0.62);             // جرقه‌ی طلایی
-      if (state.grid[item.cell.r][item.cell.c] === item.tile) {
-        state.grid[item.cell.r][item.cell.c] = null;
+      if (p < 1) {
+        requestAnimationFrame(step);
+        return;
       }
-    });
 
-    if (onDone) onDone();
+      const L = getBoardLayout();
+      items.forEach(item => {
+        const center = boardToViewport(
+          L.x + item.cell.c * L.pitch + L.tile / 2,
+          L.y + item.cell.r * L.pitch + L.tile / 2
+        );
+        fxShards(center.x, center.y, L.tile * center.s);   // ترکش چوب
+        fxSparks(center.x, center.y, 7, 0.62);             // جرقه‌ی طلایی
+        if (state.grid[item.cell.r] && state.grid[item.cell.r][item.cell.c] === item.tile) {
+          state.grid[item.cell.r][item.cell.c] = null;
+        }
+      });
+
+      if (onDone) onDone();
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای شکستن کاشی‌ها؛ بازگردانی جریان:', err);
+      ensureBoardFilled();
+      finishCascade();
+    }
   }
 
   requestAnimationFrame(step);
@@ -663,24 +680,83 @@ function runCascadeCycle(depth) {
   playMatchSequence(matches, depth);
 }
 
+// اطمینان قطعی: هیچ خانه‌ی خالی (null) روی تخته‌ی نشسته باقی نمی‌ماند
+function ensureBoardFilled() {
+  if (!Array.isArray(state.grid) || !state.grid.length) return;
+  const N = gridSize;
+  for (let r = 0; r < N; r++) {
+    if (!Array.isArray(state.grid[r])) state.grid[r] = [];
+    for (let c = 0; c < N; c++) {
+      const tile = state.grid[r][c];
+      if (tile && tile.letter) continue;
+      const fresh = createTile(pickCleanFillerLetter(Math.random, [], []), r, c);
+      fresh.yOffset = 0;
+      fresh.dropFrom = 0;
+      fresh.bounceAt = -1;
+      fresh.scale = 1;
+      fresh.matched = false;
+      fresh.locked = false;
+      fresh.flash = 0;
+      state.grid[r][c] = fresh;
+    }
+  }
+}
+
 // تخته به حالت پایدار رسید: ورودی فوراً آزاد می‌شود
 function finishCascade() {
+  ensureBoardFilled();
   state.cascadeDepth = 0;
   state.mode = 'IDLE';
   unlockBoardInput();
-  updateHUD();
-  saveProgress();
+  try {
+    updateHUD();
+  } catch (err) {
+    console.error('[چرخ‌واژه] به‌روزرسانی HUD ناموفق بود:', err);
+  }
+  try {
+    saveProgress();
+  } catch (err) {
+    console.error('[چرخ‌واژه] ذخیره‌ی پیشرفت ناموفق بود:', err);
+  }
   // Daily Challenge: sync the exact settled board / found words / move log
   // after every slide's cascade (refills included) before victory checks.
-  if (typeof onDailyCascadeSettled === 'function') onDailyCascadeSettled();
-  checkLevelCompletion();
+  if (typeof onDailyCascadeSettled === 'function') {
+    try {
+      onDailyCascadeSettled();
+    } catch (err) {
+      console.error('[چرخ‌واژه] همگام‌سازی چالش روزانه ناموفق بود:', err);
+    }
+  }
+  try {
+    checkLevelCompletion();
+  } catch (err) {
+    console.error('[چرخ‌واژه] بررسی پایان مرحله ناموفق بود:', err);
+  }
+  // اگر گوی طلاییِ واژه‌ی هدف به هر دلیلی نرسید، پیروزی مرحله هرگز
+  // پشت صف انتظار گوی‌ها گیر نکند.
+  if (typeof slotRevealQueue !== 'undefined' && slotRevealQueue > 0 &&
+      typeof allTargetsFound === 'function' && allTargetsFound() &&
+      state.mode === 'IDLE') {
+    setTimeout(() => {
+      if (state.mode === 'IDLE' && allTargetsFound()) {
+        slotRevealQueue = 0;
+        checkLevelCompletion();
+      }
+    }, 1500);
+  }
 }
 
 function resolveBoardScan(isChain = false) {
   // Daily Challenge reuses the exact same Rubik word-finding scan, shatter,
   // gravity and solvable refill loop as the normal campaign.
   // هر لغزش کل تخته (همه‌ی ردیف‌ها و ستون‌ها) اسکن می‌شود.
-  runCascadeCycle(isChain ? 1 : 0);
+  try {
+    runCascadeCycle(isChain ? 1 : 0);
+  } catch (err) {
+    console.error('[چرخ‌واژه] خطای اسکن تخته؛ بازگردانی جریان:', err);
+    ensureBoardFilled();
+    finishCascade();
+  }
 }
 
 
@@ -705,6 +781,25 @@ function cloneCells(cells) {
     letter: cell.letter,
     isTarget: cell.isTarget
   })));
+}
+
+// پر کردن قطعی هر خانه‌ی خالیِ ماتریس برنامه با حرف پرکننده‌ی تمیز
+function fillEmptyPlannedCells(cells, N, rand, goalWords) {
+  const context = [];
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (cells[r][c] && cells[r][c].letter) context.push(cells[r][c].letter);
+    }
+  }
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (cells[r][c] && cells[r][c].letter) continue;
+      const ch = pickCleanFillerLetter(rand, context, goalWords);
+      context.push(ch);
+      cells[r][c] = { letter: ch, isTarget: false };
+    }
+  }
+  return cells;
 }
 
 // آیا واژه با همان منطق تشخیص بازی (همه‌ی زیررشته‌های معتبر، راست‌به‌چپ)
@@ -759,6 +854,57 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     }
     return context;
   };
+
+  // ۰) همه‌ی واژه‌های هدف پیش از این پر شدن پیدا شده‌اند (واژه‌ی پایانی همین
+  //    موج): دیگر واژه‌ای برای کاشت یا برهم‌زدن نیست. فقط خانه‌های تازه را با
+  //    پرکننده‌ی تمیز پر می‌کنیم و تخته را بدون واژه‌ی ازپیش‌آماده تحویل
+  //    می‌دهیم تا جریان پیروزی مرحله هرگز معلق نماند.
+  if (!remaining.length) {
+    const contextLetters = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (cells[r][c].letter) contextLetters.push(cells[r][c].letter);
+      }
+    }
+    newSlots.forEach(slot => {
+      if (cells[slot.r][slot.c].letter) return;
+      const ch = pickCleanFillerLetter(refillRand, contextLetters, remaining);
+      contextLetters.push(ch);
+      cells[slot.r][slot.c] = { letter: ch, isTarget: false };
+    });
+    fillEmptyPlannedCells(cells, N, refillRand, remaining);
+    if (N === 4) {
+      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, new Set(), newKeys);
+    }
+    // هیچ واژه‌ی تازه‌ای روی خانه‌های پر شده از پیش آماده نماند
+    for (let guard = 0; guard < 16; guard++) {
+      const spots = new Map();
+      scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
+        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
+        if (!match.cells.some(pos => newKeys.has(`${pos.r}.${pos.c}`))) return;
+        match.cells.forEach(pos => {
+          const key = `${pos.r}.${pos.c}`;
+          if (newKeys.has(key)) spots.set(key, pos);
+        });
+      });
+      if (!spots.size) break;
+      let changed = false;
+      spots.forEach(pos => {
+        const previous = cells[pos.r][pos.c];
+        const next = pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining);
+        if (next === previous.letter) return;
+        cells[pos.r][pos.c] = { letter: next, isTarget: false };
+        changed = true;
+      });
+      if (!changed) break;
+    }
+    fillEmptyPlannedCells(cells, N, refillRand, remaining);
+    if (N === 4) {
+      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, new Set(), newKeys);
+    }
+    lastRefillScrambleMoves = [];
+    return cells;
+  }
 
   // ۱) کاشت: ترجیحاً در ردیفِ آزاد و روی خانه‌های تازه (کمترین دستکاری کاشی‌های بازمانده)
   // چندموجی: هر بار حداکثر به تعداد ردیف‌های تخته واژه می‌کاریم تا هر واژه
@@ -912,6 +1058,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   const buildScrambleMoves = (count, rng) => {
     const moves = [];
     const plantedRows = Array.from(rowWords.keys());
+    if (!plantedRows.length) return moves;
     const rounds = Math.max(1, plantedRows.length);
     let axis = rng() < 0.5 ? 'ROW' : 'COL';
     for (let round = 0; round < rounds; round++) {
@@ -1020,7 +1167,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   // مراحل ۱۶ به بعد: حداکثر ۱۲ نامزدِ ۲/۳ لغزشی؛ هر نامزد تنها وقتی پذیرفته
   // می‌شود که هیچ واژه‌ی هدفی از پیش ساخته نباشد و واژه‌های کاشته‌شده هنوز
   // با وارون لغزش‌ها قابل حل باشند.
-  if (scrambleCount >= 2) {
+  if (scrambleCount >= 2 && plantedKeys.size > 0) {
     for (let attempt = 0; attempt < 12; attempt++) {
       restoreCells(cells, solvedSnapshot);
       const moves = buildScrambleMoves(scrambleCount, refillRand);
@@ -1078,6 +1225,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     scrambleMoves = legacyMoves;
   }
 
+  fillEmptyPlannedCells(cells, N, refillRand, remaining);
   lastRefillScrambleMoves = scrambleMoves;
   return cells;
 }
@@ -1093,157 +1241,182 @@ function applyGravityAndRefill(onSettled, options) {
   lockBoardInput();
   wakeBoardLoop();
 
-  // ۱) فشرده‌سازی ستون‌ها: کاشی‌های بازمانده به خانه‌های خالی پایین می‌افتند و
-  //    خانه‌های خالی بالای هر ستون «خانه‌های تازه» می‌شوند
-  const baseCells = emptyCellMatrix(N);
-  const newSlots = [];
-  const survivors = [];
-  const colDelay = c => (N - 1 - c) * REFILL_STAGGER_MS;   // راست‌به‌چپ
+  try {
+    // ۱) فشرده‌سازی ستون‌ها: کاشی‌های بازمانده به خانه‌های خالی پایین می‌افتند و
+    //    خانه‌های خالی بالای هر ستون «خانه‌های تازه» می‌شوند
+    const baseCells = emptyCellMatrix(N);
+    const newSlots = [];
+    const survivors = [];
+    const colDelay = c => (N - 1 - c) * REFILL_STAGGER_MS;   // راست‌به‌چپ
 
-  for (let c = 0; c < N; c++) {
-    let writeRow = N - 1;
-    for (let r = N - 1; r >= 0; r--) {
-      const tile = state.grid[r][c];
-      if (!tile) continue;
-
-      if (writeRow !== r) {
-        state.grid[writeRow][c] = tile;
-        state.grid[r][c] = null;
-        tile.r = writeRow;
-        tile.c = c;
-
-        // مسیر سقوط، تأخیر ستونی و زمان متناسب با همان مسیر
-        const dropRows = writeRow - r;
-        tile.yOffset = -dropRows * pitch;
-        tile.dropFrom = tile.yOffset;
-        tile.dropDelay = colDelay(c);
-        tile.dropDur = DROP_SURVIVOR_MS * (0.62 + 0.38 * (dropRows / N));
-        tile.bounceAt = -1;
-        tile.bounceAmp = 0;
-        tile.scale = 1;
-        tile.matched = false;
-        tile.locked = false;
-        tile.flash = 0;
-      } else {
-        tile.dropFrom = 0;
-        tile.bounceAt = -1;
-        tile.scale = 1;
-        tile.locked = false;
-      }
-
-      baseCells[writeRow][c] = {
-        letter: tile.letter,
-        isTarget: tile.isTarget
-      };
-      survivors.push({ tile, r: writeRow, c });
-      writeRow--;
-    }
-    for (let r = writeRow; r >= 0; r--) newSlots.push({ r, c });
-  }
-
-  // ۲) برنامه‌ریزی حروف: واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه کاشته می‌شوند
-  const planned = planSolvableRefill(baseCells, newSlots, !!opts.quiet);
-  const letters = cellsToLetterMatrix(planned);
-
-  survivors.forEach(item => {
-    const next = letters[item.r][item.c];
-    if (item.tile.letter !== next) {
-      item.tile.letter = next;
-      item.tile.morph = 1;
-    }
-    item.tile.isTarget = planned[item.r][item.c].isTarget;
-  });
-
-  // ۳) کاشی‌های تازه از بالای لبه‌ی بالایی تخته (y < 0) وارد می‌شوند
-  newSlots.forEach(slot => {
-    const tile = createTile(letters[slot.r][slot.c], slot.r, slot.c);
-    tile.isTarget = planned[slot.r][slot.c].isTarget;
-    tile.yOffset = -(slot.r + 1) * pitch;
-    tile.dropFrom = tile.yOffset;
-    tile.dropDelay = DROP_NEW_DELAY_MS + colDelay(slot.c);
-    tile.dropDur = DROP_NEW_MS;
-    tile.bounceAt = -1;
-    tile.bounceAmp = 0;
-    state.grid[slot.r][slot.c] = tile;
-  });
-
-  // ۴) فیزیک سقوط: زمان‌محور با شتاب ملایم جاذبه (p²) + جهش میرای فرود
-  const pending = new Array(N).fill(0);
-  for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
-      const tile = state.grid[r][c];
-      if (tile && tile.dropFrom < 0) pending[c]++;
+      let writeRow = N - 1;
+      for (let r = N - 1; r >= 0; r--) {
+        const tile = state.grid[r] && state.grid[r][c];
+        if (!tile) continue;
+
+        if (writeRow !== r) {
+          state.grid[writeRow][c] = tile;
+          state.grid[r][c] = null;
+          tile.r = writeRow;
+          tile.c = c;
+
+          // مسیر سقوط، تأخیر ستونی و زمان متناسب با همان مسیر
+          const dropRows = writeRow - r;
+          tile.yOffset = -dropRows * pitch;
+          tile.dropFrom = tile.yOffset;
+          tile.dropDelay = colDelay(c);
+          tile.dropDur = DROP_SURVIVOR_MS * (0.62 + 0.38 * (dropRows / N));
+          tile.bounceAt = -1;
+          tile.bounceAmp = 0;
+          tile.scale = 1;
+          tile.matched = false;
+          tile.locked = false;
+          tile.flash = 0;
+        } else {
+          tile.dropFrom = 0;
+          tile.bounceAt = -1;
+          tile.scale = 1;
+          tile.locked = false;
+        }
+
+        baseCells[writeRow][c] = {
+          letter: tile.letter,
+          isTarget: tile.isTarget
+        };
+        survivors.push({ tile, r: writeRow, c });
+        writeRow--;
+      }
+      for (let r = writeRow; r >= 0; r--) newSlots.push({ r, c });
     }
-  }
 
-  const t0 = performance.now();
+    // ۲) برنامه‌ریزی حروف: واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه کاشته می‌شوند
+    let planned;
+    try {
+      planned = planSolvableRefill(baseCells, newSlots, !!opts.quiet);
+    } catch (err) {
+      console.error('[چرخ‌واژه] برنامه‌ریزی پر شدن ناموفق بود؛ پر کردن ساده‌ی تخته:', err);
+      planned = cloneCells(baseCells);
+    }
+    if (!Array.isArray(planned) || planned.length !== N) {
+      planned = cloneCells(baseCells);
+    }
+    fillEmptyPlannedCells(planned, N, Math.random, []);
+    const letters = cellsToLetterMatrix(planned);
 
-  // سقفِ صدای فرود در هر موج: در تخته‌ی ۵×۵ تا پنج ستون پشت سر هم می‌نشستند و
-  // پنج صدای هم‌زمان (هر کدام سه نوسان‌ساز) روی گوشی ترک می‌شد. حداکثر سه
-  // تیک در هر موج کافی است تا ریتم شنیده شود و بار صوتی نصف شود.
-  let landTicksPlayed = 0;
-  const MAX_LAND_TICKS_PER_WAVE = 3;
+    survivors.forEach(item => {
+      const next = letters[item.r][item.c];
+      if (item.tile.letter !== next) {
+        item.tile.letter = next;
+        item.tile.morph = 1;
+      }
+      item.tile.isTarget = !!(planned[item.r][item.c] && planned[item.r][item.c].isTarget);
+    });
 
-  function stepGravity(now) {
-    const elapsed = now - t0;
-    let moving = false;
+    // ۳) کاشی‌های تازه از بالای لبه‌ی بالایی تخته (y < 0) وارد می‌شوند
+    newSlots.forEach(slot => {
+      const tile = createTile(letters[slot.r][slot.c], slot.r, slot.c);
+      tile.isTarget = !!(planned[slot.r][slot.c] && planned[slot.r][slot.c].isTarget);
+      tile.yOffset = -(slot.r + 1) * pitch;
+      tile.dropFrom = tile.yOffset;
+      tile.dropDelay = DROP_NEW_DELAY_MS + colDelay(slot.c);
+      tile.dropDur = DROP_NEW_MS;
+      tile.bounceAt = -1;
+      tile.bounceAmp = 0;
+      state.grid[slot.r][slot.c] = tile;
+    });
 
+    // اطمینان: هیچ خانه‌ی خالی روی تخته نماند
+    ensureBoardFilled();
+
+    // ۴) فیزیک سقوط: زمان‌محور با شتاب ملایم جاذبه (p²) + جهش میرای فرود
+    const pending = new Array(N).fill(0);
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const tile = state.grid[r][c];
-        if (!tile || !(tile.dropFrom < 0)) continue;
-
-        // ستون هنوز در نوبت خودش است (تأخیر ظریف راست‌به‌چپ)
-        if (elapsed < tile.dropDelay) {
-          moving = true;
-          continue;
-        }
-
-        // جهش میرای فرود (فنر خاموش‌شونده)
-        if (tile.bounceAt >= 0) {
-          const bp = (elapsed - tile.bounceAt) / DROP_BOUNCE_MS;
-          if (bp >= 1) {
-            tile.bounceAt = -1;
-            tile.yOffset = 0;
-            tile.dropFrom = 0;
-          } else {
-            tile.yOffset = -tile.bounceAmp * bounceCurve(bp);
-            moving = true;
-          }
-          continue;
-        }
-
-        // سقوط با شتاب ملایم: p² حس جاذبه می‌دهد بدون پرش یک‌باره
-        const p = Math.min(1, (elapsed - tile.dropDelay) / tile.dropDur);
-        tile.yOffset = tile.dropFrom * (1 - p * p);
-
-        if (p >= 1) {
-          tile.yOffset = 0;
-          tile.bounceAt = elapsed;
-          tile.bounceAmp = Math.min(DROP_BOUNCE_PX, 1.2 + tile.dropDur * 0.01);
-          if (--pending[c] === 0 && landTicksPlayed < MAX_LAND_TICKS_PER_WAVE) {
-            landTicksPlayed++;
-            SFX.landTick(N - 1 - c);   // ستون نشست
-          }
-        }
-        moving = true;
+        if (tile && tile.dropFrom < 0) pending[c]++;
       }
     }
 
-    wakeBoardLoop();
+    const t0 = performance.now();
 
-    if (moving) {
-      requestAnimationFrame(stepGravity);
-    } else if (onSettled) {
-      onSettled();
-    } else {
-      // پایان بدون واکنش زنجیره‌ای خودکار: کاشی‌های تازه که نشستند، اسکن
-      // نمی‌شوند؛ واژه‌ی بعدی فقط با لغزش آگاهانه‌ی بعدی بازیکن ساخته می‌شود.
-      finishCascade();
+    // سقفِ صدای فرود در هر موج: در تخته‌ی ۵×۵ تا پنج ستون پشت سر هم می‌نشستند و
+    // پنج صدای هم‌زمان (هر کدام سه نوسان‌ساز) روی گوشی ترک می‌شد. حداکثر سه
+    // تیک در هر موج کافی است تا ریتم شنیده شود و بار صوتی نصف شود.
+    let landTicksPlayed = 0;
+    const MAX_LAND_TICKS_PER_WAVE = 3;
+
+    function stepGravity(now) {
+      try {
+        const elapsed = now - t0;
+        let moving = false;
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const tile = state.grid[r][c];
+            if (!tile || !(tile.dropFrom < 0)) continue;
+
+            // ستون هنوز در نوبت خودش است (تأخیر ظریف راست‌به‌چپ)
+            if (elapsed < tile.dropDelay) {
+              moving = true;
+              continue;
+            }
+
+            // جهش میرای فرود (فنر خاموش‌شونده)
+            if (tile.bounceAt >= 0) {
+              const bp = (elapsed - tile.bounceAt) / DROP_BOUNCE_MS;
+              if (bp >= 1) {
+                tile.bounceAt = -1;
+                tile.yOffset = 0;
+                tile.dropFrom = 0;
+              } else {
+                tile.yOffset = -tile.bounceAmp * bounceCurve(bp);
+                moving = true;
+              }
+              continue;
+            }
+
+            // سقوط با شتاب ملایم: p² حس جاذبه می‌دهد بدون پرش یک‌باره
+            const p = Math.min(1, (elapsed - tile.dropDelay) / tile.dropDur);
+            tile.yOffset = tile.dropFrom * (1 - p * p);
+
+            if (p >= 1) {
+              tile.yOffset = 0;
+              tile.bounceAt = elapsed;
+              tile.bounceAmp = Math.min(DROP_BOUNCE_PX, 1.2 + tile.dropDur * 0.01);
+              if (--pending[c] === 0 && landTicksPlayed < MAX_LAND_TICKS_PER_WAVE) {
+                landTicksPlayed++;
+                SFX.landTick(N - 1 - c);   // ستون نشست
+              }
+            }
+            moving = true;
+          }
+        }
+
+        wakeBoardLoop();
+
+        if (moving) {
+          requestAnimationFrame(stepGravity);
+        } else if (onSettled) {
+          onSettled();
+        } else {
+          // پایان بدون واکنش زنجیره‌ای خودکار: کاشی‌های تازه که نشستند، اسکن
+          // نمی‌شوند؛ واژه‌ی بعدی فقط با لغزش آگاهانه‌ی بعدی بازیکن ساخته می‌شود.
+          finishCascade();
+        }
+      } catch (err) {
+        console.error('[چرخ‌واژه] خطای سقوط کاشی‌ها؛ بازگردانی جریان:', err);
+        ensureBoardFilled();
+        finishCascade();
+      }
     }
-  }
 
-  requestAnimationFrame(stepGravity);
+    requestAnimationFrame(stepGravity);
+  } catch (err) {
+    console.error('[چرخ‌واژه] خطای پر شدن تخته؛ بازگردانی جریان:', err);
+    ensureBoardFilled();
+    finishCascade();
+  }
 }
 
 

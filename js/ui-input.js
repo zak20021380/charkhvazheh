@@ -472,15 +472,25 @@ function checkLevelCompletion() {
   state.mode = 'VICTORY_WAIT';
   lockBoardInput();
   // توقف قطعی کرنومتر چالش روزانه در همان لحظه‌ی حل (پیش از مکث جشن)
-  if (typeof onDailyPuzzleSolved === 'function') onDailyPuzzleSolved();
+  if (typeof onDailyPuzzleSolved === 'function') {
+    try {
+      onDailyPuzzleSolved();
+    } catch (err) {
+      console.error('[چرخ‌واژه] توقف کرنومتر چالش روزانه ناموفق بود:', err);
+    }
+  }
 
   // ۲) ضرب‌آهنگ جشن: درخشش طلایی کارت هدف، کاغذرنگی و فنفار پیروزی
-  pulseStageClearCard(VICTORY_PAUSE_MS);
-  const L = getBoardLayout();
-  const center = boardToViewport(L.W / 2, L.H / 2);
-  fxConfetti({ x: center.x, y: center.y });
-  SFX.victoryFanfare();
-  triggerHaptic('success');   // پیروزی مرحله
+  try {
+    pulseStageClearCard(VICTORY_PAUSE_MS);
+    const L = getBoardLayout();
+    const center = boardToViewport(L.W / 2, L.H / 2);
+    fxConfetti({ x: center.x, y: center.y });
+    SFX.victoryFanfare();
+    triggerHaptic('success');   // پیروزی مرحله
+  } catch (err) {
+    console.error('[چرخ‌واژه] جلوه‌های پیروزی ناموفق بود:', err);
+  }
 
   // پاداش و پیشرفت همین‌جا ثبت می‌شوند تا با بستن صفحه در مکث از دست نروند.
   // پیشرفت واژه‌های هدف و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
@@ -576,12 +586,12 @@ function openVictoryModal() {
   document.getElementById('sumScore').textContent = toPersianNum(summary.score);
 
   const chestRow = document.getElementById('milestoneChestRow');
-  if (summary.isMilestone) {
+  if (summary.isMilestone && chestRow) {
     const milestoneCoinsEl = chestRow.querySelector('span:last-child');
     if (milestoneCoinsEl) milestoneCoinsEl.textContent = `+${toPersianNum(MILESTONE_STAGE_REWARD)} سکه`;
     chestRow.classList.remove('hidden');
     chestRow.classList.add('flex');
-  } else {
+  } else if (chestRow) {
     chestRow.classList.add('hidden');
     chestRow.classList.remove('flex');
   }

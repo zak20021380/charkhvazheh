@@ -665,3 +665,121 @@ test('buildLevelBoard plants multi-wave targets safely on every milestone stage'
     assert.ok(built.count > built.gridSize, `L${level} has more targets than rows`);
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// پایان مرحله با واژه‌ی آخر: تخته هرگز نباید با خانه‌های خالی/حالت POPPING یا
+// FALLING معلق بماند — حتی وقتی واژه‌ی آخر و یک واژه‌ی جایزه هم‌زمان شکسته
+// می‌شوند، «کشف حرف» استفاده شده و مرحله ۳۰ (نقطه‌ی عطف) است.
+// ─────────────────────────────────────────────────────────────────────────────
+
+function level30FinalWordGame(bonusWord) {
+  const g = game();
+  g.run('buildObjectiveSlots = () => {}; resizeCanvas = () => {};');
+  g.run('loadLevel(30)');
+  const targets = g.json('state.targetWords');
+  assert.equal(g.run('gridSize'), 4, 'Level 30 is a 4×4 board');
+  assert.equal(targets.length, 4, 'Level 30 has 4 target words');
+  const finalWord = targets[3];
+  g.run(`planSolvableRefill = __originals.planSolvableRefill;
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    triggerHaptic = () => {};
+    flushProgress = () => {};
+    rememberTargetWords = () => {};
+    pendingVictory = null;
+    state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.foundTargets = new Set(state.targetWords.slice(0, 3));
+    state.claimedWords = new Set(state.targetWords.slice(0, 3).map(word => normalizeWord(word)));
+    state.scoredSignatures = new Set();
+    state.stageBonusWords = [];
+    state.revealedClues = {};
+    state.revealedClues[normalizeWord(state.targetWords[3])] = [0, 2];
+    gridSize = 4;
+    const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
+    const finalWord = state.targetWords[3];
+    [...finalWord].forEach((ch, k) => { matrix[0][3 - k] = ch; });
+    ${bonusWord ? `const bonusWord = ${JSON.stringify(bonusWord)};
+    [...bonusWord].forEach((ch, k) => { matrix[2][3 - k] = ch; });` : ''}
+    state.grid = matrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+  `);
+  return { g, targets, finalWord };
+}
+
+function settleAllFrames(g, maxFrames = 400) {
+  for (let i = 0; g.pendingFrames && i < maxFrames; i++) g.frame(16);
+  assert.equal(g.pendingFrames, 0, 'every animation frame settles');
+}
+
+test('Level 30 final target + simultaneous 3-letter bonus word (7 cells) settles and wins with milestone reward', () => {
+  const bonusWord = 'ابر';
+  const { g, finalWord } = level30FinalWordGame(bonusWord);
+  const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
+  assert.equal(matches.length, 2, 'final target and bonus word are both detected in the same scan');
+  assert.equal(matches.reduce((sum, m) => sum + m.cells, 0), 7, '4 target cells + 3 bonus cells clear together');
+  assert.ok(matches.some(m => m.word === finalWord && m.cells === 4));
+  assert.ok(matches.some(m => m.word === bonusWord && m.cells === 3));
+
+  g.run('resolveBoardScan()');
+  settleAllFrames(g);
+
+  assert.equal(g.run('state.foundTargets.size'), 4, 'all four target words are found');
+  assert.equal(g.run('state.mode'), 'VICTORY_WAIT', 'stage enters victory wait instead of hanging in POPPING/FALLING');
+  assert.equal(g.run('state.mode === "POPPING" || state.mode === "FALLING"'), false);
+  assert.equal(g.run('state.cascadeDepth'), 0);
+  assert.equal(g.run('state.grid.length'), 4);
+  assert.equal(g.run('state.grid.every(row => row.length === 4 && row.every(tile => !!tile && !!tile.letter))'), true,
+    'no null holes remain on the board');
+  assert.equal(g.run(`(() => {
+    const needs = targetWordLetterNeeds(state.targetWords);
+    const counts = {};
+    state.grid.forEach(row => row.forEach(tile => { counts[tile.letter] = (counts[tile.letter] || 0) + 1; }));
+    return Object.keys(counts).every(ch => counts[ch] <= letterRepeatCap(ch, needs));
+  })()`), true, '4×4 letter repeat cap holds after the final refill');
+  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [],
+    'refill leaves no pre-formed word for an automatic cascade');
+  assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[3])]'), undefined,
+    'clue entry is cleared once the final target word is found');
+  assert.deepEqual(g.json('state.stageBonusWords'), [bonusWord], 'bonus word is recorded');
+  assert.deepEqual(g.json('pendingVictory'), {
+    level: 30,
+    reward: 22,
+    isMilestone: true,
+    solved: 4,
+    total: 4,
+    bonus: 1,
+    score: g.run('state.levelScore')
+  });
+  assert.equal(g.run('state.level'), 31, 'milestone stage advances to the next level');
+  assert.equal(g.run('state.coins'), 100 + 22 + 50, 'stage reward and milestone chest are both credited');
+  assert.equal(g.run('state.inputLocked'), true, 'input is locked during the victory pause');
+});
+
+test('Level 30 normal 4th-word finish without a bonus word advances cleanly to victory', () => {
+  const { g, finalWord } = level30FinalWordGame(null);
+  const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
+  assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'only the final target word is detected');
+
+  g.run('resolveBoardScan()');
+  settleAllFrames(g);
+
+  assert.equal(g.run('state.foundTargets.size'), 4);
+  assert.equal(g.run('state.mode'), 'VICTORY_WAIT');
+  assert.equal(g.run('state.grid.every(row => row.length === 4 && row.every(tile => !!tile && !!tile.letter))'), true,
+    'no null holes remain on the board');
+  assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[3])]'), undefined);
+  assert.deepEqual(g.json('pendingVictory'), {
+    level: 30,
+    reward: 22,
+    isMilestone: true,
+    solved: 4,
+    total: 4,
+    bonus: 0,
+    score: g.run('state.levelScore')
+  });
+  assert.equal(g.run('state.level'), 31);
+  assert.equal(g.run('state.coins'), 100 + 22 + 50);
+});
