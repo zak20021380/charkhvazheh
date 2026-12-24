@@ -1617,18 +1617,32 @@
             <svg viewBox="0 0 96 96" fill="none">
               <defs>
                 <linearGradient id="dmnCrestGold" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FFF8DC"/>
-                  <stop offset="48%" stop-color="#F5C249"/>
-                  <stop offset="100%" stop-color="#A96A0D"/>
+                  <stop offset="0%" stop-color="#FFF9DE"/>
+                  <stop offset="44%" stop-color="#F7C24C"/>
+                  <stop offset="100%" stop-color="#9E630C"/>
                 </linearGradient>
-                <radialGradient id="dmnCrestLapis" cx="38%" cy="28%" r="82%">
-                  <stop offset="0%" stop-color="#2E5CC8"/>
-                  <stop offset="55%" stop-color="#16327A"/>
-                  <stop offset="100%" stop-color="#081838"/>
+                <linearGradient id="dmnCrestRim" x1="8%" y1="0%" x2="90%" y2="100%">
+                  <stop offset="0%" stop-color="#FFF9DE"/>
+                  <stop offset="38%" stop-color="#F2B94A"/>
+                  <stop offset="74%" stop-color="#A66A10"/>
+                  <stop offset="100%" stop-color="#FFE49A"/>
+                </linearGradient>
+                <radialGradient id="dmnCrestLapis" cx="36%" cy="26%" r="82%">
+                  <stop offset="0%" stop-color="#3668D8"/>
+                  <stop offset="52%" stop-color="#17347F"/>
+                  <stop offset="100%" stop-color="#07132F"/>
+                </radialGradient>
+                <radialGradient id="dmnCrestHalo" cx="50%" cy="42%" r="55%">
+                  <stop offset="0%" stop-color="#FFE082" stop-opacity=".40"/>
+                  <stop offset="100%" stop-color="#FFE082" stop-opacity="0"/>
                 </radialGradient>
               </defs>
-              <circle cx="48" cy="48" r="43" fill="url(#dmnCrestLapis)" stroke="url(#dmnCrestGold)" stroke-width="2.4"/>
-              <circle cx="48" cy="48" r="36.5" fill="none" stroke="#FFE6A3" stroke-opacity=".32" stroke-width="1"/>
+              <circle cx="48" cy="48" r="46" fill="url(#dmnCrestHalo)"/>
+              <circle cx="48" cy="48" r="44.5" fill="#081430" stroke="url(#dmnCrestRim)" stroke-width="2.4"/>
+              <circle cx="48" cy="48" r="40" fill="url(#dmnCrestLapis)" stroke="url(#dmnCrestGold)" stroke-width="2"/>
+              <circle cx="48" cy="48" r="35" fill="none" stroke="#FFE6A3" stroke-opacity=".42" stroke-width=".9"/>
+              <path d="M18 36A34 34 0 0 1 69 24" stroke="#FFF8DC" stroke-opacity=".52" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+              <ellipse cx="34" cy="29" rx="10" ry="4.6" transform="rotate(-28 34 29)" fill="#FFFFFF" fill-opacity=".14"/>
               <path d="M58.5 24.5a24 24 0 1 0 13.2 40.8 19.2 19.2 0 0 1-13.2-40.8z" fill="url(#dmnCrestGold)" stroke="#FFF7D6" stroke-width="1.2" stroke-linejoin="round"/>
               <path d="M62 31.5l2.2 5.6 5.6 2.2-5.6 2.2-2.2 5.6-2.2-5.6-5.6-2.2 5.6-2.2z" fill="#8CF6FF" stroke="#E8FFFF" stroke-width=".7" stroke-linejoin="round"/>
               <circle cx="27" cy="30" r="1.6" fill="#FFF4CC"/>

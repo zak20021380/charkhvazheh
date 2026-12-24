@@ -26,6 +26,11 @@
  *    onExitDailyMode() · onModalClosed(modal) · initDailyLeaderboard()
  * ==========================================================================*/
 
+// آدرس مینی‌اپ تلگرام برای لینک مستقیم چالش شبانه؛
+// وقتی مینی‌اپ روی بات منتشر شد، مقدار آن را مثلاً 'https://t.me/YourBot/YourApp' بگذارید.
+// تا آن زمان لینک اشتراک از آدرس وب میزبان (origin + pathname + ?mode=daily) ساخته می‌شود.
+const DAILY_TELEGRAM_APP_URL = '';
+
 const DAILY_STORE_KEY = 'charkhvazheh_daily_v1';
 const GOLDEN_STORE_KEY = 'charkhvazheh_golden_daily_v1';
 const DAILY_MODE_LEVEL = 35;          // snapshot marker only — the daily board is built locally
@@ -991,16 +996,25 @@ function goldenCrestSvg(kind) {
       <linearGradient id="${uid}Gold" x1="0%" y1="0%" x2="0%" y2="100%">
         <stop offset="0%" stop-color="#FFF6D0"/><stop offset="46%" stop-color="#F5B942"/><stop offset="100%" stop-color="#9E630C"/>
       </linearGradient>
+      <linearGradient id="${uid}Rim" x1="10%" y1="0%" x2="88%" y2="100%">
+        <stop offset="0%" stop-color="#FFF8DC"/><stop offset="38%" stop-color="#F2B94A"/><stop offset="72%" stop-color="#A66A10"/><stop offset="100%" stop-color="#FFE49A"/>
+      </linearGradient>
       <linearGradient id="${uid}Main" x1="0%" y1="0%" x2="0%" y2="100%">
         <stop offset="0%" stop-color="${pal.a}"/><stop offset="48%" stop-color="${pal.b}"/><stop offset="100%" stop-color="${pal.c}"/>
       </linearGradient>
-      <radialGradient id="${uid}Lapis" cx="38%" cy="30%" r="80%">
-        <stop offset="0%" stop-color="#2A57BE"/><stop offset="56%" stop-color="#15327A"/><stop offset="100%" stop-color="#081838"/>
+      <radialGradient id="${uid}Lapis" cx="36%" cy="26%" r="82%">
+        <stop offset="0%" stop-color="#3668D8"/><stop offset="52%" stop-color="#17347F"/><stop offset="100%" stop-color="#07132F"/>
+      </radialGradient>
+      <radialGradient id="${uid}Halo" cx="50%" cy="42%" r="55%">
+        <stop offset="0%" stop-color="${pal.ring}" stop-opacity=".42"/><stop offset="100%" stop-color="${pal.ring}" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <circle cx="60" cy="60" r="48" fill="none" stroke="${pal.ring}" stroke-width=".7" opacity=".18"/>
-    <circle cx="60" cy="60" r="42" fill="url(#${uid}Lapis)" stroke="${pal.ring}" stroke-width="1.8"/>
-    <circle cx="60" cy="60" r="36" fill="none" stroke="${pal.ring}" stroke-width=".8" opacity=".3"/>
+    <circle cx="60" cy="60" r="56" fill="url(#${uid}Halo)"/>
+    <circle cx="60" cy="60" r="47.5" fill="#081430" stroke="url(#${uid}Rim)" stroke-width="2.6"/>
+    <circle cx="60" cy="60" r="42" fill="url(#${uid}Lapis)" stroke="url(#${uid}Gold)" stroke-width="2"/>
+    <circle cx="60" cy="60" r="36.4" fill="none" stroke="${pal.ring}" stroke-width=".9" opacity=".42"/>
+    <path d="M25 43A38 38 0 0 1 85 32" stroke="#FFF8DC" stroke-opacity=".52" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <ellipse cx="44" cy="33" rx="12" ry="5.5" transform="rotate(-28 44 33)" fill="#FFFFFF" fill-opacity=".13"/>
     ${emblem}
   </svg>`;
 }
@@ -1042,21 +1056,54 @@ function goldenResultGridHtml(moveLog, movesUsed) {
   return html;
 }
 
-// Unfound targets contribute only their length, never letters or hidden attributes.
-function goldenResultWordsHtml(rec) {
-  const found = rec.foundTargets || [];
-  return (rec.targetWords || []).map(word => {
+function goldenEscapeHtml(text) {
+  return String(text == null ? '' : text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function goldenDisplayLetters(word) {
+  const raw = String(word || '');
+  let pretty = raw;
+  try { pretty = String(displayWord(raw) || raw); } catch (error) { pretty = raw; }
+  pretty = pretty.replace(/\u200c/g, '');
+  return Array.from(pretty.length === raw.length ? pretty : raw);
+}
+
+// Sculpted 3D jewel-tile word clusters — ZERO question marks anywhere.
+// Found words = imperial-gold mini-tiles with crisp dark-lapis letters.
+// Sealed words = obsidian-lapis faceted mini-tiles + ONE brushed-gold wax-seal padlock medallion,
+// revealing only the 3-letter / 4-letter length without any spoiler.
+function goldenJewelWordSealsHtml(rec, sealClass) {
+  const found = (rec && rec.foundTargets) || [];
+  const targets = (rec && Array.isArray(rec.targetWords) && rec.targetWords.length)
+    ? rec.targetWords
+    : goldenTargetWordsFor((rec && rec.date) || royalTodayKey());
+  return targets.map(word => {
     const isFound = found.indexOf(word) !== -1;
-    const text = isFound
-      ? String(displayWord(word) || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-      : Array.from(displayWord(word) || '').map(() => '؟').join(' ');
-    const icon = isFound
-      ? '<path d="m5 12 4 4L19 6"/>'
-      : '<rect x="6" y="10" width="12" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/>';
-    return `<div class="dres-word-seal ${isFound ? 'is-found' : 'is-sealed'}" role="listitem" aria-label="${isFound ? 'واژه‌ی یافته' : 'واژه‌ی قفل‌شده'}">`
-      + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`
-      + `<span>${text}</span></div>`;
+    const letters = goldenDisplayLetters(word);
+    const tiles = letters.map(ch => isFound
+      ? '<i class="jewel-mini-tile is-gold" aria-hidden="true"><span class="jewel-mini-letter">'
+        + goldenEscapeHtml(ch) + '</span></i>'
+      : '<i class="jewel-mini-tile is-sealed" aria-hidden="true"></i>'
+    ).join('');
+    const medallion = isFound ? '' : '<span class="jewel-seal-medallion" aria-hidden="true">'
+      + '<svg viewBox="0 0 24 24" fill="none">'
+      + '<rect x="6.2" y="10.6" width="11.6" height="8.8" rx="2.1" fill="currentColor"/>'
+      + '<path d="M8.6 10.6V8.2a3.4 3.4 0 0 1 6.8 0v2.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
+      + '<circle cx="12" cy="14.9" r="1.35" fill="#FFF4C4"/>'
+      + '<path d="M12 15.6v1.3" stroke="#FFF4C4" stroke-width="1" stroke-linecap="round"/>'
+      + '</svg></span>';
+    const label = isFound
+      ? `واژه‌ی یافته: ${goldenEscapeHtml(letters.join(''))}`
+      : `واژه‌ی قفل‌شده، ${toPersianNum(letters.length)} حرفی`;
+    return `<div class="${sealClass} jewel-word-plaque ${isFound ? 'is-found' : 'is-sealed'}" role="listitem" aria-label="${label}">`
+      + `<span class="jewel-mini-cluster">${tiles}${medallion}</span></div>`;
   }).join('');
+}
+
+function goldenResultWordsHtml(rec) {
+  return goldenJewelWordSealsHtml(rec, 'dres-word-seal');
 }
 
 function goldenOpenResultModal(kind) {
@@ -1174,13 +1221,34 @@ function goldenShareText(record) {
   return lines.join('\n');
 }
 
-function royalShareLink() {
+// Canonical direct-launch link for the Midnight Daily Challenge.
+// ۱) Telegram Mini App configured → https://t.me/<bot>/<app>?startapp=daily
+// ۲) Otherwise → origin + pathname + ?mode=daily (stale query/hash stripped)
+function getDailyShareUrl() {
+  const configured = String(DAILY_TELEGRAM_APP_URL || '').trim();
+  if (configured) {
+    try {
+      if (typeof URL === 'function') {
+        const parsed = new URL(configured);
+        parsed.searchParams.set('startapp', 'daily');
+        parsed.hash = '';
+        return parsed.toString();
+      }
+    } catch (error) { /* fall through to string append */ }
+    const base = configured.split(/[?#]/)[0].replace(/\/$/, '');
+    return `${base}?startapp=daily`;
+  }
   try {
-    if (typeof location !== 'undefined' && /^https?:$/i.test(location.protocol)) {
-      return location.href.split('#')[0];
+    const loc = typeof window !== 'undefined' ? window.location : (typeof location !== 'undefined' ? location : null);
+    if (loc && /^https?:$/i.test(loc.protocol || '') && loc.origin && loc.pathname) {
+      return `${loc.origin}${loc.pathname}?mode=daily`;
     }
   } catch (error) { /* ignore */ }
   return '';
+}
+
+function royalShareLink() {
+  return getDailyShareUrl();
 }
 
 function royalShowRoyalToast(message) {
@@ -1221,15 +1289,15 @@ async function royalCopyText(text) {
 async function goldenShareRecord(record) {
   const target = record || goldenTodayRecord();
   if (!target) return;
-  const text = goldenShareText(target);
-  const link = royalShareLink();
+  const shareText = goldenShareText(target);
+  const shareUrl = getDailyShareUrl();
 
-  // ۱) داخل تلگرام: دیالوگ اشتراک بومی t.me/share/url
+  // ۱) داخل تلگرام: پیش‌نمایش لینک بومی و کلیک‌پذیر + کارت کل‌کل بدون اسپویلر
   const tg = typeof window !== 'undefined' && window.Telegram && window.Telegram.WebApp;
   if (tg && typeof tg.openTelegramLink === 'function') {
-    const url = link
-      ? `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`
-      : `https://t.me/share/url?text=${encodeURIComponent(text)}`;
+    const url = shareUrl
+      ? `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`
+      : `https://t.me/share/url?text=${encodeURIComponent(shareText)}`;
     try {
       tg.openTelegramLink(url);
       royalShowRoyalToast('پیام کل‌کل آماده‌ی ارسال شد!');
@@ -1237,11 +1305,11 @@ async function goldenShareRecord(record) {
     } catch (error) { /* fall through */ }
   }
 
-  // ۲) Web Share API روی مرورگرهای موبایل
+  // ۲) Web Share API روی مرورگرهای موبایل (لینک مستقیم به‌عنوان url جداگانه)
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
-      const payload = { title: 'چالش شبانه‌ی چرخ‌واژه', text };
-      if (link) payload.url = link;
+      const payload = { title: 'چالش شبانه‌ی چرخ‌واژه', text: shareText };
+      if (shareUrl) payload.url = shareUrl;
       await navigator.share(payload);
       return;
     } catch (error) {
@@ -1249,34 +1317,18 @@ async function goldenShareRecord(record) {
     }
   }
 
-  // ۳) کپی در کلیپ‌بورد + توست مات سلطنتی
-  const payload = link ? `${text}\n${link}` : text;
+  // ۳) کپی در کلیپ‌بورد: لینک همیشه در آخر متن می‌چسبد تا در هر گروه کلیک‌پذیر باشد
+  const payload = shareUrl ? `${shareText}\n${shareUrl}` : shareText;
   const copied = await royalCopyText(payload);
-  royalShowRoyalToast(copied ? 'نتیجه کپی شد! بفرست تو گروه' : 'کپی نشد؛ متن نتیجه را دستی بفرست');
+  royalShowRoyalToast(copied ? 'نتیجه و لینک کپی شد! بفرست تو گروه' : 'کپی نشد؛ متن نتیجه را دستی بفرست');
 }
 
 /* ────────────────────────────────────────────────────────────────
  *  ۹) Entry tablet (#dailyModal) + countdown + medallion pip
  * ──────────────────────────────────────────────────────────────── */
-// Spoiler-free Word Seals for #dailyModal (same visual language as #dailyRecordModal):
-// found words show in gold; unfound words only reveal their length as ؟ slots.
+// Same sculpted jewel-tile sealed slots in #dailyModal as in #dailyRecordModal.
 function goldenDailyModalWordsHtml(rec) {
-  const found = rec.foundTargets || [];
-  const targets = (rec.targetWords && rec.targetWords.length)
-    ? rec.targetWords
-    : goldenTargetWordsFor(rec.date || royalTodayKey());
-  return targets.map(word => {
-    const isFound = found.indexOf(word) !== -1;
-    const text = isFound
-      ? String(displayWord(word) || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-      : Array.from(displayWord(word) || '').map(() => '؟').join(' ');
-    const icon = isFound
-      ? '<path d="m5 12 4 4L19 6"/>'
-      : '<rect x="6" y="10" width="12" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/>';
-    return `<div class="dmn-word-seal ${isFound ? 'is-found' : 'is-sealed'}" role="listitem" aria-label="${isFound ? 'واژه‌ی یافته' : 'واژه‌ی قفل‌شده'}">`
-      + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`
-      + `<span>${text}</span></div>`;
-  }).join('');
+  return goldenJewelWordSealsHtml(rec, 'dmn-word-seal');
 }
 
 function royalRefreshDailyModal() {
@@ -1775,10 +1827,77 @@ function royalUpdateResultCountdown() {
   if (el) el.textContent = royalFormatCountdown(royalMsToMidnight());
 }
 
+/* ────────────────────────────────────────────────────────────────
+ *  ۱۱.۱) Direct incoming deep-link → Midnight Challenge boot routing
+ *  Telegram start_param / URL query / hash all launch straight into
+ *  today's board (or the finished result card) without showing #menu-screen.
+ * ──────────────────────────────────────────────────────────────── */
+function royalIsDailyStartParam(raw) {
+  const value = String(raw == null ? '' : raw).trim();
+  return value === 'daily' || value.indexOf('daily_') === 0;
+}
+
+function royalQueryParam(rawQuery, key) {
+  const query = String(rawQuery || '').replace(/^\?/, '');
+  try {
+    if (typeof URLSearchParams === 'function') {
+      return new URLSearchParams(query).get(key);
+    }
+  } catch (error) { /* fall through to regex */ }
+  const match = query.match(new RegExp(`(?:^|&)${key}=([^&]*)`));
+  if (!match) return null;
+  try { return decodeURIComponent(match[1].replace(/\+/g, ' ')); } catch (error) { return match[1]; }
+}
+
+function royalDetectDailyDeepLink() {
+  try {
+    const tg = typeof window !== 'undefined' && window.Telegram && window.Telegram.WebApp;
+    if (tg && typeof tg.ready === 'function') tg.ready();
+    if (tg && tg.initDataUnsafe && royalIsDailyStartParam(tg.initDataUnsafe.start_param)) return true;
+  } catch (error) { /* ignore unavailable Telegram API */ }
+
+  try {
+    const loc = typeof window !== 'undefined' ? window.location : (typeof location !== 'undefined' ? location : null);
+    if (!loc) return false;
+    const query = loc.search || '';
+    if (royalQueryParam(query, 'mode') === 'daily') return true;
+    if (royalQueryParam(query, 'daily') === '1') return true;
+    if (royalIsDailyStartParam(royalQueryParam(query, 'tgWebAppStartParam'))) return true;
+    if (royalIsDailyStartParam(royalQueryParam(query, 'startapp'))) return true;
+    const hash = String(loc.hash || '').replace(/^#/, '').split('?')[0];
+    if (hash === 'daily') return true;
+  } catch (error) { /* ignore */ }
+  return false;
+}
+
+function royalClearDailyDeepLink() {
+  try {
+    const loc = typeof window !== 'undefined' ? window.location : null;
+    const history = typeof window !== 'undefined' ? window.history : null;
+    if (loc && history && typeof history.replaceState === 'function' && loc.origin && loc.pathname) {
+      history.replaceState(null, '', `${loc.origin}${loc.pathname}`);
+    }
+  } catch (error) { /* private / file:// origins — ignore */ }
+}
+
+function royalHandleDailyDeepLink() {
+  if (!royalDetectDailyDeepLink()) return false;
+  royalClearDailyDeepLink();
+  const rec = goldenLoadRecord(royalTodayKey());
+  if (rec && (rec.status === 'won' || rec.status === 'lost')) {
+    goldenOpenResultModal(rec.status === 'lost' ? 'lost' : 'won');
+  } else {
+    royalStartDailyChallenge();
+  }
+  return true;
+}
+
 function initDailyLeaderboard() {
   dailyRuntime.dayKey = royalTodayKey();
   royalBindEvents();
   royalRefreshMedallion();
+  // نقطه‌ی ورود لینک مستقیم (پس از آماده‌شدن state و DOM در window.onload)
+  royalHandleDailyDeepLink();
 
   // پایش سبک تغییر روز برای مدالیون (فقط هنگام عوض‌شدن تاریخ دست به DOM می‌زند)
   if (dailyRuntime.dayWatchId == null) {
@@ -1808,6 +1927,8 @@ if (typeof window !== 'undefined') {
     // Midnight 12-Move daily surface (QA / backend)
     getGoldenTodayState: goldenTodayRecord,
     getGoldenTargetWords: goldenTargetWordsFor,
-    getGoldenShareText: goldenShareText
+    getGoldenShareText: goldenShareText,
+    getDailyShareUrl,
+    handleDailyDeepLink: royalHandleDailyDeepLink
   };
 }
