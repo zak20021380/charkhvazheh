@@ -86,10 +86,8 @@ function onPointerMove(e) {
       state.drag.index = state.drag.col;
     }
     state.mode = 'DRAGGING';
-    // راهنمای فعال فقط با کشیدنِ همان سطر/ستون زنده می‌ماند؛ هر خط دیگری پاکش می‌کند
-    if (!(state.hint && state.hint.axis === state.drag.axis && state.hint.index === state.drag.index)) {
-      clearActiveHint();
-    }
+    // راهنمای پولی با شروع کشیدن یا لمس خطِ دیگر پاک نمی‌شود؛ اگر حرکت نهایی
+    // خارج از مسیر ثبت شود، پس از نشستن تخته رایگان بازمحاسبه خواهد شد.
     wakeBoardLoop();
   }
 
@@ -1061,7 +1059,9 @@ function hintDirectionLabel(hint) {
 
 // گام‌های باقی‌مانده (۲ بار ← پس از یک لغزش ← ۱ بار)
 function hintStepsLeft(hint) {
-  const left = hint.remaining != null ? hint.remaining : hint.steps;
+  const left = hint.remainingSteps != null
+    ? hint.remainingSteps
+    : (hint.remaining != null ? hint.remaining : hint.steps);
   return Math.max(1, Math.round(left || 1));
 }
 
@@ -1139,25 +1139,17 @@ function refreshHintBanner() {
   restartAnimationClass(el, 'is-on');
 }
 
-// پس از هر لغزشِ بازیکن: گامِ راهنما کم می‌شود، خطِ دیگر پاکش می‌کند
+// پس از هر لغزشِ ثبت‌شده‌ی بازیکن: فقط لغزشِ دقیقِ هم‌محور، هم‌خط و هم‌جهت گام
+// راهنما را کم می‌کند (۲ ← ۱) و در گام آخر به اسکن کامل می‌رسد. حرکت خارج از
+// مسیر راهنما را لغو نمی‌کند؛ راهنما پس از نشستن تخته رایگان بازمحاسبه می‌شود.
+// چون applyCyclicShift نیز لغزش را ثبت کرده است، شناسه‌ی commit مشترک مانع
+// دوباره‌کاری می‌شود؛ فراخوانی مستقیم تست‌ها (بدون applyCyclicShift) هم کار می‌کند.
 function consumeHintSwipe(axis, index, signedSteps) {
-  const hint = state.hint;
-  if (!hint || !signedSteps) return;
-
-  const sameLine = hint.axis === axis && hint.index === index;
-  const sameDir = Math.sign(signedSteps) === hintDirectionSign(hint);
-  if (!sameLine || !sameDir) {
-    clearActiveHint();
-    return;
-  }
-
-  const left = hintStepsLeft(hint) - Math.abs(signedSteps);
-  if (left > 0) {
-    hint.remaining = left;             // «۱ بار» برای لغزش دوم همان خط
-    refreshHintBanner();
-  } else {
-    clearActiveHint();                 // گام‌ها تمام شد ⇒ راهنما کامل پاک می‌شود
-  }
+  if (!signedSteps || typeof noteHintSlideCommitted !== 'function') return 'none';
+  const commitId = typeof consumeLastHintSlideCommitId === 'function'
+    ? consumeLastHintSlideCommitId(axis, index, signedSteps)
+    : null;
+  return noteHintSlideCommitted(axis, index, signedSteps, commitId);
 }
 
 
@@ -2057,6 +2049,8 @@ function syncSettingsUI() {
 // جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
 function showScreen(name) {
   if (name === activeScreen) return;
+  // خروج از مرحله به منو راهنمای فعال را پاک می‌کند
+  if (name === 'menu' && typeof clearActiveHint === 'function') clearActiveHint();
   // خروج از تمرین پیش از بازگشت به منو تا پیشرفت واقعی نمایش داده شود
   if (name === 'menu') exitPracticeMode();
   const prevName = activeScreen;

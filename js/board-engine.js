@@ -270,7 +270,12 @@ function unlockBoardInput() {
 // لغزاند تا واژه‌ای عمودی در ستون بسازد و برعکس.
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
 function collectNewMatches() {
+  const protectIntermediate = isHintIntermediateProtectionActive();
   return findAllBoardMatches().filter(match => {
+    // گام میانیِ راهنمای چندمرحله‌ای: واژه‌ی خزانه‌ی غیرهدف جمع‌آوری/شکسته نمی‌شود
+    // تا کاشی‌های تخته برای گام(های) بعدی دست‌نخورده باقی بمانند. اگر واژه‌ی هدف
+    // زودتر ساخته شود، استثناً همان هدف طبیعی پاداش می‌گیرد.
+    if (protectIntermediate && !isTargetStageWord(match.word)) return false;
     // Daily Challenge: only the 3 target words count; bonus words never fire
     // cascades, piggy flights or combo rewards in the fair 12-move race.
     if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
@@ -415,7 +420,8 @@ function shatterMatchedCells(cells, onDone) {
   });
 
   state.mode = 'POPPING';
-  clearActiveHint();   // تخته در حال دگرگونی است؛ راهنما دیگر معتبر نیست
+  // شکستن کاشی‌ها به‌تنهایی راهنمای پولی را لغو نمی‌کند؛ تصمیم نگه‌داری/پاک‌سازی
+  // بر اساس هدف/خزانه در playMatchSequence و بازمحاسبه‌ی رایگان در finishCascade است.
   lockBoardInput();
   wakeBoardLoop();
 
@@ -599,7 +605,14 @@ function playMatchSequence(matches, depth) {
     saveProgress();
 
     state.mode = 'POPPING';
-    clearActiveHint();
+    if (info.isTargetWord) {
+      // حداقل یک واژه‌ی هدف پیدا شد ⇒ بازیکن به نتیجه‌ی راهنما رسید
+      clearActiveHint();
+    } else if (state.hint) {
+      // شکستن/پر شدن مجدد واژه‌ی خزانه هرگز راهنما را لغو نمی‌کند؛ فقط بعد از
+      // نشستن کامل تخته در finishCascade() رایگان از نو محاسبه می‌شود.
+      state.hint.needsRecompute = true;
+    }
     lockBoardInput();
 
     // ضربه ۱ — قفل، هاله و پیل نمایش واژه
@@ -726,6 +739,11 @@ function finishCascade() {
     } catch (err) {
       console.error('[چرخ‌واژه] همگام‌سازی چالش روزانه ناموفق بود:', err);
     }
+  }
+  try {
+    recomputeActiveHintAfterSettle();
+  } catch (err) {
+    console.error('[چرخ‌واژه] بازمحاسبه‌ی رایگان راهنما ناموفق بود:', err);
   }
   try {
     checkLevelCompletion();
@@ -1421,6 +1439,9 @@ function applyGravityAndRefill(onSettled, options) {
 
 
 // اعمال جابجایی حلقوی (Wrap-around) روی ردیف یا ستون
+let hintSlideCommitSeq = 0;
+let lastHintSlideCommit = null;
+
 function applyCyclicShift(axis, index, steps) {
   const modSteps = ((steps % gridSize) + gridSize) % gridSize;
   if (modSteps === 0) return;
@@ -1443,6 +1464,12 @@ function applyCyclicShift(axis, index, steps) {
       state.grid[newRow][index].c = index;
     }
   }
+
+  // هر لغزش واقعی روی state.grid یک‌بار وارد منطق راهنما می‌شود؛ consumeHintSwipe
+  // هم در مسیر UI صدا زده می‌شود و شماره‌ی commit مشترک از کم‌شدن دوباره جلو می‌گیرد.
+  hintSlideCommitSeq += 1;
+  lastHintSlideCommit = { seq: hintSlideCommitSeq, axis, index, steps };
+  noteHintSlideCommitted(axis, index, steps, hintSlideCommitSeq);
 }
 
 
@@ -1727,6 +1754,12 @@ function findBestHintMove() {
             lastHintMove.axis === axis &&
             lastHintMove.index === index &&
             lastHintMove.dir === dir;
+          // برای لغزش ۲گامی (مثل ±۲ روی ۴×۴ که مقصد یکسانی دارد) جهتی ارجح است
+          // که حالت میانیِ پس از گام اول واژه‌ی خزانه‌ی تازه‌ای نسازد؛ اگر هر دو
+          // جهت خزانه داشتند، ترتیب معمول حفظ می‌شود (Rule #1 محافظت می‌کند).
+          const intermediateBonus = steps === 2
+            ? countHintIntermediateBonuses(shiftLetterMatrix(base, axis, index, dir, 1))
+            : 0;
           candidates.push({
             axis,
             index,
@@ -1736,6 +1769,7 @@ function findBestHintMove() {
             tier: rated.tier,
             value: rated.value,
             repeated,
+            intermediateBonus,
             word: rated.word,
             cells: rated.cells
           });
@@ -1750,6 +1784,7 @@ function findBestHintMove() {
     b.tier - a.tier ||                 // ارزش بازی
     (a.repeated ? 1 : 0) - (b.repeated ? 1 : 0) ||   // تکرار پشت‌سرهم، تا جایگزین هست
     b.value - a.value ||               // کیفیت همان اولویت
+    (a.intermediateBonus || 0) - (b.intermediateBonus || 0) || // گام میانی تمیزتر برای ۲گامی
     a.steps - b.steps ||               // کم‌گام‌تر
     a.index - b.index                  // قطعیتِ پایدار
   );
@@ -1767,6 +1802,138 @@ function findBestHintMove() {
   };
 }
 
+// شمارش واژه‌های خزانه‌ی تازه‌ی قابل پاداش در یک ماتریس (بدون واژه‌های هدف/Claim‌شده)
+function countHintIntermediateBonuses(matrix) {
+  return scanLetterMatrix(matrix).reduce((count, match) => {
+    if (isTargetStageWord(match.word)) return count;
+    if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return count;
+    if (state.scoredSignatures && state.scoredSignatures.has(matchSignature(match))) return count;
+    return count + 1;
+  }, 0);
+}
+
+function activeHintDirection(hint) {
+  if (hint.dir) return hint.dir > 0 ? 1 : -1;
+  return (hint.shift || 1) < 0 ? -1 : 1;
+}
+
+function activeHintRemainingSteps(hint) {
+  if (!hint) return 0;
+  const raw = hint.remainingSteps != null ? hint.remainingSteps : hint.remaining;
+  const n = Number(raw != null ? raw : hint.steps);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 1;
+}
+
+function setActiveHintRemaining(hint, left) {
+  const safeLeft = Math.max(0, Math.round(left));
+  hint.remaining = safeLeft;
+  hint.remainingSteps = safeLeft;
+}
+
+// آیا الان در حالت محافظت‌شده‌ی بین دو گامِ راهنما هستیم؟
+function isHintIntermediateProtectionActive() {
+  const hint = state.hint;
+  return !!(hint && hint.protectIntermediate && activeHintRemainingSteps(hint) > 0);
+}
+
+// شناسه‌ی آخرین لغزش اعمال‌شده روی state.grid را یک‌بار مصرف می‌کند تا فراخوانی
+// consumeHintSwipe بلافاصله بعد از applyCyclicShift گام را دوباره کم نکند.
+function consumeLastHintSlideCommitId(axis, index, steps) {
+  const last = lastHintSlideCommit;
+  lastHintSlideCommit = null;
+  if (last && last.axis === axis && last.index === index && last.steps === steps) {
+    return last.seq;
+  }
+  return null;
+}
+
+// ثبت لغزش نهایی بازیکن و اثرش روی راهنمای فعال.
+// خروجی: 'intermediate' | 'final' | 'off-hint' | 'none'
+function noteHintSlideCommitted(axis, index, signedSteps, commitId) {
+  const hint = state.hint;
+  if (!hint || !signedSteps) return 'none';
+
+  if (commitId != null && hint._consumedCommitId === commitId) {
+    if (hint.protectIntermediate && activeHintRemainingSteps(hint) > 0) return 'intermediate';
+    return activeHintRemainingSteps(hint) === 0 && hint.finalStepPending ? 'final' : 'off-hint';
+  }
+
+  const leftBefore = activeHintRemainingSteps(hint);
+  const sameLine = hint.axis === axis && hint.index === index;
+  const sameDir = Math.sign(signedSteps) === activeHintDirection(hint);
+
+  if (sameLine && sameDir) {
+    const consumed = Math.min(Math.max(1, leftBefore), Math.max(1, Math.abs(Math.round(signedSteps))));
+    const left = Math.max(0, leftBefore - consumed);
+    setActiveHintRemaining(hint, left);
+    if (commitId != null) hint._consumedCommitId = commitId;
+
+    if (left > 0) {
+      // گام دقیق میانی: بنر («۱ بار»)، هایلایت و فلش فعال می‌مانند و خزانه سکوت می‌کند
+      hint.protectIntermediate = true;
+      hint.finalStepPending = false;
+      hint.needsRecompute = false;
+      if (typeof refreshHintBanner === 'function') refreshHintBanner();
+      wakeBoardLoop();
+      return 'intermediate';
+    }
+
+    // گام نهایی: اسکن عادی کامل اجرا می‌شود (collectNewMatches دیگر محدود نیست)
+    hint.protectIntermediate = false;
+    hint.finalStepPending = true;
+    hint.needsRecompute = false;
+    if (typeof refreshHintBanner === 'function') refreshHintBanner();
+    wakeBoardLoop();
+    return 'final';
+  }
+
+  // حرکت خارج از راهنما: هرگز لغوش نکن؛ در finishCascade رایگان بازمحاسبه می‌شود
+  hint.protectIntermediate = false;
+  hint.finalStepPending = false;
+  hint.needsRecompute = true;
+  if (commitId != null) hint._consumedCommitId = commitId;
+  if (typeof refreshHintBanner === 'function') refreshHintBanner();
+  wakeBoardLoop();
+  return 'off-hint';
+}
+
+// پس از آرام‌شدن کامل تخته (پس از شکستن/پر شدن یا بدون آبشار): اگر راهنما هنوز
+// فعال است اما مسیرش توسط حرکت خارج از مسیر/خزانه یا گام آخرِ بدون هدف کهنه شده
+// باشد، رایگان و بدون کسر سکه از روی تخته‌ی جدید محاسبه می‌شود.
+function recomputeActiveHintAfterSettle() {
+  const hint = state.hint;
+  if (!hint) return;
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
+  if (state.mode !== 'IDLE' || state.inputLocked) return;
+
+  if (typeof allTargetsFound === 'function' && allTargetsFound()) {
+    clearActiveHint();
+    return;
+  }
+
+  // هنوز وسط گام‌های درستِ راهنمای چندمرحله‌ای هستیم: دستور فعلی دست نمی‌خورد
+  if (hint.protectIntermediate && activeHintRemainingSteps(hint) > 0 && !hint.needsRecompute) {
+    return;
+  }
+
+  if (!hint.needsRecompute && !hint.finalStepPending) return;
+
+  let move = findBestHintMove();
+  if (!move) {
+    const hasUnsolved = (state.targetWords || []).some(word => !state.foundTargets.has(word));
+    if (hasUnsolved) {
+      replantRemainingTargets();
+      move = findBestHintMove();
+    }
+  }
+
+  if (move) {
+    setActiveHint(move);   // رایگان — هیچ سکه‌ای کم نمی‌شود
+  } else {
+    clearActiveHint();
+  }
+}
+
 // راهنمای فعال را روی تخته می‌نشاند و حافظه‌ی ضدتکرار را تازه می‌کند
 function setActiveHint(move) {
   if (!move) return;
@@ -1776,9 +1943,14 @@ function setActiveHint(move) {
     dir: move.dir,
     steps: move.steps,
     remaining: move.steps,
+    remainingSteps: move.steps,
     shift: move.shift,
     word: move.word || '',
     cells: move.cells || [],
+    protectIntermediate: false,
+    finalStepPending: false,
+    needsRecompute: false,
+    pulseAt: 0,
     createdAt: performance.now()
   };
   lastHintMove = {
@@ -1801,9 +1973,27 @@ function clearActiveHint() {
   wakeBoardLoop();
 }
 
+// تپ دوباره روی دکمه‌ی «راهنما» وقتی راهنما از قبل فعال است: بدون کسر مجدد سکه،
+// فقط بنر، هایلایت و فلش جهت ملایم پالس/تأکید می‌شوند.
+function emphasizeActiveHint() {
+  if (!state.hint) return;
+  state.hint.pulseAt = performance.now();
+  if (typeof refreshHintBanner === 'function') refreshHintBanner();
+  if (typeof triggerHaptic === 'function') triggerHaptic('light');
+  wakeBoardLoop();
+}
+
 function triggerHint() {
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
+
+  // راهنمای فعال از قبل پولش داده شده است: حتی اگر موجودی سکه زیر ۲۰ هم رفته
+  // باشد، هیچ هزینه‌ای دوباره کم نمی‌شود و همان راهنما فعال می‌ماند.
+  if (state.hint) {
+    emphasizeActiveHint();
+    return;
+  }
+
   if (state.coins < HINT_COST) {
     triggerHaptic('warning');
     showToast('سکه کافی نیست! (۲۰ سکه نیاز است)', 'warn');

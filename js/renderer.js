@@ -3094,6 +3094,16 @@ const HINT_NUDGE_MS = 1350;
 const HINT_NUDGE_PX = 4;
 const HINT_CHEVRON_MS = 2100;        // یک چرخه‌ی کاملِ لغزشِ شِوِرون روی ریل
 const HINT_CHEVRON_COUNT = 3;
+const HINT_EMPHASIS_MS = 700;        // پالس ملایم تأکید هنگام تپ مجدد روی «راهنما»
+
+// ۰ ← ۱ ← ۰ نرم در طول ۷۰۰ms پس از emphasizeActiveHint()
+function hintEmphasisAmount(now) {
+  const hint = state.hint;
+  if (!hint || !hint.pulseAt) return 0;
+  const age = now - hint.pulseAt;
+  if (age < 0 || age >= HINT_EMPHASIS_MS) return 0;
+  return Math.sin(Math.PI * (age / HINT_EMPHASIS_MS));
+}
 
 // Mirrors hintDirectionSign()/hintDirectionLabel() in js/ui-input.js, so the
 // canvas cues can never contradict the #hintBanner wording.
@@ -3141,8 +3151,9 @@ function drawHintTrack(g, L, now, reduced) {
   const geom = computeHintTrack(L);
   if (!geom) return null;
   const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0045);
+  const emphasis = reduced ? 0 : hintEmphasisAmount(now);
   g.save();
-  g.globalAlpha = 0.16 + pulse * 0.08;
+  g.globalAlpha = Math.min(1, 0.16 + pulse * 0.08 + emphasis * 0.22);
   g.strokeStyle = HINT_TURQ_RIM;
   g.lineWidth = Math.max(7, L.tile * 0.17);
   drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
@@ -3242,7 +3253,8 @@ function drawHintChevrons(g, L, now, reduced, geom) {
   const dy = geom.dirY;
   const px = -dy;                              // perpendicular unit vector
   const py = dx;
-  const reach = Math.max(3.5, tile * 0.075);   // tip half-extent along dir
+  const emphasis = reduced ? 0 : hintEmphasisAmount(now);
+  const reach = Math.max(3.5, tile * 0.075) * (1 + 0.4 * emphasis); // tip half-extent along dir
   const wing = reach * 1.45;                   // wing half-spread across dir
   const coreW = Math.max(1.3, tile * 0.024);
   const haloW = coreW * 3.1;
@@ -3276,12 +3288,12 @@ function drawHintChevrons(g, L, now, reduced, geom) {
     g.lineTo(cx + dx * reach, cy + dy * reach);
     g.lineTo(cx - dx * reach - px * wing, cy - dy * reach - py * wing);
 
-    g.globalAlpha = alpha * glow * 0.32;
+    g.globalAlpha = Math.min(1, alpha * glow * 0.32 + emphasis * 0.25);
     g.strokeStyle = HINT_TURQ_RIM;
     g.lineWidth = haloW;
     g.stroke();
 
-    g.globalAlpha = alpha * (0.62 + 0.38 * glow);
+    g.globalAlpha = Math.min(1, alpha * (0.62 + 0.38 * glow) + emphasis * 0.5);
     g.strokeStyle = k === 1 ? HINT_TURQ_RIM : HINT_GOLD_RIM;
     g.lineWidth = coreW;
     g.stroke();
