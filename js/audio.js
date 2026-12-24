@@ -6,7 +6,8 @@
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
  *  Contents: SoundEngine (snap / coin) · SFX procedural synthesizer
- *  (tick, targetChime, piggySparkle, victory, landTick, chainChime) · mute icons.
+ *  (tick, targetChime, piggySparkle, victory, landTick, chainChime) · mute icons
+ *  · setSoundEnabled / setHapticsEnabled · triggerHaptic (Telegram + Vibration API)
  * ==========================================================================*/
 
 /********************************************************************
@@ -23,7 +24,6 @@ class SoundEngine {
     SFX.unlock();
     this.ctx = SFX.context();
   }
-
   // صدای قفل شدن کاشی در شبکه پس از رها کردن
   playSnap() {
     if (!this.enabled) return;
@@ -130,6 +130,41 @@ const SFX = (() => {
       if (resumed && typeof resumed.catch === 'function') resumed.catch(() => {});
     }
     return ctx;
+  }
+
+  /* ── باز کردن قفل پخش در WebView ─────────────────────────────────────────
+   * iOS Safari و WebView تلگرام AudioContext را «suspended» می‌سازند و فقط با
+   * یک ژست واقعی کاربر (pointerdown/touchstart/click/keydown) بیدارش می‌کنند.
+   * resume() به‌تنهایی در برخی نسخه‌ها کافی نیست: یک بافر یک‌نمونه‌ایِ خاموش
+   * هم پخش می‌شود تا مسیر صوتی واقعاً باز شود. هر چهار رویداد در فاز capture
+   * شنیده می‌شوند، پس حتی اگر کدی stopPropagation بزند قفل باز می‌شود. */
+  const UNLOCK_EVENTS = ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'];
+  let silentBuffer = null;
+  let unlocked = false;
+
+  function unlockAudio() {
+    const c = ensure();
+    if (!c) return;
+    if (unlocked && c.state === 'running') return;
+    try {
+      if (!silentBuffer) {
+        silentBuffer = c.createBuffer(1, 1, 22050);
+      }
+      const src = c.createBufferSource();
+      src.buffer = silentBuffer;
+      src.connect(c.destination);
+      src.start(0);
+      if (c.state === 'running') unlocked = true;
+    } catch (e) {
+      // ساخت/پخش بافر خاموش در برخی WebViewها ناموفق است؛ resume() کافی است
+    }
+  }
+
+  // یک‌بار پس از هر تعلیق (تعویق برنامه در پس‌زمینه) قفل دوباره باز می‌شود
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) unlocked = false;
+    });
   }
 
   // ساختِ زودهنگامِ بافت صوتی در زمان بیکاری: هنگام نخستین لمس فقط resume()
@@ -280,15 +315,27 @@ const SFX = (() => {
   }
 
   // باز کردن ایمن بافت صوتی در نخستین تعامل کاربر (و بازگردانی پس از تعلیق مرورگر)
-  ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(type => {
-    window.addEventListener(type, () => { ensure(); }, { passive: true, capture: true });
+  UNLOCK_EVENTS.forEach(type => {
+    window.addEventListener(type, unlockAudio, { passive: true, capture: true });
   });
+
+  // زنگ تأیید کوتاه و دلنشین هنگام روشن‌شدن صدا
+  function confirmChime() {
+    if (!isOn()) return;
+    unlockAudio();
+    [659.25, 987.77].forEach((freq, i) => {
+      voice(freq, { type: 'sine', dur: 0.22, gain: 0.16, at: i * 0.07 });
+      voice(freq * 2, { type: 'triangle', dur: 0.1, gain: 0.04, at: i * 0.07 });
+    });
+  }
 
   return {
     unlock: ensure,
     prewarm,
     context: () => ctx,
     isOn,
+    unlockAudio,
+    confirmChime,
     tick,
     targetChime,
     piggySparkle,
@@ -314,3 +361,71 @@ function syncSoundIcons() {
   document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundOn);
   document.getElementById('soundOffIcon').classList.toggle('hidden', state.soundOn);
 }
+
+/* ── وضعیت صدا و لرزش ─────────────────────────────────────────────────────
+ *  هر دو پرچم فقط از این دو تابع تغییر می‌کنند تا همیشه یکسان ذخیره شوند:
+ *  صدا => state.soundOn + sound.enabled؛ لرزش => state.hapticsEnabled.
+ *  خاموش‌کردنِ صدا: همه‌ی صداها در لحظه‌ی پخش isOn() را می‌خوانند، پس هیچ صدای
+ *  تازه‌ای آغاز نمی‌شود؛ صداهی که همین حالا در پخش است حداکثر ~۰.۸ ثانیه
+ *  طول می‌کشد و خودش به پایان می‌رسد. */
+function setSoundEnabled(on) {
+  state.soundOn = on === true;
+  sound.enabled = state.soundOn;
+  syncSoundIcons();
+  saveProgress();
+  if (typeof syncSettingsUI === 'function') syncSettingsUI();
+  return state.soundOn;
+}
+
+// روشن‌کردن لرزش: یک پالس تأیید فوری تا کاربر حس کند کار می‌کند
+function setHapticsEnabled(on) {
+  state.hapticsEnabled = on === true;
+  saveProgress();
+  if (typeof syncSettingsUI === 'function') syncSettingsUI();
+  if (state.hapticsEnabled) triggerHaptic('medium');
+  return state.hapticsEnabled;
+}
+
+/********************************************************************
+ * ۳.۲ — لرزش یکپارچه: Telegram HapticFeedback + Vibration API
+ *  اولویت با HapticFeedback بومی تلگرام است؛ در مرورگرهای معمول موبایل
+ *  (اندروید) به navigator.vibrate برمی‌گردد. iOS Safari از Vibration API
+ *  پشتیبانی نمی‌کند و در آنجا لرزش فقط داخل تلگرام در دسترس است.
+ ********************************************************************/
+const HAPTIC_PATTERNS = Object.freeze({
+  light: [12],
+  medium: [22],
+  heavy: [40],
+  success: [12, 40, 24],
+  warning: [18, 50, 18],
+  error: [40, 60, 40]
+});
+
+// نام‌های مجاز: light | medium | heavy (ضربه) · success | warning | error (اعلان) · selection
+function triggerHaptic(kind = 'light') {
+  if (!state.hapticsEnabled) return false;
+  const name = HAPTIC_PATTERNS[kind] ? kind : (kind === 'selection' ? 'selection' : 'light');
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const hf = tg && tg.HapticFeedback;
+  if (hf) {
+    try {
+      if (name === 'selection') {
+        hf.selectionChanged();
+      } else if (name === 'light' || name === 'medium' || name === 'heavy') {
+        hf.impactOccurred(name);
+      } else {
+        hf.notificationOccurred(name);
+      }
+      return true;
+    } catch (e) { /* کلاینت ناسازگار: مسیر جایگزین مرورگر در ادامه */ }
+  }
+  // iOS Safari از Vibration API پشتیبانی نمی‌کند؛ در آنجا این شاخه بی‌صدا رد می‌شود
+  if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') {
+    try {
+      const pattern = name === 'selection' ? HAPTIC_PATTERNS.light : HAPTIC_PATTERNS[name];
+      navigator.vibrate(pattern);
+    } catch (e) {}
+  }
+  return true;
+}
+

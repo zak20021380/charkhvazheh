@@ -433,3 +433,151 @@ test('objective tray switches to compact mode for 5–6 word and >16-slot stages
   assert.equal(compactFor(['کتاب', 'آبشار', 'کوه', 'کتاب', 'باران', 'کوه']), true, '6-word stage compacts');
   assert.equal(compactFor(['کتاب', 'آبشار', 'کوه']), false, '3-word stage returns to roomy slots');
 });
+
+/* ── Settings modal: About row removed, haptics toggle live ─────────────── */
+
+test('settings modal drops the About row and ships an enabled haptics toggle', () => {
+  const start = html.indexOf('id="settingsModal"');
+  const end = html.indexOf('id="piggyModal"');
+  assert.ok(start > 0 && end > start, 'settings modal markup is present');
+  const modal = html.slice(start, end);
+
+  assert.doesNotMatch(modal, /درباره بازی/, 'About row is gone from the settings modal');
+  assert.doesNotMatch(modal, /setAboutBtn|icoInfo|set-chevron/, 'no leftover About markup');
+  assert.doesNotMatch(script, /setAboutBtn/, 'no leftover About click handler');
+
+  // ردیف لرزش: بدون «به‌زودی»، بدون disabled، با شناسه‌ی کلید
+  const hapticsAt = modal.indexOf('id="setHapticsSwitch"');
+  assert.ok(hapticsAt > 0, 'haptics switch exists');
+  const hapticsButton = modal.slice(hapticsAt, modal.indexOf('</button>', hapticsAt));
+  assert.match(hapticsButton, /role="switch"/);
+  assert.doesNotMatch(hapticsButton, /disabled|به‌زودی/);
+  const hapticsLabel = modal.slice(modal.indexOf('icoVibrate'), hapticsAt);
+  assert.match(hapticsLabel, /لرزش \(ویبره\)/);
+  assert.doesNotMatch(hapticsLabel, /به‌زودی/);
+
+  // موسیقی متن همچنان تمیز در وضعیت غیرفعال می‌ماند
+  const musicAt = modal.indexOf('icoMusic');
+  const musicRow = modal.slice(musicAt, modal.indexOf('</button>', musicAt));
+  assert.match(musicRow, /موسیقی متن<small>به‌زودی<\/small>/);
+  assert.match(musicRow, /<button class="switch" type="button" disabled/);
+});
+
+test('sound and haptics flags persist and reload through loadSave', () => {
+  const g = game();
+  assert.equal(g.run('state.hapticsEnabled'), true, 'haptics default to on');
+  g.run('setSoundEnabled(false); setHapticsEnabled(false);');
+  g.tick(400);   // saveProgress debounced است؛ نوشتنِ یکجای ذخیره را پیش می‌بریم
+  assert.equal(g.saved().soundOn, false);
+  assert.equal(g.saved().hapticsEnabled, false);
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run('state.soundOn'), false);
+  assert.equal(reloaded.run('state.hapticsEnabled'), false);
+
+  // ذخیره‌ی قدیمی بدون کلید hapticsEnabled: مقدار پیش‌فرض روشن می‌ماند
+  const legacy = game({ level: 3, coins: 100 });
+  assert.equal(legacy.run('state.hapticsEnabled'), true);
+});
+
+test('toggling sound updates the switch, the mute icon and the save together', () => {
+  const g = game();
+  g.run('bindMenuEvents();');
+  const soundSwitch = g.elements.get('setSoundSwitch');
+  const click = soundSwitch.listeners.click[0];
+
+  // راه‌انداز test: state.soundOn = false؛ پس کلیک اول صدا را روشن می‌کند
+  assert.equal(g.run('state.soundOn'), false);
+  click();
+  assert.equal(g.run('state.soundOn'), true);
+  assert.equal(g.run('sound.enabled'), true);
+  g.tick(400);
+  assert.equal(g.saved().soundOn, true);
+  assert.equal(soundSwitch.classList.contains('is-on'), true);
+  assert.equal(soundSwitch.attributes['aria-checked'], 'true');
+  assert.equal(g.elements.get('soundOnIcon').classList.contains('hidden'), false);
+  assert.equal(g.elements.get('soundOffIcon').classList.contains('hidden'), true);
+
+  click();
+  assert.equal(g.run('state.soundOn'), false);
+  assert.equal(g.run('sound.enabled'), false);
+  g.tick(400);
+  assert.equal(g.saved().soundOn, false);
+  assert.equal(soundSwitch.classList.contains('is-on'), false);
+  assert.equal(soundSwitch.attributes['aria-checked'], 'false');
+  assert.equal(g.elements.get('soundOnIcon').classList.contains('hidden'), true);
+  assert.equal(g.elements.get('soundOffIcon').classList.contains('hidden'), false);
+});
+
+test('toggling haptics persists and fires a confirmation pulse only when switching on', () => {
+  const g = game();
+  const pulses = [];
+  g.run(`window.__pulses = [];
+    window.Telegram = { WebApp: { HapticFeedback: {
+      impactOccurred: kind => window.__pulses.push(kind),
+      notificationOccurred: () => {},
+      selectionChanged: () => {}
+    } } };`);
+  g.run('setHapticsEnabled(false);');
+  g.tick(400);
+  assert.deepEqual(g.json('window.__pulses'), [], 'switching off stays silent');
+  assert.equal(g.saved().hapticsEnabled, false);
+
+  g.run('setHapticsEnabled(true);');
+  g.tick(400);
+  assert.deepEqual(g.json('window.__pulses'), ['medium'], 'switching on fires a confirmation pulse');
+  assert.equal(g.saved().hapticsEnabled, true);
+  assert.equal(g.elements.get('setHapticsSwitch').classList.contains('is-on'), true);
+});
+
+test('triggerHaptic prefers Telegram, falls back to navigator.vibrate, and never throws', () => {
+  const g = game();
+  const stub = `
+    window.__tg = [];
+    window.__vibes = [];
+    window.__currentHaptic = 'tg';
+    window.Telegram = { WebApp: { HapticFeedback: {
+      impactOccurred: kind => window.__tg.push(kind),
+      notificationOccurred: kind => window.__tg.push(kind),
+      selectionChanged: () => window.__tg.push('selection')
+    } } };
+    Object.defineProperty(window, 'navigator', { value: { vibrate: pattern => { window.__vibes.push(pattern); return true; } }, configurable: true });`;
+  g.run(stub);
+
+  g.run(`triggerHaptic('light'); triggerHaptic('medium'); triggerHaptic('heavy');
+    triggerHaptic('success'); triggerHaptic('warning'); triggerHaptic('error'); triggerHaptic('selection');`);
+  assert.deepEqual(g.json('window.__tg'), ['light', 'medium', 'heavy', 'success', 'warning', 'error', 'selection']);
+  assert.deepEqual(g.json('window.__vibes'), [], 'Telegram haptics take priority over the Vibration API');
+
+  g.run(`state.hapticsEnabled = false; triggerHaptic('light'); triggerHaptic('success');`);
+  assert.deepEqual(g.json('window.__tg'), ['light', 'medium', 'heavy', 'success', 'warning', 'error', 'selection'], 'disabled haptics stay silent');
+  assert.deepEqual(g.json('window.__vibes'), []);
+
+  g.run(`state.hapticsEnabled = true; window.Telegram = undefined;
+    triggerHaptic('light'); triggerHaptic('success');`);
+  assert.deepEqual(g.json('window.__vibes'), [[12], [12, 40, 24]], 'falls back to the Vibration API without Telegram');
+});
+
+test('SFX calls respect the sound flag and never throw without AudioContext', () => {
+  const g = game();
+  g.run(`window.AudioContext = class { constructor() { throw new Error('blocked'); } };
+    state.soundOn = false;`);
+  assert.doesNotThrow(() => g.run(`SFX.unlockAudio(); SFX.confirmChime(); SFX.tick(); SFX.targetChime(1);
+    SFX.piggySparkle(); SFX.victory(); SFX.landTick(1); SFX.chainChime(1);
+    SFX.finaleChime(0); SFX.finaleBurstChord(0); SFX.finaleSalvo(0); SFX.finaleVortex(0, 0.3);`));
+  assert.equal(g.run('SFX.context()'), null, 'a failing AudioContext constructor leaves no context behind');
+
+  // با بافتِ صوتیِ ساختگی: صدا روشن ⇒ صداهای synthesizer شروع می‌شوند؛ خاموش ⇒ هیچ
+  const h = game();
+  h.run(`window.__voices = 0;
+    const osc = () => ({ type: 'sine', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      connect() {}, start() { window.__voices++; }, stop() {} });
+    const gain = () => ({ gain: { value: 0.85, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} });
+    const fake = { currentTime: 0, state: 'running', destination: {}, createGain: gain, createOscillator: osc };
+    window.AudioContext = function () { return fake; };`);
+  h.run(`state.soundOn = true; SFX.tick(); SFX.victory(); SFX.piggySparkle();`);
+  assert.ok(h.run('window.__voices') > 0, 'enabled sound starts oscillators');
+  h.run(`window.__voices = 0; state.soundOn = false;
+    SFX.tick(); SFX.victory(); SFX.piggySparkle(); SFX.confirmChime();`);
+  assert.equal(h.run('window.__voices'), 0, 'muted sound starts no oscillators');
+});
+

@@ -246,6 +246,7 @@ let state = {
   claimedChests: [],
   rewardedAdReadyAt: 0,
   soundOn: true,
+  hapticsEnabled: true,
   boardNonce: 0,
   // واژه‌های هدف مرحله و پیشرفت آن
   targetWords: [],
@@ -373,6 +374,9 @@ function loadSave() {
     state.soundOn = parsed.soundOn;
     sound.enabled = parsed.soundOn;
   }
+  if (typeof parsed.hapticsEnabled === 'boolean') {
+    state.hapticsEnabled = parsed.hapticsEnabled;
+  }
   if (typeof parsed.boardNonce === 'number' && parsed.boardNonce >= 0) {
     state.boardNonce = Math.floor(parsed.boardNonce);
   }
@@ -444,6 +448,7 @@ function flushProgress() {
       claimedChests: real ? real.claimedChests : state.claimedChests,
       rewardedAdReadyAt: state.rewardedAdReadyAt,
       soundOn: state.soundOn,
+      hapticsEnabled: state.hapticsEnabled,
       boardNonce: real ? real.boardNonce : state.boardNonce,
       levelScore: real ? real.levelScore : state.levelScore,
       foundTargets: Array.from(real ? real.foundTargets : state.foundTargets),

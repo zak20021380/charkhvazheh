@@ -599,6 +599,7 @@ function playMatchSequence(matches, depth) {
       });
 
       if (info.isNewTarget) SFX.targetChime(info.combo, 0);
+      triggerHaptic(info.isNewTarget ? 'success' : 'light');   // واژه‌ی هدف یا واژه‌ی جایزه
 
       // ستایش واژه‌ی هدف: هر واژه‌ی معمای تازه (۳، ۴ و ۵+ حرفی) روبان می‌گیرد.
       // واژه‌ی خزانه هیچ متنی نمی‌گیرد و فقط زنجیره‌ی پیاپی را می‌شکند.
@@ -1352,10 +1353,12 @@ function triggerRevealWord() {
 
   // کسر ۴۰ سکه از مسیر اقتصاد (موجودی + ذخیره‌ی بی‌درنگ)
   if (!spendEconomyCoins(cost)) {
+    triggerHaptic('warning');
     showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
   }
   sound.playCoin();
+  triggerHaptic('medium');   // استفاده از قدرت کمکی
 
   clearActiveHint();
   state.mode = 'POPPING';
@@ -1643,6 +1646,7 @@ function triggerHint() {
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
   if (state.coins < HINT_COST) {
+    triggerHaptic('warning');
     showToast('سکه کافی نیست! (۲۰ سکه نیاز است)', 'warn');
     return;
   }
@@ -1668,6 +1672,7 @@ function triggerHint() {
   } else {
     state.coins -= HINT_COST;
     sound.playCoin();
+    triggerHaptic('medium');   // استفاده از قدرت کمکی
     updateHUD();
     flushProgress();
   }
@@ -1976,6 +1981,7 @@ function triggerShuffle() {
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
   if (state.coins < SHUFFLE_COST) {
+    triggerHaptic('warning');
     showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');
     return;
   }
@@ -1989,6 +1995,7 @@ function triggerShuffle() {
   state.coins -= SHUFFLE_COST;
   clearActiveHint();
   sound.playSnap();
+  triggerHaptic('medium');   // استفاده از قدرت کمکی
   if (state.drag) {
     state.drag.active = false;
     state.drag.axis = null;

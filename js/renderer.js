@@ -1537,13 +1537,9 @@ const REVEAL_VFX_MS = 450;
 const REVEAL_RUBY_RGB = '244, 63, 94';
 const REVEAL_GOLD_RGB = '255, 210, 76';
 
-// لرزش کوتاه لمسی روی دستگاه‌های پشتیبان (بی‌صدا در مرورگرهای بدون API)
+// لرزش کوتاه لمسی روی دستگاه‌های پشتیبان (تلگرام یا navigator.vibrate)
 function hapticRevealPulse() {
-  try {
-    if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') {
-      navigator.vibrate([12, 28, 22]);
-    }
-  } catch (err) {}
+  triggerHaptic('medium');
 }
 
 function playRevealVfx(match, info, cells, onDone) {

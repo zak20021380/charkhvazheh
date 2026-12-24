@@ -1495,10 +1495,10 @@
 
     <!-- SETTINGS MODAL -->
     <div id="settingsModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-      <div class="q-card">
-        <div class="q-head">
+      <div class="q-card settings-card">
+        <div class="q-head settings-head">
           <h3 id="settingsModalTitle" class="q-title">تنظیمات</h3>
-          <button class="q-close" type="button" data-close aria-label="بستن">
+          <button class="q-close settings-close" type="button" data-close aria-label="بستن">
             <svg aria-hidden="true"><use href="#icoClose"/></svg>
           </button>
         </div>
@@ -1513,16 +1513,11 @@
             <span class="set-label">موسیقی متن<small>به‌زودی</small></span>
             <button class="switch" type="button" disabled aria-disabled="true" aria-label="موسیقی متن"><i></i></button>
           </div>
-          <div class="set-row is-soon">
+          <div class="set-row">
             <span class="set-ic"><svg aria-hidden="true"><use href="#icoVibrate"/></svg></span>
-            <span class="set-label">لرزش (ویبره)<small>به‌زودی</small></span>
-            <button class="switch" type="button" disabled aria-disabled="true" aria-label="لرزش"><i></i></button>
+            <span class="set-label">لرزش (ویبره)</span>
+            <button id="setHapticsSwitch" class="switch is-on" type="button" role="switch" aria-checked="true" aria-label="لرزش (ویبره)"><i></i></button>
           </div>
-          <button id="setAboutBtn" class="set-row" type="button">
-            <span class="set-ic"><svg aria-hidden="true"><use href="#icoInfo"/></svg></span>
-            <span class="set-label">درباره بازی<small>چرخ‌واژه • نسخه ۱.۰</small></span>
-            <svg class="set-chevron" aria-hidden="true"><use href="#icoChevron"/></svg>
-          </button>
         </div>
       </div>
     </div>

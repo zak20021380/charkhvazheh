@@ -146,6 +146,7 @@ function onPointerUp() {
         // شمارش حرکت‌های چالش روزانه (در حالت عادی بی‌اثر است)
         if (typeof noteDailyMove === 'function') noteDailyMove();
         sound.playSnap();
+        triggerHaptic('light');   // لمسِ نشستن کاشی‌ها
         // راهنمای چندگامی: گامِ انجام‌شده کم می‌شود و اگر گامی مانده باشد
         // هایلایت روی همان خط می‌ماند (پیش از اسکن، چون اسکن در صورت
         // ساخته‌شدن واژه راهنما را پاک می‌کند).
@@ -459,6 +460,7 @@ function checkLevelCompletion() {
   const center = boardToViewport(L.W / 2, L.H / 2);
   fxConfetti({ x: center.x, y: center.y });
   SFX.victoryFanfare();
+  triggerHaptic('success');   // پیروزی مرحله
 
   // پاداش و پیشرفت همین‌جا ثبت می‌شوند تا با بستن صفحه در مکث از دست نروند.
   // پیشرفت واژه‌های هدف و قفل واژه‌ها به مرحله‌ی تمام‌شده تعلق دارند؛
@@ -1280,6 +1282,16 @@ celebrateWord = function (match, info) {
  * ۱۳. راه‌اندازی رویدادها و شروع بازی
  ********************************************************************/
 function bindEvents() {
+  // ضربه‌ی سبک لمسی برای هر دکمه‌ی بازی: یک شنونده‌ی نماینده (delegated) به‌جای
+  // فراخوانی دستی در ده‌ها handler. کلیدهای نقطه‌لغزِ افکت/لرزش خودشان در
+  // setHapticsEnabled پالس تأیید می‌دهند، پس اینجا بی‌صدا رد می‌شوند.
+  document.addEventListener('click', (e) => {
+    const target = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!target || target.disabled) return;
+    if (target.id === 'setHapticsSwitch') return;
+    triggerHaptic('light');
+  });
+
   window.addEventListener('resize', () => {
     fitBoardFrame();
     resizeCanvas();
@@ -1385,11 +1397,8 @@ function bindEvents() {
   updateSoundIcons();
 
   soundBtn.addEventListener('click', () => {
-    state.soundOn = !state.soundOn;
-    sound.enabled = state.soundOn;
-    updateSoundIcons();
-    saveProgress();
-    if (state.soundOn) sound.playSnap();
+    const on = setSoundEnabled(!state.soundOn);
+    if (on) SFX.confirmChime();
   });
 
   // دکمه‌ی خانه‌ی HUD: بازگشت پاک به منوی اصلی؛ پاپ‌اور و شنونده‌های قدیمی دست‌نخورده می‌مانند
@@ -1999,9 +2008,16 @@ function syncMenuHUD() {
 
 function syncSettingsUI() {
   const soundSwitch = document.getElementById('setSoundSwitch');
-  if (!soundSwitch) return;
-  soundSwitch.classList.toggle('is-on', state.soundOn);
-  soundSwitch.setAttribute('aria-checked', String(state.soundOn));
+  const hapticsSwitch = document.getElementById('setHapticsSwitch');
+  if (!soundSwitch && !hapticsSwitch) return;
+  if (soundSwitch) {
+    soundSwitch.classList.toggle('is-on', state.soundOn);
+    soundSwitch.setAttribute('aria-checked', String(state.soundOn));
+  }
+  if (hapticsSwitch) {
+    hapticsSwitch.classList.toggle('is-on', state.hapticsEnabled);
+    hapticsSwitch.setAttribute('aria-checked', String(state.hapticsEnabled));
+  }
 }
 
 
@@ -2239,23 +2255,20 @@ function bindMenuEvents() {
     button.addEventListener('click', () => window.GameMonetization.purchaseProduct(button.dataset.sku, Number(button.dataset.coins)));
   });
 
-  // کلید صدا: هم‌گام با وضعیت صدای بازی
+  // کلید صدا و لرزش در مودال تنظیمات: هر دو از تابع‌های مشترک audio.js
+  // عبور می‌کنند تا وضعیت، آیکون و ذخیره همیشه یکسان بمانند
   const soundSwitch = document.getElementById('setSoundSwitch');
   if (soundSwitch) {
     soundSwitch.addEventListener('click', () => {
-      state.soundOn = !state.soundOn;
-      sound.enabled = state.soundOn;
-      syncSettingsUI();
-      syncSoundIcons();
-      saveProgress();
-      if (state.soundOn) sound.playSnap();
+      const on = setSoundEnabled(!state.soundOn);
+      if (on) SFX.confirmChime();
     });
   }
 
-  const aboutBtn = document.getElementById('setAboutBtn');
-  if (aboutBtn) {
-    aboutBtn.addEventListener('click', () => {
-      showToast('بخش «درباره بازی» به‌زودی تکمیل می‌شود', 'info');
+  const hapticsSwitch = document.getElementById('setHapticsSwitch');
+  if (hapticsSwitch) {
+    hapticsSwitch.addEventListener('click', () => {
+      setHapticsEnabled(!state.hapticsEnabled);
     });
   }
 
