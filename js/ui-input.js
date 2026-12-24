@@ -2183,23 +2183,23 @@ function setViewEra(index) {
   syncKingsList();
 }
 
-// متن راهنما و عنوان قلک را از ثابت‌های اقتصادی زنده می‌خوانیم تا با نرخ‌های
-// تازه (قلک/صندوقچه) هم‌خوان بماند، بدون دست‌زدن به چیدمان index.html
+// متن راهنما و عنوان خزانه را از ثابت‌های اقتصادی زنده می‌خوانیم تا با نرخ‌های
+// تازه (خزانه/صندوقچه) هم‌خوان بماند، بدون دست‌زدن به چیدمان index.html
 function syncEconomyCopy() {
   const piggyBtn = document.getElementById('piggyBtn');
   if (piggyBtn) {
-    piggyBtn.title = `قلک کلمات اضافه • ${toPersianNum(PIGGY_CAPACITY)} کلمه = ${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه`;
+    piggyBtn.title = `خزانه‌ی واژگان • ${toPersianNum(PIGGY_CAPACITY)} واژه = ${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه`;
   }
-  const piggyNote = document.querySelector('#piggyModal .q-note');
+  const piggyNote = document.getElementById('modalPiggyNote') || document.querySelector('#piggyModal .q-note');
   if (piggyNote) {
-    piggyNote.textContent = `هر کلمه اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه ذخیره می‌کند؛ قلک پر را هر وقت خواستید بشکنید!`;
+    piggyNote.textContent = `هر واژه‌ی اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه در خزانه ذخیره می‌کند؛ پس از تکمیل، گنج خود را دریافت کنید.`;
   }
   const helpModal = document.getElementById('helpModal');
   const helpEconomy = helpModal && helpModal.querySelector('.space-y-3 > div:nth-child(3)');
   if (helpEconomy) {
     helpEconomy.innerHTML =
-      `<div class="font-black text-amber-300 mb-1">۳. قلک کلمات و صندوقچه</div>` +
-      `هر کلمه اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه در قلک ذخیره می‌کند. با ${toPersianNum(PIGGY_CAPACITY)} کلمه اضافه، قلک را بشکنید و ` +
+      `<div class="font-black text-amber-300 mb-1">۳. خزانه‌ی واژگان و صندوقچه</div>` +
+      `هر واژه‌ی اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه در خزانه ذخیره می‌کند. با ${toPersianNum(PIGGY_CAPACITY)} واژه‌ی اضافه، خزانه را بگشایید و ` +
       `<strong class="text-amber-300">${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه</strong> بگیرید. با رسیدن به هر ۱۰ مرحله، صندوقچه نقشه را لمس کنید و ` +
       `<strong class="text-amber-300">${toPersianNum(CHEST_REWARD)} سکه</strong> جایزه بگیرید!`;
   }

@@ -30,7 +30,7 @@ function spendEconomyCoins(cost) {
   return true;
 }
 
-/* ── نوار قلک: مقیاسِ transform به‌جای width ─────────────────────────────
+/* ── نوار خزانه: مقیاسِ transform به‌جای width ───────────────────────────
  * transition روی width هر فریم چیدمان و رنگ‌آمیزی مجدد نوار را تحمیل می‌کرد.
  * scaleX روی لایه‌ی کامپوزیت‌شده اجرا می‌شود و ظاهر پرشدن دقیقاً همان است
  * (گرادیان هم مثل قبل فقط در بخشِ پرشده دیده می‌شود).
@@ -46,13 +46,33 @@ function syncPiggyModal() {
   if (count) count.textContent = `${toPersianNum(state.piggyCount)}/${toPersianNum(PIGGY_CAPACITY)}`;
   const fill = document.getElementById('modalPiggyFill');
   if (fill) fill.style.transform = piggyFillTransform(state.piggyCount);
-  document.getElementById('modalPiggyCoins').textContent = `${toPersianNum(state.piggyCount * PIGGY_COIN_VALUE)} سکه`;
-  document.getElementById('modalPiggyGauge').setAttribute('aria-valuenow', state.piggyCount);
+  const reward = document.getElementById('modalPiggyCoins');
+  if (reward) reward.textContent = `${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه`;
+  const banked = document.getElementById('modalPiggyBanked');
+  if (banked) banked.textContent = `${toPersianNum(state.piggyCount * PIGGY_COIN_VALUE)} سکه`;
+  const gauge = document.getElementById('modalPiggyGauge');
+  if (gauge) gauge.setAttribute('aria-valuenow', state.piggyCount);
   const full = state.piggyCount >= PIGGY_CAPACITY;
-  document.getElementById('breakPiggyBtn').disabled = !full;
-  document.getElementById('modalPiggyRemaining').textContent = full
-    ? 'قلک پر شده! وقت باران سکه‌هاست.'
-    : `فقط ${toPersianNum(PIGGY_CAPACITY - state.piggyCount)} کلمه اضافه دیگر تا پر شدن قلک!`;
+  const remaining = Math.max(0, PIGGY_CAPACITY - state.piggyCount);
+  const modal = document.getElementById('piggyModal');
+  if (modal) {
+    modal.classList.toggle('is-ready', full);
+    const card = modal.querySelector('.piggy-card');
+    if (card) card.classList.toggle('is-ready', full);
+  }
+  const button = document.getElementById('breakPiggyBtn');
+  if (button) {
+    button.disabled = !full;
+    button.textContent = full
+      ? 'گشودن خزانه و دریافت سکه'
+      : `تکمیل خزانه (${toPersianNum(remaining)} واژه باقی‌مانده)`;
+  }
+  const status = document.getElementById('modalPiggyRemaining');
+  if (status) status.textContent = full
+    ? 'خزانه پر شده! آماده‌ی دریافت گنج هستید.'
+    : `فقط ${toPersianNum(remaining)} واژه‌ی اضافه دیگر تا تکمیل خزانه!`;
+  const note = document.getElementById('modalPiggyNote');
+  if (note) note.textContent = `هر واژه‌ی اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه در خزانه ذخیره می‌کند؛ پس از تکمیل، گنج خود را دریافت کنید.`;
 }
 
 // Presentation reservations never delay or mutate the persisted bank balance.
@@ -122,9 +142,11 @@ function breakPiggyBank() {
   const origin = economyOrigin(icon);
   state.piggyCount = 0;
   pendingPiggyFlights.clear();
-  grantEconomyCoins(coins, origin, `قلک شکسته شد! +${toPersianNum(coins)} سکه`, true);
+  grantEconomyCoins(coins, origin, `خزانه گشوده شد! +${toPersianNum(coins)} سکه`, true);
+  triggerHaptic('success');
   document.getElementById('hudPiggyText').textContent = `۰/${toPersianNum(PIGGY_CAPACITY)}`;
   document.getElementById('piggyFill').style.transform = piggyFillTransform(0);
+  syncPiggyModal();
   fxShards(origin.x, origin.y, 54);
   if (icon.animate) icon.animate([
     { transform: 'rotate(0) scale(1)', opacity: 1 },

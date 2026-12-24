@@ -139,6 +139,58 @@ test('partial bank shows remaining count and bonus words stop at capacity', () =
   assert.equal(g.saved().coins, 150);
 });
 
+test('royal vault modal shows dynamic coin value, total payout, ready state, and claim feedback', () => {
+  const start = html.indexOf('id="piggyModal"');
+  const end = html.indexOf('id="rewardedAdModal"');
+  assert.ok(start > 0 && end > start, 'piggy modal markup is present');
+  const modal = html.slice(start, end);
+  assert.match(modal, /خزانه‌ی واژگان/);
+  assert.doesNotMatch(modal, /قلک کلمات|icoPiggy|piggy-hero/);
+  assert.match(modal, /assets\/chest-persia\.png/);
+  assert.match(modal, /#icoCoin/);
+  assert.doesNotMatch(modal, /۳۵/, 'stale 35-coin copy is gone from the vault modal');
+  assert.doesNotMatch(modal, /\p{Extended_Pictographic}/u, 'vault modal uses SVG art, not OS emojis');
+
+  const g = game();
+  g.run('syncPiggyModal(); syncEconomyCopy();');
+  assert.equal(g.elements.get('modalPiggyCoins').textContent, '۸۰ سکه');
+  assert.equal(g.elements.get('modalPiggyBanked').textContent, '۰ سکه');
+  assert.equal(g.elements.get('modalPiggyCount').textContent, '۰/۸');
+  assert.equal(g.elements.get('breakPiggyBtn').textContent, 'تکمیل خزانه (۸ واژه باقی‌مانده)');
+  assert.equal(g.elements.get('breakPiggyBtn').disabled, true);
+  assert.equal(g.elements.get('piggyModal').classList.contains('is-ready'), false);
+  const note = g.elements.get('modalPiggyNote').textContent;
+  assert.equal(note, 'هر واژه‌ی اضافه، ۱۰ سکه در خزانه ذخیره می‌کند؛ پس از تکمیل، گنج خود را دریافت کنید.');
+  assert.match(note, /۱۰/);
+  assert.doesNotMatch(note, /۳۵/);
+  assert.match(g.elements.get('piggyBtn').title, /۸۰ سکه/);
+  assert.doesNotMatch(g.elements.get('piggyBtn').title, /۲۸۰/);
+
+  const full = game({ piggyCount: 8, coins: 150 });
+  full.run('syncPiggyModal();');
+  assert.equal(full.elements.get('modalPiggyCoins').textContent, '۸۰ سکه');
+  assert.equal(full.elements.get('modalPiggyBanked').textContent, '۸۰ سکه');
+  assert.equal(full.elements.get('modalPiggyCount').textContent, '۸/۸');
+  assert.equal(full.elements.get('breakPiggyBtn').textContent, 'گشودن خزانه و دریافت سکه');
+  assert.equal(full.elements.get('breakPiggyBtn').disabled, false);
+  assert.equal(full.elements.get('piggyModal').classList.contains('is-ready'), true);
+  assert.equal(full.elements.get('modalPiggyRemaining').textContent, 'خزانه پر شده! آماده‌ی دریافت گنج هستید.');
+
+  full.run(`window.__fanfare = 0; window.__haptics = [];
+    SFX.victoryFanfare = () => { window.__fanfare++; };
+    triggerHaptic = kind => { window.__haptics.push(kind); };`);
+  full.run('breakPiggyBank();');
+  assert.equal(full.saved().coins, 230, 'claiming the full vault credits 80 coins');
+  assert.equal(full.saved().piggyCount, 0, 'claiming resets progress to 0/8');
+  assert.equal(full.elements.get('modalPiggyCount').textContent, '۰/۸');
+  assert.equal(full.elements.get('modalPiggyBanked').textContent, '۰ سکه');
+  assert.equal(full.elements.get('breakPiggyBtn').disabled, true);
+  assert.equal(full.elements.get('piggyModal').classList.contains('is-ready'), false);
+  assert.equal(full.run('window.__fanfare'), 1, 'claim plays the victory fanfare');
+  assert.deepEqual(full.json('window.__haptics'), ['success'], 'claim fires success haptics');
+  assert.equal(full.run('FX.coins.length > 0 && FX.shards.length > 0 && FX.confetti.length > 0'), true);
+});
+
 test('actual match scoring fills the bank only for unique bonus words', () => {
   const g = game();
   g.run(`celebrateWord = () => {}; registerWordDiscovery = () => 1;
