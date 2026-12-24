@@ -532,11 +532,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* ریتم عمودی سرصفحه: نشان و لوح به‌صورت یک گروه قفل‌شده (با هم‌پوشانی ثابت
-     −۱۴px/−۱۰px) جابه‌جا می‌شوند. بالای نشان ۸ تا ۱۰ پیکسل زیر کپسول‌های HUD
-     می‌نشیند و زیر لوح شکافی تمیز clamp(12px, 2vh, 18px) تا قوس زرین
-     #eraCard باقی می‌ماند. حاشیه‌ها شکاف flex موجود را خنثی و بازنویسی می‌کنند. */
-  --hud-clearance: clamp(8px, 1.25vh, 10px);
+  /* ریتم عمودی سرصفحه: نشان و لوح به‌صورت یک گروه قفل‌شده (هم‌پوشانی ثابت نشان
+     روی لوح دست‌نخورده) جابه‌جا می‌شوند. بالای نشان شکاف سیال clamp(18px, 2.4vh, 22px)
+     زیر کپسول‌های HUD می‌نشیند (نفسِ عمودی بیشتر زیر کپسول الماس) و زیر لوح شکافی
+     تمیز clamp(12px, 2vh, 18px) تا قوس زرین #eraCard باقی می‌ماند. حاشیه‌ها شکاف
+     flex موجود را خنثی و بازنویسی می‌کنند. */
+  --hud-clearance: clamp(18px, 2.4vh, 22px);
   --crest-era-gap: clamp(12px, 2vh, 18px);
   margin-top: calc(var(--hud-clearance) - var(--menu-gap) - var(--hud-pad-bottom));
   margin-bottom: calc(var(--crest-era-gap) - var(--menu-gap));
@@ -1908,6 +1909,14 @@
   .menu-diamond .diamond-num { font-size: 12.5px; }
   .menu-piggy .piggy-ic,
   .menu-piggy .piggy-img { width: 30px; height: 30px; }
+  /* جبران ملایم در نماهای ≤۶۸۰px: فاصله‌ی زیر لوح به ۱۰px و margin-bottom اقدام به ۰
+     (هم‌سان با ≤۷۶۰px) تا حدود ۴ تا ۶px از فضای مازاد پایینِ عنوان جبران شود.
+     فقط وقتی safe-area بالا بیش از ۲۸px است (Telegram تمام‌صفحه با ناچ روی نمایشگر کوتاه)،
+     خلوص بالایی نرم پایین می‌آید (سقفِ کف ۱۲px، هنوز بیشتر از ۸px پایه) تا سرریز نشود. */
+  .crest {
+    --hud-clearance: max(12px, calc(18px - max(0px, env(safe-area-inset-top, 0px) - 28px)));
+    --crest-era-gap: 10px;
+  }
   .title-crest .crest-emblem { width: 38px; height: 38px; margin-bottom: -9px; }
   .title-crest .crest-plaque { padding: 9px 18px 4px; }
   .title-crest .crest-title { font-size: clamp(18px, 5.2vw, 21px); }
@@ -1927,7 +1936,7 @@
   .era-lock span { font-size: 9px; line-height: 1.4; }
   .stage-pill { margin-top: 0; padding: 3px 12px; }
   .era-nav-row { margin-top: 2px; margin-bottom: 7px; }
-  .menu-actions { gap: 5px; min-height: 52px; padding-bottom: 0; margin-bottom: 2px; }
+  .menu-actions { gap: 5px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
   .menu-dock { gap: 2px; padding: 5px 5px 3px; }
   .dock-tab { height: 42px; gap: 1px; font-size: 10px; }
   .dock-tab svg { width: 24px; height: 24px; }
@@ -1957,6 +1966,12 @@
   .menu-piggy .piggy-txt { gap: 1px; }
   .menu-piggy .piggy-count { font-size: 11px; }
   .menu-piggy .piggy-track { width: 42px; height: 6px; }
+  /* نماهای فوق‌کوتاه (Telegram Mini App / ≤۶۰۰px): هنوز ۱۶ تا ۱۸px خلوص زیر الماس،
+     با فشرده‌سازی ملایم فاصله‌ی زیر لوح به ۸px تا هیچ سرریزی رخ ندهد. */
+  .crest {
+    --hud-clearance: max(11px, calc(clamp(16px, 2.8vh, 18px) - max(0px, env(safe-area-inset-top, 0px) - 28px)));
+    --crest-era-gap: 8px;
+  }
   .title-crest .crest-emblem { width: 34px; height: 34px; margin-bottom: -8px; }
   .title-crest .crest-plaque { padding: 7px 16px 2px; }
   .title-crest .crest-title { font-size: clamp(16px, 4.8vw, 18px); }
