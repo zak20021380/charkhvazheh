@@ -948,7 +948,78 @@
       <!-- 1. Bomb (25 coins) -->
       <button id="btnBomb" class="power-btn" type="button">
         <span class="power-ic">
-          <span class="power-ic-art"><img src="assets/letter-bomb-icon.png" alt="بمب حرف"></span>
+          <span class="power-ic-art">
+            <svg class="power-svg power-svg--bomb" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="pwBombSphere" cx="34%" cy="26%" r="80%">
+                  <stop offset="0%" stop-color="#4A63B0"/>
+                  <stop offset="28%" stop-color="#364B8C"/>
+                  <stop offset="68%" stop-color="#16214A"/>
+                  <stop offset="100%" stop-color="#0A1029"/>
+                </radialGradient>
+                <linearGradient id="pwBombShine" x1="14" y1="34" x2="27" y2="21" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".95"/>
+                  <stop offset="100%" stop-color="#A9C0FF" stop-opacity=".35"/>
+                </linearGradient>
+                <linearGradient id="pwBombRim" x1="33" y1="55" x2="46" y2="43" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#8FA8FF" stop-opacity=".45"/>
+                  <stop offset="100%" stop-color="#3B5BB5" stop-opacity=".08"/>
+                </linearGradient>
+                <linearGradient id="pwBombGold" x1="-9" y1="-14" x2="9" y2="1" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF3C4"/>
+                  <stop offset="28%" stop-color="#F7C952"/>
+                  <stop offset="68%" stop-color="#C98A1C"/>
+                  <stop offset="100%" stop-color="#8A4F04"/>
+                </linearGradient>
+                <linearGradient id="pwBombGoldLight" x1="-5" y1="-14" x2="5" y2="-10" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFBE6"/>
+                  <stop offset="45%" stop-color="#FFE79E"/>
+                  <stop offset="100%" stop-color="#E8B45A"/>
+                </linearGradient>
+                <linearGradient id="pwBombLapis" x1="-6.8" y1="-9" x2="6.8" y2="-6.6" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4A6BD0"/>
+                  <stop offset="50%" stop-color="#2A4AA0"/>
+                  <stop offset="100%" stop-color="#16214A"/>
+                </linearGradient>
+                <linearGradient id="pwBombWick" x1="50" y1="14" x2="54" y2="7" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE79E"/>
+                  <stop offset="45%" stop-color="#F7C952"/>
+                  <stop offset="100%" stop-color="#C98A1C"/>
+                </linearGradient>
+                <radialGradient id="pwBombSpark" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="35%" stop-color="#FFF7BF"/>
+                  <stop offset="72%" stop-color="#FFD24A"/>
+                  <stop offset="100%" stop-color="#F39C12"/>
+                </radialGradient>
+              </defs>
+              <circle cx="29" cy="38" r="19.5" fill="url(#pwBombSphere)"/>
+              <path d="M45.4 44 A17.5 17.5 0 0 1 33.5 54.9 A14.5 14.5 0 0 0 42.6 43 Z" fill="url(#pwBombRim)"/>
+              <path d="M12.5 34.5 A17.5 17.5 0 0 1 27.5 20.5 A13.5 13.5 0 0 0 15.5 35.5 Z" fill="url(#pwBombShine)"/>
+              <ellipse cx="18" cy="28" rx="2.6" ry="1.6" transform="rotate(-38 18 28)" fill="#FFFFFF" opacity=".8"/>
+              <g transform="translate(42 25) rotate(35)">
+                <g fill="#5A2E00" opacity=".5" transform="translate(0 1.5)">
+                  <rect x="-9.5" y="-5.5" width="19" height="6.5" rx="3"/>
+                  <rect x="-6.8" y="-11.5" width="13.6" height="7" rx="2.2"/>
+                  <rect x="-5.2" y="-14" width="10.4" height="3.6" rx="1.8"/>
+                </g>
+                <rect x="-9.5" y="-5.5" width="19" height="6.5" rx="3" fill="url(#pwBombGold)"/>
+                <rect x="-6.8" y="-11.5" width="13.6" height="7" rx="2.2" fill="url(#pwBombGold)"/>
+                <rect x="-6.8" y="-9" width="13.6" height="2.4" fill="url(#pwBombLapis)"/>
+                <circle cx="0" cy="-7.8" r="1.5" fill="#FFE79E"/>
+                <rect x="-5.2" y="-14" width="10.4" height="3.6" rx="1.8" fill="url(#pwBombGoldLight)"/>
+                <rect x="-4.2" y="-13.2" width="8.4" height="1.2" rx="0.6" fill="#FFFFFF" opacity=".65"/>
+              </g>
+              <path d="M50 13.5 C52.5 12.2 54.5 10.5 54 7.5" stroke="#7C4500" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" transform="translate(0 1.2)"/>
+              <path d="M50 13.5 C52.5 12.2 54.5 10.5 54 7.5" stroke="url(#pwBombWick)" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M50.5 12.8 C52.3 11.6 53.6 10.3 53.6 8.5" stroke="#FFF7BF" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>
+              <path d="M54 1.5 C54.7 4.9 56.7 7 60 7.5 C56.7 8 54.7 10.1 54 13.5 C53.3 10.1 51.3 8 48 7.5 C51.3 7 53.3 4.9 54 1.5 Z" fill="#FFE082" opacity=".35" transform="translate(54 7.5) scale(1.15) translate(-54 -7.5)"/>
+              <path d="M54 1.5 C54.7 4.9 56.7 7 60 7.5 C56.7 8 54.7 10.1 54 13.5 C53.3 10.1 51.3 8 48 7.5 C51.3 7 53.3 4.9 54 1.5 Z" fill="url(#pwBombSpark)"/>
+              <circle cx="54" cy="7.5" r="2.1" fill="#FFFFFF"/>
+              <circle cx="46" cy="4" r="1.2" fill="#FFF7BF"/>
+              <circle cx="60.5" cy="14.5" r="1" fill="#FFE082"/>
+            </svg>
+          </span>
           <span class="power-tag">۳×۳</span>
         </span>
         <span class="power-title">بمب حرف</span>
@@ -961,7 +1032,77 @@
       <!-- 2. Hint (20 coins) -->
       <button id="btnHint" class="power-btn" type="button">
         <span class="power-ic">
-          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><use href="#icoFeather"/></svg>
+          <span class="power-ic-art">
+            <svg class="power-svg power-svg--hint" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="pwHintGlass" x1="20" y1="10" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="55%" stop-color="#FFFDF2"/>
+                  <stop offset="100%" stop-color="#FFF3C4"/>
+                </linearGradient>
+                <radialGradient id="pwHintGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#6BFBF0" stop-opacity=".65"/>
+                  <stop offset="55%" stop-color="#15B8C6" stop-opacity=".28"/>
+                  <stop offset="100%" stop-color="#15B8C6" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="pwHintCore" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="32%" stop-color="#C8FFFA"/>
+                  <stop offset="68%" stop-color="#4CE6E6"/>
+                  <stop offset="100%" stop-color="#0E9FB0"/>
+                </radialGradient>
+                <linearGradient id="pwHintBronze" x1="22" y1="46" x2="42" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE79E"/>
+                  <stop offset="35%" stop-color="#E8B45A"/>
+                  <stop offset="72%" stop-color="#B56B04"/>
+                  <stop offset="100%" stop-color="#7C4500"/>
+                </linearGradient>
+                <linearGradient id="pwHintBronzeDark" x1="27" y1="58" x2="37" y2="62" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#C98A1C"/>
+                  <stop offset="100%" stop-color="#6E3A00"/>
+                </linearGradient>
+                <linearGradient id="pwHintLapis" x1="24.5" y1="53" x2="39.5" y2="56.2" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4A6BD0"/>
+                  <stop offset="50%" stop-color="#2A4AA0"/>
+                  <stop offset="100%" stop-color="#16214A"/>
+                </linearGradient>
+                <linearGradient id="pwHintRay" x1="32" y1="2" x2="32" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="45%" stop-color="#FFF7BF"/>
+                  <stop offset="100%" stop-color="#FFD24A"/>
+                </linearGradient>
+              </defs>
+              <g stroke-linecap="round" fill="none">
+                <g stroke="#B56B04" stroke-opacity=".35" stroke-width="5.2" transform="translate(0 1.2)">
+                  <path d="M32 2.5 V5.5"/>
+                  <path d="M8.5 14.5 L12.5 18.5"/>
+                  <path d="M55.5 14.5 L51.5 18.5"/>
+                </g>
+                <g stroke="url(#pwHintRay)" stroke-width="3.8">
+                  <path d="M32 2.5 V5.5"/>
+                  <path d="M8.5 14.5 L12.5 18.5"/>
+                  <path d="M55.5 14.5 L51.5 18.5"/>
+                </g>
+              </g>
+              <path d="M32 8 C42.5 8 50 15.5 50 26 C50 33.5 45.5 39 40.5 42.5 C39.2 43.4 38.5 44.6 38.5 46 L38.5 48.5 L25.5 48.5 L25.5 46 C25.5 44.6 24.8 43.4 23.5 42.5 C18.5 39 14 33.5 14 26 C14 15.5 21.5 8 32 8 Z" fill="#8A4F04" fill-opacity=".32" stroke="#8A4F04" stroke-opacity=".45" stroke-width="2.5" stroke-linejoin="round" transform="translate(0 1.8)"/>
+              <path d="M32 8 C42.5 8 50 15.5 50 26 C50 33.5 45.5 39 40.5 42.5 C39.2 43.4 38.5 44.6 38.5 46 L38.5 48.5 L25.5 48.5 L25.5 46 C25.5 44.6 24.8 43.4 23.5 42.5 C18.5 39 14 33.5 14 26 C14 15.5 21.5 8 32 8 Z" fill="url(#pwHintGlass)"/>
+              <path d="M17 32 C19 39 24.5 43 32 43 C39.5 43 45 39 47 32 C44 37 38.5 39.8 32 39.8 C25.5 39.8 20 37 17 32 Z" fill="#E8B84B" opacity=".35"/>
+              <circle cx="32" cy="26.5" r="12" fill="url(#pwHintGlow)"/>
+              <path d="M32 15.5 C33.4 22.2 36.4 25.2 43 26.5 C36.4 27.8 33.4 30.8 32 37.5 C30.6 30.8 27.6 27.8 21 26.5 C27.6 25.2 30.6 22.2 32 15.5 Z" fill="url(#pwHintCore)"/>
+              <circle cx="32" cy="26.5" r="2.6" fill="#FFFFFF"/>
+              <path d="M21.5 15.5 C24.5 12.5 28 11 31.5 10.8 C27.5 12.2 24.5 14.8 22.8 18.5 C22 20.2 20.2 17.5 21.5 15.5 Z" fill="#FFFFFF" opacity=".85"/>
+              <g fill="#5A2E00" opacity=".45" transform="translate(0 1.5)">
+                <rect x="22" y="46" width="20" height="5.5" rx="2.75"/>
+                <rect x="24.5" y="50.5" width="15" height="8.5" rx="2.5"/>
+                <rect x="27" y="58" width="10" height="3.5" rx="1.75"/>
+              </g>
+              <rect x="22" y="46" width="20" height="5.5" rx="2.75" fill="url(#pwHintBronze)"/>
+              <rect x="24.5" y="50.5" width="15" height="8.5" rx="2.5" fill="url(#pwHintBronze)"/>
+              <rect x="24.5" y="53" width="15" height="3.2" fill="url(#pwHintLapis)"/>
+              <rect x="27" y="58" width="10" height="3.5" rx="1.75" fill="url(#pwHintBronzeDark)"/>
+              <rect x="24" y="47" width="16" height="1.6" rx="0.8" fill="#FFF3C4" opacity=".65"/>
+            </svg>
+          </span>
         </span>
         <span class="power-title">راهنما</span>
         <span class="cost-badge">
@@ -973,25 +1114,40 @@
       <!-- 3. Shuffle (15 coins) -->
       <button id="btnShuffle" class="power-btn" type="button">
         <span class="power-ic">
-          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="pwShufGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FFF3C4"/>
-                <stop offset="100%" stop-color="#E5A93B"/>
-              </linearGradient>
-              <linearGradient id="pwShufTeal" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#7FF3E0"/>
-                <stop offset="100%" stop-color="#14B8A6"/>
-              </linearGradient>
-            </defs>
-            <g stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 14.5H13.5C18 14.5 20.5 17.5 23 21C25.5 24.5 28 26.5 32.5 26.5"/>
-              <path d="M28.8 22.6L33.4 26.5L28.8 30.4"/>
-              <path d="M7 26.5H13.5C18 26.5 20.5 23.5 23 20C25.5 16.5 28 14.5 32.5 14.5"/>
-              <path d="M28.8 10.6L33.4 14.5L28.8 18.4"/>
-            </g>
-            <path d="M9 13.2h4.5c4.6 0 7.2 3 9.8 6.5" stroke="#EFFFF2" stroke-width="1" stroke-linecap="round" opacity=".9"/>
-          </svg>
+          <span class="power-ic-art">
+            <svg class="power-svg power-svg--shuffle" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="pwShuffleBody" x1="32" y1="10" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="50%" stop-color="#E8FCFA"/>
+                  <stop offset="100%" stop-color="#BCEEEB"/>
+                </linearGradient>
+                <linearGradient id="pwShuffleBevel" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".95"/>
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity=".25"/>
+                </linearGradient>
+                <linearGradient id="pwShuffleShade" x1="32" y1="12" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0B6F7E" stop-opacity=".22"/>
+                  <stop offset="100%" stop-color="#064B58" stop-opacity=".62"/>
+                </linearGradient>
+              </defs>
+              <g stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 43 H15 C22 43 25 39 30 31 C35 23 38 19 45 19 H50" stroke="url(#pwShuffleShade)" stroke-width="10" transform="translate(0 1.5)"/>
+                <path d="M7 43 H15 C22 43 25 39 30 31 C35 23 38 19 45 19 H50" stroke="url(#pwShuffleBody)" stroke-width="8"/>
+                <path d="M7 43 H15 C22 43 25 39 30 31 C35 23 38 19 45 19 H50" stroke="url(#pwShuffleBevel)" stroke-width="2.4" transform="translate(0 -1.6)"/>
+                <path d="M48 12 L57 19 L48 26" stroke="url(#pwShuffleShade)" stroke-width="10" transform="translate(0 1.5)"/>
+                <path d="M48 12 L57 19 L48 26" stroke="url(#pwShuffleBody)" stroke-width="8"/>
+                <path d="M48 12 L57 19 L48 26" stroke="url(#pwShuffleBevel)" stroke-width="2.4" transform="translate(0 -1.6)"/>
+                <path d="M7 19 H15 C22 19 25 23 30 31 C35 39 38 43 45 43 H50" stroke="#053E49" stroke-opacity=".38" stroke-width="11.5" transform="translate(0 2.2)"/>
+                <path d="M7 19 H15 C22 19 25 23 30 31 C35 39 38 43 45 43 H50" stroke="url(#pwShuffleShade)" stroke-width="10" transform="translate(0 1.5)"/>
+                <path d="M7 19 H15 C22 19 25 23 30 31 C35 39 38 43 45 43 H50" stroke="url(#pwShuffleBody)" stroke-width="8"/>
+                <path d="M7 19 H15 C22 19 25 23 30 31 C35 39 38 43 45 43 H50" stroke="url(#pwShuffleBevel)" stroke-width="2.4" transform="translate(0 -1.6)"/>
+                <path d="M48 36 L57 43 L48 50" stroke="url(#pwShuffleShade)" stroke-width="10" transform="translate(0 1.5)"/>
+                <path d="M48 36 L57 43 L48 50" stroke="url(#pwShuffleBody)" stroke-width="8"/>
+                <path d="M48 36 L57 43 L48 50" stroke="url(#pwShuffleBevel)" stroke-width="2.4" transform="translate(0 -1.6)"/>
+              </g>
+            </svg>
+          </span>
         </span>
         <span class="power-title">تغییر حروف</span>
         <span class="cost-badge">

@@ -1742,7 +1742,7 @@ canvas#boardCanvas.canvas-lock-pulse {
   transition: transform .12s cubic-bezier(.34, 1.56, .64, 1);
 }
 #game-screen .power-btn:active:not(:disabled) {
-  transform: translateY(3px);
+  transform: translateY(2px) scale(0.94);
   box-shadow: none;
 }
 #game-screen .power-btn::after {
@@ -1759,87 +1759,100 @@ canvas#boardCanvas.canvas-lock-pulse {
   opacity: .48;
   filter: saturate(.45);
 }
+/* سه گوی جواهر براق هم‌قطر با قاب زرین ۲ پیکسلی، بازتاب گنبد شیشه‌ای و سایه‌ی لبه‌ی ۳بعدی */
 #game-screen .power-ic {
   position: relative;
   z-index: 2;
   width: 56px;
   height: 56px;
   flex: 0 0 56px;
-  border: 2.5px solid;
+  border: 2px solid transparent;
   border-radius: 50%;
-  box-shadow: 0 5px 0, 0 9px 14px rgba(24, 6, 43, .34), inset 0 2px 2px rgba(255, 255, 255, .36), inset 0 -3px 5px rgba(35, 8, 42, .20);
+  overflow: visible;
+  box-shadow:
+    0 4px 0 #04414D,
+    0 7px 14px rgba(0, 0, 0, 0.35),
+    inset 0 2px 3px rgba(255, 255, 255, .48),
+    inset 0 -5px 8px rgba(0, 0, 0, .38);
 }
 #game-screen .power-ic::before {
   content: '';
   position: absolute;
-  top: 4px;
-  left: 9px;
-  right: 9px;
-  height: 17px;
+  z-index: 2;
+  top: 3px;
+  left: 8px;
+  right: 8px;
+  height: 14px;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .05));
-  clip-path: ellipse(50% 48% at 50% 50%);
+  background: radial-gradient(ellipse 100% 100% at 50% 0%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .28) 40%, rgba(255, 255, 255, 0) 78%);
+  clip-path: ellipse(50% 50% at 50% 50%);
   pointer-events: none;
 }
 #game-screen .power-ic svg {
   position: relative;
   z-index: 1;
-  width: 39px;
-  height: 39px;
-  filter: drop-shadow(0 2px 1px rgba(21, 8, 43, .52)) drop-shadow(0 0 2px rgba(255, 255, 255, .22));
+  display: block;
+  width: 64%;
+  height: 64%;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.38));
 }
+/* تغییر حروف: گوهر فیروزه‌ای امپراتوری درخشان در قاب زر با هاله‌ی فیروزه‌ای */
 #game-screen #btnShuffle .power-ic {
-  color: #056473;
-  border-color: #F5C249;
-  background: radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .46), transparent 32%), linear-gradient(180deg, #28E0EC 0%, #0B96A6 100%);
-}
-#game-screen #btnHint .power-ic {
-  color: #A8650A;
-  border-color: #F5C249;
-  background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255, 255, 255, .13) 0deg 7deg, transparent 7deg 22.5deg), radial-gradient(circle at 35% 22%, rgba(255, 255, 255, .55), transparent 34%), linear-gradient(180deg, #FFE75E 0%, #EB980E 100%);
-}
-/* بمب حرف: گوهر لاجوردی-زرین در قاب زر چکش‌خورده با هاله‌ی گرم زرین-قرمز */
-#game-screen #btnBomb .power-ic {
-  color: #6E0A13;
-  border-color: #F7D274;
-  background: #170A19;
+  color: #04414D;
+  background:
+    radial-gradient(circle at 35% 28%, #6BFBF0 0%, #15B8C6 52%, #076678 100%) padding-box,
+    linear-gradient(135deg, #FFE79E 0%, #F7D274 30%, #C98A1C 68%, #FFE79E 100%) border-box;
   box-shadow:
-    0 5px 0 #6E0A13,
-    0 9px 14px rgba(24, 6, 43, .34),
-    0 0 12px rgba(255, 190, 72, .55),
-    0 0 22px rgba(225, 45, 62, .30),
-    inset 0 0 0 1px rgba(255, 246, 208, .78),
-    inset 0 2px 2px rgba(255, 255, 255, .36),
-    inset 0 -3px 5px rgba(35, 8, 42, .20);
+    0 4px 0 #04414D,
+    0 7px 14px rgba(0, 0, 0, 0.35),
+    0 0 14px rgba(107, 251, 240, .55),
+    0 0 24px rgba(21, 184, 198, .38),
+    inset 0 2px 3px rgba(255, 255, 255, .48),
+    inset 0 -5px 8px rgba(0, 0, 0, .38);
 }
-/* برش دایره‌ای دقیق تصویر: قاب مربعی بیرونی و گوشه‌ها کاملاً حذف می‌شوند */
-#game-screen #btnBomb .power-ic-art {
-  display: block;
-  width: 100%;
-  height: 100%;
+/* راهنما: گوهر زرین خورشیدی درخشان در قاب زر با هاله‌ی زرین گرم */
+#game-screen #btnHint .power-ic {
+  color: #7C4500;
+  background:
+    radial-gradient(circle at 35% 28%, #FFF7BF 0%, #F7BD34 52%, #BD7006 100%) padding-box,
+    linear-gradient(135deg, #FFE79E 0%, #F7D274 30%, #C98A1C 68%, #FFE79E 100%) border-box;
+  box-shadow:
+    0 4px 0 #7C4500,
+    0 7px 14px rgba(0, 0, 0, 0.35),
+    0 0 14px rgba(255, 247, 191, .65),
+    0 0 24px rgba(247, 189, 52, .42),
+    inset 0 2px 3px rgba(255, 255, 255, .55),
+    inset 0 -5px 8px rgba(0, 0, 0, .36);
+}
+/* بمب حرف: گوهر یاقوتی-قرمز سلطنتی درخشان در قاب زر با هاله‌ی قرمز-زرین گرم */
+#game-screen #btnBomb .power-ic {
+  color: #4F0412;
+  background:
+    radial-gradient(circle at 35% 28%, #FF788B 0%, #D91C3B 52%, #7D071D 100%) padding-box,
+    linear-gradient(135deg, #FFE79E 0%, #F7D274 30%, #C98A1C 68%, #FFE79E 100%) border-box;
+  box-shadow:
+    0 4px 0 #4F0412,
+    0 7px 14px rgba(0, 0, 0, 0.35),
+    0 0 14px rgba(255, 120, 139, .55),
+    0 0 24px rgba(255, 190, 72, .38),
+    inset 0 2px 3px rgba(255, 255, 255, .48),
+    inset 0 -5px 8px rgba(0, 0, 0, .38);
+}
+/* قاب شیشه‌ای شفاف بدون برش: آیکون SVG در مرکز و نشان ۳×۳ روی لبه */
+#game-screen .power-ic-art {
+  position: absolute;
+  inset: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  overflow: hidden;
+  overflow: visible;
 }
-#game-screen #btnBomb .power-ic-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transform: scale(1.14);
-}
-#game-screen #btnBomb .power-ic::before {
-  z-index: 2;
-  background: linear-gradient(180deg, rgba(255, 248, 225, .42), rgba(255, 248, 225, 0));
-}
-#game-screen #btnBomb .power-tag { z-index: 3; }
-#game-screen #btnBomb:active:not(:disabled) {
-  transform: translateY(3px) scale(0.94);
-}
+#game-screen #btnBomb .power-tag { z-index: 4; }
 #game-screen .power-tag {
   left: -5px;
   bottom: -1px;
-  z-index: 2;
+  z-index: 3;
   color: #3B166B;
   border-color: #FFF3C4;
   background: linear-gradient(180deg, #FFE853, #F39C12);
