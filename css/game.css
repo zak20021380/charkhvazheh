@@ -1838,6 +1838,13 @@ canvas#boardCanvas.canvas-lock-pulse {
     inset 0 2px 3px rgba(255, 255, 255, .48),
     inset 0 -5px 8px rgba(0, 0, 0, .38);
 }
+/* آیکون بمب حرف: بزرگ‌تر و سنگین‌تر داخل گوی یاقوتی با سایه‌ی زمینی */
+#game-screen #btnBomb .power-svg--bomb {
+  width: 82%;
+  height: 82%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+}
 /* قاب شیشه‌ای شفاف بدون برش: آیکون SVG در مرکز و نشان ۳×۳ روی لبه */
 #game-screen .power-ic-art {
   position: absolute;
@@ -1909,8 +1916,10 @@ canvas#boardCanvas.canvas-lock-pulse {
   position: relative;
   z-index: 4;
   margin: 5px 0 0;
-  gap: 3px;
-  padding: 1px 8px 2px;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px 1px;
+  box-sizing: border-box;
   color: #FFFFFF;
   background: linear-gradient(180deg, #1B3B82, #0C1C45);
   border: 1.5px solid #F5C249;
@@ -1921,9 +1930,12 @@ canvas#boardCanvas.canvas-lock-pulse {
   text-shadow: 0 1px 1px #071029;
 }
 #game-screen .cost-badge .coin-mini {
-  width: 13px;
-  height: 13px;
-  filter: drop-shadow(0 1px 1px rgba(60, 28, 3, .45));
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  display: block;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
 }
 
 @media (max-width: 380px) {
