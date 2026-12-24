@@ -702,6 +702,8 @@ function createTile(letter, r, c) {
     scale: 1,
     glow: 0,
     matched: false,
+    bonusMatch: false,   // واژه‌ی خزانه: هاله‌ی زمردی-طلایی پیش از شکستن
+    bonusShimmer: 0,     // شدت درخشش زمردی-طلایی در مکث خوانای واژه‌ی خزانه
     flash: 0,     // درخشش طلایی لحظه‌ی شکستن کاشی
     morph: 0,     // درخشش کوتاه حرفِ بازکاشت‌شده
     foundPulse: 0 // هایلایت ملایم واژه‌های تازه‌یافته

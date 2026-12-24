@@ -246,11 +246,13 @@ function resetCombo() {
 //        هر واژه‌ی یک موج جداگانه اجرا می‌شود، پس واژه‌ی افقی و واژه‌ی
 //        عمودی هرگز مثل یک خوشه‌ی L به نظر نمی‌رسند.
 const MAX_CASCADE_DEPTH = 6;   // سقف ایمنی چرخه‌های آبشار (هرگز حلقه‌ی بی‌پایان نمی‌شود)
-const MATCH_LOCK_MS = 750;     // ضربه ۱ — قفل، هاله و نمایش واژه
+const MATCH_LOCK_MS = 750;     // ضربه ۱ — قفل، هاله و نمایش واژه‌ی هدف
+const BONUS_MATCH_LOCK_MS = 600; // ضربه ۱ — مکث خوانای واژه‌ی خزانه (۵۵۰–۶۵۰ms)
 const SHATTER_MS = 320;        // ضربه ۲ — بزرگ‌نمایی و متلاشی شدن
 const GRAVITY_MS = 420;        // ضربه ۳ — سقوط نرم و پر شدن از بالا
 const SHATTER_SCALE = 1.14;    // بیشینه‌ی بزرگ‌نمایی کاشی در لحظه‌ی شکستن
 const LOCK_PULSE_SCALE = 1.06; // پالس ظریف کاشی در ضربه‌ی قفل
+const BONUS_LOCK_PULSE_SCALE = 1.075; // پالس گرم‌تر و ملایم کاشی واژه‌ی خزانه
 
 // قفل موقت ورودی تخته (فقط در حین شکستن/سقوط) و باز کردن فوری پس از نشستن
 function lockBoardInput() {
@@ -351,7 +353,8 @@ function scoreMatch(match, cascadeDepth) {
 }
 
 // قفل کردن کاشی‌های واژه برای ضربه‌ی ۱ (هاله + پالس ملایم)
-function lockMatchCells(cells) {
+// واژه‌ی خزانه پرچم bonusMatch می‌گیرد تا هاله و درخشش زمردی-طلاییِ متمایز بگیرد.
+function lockMatchCells(cells, isBonus) {
   const items = [];
   const seen = new Set();
 
@@ -364,7 +367,9 @@ function lockMatchCells(cells) {
     if (!tile) return;
     tile.matched = true;
     tile.locked = true;   // رویه‌ی مرمرِ عاجی به رویه‌ی زرینِ درخشان گذار می‌کند
-    tile.flash = 0.18;
+    tile.bonusMatch = !!isBonus;
+    tile.bonusShimmer = 0;
+    tile.flash = isBonus ? 0 : 0.18;
     tile.scale = 1;
     items.push({ cell, tile });
   });
@@ -373,28 +378,53 @@ function lockMatchCells(cells) {
 }
 
 // ضربه ۱ — قفل و نمایش واژه: هاله‌ی طلایی-زمردی + نفس ۱.۰۶×
-// (زمان‌محورِ مطلق: ضرب‌آهنگ ۷۵۰ms یک قراردادِ آزمون‌شده است و نباید با
+// واژه‌ی خزانه مکث کوتاه‌تر اما خوانا (۶۰۰ms) با پالس ease-out و درخشش
+// زمردی-طلایی می‌گیرد تا بازیکن واژه را بخواند و بعد کاشی‌ها بشکنند.
+// (زمان‌محورِ مطلق: ضرب‌آهنگ یک قراردادِ آزمون‌شده است و نباید با
 //  گام زمانی انباشتی جایگزین شود؛ پرشِ فریم فقط انیمیشن را جلو می‌برد.)
-function playMatchLock(cells, onDone) {
-  const items = lockMatchCells(cells);
-  pulseBoardCanvas(MATCH_LOCK_MS);
+function playMatchLock(cells, onDone, options) {
+  const opts = options || {};
+  const isBonus = !!opts.isBonus;
+  const duration = isBonus ? BONUS_MATCH_LOCK_MS : MATCH_LOCK_MS;
+  const items = lockMatchCells(cells, isBonus);
+  pulseBoardCanvas(duration);
   wakeBoardLoop();
 
   const t0 = performance.now();
   function step(now) {
     try {
-      const p = Math.min(1, (now - t0) / MATCH_LOCK_MS);
-      const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
+      const p = Math.min(1, (now - t0) / duration);
 
-      items.forEach(item => {
-        item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
-        item.tile.flash = 0.18 + 0.3 * breath;
-      });
+      if (isBonus) {
+        // پالس نرم ease-out: اوج سریع در ۳۲٪ سپس رهاسازی ملایم تا پایان مکث
+        const attack = Math.min(1, p / 0.32);
+        const release = Math.max(0, (p - 0.32) / 0.68);
+        const pulse = (1 - Math.pow(1 - attack, 3)) * (1 - Math.pow(release, 2));
+        const shimmer = 0.3 + 0.7 * pulse;
+        items.forEach(item => {
+          item.tile.scale = 1 + (BONUS_LOCK_PULSE_SCALE - 1) * pulse;
+          item.tile.flash = 0;
+          item.tile.bonusMatch = true;
+          item.tile.bonusShimmer = shimmer;
+        });
+      } else {
+        const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
+        items.forEach(item => {
+          item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
+          item.tile.flash = 0.18 + 0.3 * breath;
+        });
+      }
       wakeBoardLoop();
 
       if (p < 1) {
         requestAnimationFrame(step);
         return;
+      }
+      if (isBonus) {
+        items.forEach(item => {
+          item.tile.scale = 1;
+          item.tile.bonusShimmer = 0.3;
+        });
       }
       onDone();
     } catch (err) {
@@ -416,6 +446,8 @@ function shatterMatchedCells(cells, onDone) {
     if (!tile || items.some(item => item.tile === tile)) return;
     tile.matched = true;
     tile.locked = false;   // از این لحظه رویه‌ی طلاییِ شکستن نمایان می‌شود
+    tile.bonusMatch = false;
+    tile.bonusShimmer = 0;
     items.push({ cell, tile });
   });
 
@@ -618,7 +650,7 @@ function playMatchSequence(matches, depth) {
     // ضربه ۱ — قفل، هاله و پیل نمایش واژه
     // مکث پیل/پاپ‌آپ صرفاً نمایشی است و هیچ‌گاه حل آبشار را نگه نمی‌دارد،
     // پس ورودی تخته و ریتم بازی با طولانی‌تر شدن آن کند نمی‌شود.
-    showWordShowcase(displayWord(match.word), info);
+    showWordShowcase(displayWord(match.word), info, match);
 
     playMatchLock(match.cells, () => {
       // ضربه ۲ — متلاشی شدن کاشی‌ها + پرتاب گوی پاداش
@@ -627,7 +659,9 @@ function playMatchSequence(matches, depth) {
         combo: info.combo,
         isNewTarget: info.isNewTarget,
         isTargetWord: info.isTargetWord,
+        piggyGain: info.piggyGain,
         piggyTicket: info.piggyTicket,
+        bonusPillActive: info.bonusPillActive,
         stack,
         shatter: true,
         cascade: depth,
@@ -656,7 +690,7 @@ function playMatchSequence(matches, depth) {
         });
         playNext();
       });
-    });
+    }, { isBonus: !info.isTargetWord });
   }
 
   playNext();
@@ -715,9 +749,25 @@ function ensureBoardFilled() {
   }
 }
 
+// پاک‌سازی قطعی پرچم‌های درخشش واژه‌ی خزانه روی همه‌ی کاشی‌ها
+function clearBonusTileFlags() {
+  if (!Array.isArray(state.grid)) return;
+  for (let r = 0; r < state.grid.length; r++) {
+    const row = state.grid[r];
+    if (!row) continue;
+    for (let c = 0; c < row.length; c++) {
+      const tile = row[c];
+      if (!tile) continue;
+      if (tile.bonusMatch) tile.bonusMatch = false;
+      if (tile.bonusShimmer) tile.bonusShimmer = 0;
+    }
+  }
+}
+
 // تخته به حالت پایدار رسید: ورودی فوراً آزاد می‌شود
 function finishCascade() {
   ensureBoardFilled();
+  clearBonusTileFlags();
   state.cascadeDepth = 0;
   state.mode = 'IDLE';
   unlockBoardInput();
@@ -894,31 +944,68 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     if (N === 4) {
       enforceBoardLetterCap(cells, N, refillRand, state.targetWords, new Set(), newKeys);
     }
-    // هیچ واژه‌ی تازه‌ای روی خانه‌های پر شده از پیش آماده نماند
-    for (let guard = 0; guard < 16; guard++) {
+
+    // هیچ واژه‌ی تازه‌ای (هدف یا خزانه) روی تخته‌ی پر شده از پیش آماده نماند.
+    // جست‌وجوی کوچک روی حروف پرکننده: برای هر خانه‌ی دخیل در واژه‌ی
+    // ازپیش‌آماده، حرفی انتخاب می‌شود که شمار واژه‌های خودکار را کم کند و
+    // سقف تکرار ۴×۴ را نشکند؛ این کار از باقی ماندن تصادفی واژه‌ی خزانه
+    // (مثل «لبه»/«کار») پس از پر شدن جلوگیری می‌کند.
+    const fillerPool = CLEAN_FILLER_POOL.slice();
+    const capNeeds = N === 4 ? targetWordLetterNeeds(state.targetWords) : null;
+    const withinLetterCap = (r, c, letter) => {
+      if (N !== 4) return true;
+      const cap = letterRepeatCap(letter, capNeeds);
+      let count = 0;
+      for (let rr = 0; rr < N; rr++) {
+        for (let cc = 0; cc < N; cc++) {
+          if (rr === r && cc === c) continue;
+          if (cells[rr][cc] && cells[rr][cc].letter === letter) count += 1;
+        }
+      }
+      return count < cap;
+    };
+    const countUnclaimedMatches = () => scanLetterMatrix(cellsToLetterMatrix(cells))
+      .filter(match => !(state.claimedWords && state.claimedWords.has(normalizeWord(match.word))))
+      .length;
+
+    for (let attempt = 0; attempt < 32; attempt++) {
       const spots = new Map();
       scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
         if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
-        if (!match.cells.some(pos => newKeys.has(`${pos.r}.${pos.c}`))) return;
-        match.cells.forEach(pos => {
-          const key = `${pos.r}.${pos.c}`;
-          if (newKeys.has(key)) spots.set(key, pos);
-        });
+        match.cells.forEach(pos => spots.set(`${pos.r}.${pos.c}`, pos));
       });
       if (!spots.size) break;
+
+      const ordered = Array.from(spots.values()).sort((a, b) =>
+        (newKeys.has(`${b.r}.${b.c}`) ? 1 : 0) - (newKeys.has(`${a.r}.${a.c}`) ? 1 : 0));
       let changed = false;
-      spots.forEach(pos => {
+      for (const pos of ordered) {
         const previous = cells[pos.r][pos.c];
-        const next = pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining);
-        if (next === previous.letter) return;
-        cells[pos.r][pos.c] = { letter: next, isTarget: false };
-        changed = true;
-      });
+        const before = countUnclaimedMatches();
+        if (before === 0) break;
+        let bestLetter = null;
+        let bestCount = before;
+        const start = Math.floor(refillRand() * fillerPool.length);
+        for (let k = 0; k < fillerPool.length; k++) {
+          const candidate = fillerPool[(start + k) % fillerPool.length];
+          if (candidate === previous.letter) continue;
+          if (!withinLetterCap(pos.r, pos.c, candidate)) continue;
+          cells[pos.r][pos.c] = { letter: candidate, isTarget: false };
+          const after = countUnclaimedMatches();
+          if (after < bestCount) {
+            bestCount = after;
+            bestLetter = candidate;
+            if (after === 0) break;
+          }
+        }
+        if (bestLetter) {
+          cells[pos.r][pos.c] = { letter: bestLetter, isTarget: false };
+          changed = true;
+        } else {
+          cells[pos.r][pos.c] = previous;
+        }
+      }
       if (!changed) break;
-    }
-    fillEmptyPlannedCells(cells, N, refillRand, remaining);
-    if (N === 4) {
-      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, new Set(), newKeys);
     }
     lastRefillScrambleMoves = [];
     return cells;
@@ -1142,6 +1229,10 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       }
     }
 
+    if (N === 4) {
+      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeysNow, newKeysNow);
+    }
+
     const autoSolvedNewCells = () => {
       const spots = new Map();
       scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
@@ -1157,25 +1248,74 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       return Array.from(spots.values());
     };
 
-    for (let attempt = 0; attempt < 10; attempt++) {
+    const countAutoSolved = () => {
+      let count = 0;
+      scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
+        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
+        if (match.cells.some(pos => {
+          const key = `${pos.r}.${pos.c}`;
+          return newKeysNow.has(key) && !plantedKeysNow.has(key);
+        })) count += 1;
+      });
+      return count;
+    };
+
+    const fillerPool = CLEAN_FILLER_POOL.slice();
+    const remainingLetters = new Set();
+    remaining.forEach(word => String(word || '').split('').forEach(ch => remainingLetters.add(ch)));
+    RARE_FILLER_LETTERS.forEach(ch => {
+      if (remainingLetters.has(ch)) fillerPool.push(ch);
+    });
+    const capNeeds = N === 4 ? targetWordLetterNeeds(state.targetWords) : null;
+    const withinLetterCap = (r, c, letter) => {
+      if (N !== 4) return true;
+      const cap = letterRepeatCap(letter, capNeeds);
+      let count = 0;
+      for (let rr = 0; rr < N; rr++) {
+        for (let cc = 0; cc < N; cc++) {
+          if (rr === r && cc === c) continue;
+          if (cells[rr][cc] && cells[rr][cc].letter === letter) count += 1;
+        }
+      }
+      return count < cap;
+    };
+
+    // جست‌وجوی کوچک روی حروف پرکننده: برای هر خانه‌ی تازه‌ی دخیل در واژه‌ی
+    // ازپیش‌آماده، حرفی انتخاب می‌شود که شمار واژه‌های خودکار را کم کند،
+    // حروف کاشته‌شده را حفظ کند و سقف تکرار ۴×۴ را نشکند. این کار از باقی
+    // ماندن تصادفی واژه‌ی خزانه (مثل «لبه»/«کار») پس از پر شدن جلوگیری می‌کند.
+    for (let attempt = 0; attempt < 24; attempt++) {
       const spots = autoSolvedNewCells();
       if (!spots.length) break;
 
-      const saved = spots.map(pos => ({ pos, cell: cells[pos.r][pos.c] }));
-      spots.forEach(pos => {
-        cells[pos.r][pos.c] = {
-          letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
-          isTarget: false
-        };
-      });
-
-      if (!keepPlanted() || !remainingLettersPresent()) {
-        saved.forEach(({ pos, cell }) => { cells[pos.r][pos.c] = cell; });
+      let changed = false;
+      for (const pos of spots) {
+        const previous = cells[pos.r][pos.c];
+        const before = countAutoSolved();
+        if (before === 0) break;
+        let bestLetter = null;
+        let bestCount = before;
+        const start = Math.floor(refillRand() * fillerPool.length);
+        for (let k = 0; k < fillerPool.length; k++) {
+          const candidate = fillerPool[(start + k) % fillerPool.length];
+          if (candidate === previous.letter) continue;
+          if (!withinLetterCap(pos.r, pos.c, candidate)) continue;
+          cells[pos.r][pos.c] = { letter: candidate, isTarget: false };
+          const after = countAutoSolved();
+          if (after < bestCount && keepPlanted() && remainingLettersPresent()) {
+            bestCount = after;
+            bestLetter = candidate;
+            if (after === 0) break;
+          }
+        }
+        if (bestLetter) {
+          cells[pos.r][pos.c] = { letter: bestLetter, isTarget: false };
+          changed = true;
+        } else {
+          cells[pos.r][pos.c] = previous;
+        }
       }
-    }
-
-    if (N === 4) {
-      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeysNow, newKeysNow);
+      if (!changed) break;
     }
   };
 
@@ -1194,7 +1334,15 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       const newKeysNow = mapKeysThrough(newKeys, moves);
       settleQuietBoard(plantedKeysNow, newKeysNow, () => keepsAllPlantedWords(moves));
 
+      const hasAutoSolvedNewCells = scanLetterMatrix(cellsToLetterMatrix(cells)).some(match => {
+        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return false;
+        return match.cells.some(pos => {
+          const key = `${pos.r}.${pos.c}`;
+          return newKeysNow.has(key) && !plantedKeysNow.has(key);
+        });
+      });
       const valid = preformedWords(cells, N, allTargetSet).size === 0 &&
+        !hasAutoSolvedNewCells &&
         keepsAllPlantedWords(moves) && remainingLettersPresent();
       if (valid) {
         scrambleMoves = moves;
@@ -1290,12 +1438,16 @@ function applyGravityAndRefill(onSettled, options) {
           tile.scale = 1;
           tile.matched = false;
           tile.locked = false;
+          tile.bonusMatch = false;
+          tile.bonusShimmer = 0;
           tile.flash = 0;
         } else {
           tile.dropFrom = 0;
           tile.bounceAt = -1;
           tile.scale = 1;
           tile.locked = false;
+          tile.bonusMatch = false;
+          tile.bonusShimmer = 0;
         }
 
         baseCells[writeRow][c] = {
@@ -2305,6 +2457,8 @@ function applyShuffleMatrix(matrix) {
     tile.c = cell.c;
     tile.matched = false;
     tile.locked = false;
+    tile.bonusMatch = false;
+    tile.bonusShimmer = 0;
     tile.flash = 0;
     tile.scale = 1;
     tile.yOffset = 0;

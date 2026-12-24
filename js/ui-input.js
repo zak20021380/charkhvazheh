@@ -693,6 +693,7 @@ function showToast(message, type = 'info') {
 const PRAISE_RIBBON_MS = 850;     // پاپ و محو نرم بنر ستایش
 const SCORE_FLOAT_MS = 650;       // محو کامل عدد امتیاز شناور
 const PREVIEW_HOLD_MS = 950;      // مکث پیش‌نمایش واژه در شکاف پایین
+const BONUS_PREVIEW_HOLD_MS = 1800; // مکث خوانای بنر پایین برای واژه‌ی خزانه
 const STATUS_HOLD_MS = 2400;      // مکث بنر وضعیت (خزانه پر شد / راهنما / ...)
 const ACTION_TOAST_TOTAL_MS = 1350; // چرخه‌ی کامل پاپ‌آپ اقدامِ وسط صفحه
 const ACTION_TOAST_EXIT_MS = 260;   // محوِ شناورِ رو به بالا (-10px) در پایان چرخه
@@ -984,6 +985,242 @@ function showWordPreview(word, info) {
   return armStatusSlot(PREVIEW_HOLD_MS);
 }
 
+// پیش‌نمایش واژه‌ی خزانه در بنر پایین: واژه‌ی نمایشی + برچسب طلایی «+۱ خزانه»
+// مکث ۱.۸ ثانیه‌ای با محو نرم (۲۲۰ms در css/game.css) تا نام واژه کاملاً خوانا بماند.
+function showBonusWordPreview(word, info) {
+  const el = showcaseEl;
+  if (!el) return false;
+  const data = info || {};
+
+  el.classList.remove('is-toast');
+  if (showcasePraiseEl) showcasePraiseEl.classList.add('hidden');
+  if (showcaseWordEl) showcaseWordEl.textContent = word;
+  if (showcaseTagEl) {
+    showcaseTagEl.classList.remove('hidden', 'is-goal');
+    showcaseTagEl.classList.add('is-piggy');
+    showcaseTagEl.textContent = data.piggyGain === false
+      ? 'خزانه پر'
+      : `+${toPersianNum(1)} خزانه`;
+  }
+  if (showcasePointsEl) showcasePointsEl.textContent = `+${toPersianNum(data.gained || 0)}`;
+  const combo = data.combo || 1;
+  if (showcaseComboEl) {
+    showcaseComboEl.textContent = `🔥 ${toPersianNum(combo)}x`;
+    showcaseComboEl.classList.toggle('hidden', combo < 2);
+  }
+  return armStatusSlot(BONUS_PREVIEW_HOLD_MS);
+}
+
+/* ── پیل شناور واژه‌ی خزانه: مکث خوانا ← پرواز نرم به کپسول خزانه ─────────
+ * فاز ۱ (۹۰۰ms): پاپ فنری و شناوری ملایم رو به بالا با cubic-bezier(0.22,1,0.36,1)
+ * فاز ۲ (۶۰۰ms): ترجمه و کوچک‌شدن نرم با transform + opacity تا کپسول #piggyBtn
+ * فقط transform و opacity انیمیت می‌شوند (GPU)؛ هیچ backdrop-filter یا
+ * خواندن چیدمان در میانه‌ی انیمیشن رخ نمی‌دهد. همه‌ی گره‌ها و تایمرها در
+ * clearBonusWordFlights (ریست مرحله/خروج) پاک می‌شوند. */
+const BONUS_PILL_HOLD_MS = 900;
+const BONUS_PILL_GLIDE_MS = 600;
+const BONUS_PILL_STAGGER_MS = 160;
+const BONUS_PILL_OFFSET_Y = 44;
+const bonusWordFlights = [];
+
+// مرکز کاشی‌های واژه‌ی خزانه در مختصات دید؛ با نگهبان کامل برای محیط‌های بدون چیدمان
+function bonusWordAnchor(match) {
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 360;
+  const vh = (typeof window !== 'undefined' && window.innerHeight) || 640;
+  const fallback = { x: vw / 2, y: Math.max(96, vh * 0.30) };
+  if (!match || !Array.isArray(match.cells) || !match.cells.length) return fallback;
+  if (typeof getBoardLayout !== 'function' || typeof boardToViewport !== 'function') return fallback;
+  try {
+    const L = getBoardLayout();
+    if (!L || !(L.tile > 0) || !(L.pitch > 0)) return fallback;
+    let sx = 0;
+    let sy = 0;
+    let n = 0;
+    match.cells.forEach(cell => {
+      const p = boardToViewport(
+        L.x + cell.c * L.pitch + L.tile / 2,
+        L.y + cell.r * L.pitch + L.tile / 2
+      );
+      if (p && isFinite(p.x) && isFinite(p.y)) {
+        sx += p.x;
+        sy += p.y;
+        n += 1;
+      }
+    });
+    if (!n) return fallback;
+    const x = sx / n;
+    const y = sy / n;
+    if (!isFinite(x) || !isFinite(y) || (x === 0 && y === 0)) return fallback;
+    return { x, y };
+  } catch (err) {
+    return fallback;
+  }
+}
+
+// مرکز کپسول خزانه در HUD؛ اگر مستطیل صفر/نامعتبر بود، مختصات جایگزین امن
+function piggyBankCenter(vw, vh) {
+  const fallback = { x: vw - 64, y: 34 };
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return fallback;
+  const piggy = document.getElementById('piggyBtn');
+  if (!piggy || typeof piggy.getBoundingClientRect !== 'function') return fallback;
+  try {
+    const rect = piggy.getBoundingClientRect();
+    if (rect && isFinite(rect.left) && isFinite(rect.top) &&
+        rect.width > 0 && rect.height > 0) {
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+  } catch (err) {
+    // محیط بدون چیدمان واقعی — مختصات جایگزین
+  }
+  return fallback;
+}
+
+function createBonusPillElement(word, tagText) {
+  const outer = document.createElement('div');
+  outer.className = 'bonus-word-flight';
+  outer.setAttribute('dir', 'rtl');
+  outer.setAttribute('aria-hidden', 'true');
+
+  const pill = document.createElement('div');
+  pill.className = 'bonus-word-pill';
+
+  const wordEl = document.createElement('span');
+  wordEl.className = 'bwp-word';
+  wordEl.textContent = `«${word}»`;
+
+  const tagEl = document.createElement('span');
+  tagEl.className = 'bwp-tag';
+
+  const chestEl = document.createElement('span');
+  chestEl.className = 'bwp-chest';
+  chestEl.setAttribute('aria-hidden', 'true');
+
+  const tagTextEl = document.createElement('span');
+  tagTextEl.className = 'bwp-tag-text';
+  tagTextEl.textContent = tagText;
+
+  tagEl.appendChild(chestEl);
+  tagEl.appendChild(tagTextEl);
+  pill.appendChild(wordEl);
+  pill.appendChild(tagEl);
+  outer.appendChild(pill);
+  return { outer, pill };
+}
+
+function removeBonusWordFlight(record, settleTicket) {
+  if (!record) return;
+  if (Array.isArray(record.timers)) {
+    record.timers.forEach(id => clearTimeout(id));
+    record.timers.length = 0;
+  }
+  const el = record.el;
+  if (el) {
+    if (typeof el.remove === 'function') {
+      try { el.remove(); } catch (err) {}
+    } else if (el.parentNode && typeof el.parentNode.removeChild === 'function') {
+      try { el.parentNode.removeChild(el); } catch (err) {}
+    }
+  }
+  const idx = bonusWordFlights.indexOf(record);
+  if (idx !== -1) bonusWordFlights.splice(idx, 1);
+  if (settleTicket && record.ticket && typeof landPiggyFlight === 'function') {
+    try { landPiggyFlight(record.ticket); } catch (err) {}
+  }
+}
+
+function clearBonusWordFlights(settleTickets) {
+  const list = bonusWordFlights.slice();
+  list.forEach(record => removeBonusWordFlight(record, settleTickets));
+  bonusWordFlights.length = 0;
+}
+
+// بازخورد رسیدن پیل به کپسول خزانه: پالس طلایی، پاپ شمارنده و پر شدن نوار
+function bonusWordArriveFeedback(info) {
+  const data = info || {};
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 360;
+  const vh = (typeof window !== 'undefined' && window.innerHeight) || 640;
+  const dest = piggyBankCenter(vw, vh);
+  const piggy = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+    ? document.getElementById('piggyBtn')
+    : null;
+  landPiggyFlight(data.piggyTicket);
+  pulseElement(piggy, 'fx-treasure-pulse');
+  const countEl = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+    ? document.getElementById('hudPiggyText')
+    : null;
+  if (countEl) pulseElement(countEl, 'fx-piggy-count-pop');
+  fxSparks(dest.x, dest.y, 22, 0.9, TREASURE_SPARKS);
+  fxRing(dest.x, dest.y, 6, 40, '44, 230, 200', 460);
+  fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
+  SFX.piggySparkle();
+}
+
+function spawnBonusWordFlight(word, info, match) {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return false;
+  const host = (typeof document.getElementById === 'function' && document.getElementById('game-screen')) ||
+    document.body;
+  if (!host || typeof host.appendChild !== 'function') return false;
+
+  const data = info || {};
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 360;
+  const vh = (typeof window !== 'undefined' && window.innerHeight) || 640;
+  const anchor = bonusWordAnchor(match);
+  const activeCount = bonusWordFlights.length;
+  const staggerDelay = activeCount * BONUS_PILL_STAGGER_MS;
+  const offsetSlot = activeCount === 0
+    ? 0
+    : (activeCount % 2 === 1 ? 1 : -1) * Math.ceil(activeCount / 2);
+  const verticalOffset = offsetSlot * BONUS_PILL_OFFSET_Y;
+  const halfW = Math.min(112, vw * 0.44);
+  const startX = Math.max(halfW + 12, Math.min(vw - halfW - 12, anchor.x));
+  const startY = Math.max(78, Math.min(vh - 60, anchor.y + verticalOffset));
+  const target = piggyBankCenter(vw, vh);
+  const dx = target.x - startX;
+  const dy = target.y - startY;
+
+  const tagText = data.piggyGain === false
+    ? 'خزانه پر'
+    : `+${toPersianNum(1)} خزانه`;
+  const nodes = createBonusPillElement(word, tagText);
+  const outer = nodes.outer;
+  const pill = nodes.pill;
+
+  outer.style.left = `${startX.toFixed(1)}px`;
+  outer.style.top = `${startY.toFixed(1)}px`;
+  outer.style.transitionDuration = `${BONUS_PILL_GLIDE_MS}ms`;
+  pill.style.animationDuration = `${BONUS_PILL_HOLD_MS}ms`;
+  pill.style.animationDelay = `${staggerDelay}ms`;
+
+  host.appendChild(outer);
+
+  const record = { el: outer, timers: [], ticket: data.piggyTicket || null };
+  bonusWordFlights.push(record);
+
+  const glideTimer = setTimeout(() => {
+    const idx = record.timers.indexOf(glideTimer);
+    if (idx !== -1) record.timers.splice(idx, 1);
+    if (outer.isConnected === false) return;
+    outer.style.transform =
+      `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(0.24)`;
+    outer.classList.add('is-gliding');
+  }, staggerDelay + BONUS_PILL_HOLD_MS);
+  record.timers.push(glideTimer);
+
+  const arriveTimer = setTimeout(() => {
+    const idx = record.timers.indexOf(arriveTimer);
+    if (idx !== -1) record.timers.splice(idx, 1);
+    removeBonusWordFlight(record, false);
+    try {
+      bonusWordArriveFeedback(data);
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای بازخورد رسیدن واژه‌ی خزانه:', err);
+    }
+  }, staggerDelay + BONUS_PILL_HOLD_MS + BONUS_PILL_GLIDE_MS);
+  record.timers.push(arriveTimer);
+
+  return true;
+}
+
 // پاپ‌آپ اقدامِ وسط صفحه: نشانِ زمینه‌مندِ کنار متن (چینش مجدد = فیروزه‌ی شوش،
 // کشف واژه = آذرخش زرین-یاقوتی، هشدارهای سکه/وضعیت = سکه‌ی زرین)
 let actionToastIconEl = null;
@@ -1172,10 +1409,15 @@ function positionFeedbackZones() {
 // واژه‌ی اضافه: هیچ پاپ‌آپی، هیچ بنر متنی — فقط پرواز گوی و پالس خزانه
 showBonusWordPopup = function () {};
 
-// پیش‌نمایش واژه‌ی هدف در شکاف پایین تخته، بدون عبارت تحسین
-showWordShowcase = function (word, info) {
+// پیش‌نمایش واژه‌ی هدف در شکاف پایین تخته، بدون عبارت تحسین.
+// واژه‌ی خزانه: بنر خوانای ۱.۸ ثانیه‌ای + پیل شناور با پرواز نرم به کپسول خزانه.
+showWordShowcase = function (word, info, match) {
   const data = info || {};
-  if (data.isTargetWord === false) return;   // واژه‌ی اضافه: هیچ پیش‌نمایشی
+  if (data.isTargetWord === false) {
+    data.bonusPillActive = spawnBonusWordFlight(word, data, match);
+    showBonusWordPreview(word, data);
+    return;
+  }
   showWordPreview(word, data);
 };
 
@@ -1228,6 +1470,7 @@ fxReset = function () {
   hideFloatingScore();
   hideStatusSlot();
   hideHintBanner();      // بارگذاری مرحله/بازچینی: بنر راهنمای کهنه پاک می‌شود
+  clearBonusWordFlights(false);   // هیچ پیل/تایمر شناوری به مرحله‌ی بعد نمی‌رسد
 };
 
 // جشن کامل یک واژه‌ی تازه: حلقه، ذرات، امتیاز شناور، ستایشِ earned و گوی‌های پرنده
@@ -1276,17 +1519,22 @@ celebrateWord = function (match, info) {
     const arrive = () => {
       landPiggyFlight(info.piggyTicket);             // شمارنده و نوار پر شدن خزانه
       pulseElement(piggy, 'fx-treasure-pulse');     // پالس مقیاس + درخشش زرین
+      const countEl = document.getElementById('hudPiggyText');
+      if (countEl) pulseElement(countEl, 'fx-piggy-count-pop');
       fxSparks(dest.x, dest.y, 22, 0.9, TREASURE_SPARKS);
       fxRing(dest.x, dest.y, 6, 40, '44, 230, 200', 460);
       fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
       SFX.piggySparkle();                            // زنگ سکه‌ای
     };
+    // اگر پیل شناور فعال است، رسیدن پیل بازخورد کپسول خزانه را می‌زند؛
+    // در غیر این صورت (محیط بدون DOM) آخرین گوی طلایی این کار را می‌کند.
+    const pillHandlesArrival = !!info.bonusPillActive;
     const last = pts.length - 1;
     pts.forEach((p, k) => {
       treasureFlights += 1;
       fxOrb(p, dest, 'gold', () => {
         treasureFlights = Math.max(0, treasureFlights - 1);
-        if (k === last) arrive();
+        if (k === last && !pillHandlesArrival) arrive();
       }, PIGGY_ORB_MS, {
         delay: k * PIGGY_ORB_STAGGER_MS,
         letter: match.word[match.cells.indexOf(cells[k])]   // حرفِ همان کاشی
@@ -2051,6 +2299,8 @@ function showScreen(name) {
   if (name === activeScreen) return;
   // خروج از مرحله به منو راهنمای فعال را پاک می‌کند
   if (name === 'menu' && typeof clearActiveHint === 'function') clearActiveHint();
+  // خروج از مرحله: پیل‌های شناور واژه‌ی خزانه و تایمرهایشان پاک می‌شوند
+  if (name === 'menu' && typeof clearBonusWordFlights === 'function') clearBonusWordFlights(true);
   // خروج از تمرین پیش از بازگشت به منو تا پیشرفت واقعی نمایش داده شود
   if (name === 'menu') exitPracticeMode();
   const prevName = activeScreen;

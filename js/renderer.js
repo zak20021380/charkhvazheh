@@ -266,6 +266,13 @@ let boardPulseTimer = null;
 function pulseBoardCanvas(ms) {
   if (!canvas) return;
   const hold = ms || 750;
+  if (canvas.style) {
+    if (typeof canvas.style.setProperty === 'function') {
+      canvas.style.setProperty('--canvas-pulse-ms', `${hold}ms`);
+    } else {
+      canvas.style['--canvas-pulse-ms'] = `${hold}ms`;
+    }
+  }
   restartAnimationClass(canvas, 'canvas-lock-pulse');
   if (boardPulseTimer) clearTimeout(boardPulseTimer);
   boardPulseTimer = setTimeout(() => {
@@ -901,6 +908,7 @@ function fxReset() {
   if (bonusPopupTimer) clearTimeout(bonusPopupTimer);
   bonusPopupTimer = null;
   if (bonusPopupEl) bonusPopupEl.classList.remove('is-on');
+  if (typeof clearBonusTileFlags === 'function') clearBonusTileFlags();
   pendingPiggyFlights.clear();
   syncPiggyPresentation();
   FX.pops.forEach(p => { if (p.tile) p.tile.scale = 1; });
@@ -1956,12 +1964,21 @@ function tileFaceGeometry(size) {
 // ۰. هاله‌ی گداخته‌ی طلای مذاب و فیروزه‌ی شوش برای اسلب‌های قفل‌شده‌ی واژه
 //    (ضربه‌ی ۱ آبشار). بیرون از بدنه‌ی اسلب رسم می‌شود، پس رویه‌ی سنگی
 //    دست‌نخورده می‌ماند و فقط نور اطراف اسلب عوض می‌شود.
-function paintTileHalo(g, size) {
+//    واژه‌ی خزانه (kind === 'bonus') هاله‌ی گرم زمردی-طلایی / کهربایی-فیروزه‌ای
+//    می‌گیرد تا از واژه‌ی هدف متمایز باشد.
+function paintTileHalo(g, size, kind) {
   const haloR = size * 0.9;
   const halo = g.createRadialGradient(0, 0, size * 0.16, 0, 0, haloR);
-  halo.addColorStop(0, 'rgba(255, 232, 133, 0.58)');   // طلای مذاب #FFE885
-  halo.addColorStop(0.5, 'rgba(28, 224, 208, 0.36)');  // فیروزه‌ی شوش #1CE0D0
-  halo.addColorStop(1, 'rgba(28, 224, 208, 0)');
+  if (kind === 'bonus') {
+    halo.addColorStop(0, 'rgba(255, 232, 133, 0.66)');   // طلای گرم #FFE885
+    halo.addColorStop(0.38, 'rgba(52, 211, 153, 0.46)'); // زمردی #34D399
+    halo.addColorStop(0.68, 'rgba(245, 158, 11, 0.30)'); // کهربایی #F59E0B
+    halo.addColorStop(1, 'rgba(45, 212, 191, 0)');       // فیروزه‌ای محو #2DD4BF
+  } else {
+    halo.addColorStop(0, 'rgba(255, 232, 133, 0.58)');   // طلای مذاب #FFE885
+    halo.addColorStop(0.5, 'rgba(28, 224, 208, 0.36)');  // فیروزه‌ی شوش #1CE0D0
+    halo.addColorStop(1, 'rgba(28, 224, 208, 0)');
+  }
   g.fillStyle = halo;
   g.beginPath();
   g.arc(0, 0, haloR, 0, Math.PI * 2);
@@ -2203,6 +2220,46 @@ function paintTileBase(g, size, flags) {
 // آلفاهای نسبی (۰.۱۶/۰.۸۵ و ۰.۴۲/۰.۹۵) داخل اسپرایت پخته شده‌اند.
 function paintTileOverlay(g, size, kind) {
   const { fx, fy, fw, fh, fr } = tileFaceGeometry(size);
+
+  // درخشش گرم زمردی-طلایی واژه‌ی خزانه: شست‌وشوی زمردی-کهربایی + قاب زمردی
+  // و طلای درونی + نوار درخشش مورب. یک‌بار پخته می‌شود و هر فریم فقط با
+  // globalAlpha مُهر می‌خورد (بدون گرادیان در حلقه‌ی فریم).
+  if (kind === 'bonus') {
+    const wash = g.createLinearGradient(0, fy, 0, fy + fh);
+    wash.addColorStop(0, 'rgba(255, 232, 133, 0.34)');
+    wash.addColorStop(0.55, 'rgba(52, 211, 153, 0.28)');
+    wash.addColorStop(1, 'rgba(245, 158, 11, 0.30)');
+    g.fillStyle = wash;
+    drawRoundedRect(g, fx, fy, fw, fh, fr);
+    g.fill();
+
+    const rimW = Math.max(2.2, size * 0.052);
+    g.strokeStyle = 'rgba(52, 211, 153, 0.98)';
+    g.lineWidth = rimW;
+    drawRoundedRect(g, fx, fy, fw, fh, fr);
+    g.stroke();
+
+    const innerW = Math.max(1.2, size * 0.024);
+    g.strokeStyle = 'rgba(255, 213, 79, 0.98)';
+    g.lineWidth = innerW;
+    drawRoundedRect(g, fx + rimW, fy + rimW, fw - rimW * 2, fh - rimW * 2, Math.max(3, fr - rimW));
+    g.stroke();
+
+    g.save();
+    drawRoundedRect(g, fx, fy, fw, fh, fr);
+    g.clip();
+    const sheen = g.createLinearGradient(fx, fy + fh, fx + fw, fy);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(0.42, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(0.5, 'rgba(255, 250, 220, 0.34)');
+    sheen.addColorStop(0.58, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    g.fillStyle = sheen;
+    g.fillRect(fx, fy, fw, fh);
+    g.restore();
+    return;
+  }
+
   const strong = kind !== 'pulse';
 
   // شست‌وشوی زرینِ درخشان روی رویه: #FFE885 ← #F5B427 (رویه‌ی واژه‌ی یافته)
@@ -2279,12 +2336,14 @@ function tileSpriteKey(px, py) {
   return spriteFrameKey.key;
 }
 
-function getTileHaloSprite(key, px, py, size) {
-  let sprite = tileHaloCache.get(key);
+function getTileHaloSprite(key, px, py, size, kind) {
+  const bonus = kind === 'bonus';
+  const cacheKey = bonus ? `${key}|bonus` : key;
+  let sprite = tileHaloCache.get(cacheKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * 0.42), Math.ceil(py * 0.42));
-  paintTileHalo(sprite.g, size);
-  return cacheSet(tileHaloCache, key, sprite);
+  paintTileHalo(sprite.g, size, bonus ? 'bonus' : '');
+  return cacheSet(tileHaloCache, cacheKey, sprite);
 }
 
 function getTileSprite(key, px, py, size, letter, flags) {
@@ -2354,10 +2413,12 @@ function tileSpriteBundle(tile, px, py, paintSize, flagBits, bright) {
     gen: spriteGeneration,
     px, py, flags: flagBits, letter, bright,
     halo: null,
+    haloKind: null,
     body: getTileSprite(key, px, py, paintSize, letter, tileFlags),
     glyph: letter ? getTileGlyphSprite(key, px, py, paintSize, letter, bright) : null,
     pulse: null,
-    flash: null
+    flash: null,
+    bonus: null
   };
   tile._sprites = bundle;
   return bundle;
@@ -2388,7 +2449,11 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   const bundle = tileSpriteBundle(tile, px, py, paintSize, flagBits, !!isSliding);
 
   if (matched) {
-    if (!bundle.halo) bundle.halo = getTileHaloSprite(tileSpriteKey(px, py), px, py, paintSize);
+    const haloKind = tile.bonusMatch ? 'bonus' : '';
+    if (!bundle.halo || bundle.haloKind !== haloKind) {
+      bundle.halo = getTileHaloSprite(tileSpriteKey(px, py), px, py, paintSize, haloKind);
+      bundle.haloKind = haloKind;
+    }
     stampSprite(bundle.halo, cx, cy, scale);
   }
   stampSprite(bundle.body, cx, cy, scale);
@@ -2398,6 +2463,12 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
     if (!bundle.pulse) bundle.pulse = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'pulse');
     ctx.globalAlpha = 0.85 * pulse;
     stampSprite(bundle.pulse, cx, cy, scale);
+  }
+  const bonusShimmer = tile.bonusMatch ? (tile.bonusShimmer || 0) : 0;
+  if (bonusShimmer > 0.01) {
+    if (!bundle.bonus) bundle.bonus = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'bonus');
+    ctx.globalAlpha = 0.95 * bonusShimmer;
+    stampSprite(bundle.bonus, cx, cy, scale);
   }
   const flash = tile.flash || 0;
   if (flash > 0.01) {
@@ -2410,35 +2481,54 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale);
 }
 
-// تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم
+// تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم.
+// جفت‌های زمردی-طلاییِ واژه‌ی خزانه مسیر جداگانه‌ای با رنگ گرم زمردی می‌گیرند.
 function drawMatchConnectors(L) {
-  const matched = (r, c) => !!(state.grid[r] && state.grid[r][c] && state.grid[r][c].matched);
-  let hasLinks = false;
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
-      if (!matched(r, c)) continue;
-      const x1 = L.x + c * L.pitch + L.tile / 2;
-      const y1 = L.y + r * L.pitch + L.tile / 2;
-      if (c + 1 < gridSize && matched(r, c + 1)) {
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x1 + L.pitch, y1);
-        hasLinks = true;
-      }
-      if (r + 1 < gridSize && matched(r + 1, c)) {
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x1, y1 + L.pitch);
-        hasLinks = true;
+  const tileAt = (r, c) => (state.grid[r] && state.grid[r][c]) || null;
+  const matched = (r, c) => !!(tileAt(r, c) && tileAt(r, c).matched);
+  const isBonus = (r, c) => !!(tileAt(r, c) && tileAt(r, c).bonusMatch);
+  const traceLinks = wantBonus => {
+    let hasLinks = false;
+    ctx.beginPath();
+    for (let r = 0; r < gridSize; r++) {
+      for (let c = 0; c < gridSize; c++) {
+        if (!matched(r, c)) continue;
+        const bonusHere = isBonus(r, c);
+        const x1 = L.x + c * L.pitch + L.tile / 2;
+        const y1 = L.y + r * L.pitch + L.tile / 2;
+        if (c + 1 < gridSize && matched(r, c + 1)) {
+          if ((bonusHere && isBonus(r, c + 1)) === wantBonus) {
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x1 + L.pitch, y1);
+            hasLinks = true;
+          }
+        }
+        if (r + 1 < gridSize && matched(r + 1, c)) {
+          if ((bonusHere && isBonus(r + 1, c)) === wantBonus) {
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x1, y1 + L.pitch);
+            hasLinks = true;
+          }
+        }
       }
     }
-  }
-  if (hasLinks) {
+    return hasLinks;
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  if (traceLinks(false)) {
     ctx.strokeStyle = 'rgba(255, 213, 79, 0.24)';
     ctx.lineWidth = Math.max(7, L.tile * 0.16);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(255, 220, 110, 0.94)';
+    ctx.lineWidth = Math.max(2.5, L.tile * 0.055);
+    ctx.stroke();
+  }
+  if (traceLinks(true)) {
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+    ctx.lineWidth = Math.max(7, L.tile * 0.16);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 224, 130, 0.96)';
     ctx.lineWidth = Math.max(2.5, L.tile * 0.055);
     ctx.stroke();
   }
@@ -3373,6 +3463,7 @@ function boardMotionActive() {
       const t = row[c];
       if (!t) continue;
       if (t.foundPulse > 0 || t.morph > 0) return true;
+      if (t.bonusMatch || t.bonusShimmer > 0) return true;
       if (t.yOffset) return true;
       if (t.scale !== undefined && t.scale !== 1) return true;
       if (t.dropFrom < 0) return true;                   // در حال فرود

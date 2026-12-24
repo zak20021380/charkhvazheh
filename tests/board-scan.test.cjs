@@ -303,6 +303,62 @@ test('everyday four-letter bonus words are detected on any stage and fill the pi
   }
 });
 
+test('bonus words hold with a distinct emerald-gold glow before shattering and settle cleanly', () => {
+  const g = game();
+  const word = 'ابر';
+  const N = 4;
+  const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
+  [...word].forEach((letter, k) => { matrix[1][N - 1 - k] = letter; });
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {}; state.piggyCount = 0;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    pendingVictory = null;`);
+
+  assert.ok(g.run('BONUS_MATCH_LOCK_MS >= 550 && BONUS_MATCH_LOCK_MS <= 650'),
+    'bonus pre-shatter hold stays in the 550–650ms readable window');
+
+  g.run('resolveBoardScan()');
+  assert.equal(g.run('state.mode'), 'POPPING');
+  assert.equal(g.run('state.inputLocked'), true);
+  const bonusTiles = g.json(`state.grid.flatMap((row, r) => row.flatMap((tile, c) =>
+    tile && tile.bonusMatch ? [{ r, c, locked: tile.locked, shimmer: tile.bonusShimmer }] : []))`);
+  assert.equal(bonusTiles.length, 3, 'all three bonus tiles carry the bonus glow flag');
+  assert.equal(bonusTiles.every(tile => tile.locked), true);
+
+  g.frame(300);
+  assert.equal(g.run('state.mode'), 'POPPING');
+  assert.equal(g.run('state.grid.flat().filter(tile => tile && tile.bonusMatch).length'), 3,
+    'bonus tiles stay highlighted during the readable hold');
+  assert.equal(g.run('state.grid.flat().filter(tile => tile && tile.bonusMatch).every(tile => tile.bonusShimmer > 0)'),
+    true, 'bonus shimmer is active mid-hold');
+  assert.equal(g.run('state.claimedWords.has("ابر")'), true, 'bonus word is claimed immediately');
+
+  g.frame(320);   // 620ms total: lock completes, shatter begins
+  g.frame(330);   // shatter completes
+  assert.equal(g.run('state.grid.flat().filter(tile => tile && tile.bonusMatch).length'), 0,
+    'bonus glow flags clear when shattering starts');
+  assert.equal(g.run('state.piggyCount'), 1, 'bonus word fills the piggy bank');
+
+  settleAllFrames(g);
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run('state.grid.every(row => row.every(tile => !!tile && !!tile.letter))'), true,
+    'board refills cleanly after the bonus hold');
+  assert.equal(g.run('state.grid.flat().every(tile => !tile.bonusMatch && !tile.bonusShimmer)'), true,
+    'no bonus glow flags remain after settling');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // کشف حرف (۴۰ سکه): آشکارسازی ۱ تا ۲ حرف راهنما در سینی هدف — بدون حل
 // خودکار واژه، بدون امتیاز/شکستن/پر شدن تخته و بدون پیروزی مرحله.

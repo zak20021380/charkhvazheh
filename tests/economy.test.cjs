@@ -151,6 +151,106 @@ test('actual match scoring fills the bank only for unique bonus words', () => {
   assert.equal(g.run('state.claimedWords.size'), 2);
 });
 
+test('bonus word discovery shows the display word, glides a pill to the piggy bank, and cleans up', () => {
+  const g = game();
+  const display = 'آچار';
+  const normalized = 'اچار';
+  const N = 4;
+  const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
+  [...normalized].forEach((letter, k) => { matrix[1][N - 1 - k] = letter; });
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {}; state.piggyCount = 0;
+    state.grid = ${JSON.stringify(matrix)}.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__pulses = [];
+    const __realPulse = pulseElement;
+    pulseElement = (el, cls) => { window.__pulses.push({ id: el && el.id, cls }); __realPulse(el, cls); };
+    fxSparks = () => {}; fxRing = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.piggySparkle = () => {};
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    pendingVictory = null;`);
+
+  g.run('resolveBoardScan()');
+  assert.equal(g.run('state.piggyCount'), 1, 'bonus word is banked');
+  assert.deepEqual(g.json('state.stageBonusWords'), [normalized]);
+  assert.equal(g.run('state.piggyCount - pendingPiggyFlights.size'), 0,
+    'HUD waits for the pill arrival before counting the bonus word');
+
+  // Bottom/HUD feedback banner shows the display spelling and piggy tag.
+  assert.equal(g.elements.get('wsWord').textContent, display);
+  assert.equal(g.elements.get('wsTag').textContent, '+۱ خزانه');
+  assert.equal(g.elements.get('wsTag').classList.contains('is-piggy'), true);
+
+  // Floating pill is created with the display word and chest tag.
+  const host = g.elements.get('game-screen');
+  const pill = host.children.find(child => child.classList.contains('bonus-word-flight'));
+  assert.ok(pill, 'floating bonus word pill is created');
+  assert.equal(pill.querySelectorAll('.bwp-word')[0].textContent, `«${display}»`);
+  assert.equal(pill.querySelectorAll('.bwp-tag-text')[0].textContent, '+۱ خزانه');
+  assert.equal(pill.style.left.endsWith('px'), true);
+  assert.equal(pill.style.top.endsWith('px'), true);
+
+  // Hold phase: pill is still mounted and has not started gliding.
+  g.tick(850);
+  assert.equal(pill.isConnected, true, 'pill stays readable during the hold');
+  assert.equal(pill.classList.contains('is-gliding'), false);
+  assert.equal(g.run('state.piggyCount - pendingPiggyFlights.size'), 0,
+    'HUD still waits during the readable hold');
+
+  // Glide phase: pill heads to the chest and arrives.
+  g.tick(100);
+  assert.equal(pill.classList.contains('is-gliding'), true, 'pill begins gliding after the hold');
+  assert.match(pill.style.transform, /scale\(0\.24\)/);
+
+  g.tick(600);
+  assert.equal(pill.isConnected, false, 'pill DOM node is removed after arrival');
+  assert.equal(g.run('bonusWordFlights.length'), 0, 'no active flight records leak');
+  assert.equal(g.run('state.piggyCount - pendingPiggyFlights.size'), 1,
+    'piggy counter settles on arrival');
+  assert.equal(g.elements.get('hudPiggyText').textContent, '۱/۸');
+  assert.equal(g.elements.get('piggyFill').style.transform, 'scaleX(0.1250)');
+  const pulses = g.json('window.__pulses');
+  assert.ok(pulses.some(p => p.id === 'piggyBtn' && p.cls === 'fx-treasure-pulse'),
+    'chest pill pulses on arrival');
+  assert.ok(pulses.some(p => p.id === 'hudPiggyText' && p.cls === 'fx-piggy-count-pop'),
+    'piggy counter pops on arrival');
+});
+
+test('simultaneous bonus word pills stagger and offset vertically without leaking', () => {
+  const g = game();
+  g.run(`state.mode = 'IDLE'; state.inputLocked = false;
+    state.targetWords = ['کوه']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0;
+    const infoA = { isTargetWord: false, piggyGain: true, piggyTicket: null, gained: 90, combo: 1 };
+    const infoB = { isTargetWord: false, piggyGain: true, piggyTicket: null, gained: 90, combo: 1 };
+    showWordShowcase('آچار', infoA, { cells: [{ r: 1, c: 0 }, { r: 1, c: 1 }] });
+    showWordShowcase('سینی', infoB, { cells: [{ r: 2, c: 0 }, { r: 2, c: 1 }] });`);
+  const host = g.elements.get('game-screen');
+  const pills = host.children.filter(child => child.classList.contains('bonus-word-flight'));
+  assert.equal(pills.length, 2, 'both bonus pills are mounted');
+  assert.notEqual(pills[0].style.top, pills[1].style.top, 'pills are offset vertically');
+  assert.equal(pills[0].children[0].style.animationDelay, '0ms');
+  assert.equal(pills[1].children[0].style.animationDelay, '160ms');
+  g.tick(1700);
+  assert.equal(g.run('bonusWordFlights.length'), 0, 'both pills clean up after their staggered flights');
+
+  // Forced cleanup (stage exit/reset) removes any in-flight pill and its timers.
+  g.run(`const infoC = { isTargetWord: false, piggyGain: true, piggyTicket: null, gained: 90, combo: 1 };
+    showWordShowcase('کتاب', infoC, { cells: [{ r: 1, c: 0 }] });`);
+  const forced = host.children.filter(child =>
+    child.classList.contains('bonus-word-flight') && child.isConnected);
+  assert.equal(forced.length, 1, 'a new pill is mounted before forced cleanup');
+  g.run('clearBonusWordFlights(true)');
+  assert.equal(g.run('bonusWordFlights.length'), 0, 'forced cleanup clears active flight records');
+  assert.equal(forced[0].isConnected, false, 'forced cleanup removes the pill DOM node');
+});
+
 test('all ten chests use unlocked-level boundaries and pay once across reloads', () => {
   const g = game({ level: 9 });
   const tap = `onMapClick({target:{closest: selector => selector === '.map-chest' ? mapChests[0] : null}})`;
