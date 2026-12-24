@@ -274,6 +274,18 @@ function pulseBoardCanvas(ms) {
   }, hold + 60);
 }
 
+// پاپ کوتاه و تیز بوم تخته هنگام «چینش مجدد» (فقط transform/opacity روی GPU)
+let boardShuffleTimer = null;
+function pulseBoardShuffle(ms = 280) {
+  if (!canvas) return;
+  restartAnimationClass(canvas, 'canvas-shuffle-pop');
+  if (boardShuffleTimer) clearTimeout(boardShuffleTimer);
+  boardShuffleTimer = setTimeout(() => {
+    canvas.classList.remove('canvas-shuffle-pop');
+    boardShuffleTimer = null;
+  }, ms + 60);
+}
+
 
 /********************************************************************
  * ۷.۲ — لایه‌ی جشن بصری (Juice) روی بوم تمام‌صفحه‌ی غیرمسدودکننده

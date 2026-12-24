@@ -944,8 +944,20 @@ canvas#boardCanvas.canvas-lock-pulse {
   100% { transform: scale(1); }
 }
 
+/* چینش مجدد: پاپ کوتاه و تیز بوم تخته (فقط transform/opacity روی GPU) */
+canvas#boardCanvas.canvas-shuffle-pop {
+  animation: canvasShufflePop 280ms cubic-bezier(0.22, 0.9, 0.32, 1.18) both;
+}
+@keyframes canvasShufflePop {
+  0% { transform: scale(1); opacity: 1; }
+  32% { transform: scale(0.96); opacity: 0.84; }
+  66% { transform: scale(1.025); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   canvas#boardCanvas.canvas-lock-pulse { animation: none; }
+  canvas#boardCanvas.canvas-shuffle-pop { animation: none; }
   .word-showcase { transition-duration: 60ms; }
   .word-showcase.is-on { transition-duration: 60ms; }
 }
@@ -1796,7 +1808,7 @@ canvas#boardCanvas.canvas-lock-pulse {
   height: 64%;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.38));
 }
-/* تغییر حروف: گوهر فیروزه‌ای امپراتوری درخشان در قاب زر با هاله‌ی فیروزه‌ای */
+/* چینش مجدد: گوهر فیروزه‌ای امپراتوری درخشان در قاب زر با هاله‌ی فیروزه‌ای */
 #game-screen #btnShuffle .power-ic {
   color: #04414D;
   background:

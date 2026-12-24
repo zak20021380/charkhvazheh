@@ -1464,23 +1464,325 @@ function findSingleSwipeMove() {
   return findBestHintMove();
 }
 
-// ۳. بُر زدن صفحه (۱۵ سکه): تخته با همان واژه‌های هدفِ باقی‌مانده بازچینی می‌شود
+// ۳. چینش مجدد هوشمند (۱۵ سکه): فقط همان حروف موجود تخته جابه‌جا می‌شوند
+//    (هیچ حرف تازه‌ای از words.js تزریق و هیچ حرفی حذف نمی‌شود). اگر واژه‌ی
+//    هدفِ حل‌نشده‌ای با همین حروف قابل ساخت باشد، L−۱ حرف آن پشت‌سرهم در
+//    جهت خواندن موتور (ردیف راست‌به‌چپ / ستون بالا‌به‌پایین) چیده می‌شود و
+//    حرف آخر ۱ یا ۲ خانه دورتر در ستون/ردیف عمود می‌نشیند تا با یک لغزش
+//    حل شود؛ باقی خانه‌ها با همان حروف باقی‌مانده بُر می‌خورند.
+const SHUFFLE_COST = 15;
+const SHUFFLE_SMART_ATTEMPTS = 20;
+const SHUFFLE_FALLBACK_ATTEMPTS = 80;
+const shuffleRandomRng = { int: n => Math.floor(Math.random() * n) };
+
+function isMovableShuffleTile(tile) {
+  return !!tile && !tile.locked && !tile.fixed && !tile.isFixed &&
+    !tile.pinned && !tile.immovable;
+}
+
+function canFormWordFromLetters(word, letterCounts) {
+  const need = {};
+  for (let i = 0; i < word.length; i++) {
+    const ch = word[i];
+    need[ch] = (need[ch] || 0) + 1;
+  }
+  return Object.keys(need).every(ch => (letterCounts[ch] || 0) >= need[ch]);
+}
+
+function shuffleMatricesDiffer(a, b) {
+  for (let r = 0; r < a.length; r++) {
+    for (let c = 0; c < a[r].length; c++) {
+      if (a[r][c] !== b[r][c]) return true;
+    }
+  }
+  return false;
+}
+
+// همان معیار collectNewMatches، ولی فقط روی ماتریس خواندنی (بدون دست‌زدن به state)
+function shuffleMatrixHasFreshMatch(matrix) {
+  const matches = scanLetterMatrix(matrix);
+  for (let i = 0; i < matches.length; i++) {
+    const match = matches[i];
+    const wordKey = normalizeWord(match.word);
+    if (state.claimedWords && state.claimedWords.has(wordKey)) continue;
+    if (state.scoredSignatures && state.scoredSignatures.has(matchSignature(match))) continue;
+    return true;
+  }
+  return false;
+}
+
+function shuffleMatrixSignature(matrix) {
+  return matrix.map(row => row.join('')).join('|');
+}
+
+function buildSmartShufflePlacements(word, N, movableSet) {
+  const L = word.length;
+  const placements = [];
+  const axes = ['ROW', 'COL'];
+  const shifts = [1, -1, 2, -2];
+
+  for (let a = 0; a < axes.length; a++) {
+    const axis = axes[a];
+    for (let line = 0; line < N; line++) {
+      for (let start = 0; start + L <= N; start++) {
+        const positions = wordPositions(axis, line, start, L);
+        let open = true;
+        for (let k = 0; k < positions.length; k++) {
+          const pos = positions[k];
+          if (!movableSet.has(`${pos.r}.${pos.c}`)) { open = false; break; }
+        }
+        if (!open) continue;
+
+        const last = positions[L - 1];
+        for (let s = 0; s < shifts.length; s++) {
+          const shift = shifts[s];
+          const finalCell = axis === 'ROW'
+            ? { r: last.r + shift, c: last.c }
+            : { r: last.r, c: last.c + shift };
+          if (finalCell.r < 0 || finalCell.r >= N || finalCell.c < 0 || finalCell.c >= N) continue;
+          if (!movableSet.has(`${finalCell.r}.${finalCell.c}`)) continue;
+          if (positions.some(pos => pos.r === finalCell.r && pos.c === finalCell.c)) continue;
+          placements.push({ word, axis, line, start, positions, finalCell });
+        }
+      }
+    }
+  }
+  return placements;
+}
+
+function buildSmartShuffleMatrix(candidate, movableCells, movableLetters, beforeMatrix) {
+  const matrix = beforeMatrix.map(row => row.slice());
+  const pool = movableLetters.slice();
+  const usedKeys = new Set();
+
+  const takeLetter = ch => {
+    const idx = pool.indexOf(ch);
+    if (idx === -1) return false;
+    pool.splice(idx, 1);
+    return true;
+  };
+
+  const word = candidate.word;
+  const L = word.length;
+  for (let k = 0; k < L - 1; k++) {
+    const pos = candidate.positions[k];
+    if (!takeLetter(word[k])) return null;
+    matrix[pos.r][pos.c] = word[k];
+    usedKeys.add(`${pos.r}.${pos.c}`);
+  }
+  if (!takeLetter(word[L - 1])) return null;
+  matrix[candidate.finalCell.r][candidate.finalCell.c] = word[L - 1];
+  usedKeys.add(`${candidate.finalCell.r}.${candidate.finalCell.c}`);
+
+  shuffleInPlace(pool, shuffleRandomRng);
+  let poolIndex = 0;
+  for (let i = 0; i < movableCells.length; i++) {
+    const cell = movableCells[i];
+    const key = `${cell.r}.${cell.c}`;
+    if (usedKeys.has(key)) continue;
+    if (poolIndex >= pool.length) return null;
+    matrix[cell.r][cell.c] = pool[poolIndex++];
+  }
+  if (poolIndex !== pool.length) return null;
+  return matrix;
+}
+
+function buildFallbackShuffleMatrix(movableCells, movableLetters, beforeMatrix) {
+  const matrix = beforeMatrix.map(row => row.slice());
+  const pool = movableLetters.slice();
+  shuffleInPlace(pool, shuffleRandomRng);
+  for (let i = 0; i < movableCells.length; i++) {
+    const cell = movableCells[i];
+    matrix[cell.r][cell.c] = pool[i];
+  }
+  return matrix;
+}
+
+function findSwapShuffleMatrix(movableCells, beforeMatrix) {
+  const matrix = beforeMatrix.map(row => row.slice());
+  for (let i = 0; i < movableCells.length; i++) {
+    for (let j = i + 1; j < movableCells.length; j++) {
+      const a = movableCells[i];
+      const b = movableCells[j];
+      if (matrix[a.r][a.c] === matrix[b.r][b.c]) continue;
+      const tmp = matrix[a.r][a.c];
+      matrix[a.r][a.c] = matrix[b.r][b.c];
+      matrix[b.r][b.c] = tmp;
+      if (!shuffleMatrixHasFreshMatch(matrix)) return matrix.map(row => row.slice());
+      const back = matrix[a.r][a.c];
+      matrix[a.r][a.c] = matrix[b.r][b.c];
+      matrix[b.r][b.c] = back;
+    }
+  }
+  return null;
+}
+
+function planSmartShuffle() {
+  const N = gridSize;
+  const beforeMatrix = boardLetterMatrix();
+  const movableCells = [];
+  const movableLetters = [];
+
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const tile = state.grid[r] && state.grid[r][c];
+      if (!isMovableShuffleTile(tile)) continue;
+      movableCells.push({ r, c });
+      movableLetters.push(tile.letter);
+    }
+  }
+  if (movableCells.length < 2) return null;
+  if (new Set(movableLetters).size < 2) return null;
+
+  const movableSet = new Set(movableCells.map(cell => `${cell.r}.${cell.c}`));
+  const letterCounts = {};
+  movableLetters.forEach(ch => { letterCounts[ch] = (letterCounts[ch] || 0) + 1; });
+
+  const unsolvedWords = [];
+  const seenWords = new Set();
+  (state.targetWords || []).forEach(raw => {
+    const word = normalizeWord(String(raw || ''));
+    if (!word || seenWords.has(word)) return;
+    seenWords.add(word);
+    if (state.foundTargets && state.foundTargets.has(word)) return;
+    if (state.claimedWords && state.claimedWords.has(word)) return;
+    if (word.length < 3 || word.length > N) return;
+    if (!canFormWordFromLetters(word, letterCounts)) return;
+    unsolvedWords.push(word);
+  });
+  shuffleInPlace(unsolvedWords, shuffleRandomRng);
+
+  const candidateLists = [];
+  unsolvedWords.forEach(word => {
+    const placements = buildSmartShufflePlacements(word, N, movableSet);
+    if (!placements.length) return;
+    shuffleInPlace(placements, shuffleRandomRng);
+    candidateLists.push(placements);
+  });
+
+  const candidates = [];
+  let maxPlacements = 0;
+  candidateLists.forEach(list => { if (list.length > maxPlacements) maxPlacements = list.length; });
+  for (let i = 0; i < maxPlacements; i++) {
+    for (let w = 0; w < candidateLists.length; w++) {
+      if (i < candidateLists[w].length) candidates.push(candidateLists[w][i]);
+    }
+  }
+
+  const seenLayouts = new Set();
+  for (let attempt = 0; attempt < SHUFFLE_SMART_ATTEMPTS && candidates.length; attempt++) {
+    const candidate = candidates[attempt % candidates.length];
+    const matrix = buildSmartShuffleMatrix(candidate, movableCells, movableLetters, beforeMatrix);
+    if (!matrix) continue;
+    const sig = shuffleMatrixSignature(matrix);
+    if (seenLayouts.has(sig)) continue;
+    seenLayouts.add(sig);
+    if (!shuffleMatricesDiffer(matrix, beforeMatrix)) continue;
+    if (shuffleMatrixHasFreshMatch(matrix)) continue;
+    return { matrix, smart: true, word: candidate.word };
+  }
+
+  for (let attempt = 0; attempt < SHUFFLE_FALLBACK_ATTEMPTS; attempt++) {
+    const matrix = buildFallbackShuffleMatrix(movableCells, movableLetters, beforeMatrix);
+    const sig = shuffleMatrixSignature(matrix);
+    if (seenLayouts.has(sig)) continue;
+    seenLayouts.add(sig);
+    if (!shuffleMatricesDiffer(matrix, beforeMatrix)) continue;
+    if (shuffleMatrixHasFreshMatch(matrix)) continue;
+    return { matrix, smart: false };
+  }
+
+  const swapMatrix = findSwapShuffleMatrix(movableCells, beforeMatrix);
+  if (swapMatrix && shuffleMatricesDiffer(swapMatrix, beforeMatrix) &&
+      !shuffleMatrixHasFreshMatch(swapMatrix)) {
+    return { matrix: swapMatrix, smart: false };
+  }
+  return null;
+}
+
+function applyShuffleMatrix(matrix) {
+  const N = gridSize;
+  const beforeGrid = state.grid;
+  const movableCells = [];
+  const tilesByLetter = new Map();
+
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const tile = beforeGrid[r] && beforeGrid[r][c];
+      if (!isMovableShuffleTile(tile)) continue;
+      movableCells.push({ r, c });
+      if (!tilesByLetter.has(tile.letter)) tilesByLetter.set(tile.letter, []);
+      tilesByLetter.get(tile.letter).push(tile);
+    }
+  }
+
+  const assignments = [];
+  for (let i = 0; i < movableCells.length; i++) {
+    const cell = movableCells[i];
+    const letter = matrix[cell.r][cell.c];
+    const bucket = tilesByLetter.get(letter);
+    if (!bucket || !bucket.length) return false;
+    assignments.push({ cell, tile: bucket.pop() });
+  }
+  for (const bucket of tilesByLetter.values()) {
+    if (bucket.length) return false;
+  }
+
+  const nextGrid = beforeGrid.map(row => row.slice());
+  for (let i = 0; i < assignments.length; i++) {
+    const { cell, tile } = assignments[i];
+    tile.r = cell.r;
+    tile.c = cell.c;
+    tile.matched = false;
+    tile.locked = false;
+    tile.flash = 0;
+    tile.scale = 1;
+    tile.yOffset = 0;
+    tile.vy = 0;
+    tile.fallDelay = 0;
+    tile.bounceT = -1;
+    tile.bounceAmp = 0;
+    tile.dropFrom = 0;
+    tile.dropDelay = 0;
+    tile.dropDur = 0;
+    tile.bounceAt = -1;
+    tile.foundPulse = 0;
+    tile.morph = 1;   // درخشش کوتاهِ نشستن حروف تازه در چیدمان
+    nextGrid[cell.r][cell.c] = tile;
+  }
+
+  state.grid = nextGrid;
+  return true;
+}
+
+// ۳. چینش مجدد هوشمند (۱۵ سکه): فقط همان حروف موجود تخته جابه‌جا می‌شوند
 function triggerShuffle() {
   if (state.mode !== 'IDLE') return;
-  if (state.coins < 15) {
+  if (state.coins < SHUFFLE_COST) {
     showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');
     return;
   }
 
-  state.coins -= 15;
+  const plan = planSmartShuffle();
+  if (!plan || !applyShuffleMatrix(plan.matrix)) {
+    showToast('چینش تازه‌ای ممکن نیست', 'info');
+    return;
+  }
+
+  state.coins -= SHUFFLE_COST;
   clearActiveHint();
   sound.playSnap();
+  if (state.drag) {
+    state.drag.active = false;
+    state.drag.axis = null;
+    state.drag.index = -1;
+    state.drag.offsetPx = 0;
+  }
   updateHUD();
   flushProgress();
-
-  // nonce تازه ⇒ چیدمان و پراکندگی متفاوت، اما همان واژه‌های هدف
-  loadLevel(state.level, state.boardNonce + 1, { keepProgress: true });
-  showToast('کاشی‌ها بُر زده شدند!', 'info');
+  if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
+  wakeBoardLoop();
+  showToast('چینش مجدد انجام شد!', 'info');
 }
 
 

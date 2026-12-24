@@ -941,7 +941,7 @@ function showWordPreview(word, info) {
   return armStatusSlot(PREVIEW_HOLD_MS);
 }
 
-// پاپ‌آپ اقدامِ وسط صفحه: نشانِ زمینه‌مندِ کنار متن (بر زدن = فیروزه‌ی شوش،
+// پاپ‌آپ اقدامِ وسط صفحه: نشانِ زمینه‌مندِ کنار متن (چینش مجدد = فیروزه‌ی شوش،
 // بمب حرف = جرقه‌ی یاقوتی-زرین، هشدارهای سکه/وضعیت = سکه‌ی زرین)
 let actionToastIconEl = null;
 
@@ -954,7 +954,7 @@ const ACTION_TOAST_ICONS = {
 function actionToastKind(message) {
   const text = String(message || '');
   if (/بمب|انفجار/.test(text)) return 'bomb';
-  if (/بُر|بر زد|بازچینی|کاشی‌ها/.test(text)) return 'shuffle';
+  if (/بُر|بر زد|بازچینی|کاشی‌ها|چینش مجدد/.test(text)) return 'shuffle';
   return 'gold';
 }
 
