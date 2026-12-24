@@ -1110,10 +1110,39 @@ function goldenDisplayLetters(word) {
   return Array.from(pretty.length === raw.length ? pretty : raw);
 }
 
-// Sculpted 3D jewel-tile word clusters — ZERO question marks anywhere.
-// Found words = imperial-gold mini-tiles with crisp dark-lapis letters.
-// Sealed words = obsidian-lapis faceted mini-tiles + ONE brushed-gold wax-seal padlock medallion,
-// revealing only the 3-letter / 4-letter length without any spoiler.
+let goldenVaultUid = 0;
+
+// Sculpted champagne-gold padlock SVG — no circular background, no white outline.
+function goldenVaultLockSvg(uid) {
+  return '<svg class="vault-lock" viewBox="0 0 20 24" fill="none" aria-hidden="true">'
+    + '<defs><linearGradient id="' + uid + 'Lock" x1="0%" y1="0%" x2="100%" y2="100%">'
+    + '<stop offset="0%" stop-color="#FFF6D8"/>'
+    + '<stop offset="45%" stop-color="#EAC47B"/>'
+    + '<stop offset="100%" stop-color="#B5843A"/>'
+    + '</linearGradient></defs>'
+    + '<path d="M6.2 10.2V7.4a3.8 3.8 0 0 1 7.6 0v2.8" fill="none" stroke="url(#' + uid + 'Lock)" stroke-width="2.1" stroke-linecap="round"/>'
+    + '<rect x="3.2" y="10.2" width="13.6" height="10.8" rx="2.8" fill="url(#' + uid + 'Lock)" stroke="#C99A4E" stroke-opacity=".65" stroke-width=".6"/>'
+    + '<path d="M6.4 12.4h3.4" stroke="#FFF9E6" stroke-opacity=".42" stroke-width=".8" stroke-linecap="round"/>'
+    + '<circle cx="10" cy="15.1" r="1.3" fill="#2A1A08" fill-opacity=".72"/>'
+    + '<path d="M10 15.9v1.8" stroke="#2A1A08" stroke-opacity=".72" stroke-width="1.2" stroke-linecap="round"/>'
+    + '</svg>';
+}
+
+// Tiny delicate check-sparkle tucked above / in the top-left corner of found cards.
+function goldenVaultCheckSvg(uid) {
+  return '<svg class="vault-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">'
+    + '<defs><linearGradient id="' + uid + 'Chk" x1="0%" y1="0%" x2="100%" y2="100%">'
+    + '<stop offset="0%" stop-color="#FFF7D6"/>'
+    + '<stop offset="100%" stop-color="#E5B65E"/>'
+    + '</linearGradient></defs>'
+    + '<path d="M2.8 8.3l3.1 3.1 7.2-7.4" stroke="url(#' + uid + 'Chk)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<path d="M12.6 1.6l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45z" fill="url(#' + uid + 'Chk)"/>'
+    + '</svg>';
+}
+
+// "Sealed Vault Cards" — ZERO question marks, ZERO overlapping medallions.
+// Found = illuminated imperial-gold plaque with the Persian word + tiny check-sparkle.
+// Sealed = frosted obsidian vault with ONE sculpted gold padlock + exact-length jewel bars.
 function goldenJewelWordSealsHtml(rec, sealClass) {
   const found = (rec && rec.foundTargets) || [];
   const targets = (rec && Array.isArray(rec.targetWords) && rec.targetWords.length)
@@ -1122,23 +1151,19 @@ function goldenJewelWordSealsHtml(rec, sealClass) {
   return targets.map(word => {
     const isFound = found.indexOf(word) !== -1;
     const letters = goldenDisplayLetters(word);
-    const tiles = letters.map(ch => isFound
-      ? '<i class="jewel-mini-tile is-gold" aria-hidden="true"><span class="jewel-mini-letter">'
-        + goldenEscapeHtml(ch) + '</span></i>'
-      : '<i class="jewel-mini-tile is-sealed" aria-hidden="true"></i>'
-    ).join('');
-    const medallion = isFound ? '' : '<span class="jewel-seal-medallion" aria-hidden="true">'
-      + '<svg viewBox="0 0 24 24" fill="none">'
-      + '<rect x="6.2" y="10.6" width="11.6" height="8.8" rx="2.1" fill="currentColor"/>'
-      + '<path d="M8.6 10.6V8.2a3.4 3.4 0 0 1 6.8 0v2.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
-      + '<circle cx="12" cy="14.9" r="1.35" fill="#FFF4C4"/>'
-      + '<path d="M12 15.6v1.3" stroke="#FFF4C4" stroke-width="1" stroke-linecap="round"/>'
-      + '</svg></span>';
+    const uid = 'gv' + (++goldenVaultUid);
     const label = isFound
       ? `واژه‌ی یافته: ${goldenEscapeHtml(letters.join(''))}`
       : `واژه‌ی قفل‌شده، ${toPersianNum(letters.length)} حرفی`;
-    return `<div class="${sealClass} jewel-word-plaque ${isFound ? 'is-found' : 'is-sealed'}" role="listitem" aria-label="${label}">`
-      + `<span class="jewel-mini-cluster">${tiles}${medallion}</span></div>`;
+    const content = isFound
+      ? goldenVaultCheckSvg(uid)
+        + '<span class="vault-word-text">' + goldenEscapeHtml(letters.join('')) + '</span>'
+      : goldenVaultLockSvg(uid)
+        + '<span class="vault-bars" aria-hidden="true">'
+        + letters.map(() => '<i class="vault-bar"></i>').join('')
+        + '</span>';
+    return `<div class="${sealClass} vault-word-card ${isFound ? 'is-found' : 'is-sealed'}" role="listitem" aria-label="${label}">`
+      + content + '</div>';
   }).join('');
 }
 
@@ -1525,7 +1550,7 @@ function selectDailyTab(tab, focus) {
   if (leaderboard) refreshTonightLeaderboard();
 }
 
-// Same sculpted jewel-tile sealed slots in #dailyModal as in #dailyRecordModal.
+// Same Sealed Vault Cards in #dailyModal as in #dailyRecordModal.
 function goldenDailyModalWordsHtml(rec) {
   return goldenJewelWordSealsHtml(rec, 'dmn-word-seal');
 }
