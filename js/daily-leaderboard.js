@@ -2049,6 +2049,11 @@ function royalCrownSvg(kind) {
     : kind === 'bronze'
     ? ['#FFE0BC', '#E39A5B', '#B2642B', '#6E3A12']
     : ['#FFF6CF', '#F7C24C', '#D98A14', '#8A4F04'];
+  const gem = kind === 'silver'
+    ? ['#8FC2FF', '#2E67B8']
+    : kind === 'bronze'
+    ? ['#FFD08A', '#B65A16']
+    : ['#7BE8F0', '#C43A3A'];
   const gid = `lbCrown-${kind}`;
   return `<svg viewBox="0 0 48 34" aria-hidden="true"><defs>`
     + `<linearGradient id="${gid}" x1="0%" y1="0%" x2="0%" y2="100%">`
@@ -2057,14 +2062,15 @@ function royalCrownSvg(kind) {
     + `</linearGradient></defs>`
     + `<path d="M7 25.5 4.6 9.5l9.8 6.8L24 4.6l9.6 11.7 9.8-6.8L41 25.5z" fill="url(#${gid})" stroke="#FFF6DC" stroke-width="1.2" stroke-linejoin="round"/>`
     + `<path d="M9.5 12.6l1.6 8.6" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>`
+    + `<path d="M38.5 12.6l-1.6 8.6" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>`
     + `<rect x="7" y="24.5" width="34" height="6.2" rx="2.6" fill="url(#${gid})" stroke="#FFF6DC" stroke-width="1.1"/>`
     + `<rect x="9.5" y="26.6" width="28" height="1.4" rx=".7" fill="#FFFFFF" fill-opacity=".32"/>`
-    + `<circle cx="24" cy="4.6" r="2.2" fill="${palette[0]}" stroke="#8A4F04" stroke-width=".7"/>`
-    + `<circle cx="4.6" cy="9.5" r="2" fill="${palette[0]}" stroke="#8A4F04" stroke-width=".7"/>`
-    + `<circle cx="43.4" cy="9.5" r="2" fill="${palette[0]}" stroke="#8A4F04" stroke-width=".7"/>`
-    + `<circle cx="24" cy="27.6" r="2.1" fill="#22C8DC" stroke="#FFF6DC" stroke-width=".8"/>`
-    + `<circle cx="14" cy="27.6" r="1.4" fill="#FF6B6B" stroke="#FFF6DC" stroke-width=".6"/>`
-    + `<circle cx="34" cy="27.6" r="1.4" fill="#FF6B6B" stroke="#FFF6DC" stroke-width=".6"/>`
+    + `<circle cx="24" cy="4.6" r="2.2" fill="${palette[0]}" stroke="${palette[3]}" stroke-width=".7"/>`
+    + `<circle cx="4.6" cy="9.5" r="2" fill="${palette[0]}" stroke="${palette[3]}" stroke-width=".7"/>`
+    + `<circle cx="43.4" cy="9.5" r="2" fill="${palette[0]}" stroke="${palette[3]}" stroke-width=".7"/>`
+    + `<circle cx="24" cy="27.6" r="2.1" fill="${gem[0]}" stroke="#FFF6DC" stroke-width=".8"/>`
+    + `<circle cx="14" cy="27.6" r="1.4" fill="${gem[1]}" stroke="#FFF6DC" stroke-width=".6"/>`
+    + `<circle cx="34" cy="27.6" r="1.4" fill="${gem[1]}" stroke="#FFF6DC" stroke-width=".6"/>`
     + `</svg>`;
 }
 
@@ -2072,13 +2078,13 @@ function royalPodiumSpotHtml(entry) {
   if (!entry) return '';
   const kind = entry.rank === 1 ? 'gold' : entry.rank === 2 ? 'silver' : 'bronze';
   const me = entry.isPlayer ? ' is-me' : '';
-  const meTag = entry.isPlayer ? '<i class="lb-spot-me-tag">این شما</i>' : '';
+  const meTag = entry.isPlayer ? '<i class="lb-spot-me-tag">شما</i>' : '';
   return `<div class="lb-spot lb-spot--${entry.rank} is-${kind}${me}" role="listitem" aria-label="رتبه ${toPersianNum(entry.rank)}: ${entry.name} با ${toPersianNum(entry.score)} امتیاز">`
     + `<div class="lb-spot-top">`
     + `<span class="lb-crown${entry.rank === 1 ? '' : ' lb-crown--sm'}" aria-hidden="true">${royalCrownSvg(kind)}</span>`
     + `<span class="lb-avatar" aria-hidden="true"><span class="lb-avatar-initial">${entry.avatarInitial || '؟'}</span></span>`
     + `<span class="lb-spot-name">${entry.name}${meTag}</span>`
-    + `<span class="lb-spot-score"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b>${toPersianNum(entry.score)}</b></span>`
+    + `<span class="lb-spot-score"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoMintCoin"/></svg><b>${toPersianNum(entry.score)}</b></span>`
     + `</div>`
     + `<div class="lb-pedestal" aria-hidden="true"><span class="lb-pedestal-num">${toPersianNum(entry.rank)}</span></div>`
     + `</div>`;
@@ -2086,12 +2092,12 @@ function royalPodiumSpotHtml(entry) {
 
 function royalRowHtml(entry) {
   const me = entry.isPlayer ? ' is-me' : '';
-  const meTag = entry.isPlayer ? '<i>این شما</i>' : '';
+  const meTag = entry.isPlayer ? '<i>شما</i>' : '';
   return `<div class="lb-row${me}" role="listitem" aria-label="رتبه ${toPersianNum(entry.rank)}: ${entry.name} با ${toPersianNum(entry.score)} امتیاز">`
     + `<span class="lb-rank-pill">${toPersianNum(entry.rank)}</span>`
     + `<span class="lb-row-avatar" aria-hidden="true">${entry.avatarInitial || '؟'}</span>`
     + `<span class="lb-row-name">${entry.name}${meTag}</span>`
-    + `<span class="lb-row-score"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b>${toPersianNum(entry.score)}</b></span>`
+    + `<span class="lb-row-score"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoMintCoin"/></svg><b>${toPersianNum(entry.score)}</b></span>`
     + `</div>`;
 }
 
@@ -2121,12 +2127,30 @@ function royalPaintLeaderboard(board, stats) {
   const avatarEl = document.getElementById('lbMeAvatar');
   const detailEl = document.getElementById('lbMeDetail');
   const scoreEl = document.getElementById('lbMeScore');
+  const chaseEl = document.getElementById('lbMeChaseText');
+  const meBar = document.getElementById('lbMeBar');
   if (rankEl) rankEl.textContent = player ? toPersianNum(player.rank) : '—';
-  if (avatarEl) avatarEl.textContent = 'ش';
+  if (avatarEl) avatarEl.textContent = (player && player.avatarInitial) || 'ش';
   if (detailEl) {
     detailEl.textContent = `${toPersianNum(stats.stagesDone)} مرحله • ${toPersianNum(stats.dailyThisWeek)} چالش`;
   }
   if (scoreEl) scoreEl.textContent = toPersianNum(stats.score);
+
+  // فاصله‌ی دقیق امتیاز تا بازیکنِ رتبه‌ی بالاتر (انگیزه‌ی تعقیب رتبه)
+  let chaseText = 'صدرنشین تالار برترین‌ها';
+  let isChampion = true;
+  if (player && player.rank > 1) {
+    const all = board.entries || [];
+    const idx = all.findIndex(entry => entry.isPlayer);
+    const above = idx > 0 ? all[idx - 1] : null;
+    if (above) {
+      const diff = Math.max(0, Math.round(Number(above.score) || 0) - Math.round(Number(player.score) || 0));
+      chaseText = `${toPersianNum(diff)} امتیاز تا رتبه‌ی ${toPersianNum(player.rank - 1)}`;
+      isChampion = false;
+    }
+  }
+  if (chaseEl) chaseEl.textContent = chaseText;
+  if (meBar) meBar.classList.toggle('is-champion', isChampion);
   royalUpdateWeekReset();
 }
 

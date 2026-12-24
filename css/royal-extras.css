@@ -519,7 +519,7 @@
 .drc-menu-btn:active, .drc-replay-btn:active { transform: translateY(2px); filter: brightness(1.12); }
 
 /* ================================================================
-   5. WEEKLY LEADERBOARD — CHAMPIONS PODIUM (#leaderboardModal)
+   5. WEEKLY LEADERBOARD — ROYAL CHAMPIONS PODIUM (#leaderboardModal)
    ================================================================ */
 #leaderboardModal .leaderboard-card {
   width: min(94vw, 410px);
@@ -531,10 +531,12 @@
   flex-direction: column;
   overflow: hidden;
 }
+
+/* --- Header: embossed antique-gold title + dark-lapis countdown pill --- */
 .lb-head {
   position: relative;
   flex: 0 0 auto;
-  padding: 14px 46px 5px;
+  padding: 14px 46px 4px;
   text-align: center;
 }
 .lb-head-titles { display: flex; flex-direction: column; align-items: center; gap: 5px; }
@@ -549,99 +551,214 @@
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 2px rgba(5, 10, 28, 0.8));
+  filter: drop-shadow(0 2px 2px rgba(5, 10, 28, 0.8)) drop-shadow(0 -0.5px 0 rgba(255, 253, 240, 0.45));
 }
 .lb-reset-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 10px 2.5px;
+  padding: 2.5px 11px 3px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 800;
   color: #FFE9A3;
-  background: rgba(5, 12, 34, 0.62);
-  border: 1px solid rgba(245, 194, 73, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.14);
+  background: linear-gradient(180deg, #0E2460 0%, #07143A 100%);
+  border: 1px solid rgba(245, 194, 73, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.2), 0 2px 5px rgba(3, 8, 24, 0.45);
   white-space: nowrap;
 }
-.lb-reset-ic { width: 12px; height: 12px; flex: 0 0 auto; color: #7FF3E0; }
-.lb-prize-ribbon {
+.lb-reset-ic { width: 12px; height: 12px; flex: 0 0 auto; color: #F5C249; }
+
+/* --- Weekly prize strip: frosted dark-sapphire & antique gold --- */
+.lb-prize-strip {
   flex: 0 0 auto;
-  margin: 7px 12px 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
+  margin: 6px 12px 4px;
+  padding: 6px 10px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #2A1503;
-  background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 58%, #C9800F 100%);
-  border: 1px solid #FFF7D6;
-  box-shadow: 0 2px 0 #7E4B08, inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  text-shadow: 0 1px 0 rgba(255, 246, 205, 0.5);
-  white-space: nowrap;
+  justify-content: space-between;
+  gap: 8px;
+  background:
+    radial-gradient(90% 160% at 12% 50%, rgba(245, 194, 73, 0.16) 0%, rgba(245, 194, 73, 0) 62%),
+    linear-gradient(180deg, rgba(14, 34, 82, 0.78) 0%, rgba(7, 17, 44, 0.82) 100%);
+  border: 1px solid rgba(245, 194, 73, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 168, 0.22),
+    inset 0 -1px 0 rgba(3, 8, 24, 0.5),
+    0 2px 0 rgba(4, 9, 26, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   overflow: hidden;
 }
-.lb-ribbon-ic { width: 14px; height: 14px; flex: 0 0 auto; }
+.lb-prize-lead { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.lb-prize-crown {
+  width: 21px; height: 21px; flex: 0 0 auto;
+  filter: drop-shadow(0 1px 3px rgba(245, 194, 73, 0.45));
+}
+.lb-prize-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #FFE49A;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(3, 8, 24, 0.8);
+}
+.lb-prize-badges { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.lb-prize-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(6, 14, 38, 0.82), rgba(12, 26, 62, 0.72));
+  border: 1px solid rgba(245, 194, 73, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.18), 0 1px 3px rgba(3, 8, 24, 0.45);
+}
+.lb-prize-badge svg { width: 16px; height: 16px; display: block; }
+.lb-prize-badge--diamond { border-color: rgba(124, 222, 255, 0.45); }
+.lb-prize-badge--seal {
+  padding: 0 7px;
+  font-size: 9px;
+  font-weight: 900;
+  color: #FFE9A3;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(245, 194, 73, 0.22), rgba(180, 108, 12, 0.16));
+  border-color: rgba(245, 194, 73, 0.55);
+}
 
 /* سکوی سه‌پله‌ای قهرمانان: ستون راست #۲، مرکز #۱ (بلندترین)، ستون چپ #۳ */
 .lb-podium {
+  position: relative;
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: 1fr 1.14fr 1fr;
   align-items: end;
   gap: 6px;
-  padding: 4px 14px 0;
+  padding: 6px 14px 0;
   direction: rtl;
+  isolation: isolate;
+}
+/* نورپردازی محیطی طلایی-لاجوردی پشت رتبه‌ی نخست؛ فضای بالای #۲ و #۳ را هم پر می‌کند */
+.lb-podium::before {
+  content: '';
+  position: absolute;
+  inset: -6px -8px 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 72% at 50% 24%, rgba(255, 224, 138, 0.34) 0%, rgba(245, 194, 73, 0.15) 42%, rgba(245, 194, 73, 0) 78%),
+    radial-gradient(ellipse 76% 92% at 50% 58%, rgba(36, 92, 190, 0.28) 0%, rgba(20, 48, 110, 0.08) 58%, rgba(10, 22, 56, 0) 100%);
+}
+.lb-podium::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 232, 154, 0.42), transparent);
 }
 .lb-spot {
   position: relative;
+  z-index: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  --lb-metal: #F5C249;
+  --lb-metal-edge: rgba(245, 194, 73, 0.55);
+  --lb-cornice-hi: #FFF6CF;
+  --lb-cornice: #F5C249;
+  --lb-cornice-lo: #A8660A;
+  --lb-cornice-glow: rgba(245, 194, 73, 0.36);
 }
+.lb-spot--1 { --lb-metal: #F9CF5C; --lb-metal-edge: rgba(255, 232, 154, 0.72); --lb-cornice-hi: #FFF9DC; --lb-cornice: #F7C44A; --lb-cornice-lo: #A8660A; --lb-cornice-glow: rgba(255, 214, 102, 0.45); }
+.lb-spot--2 { --lb-metal: #DCE6F7; --lb-metal-edge: rgba(220, 230, 247, 0.55); --lb-cornice-hi: #FFFFFF; --lb-cornice: #CFDDF2; --lb-cornice-lo: #7A8CAC; --lb-cornice-glow: rgba(220, 230, 247, 0.28); }
+.lb-spot--3 { --lb-metal: #E39A5B; --lb-metal-edge: rgba(227, 154, 91, 0.55); --lb-cornice-hi: #FFE6C6; --lb-cornice: #D98A4E; --lb-cornice-lo: #79411A; --lb-cornice-glow: rgba(224, 154, 91, 0.28); }
+
 .lb-spot-top { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; width: 100%; }
-.lb-crown { width: 30px; height: 22px; display: block; filter: drop-shadow(0 2px 3px rgba(4, 9, 26, 0.6)); }
-.lb-crown--sm { width: 24px; height: 17px; }
-.lb-spot--1 .lb-crown { width: 40px; height: 29px; animation: lbCrownFloat 3.2s ease-in-out infinite; }
+.lb-crown {
+  position: relative;
+  z-index: 2;
+  width: 30px; height: 22px;
+  display: block;
+  margin-bottom: -3px;
+  filter: drop-shadow(0 2px 3px rgba(4, 9, 26, 0.65));
+}
+.lb-crown--sm { width: 26px; height: 19px; }
+.lb-spot--1 .lb-crown { width: 42px; height: 30px; margin-bottom: -5px; animation: lbCrownFloat 3.2s ease-in-out infinite; }
 @keyframes lbCrownFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2.5px); }
 }
+/* مدالیون‌های فلزی لایه‌دار با حلقه‌ی دوبل و درخشش ملایم */
 .lb-avatar {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 35% 28%, #2C5AC4 0%, #16327A 50%, #0A1840 100%);
-  border: 2.5px solid #F5C249;
+  background: radial-gradient(circle at 34% 26%, #3A6BD8 0%, #1A3C8C 48%, #09163A 100%);
+  border: 2.5px solid var(--lb-metal);
   box-shadow:
-    0 0 0 3px #0A1840,
-    0 0 0 4.5px rgba(245, 194, 73, 0.55),
-    0 6px 12px rgba(3, 8, 24, 0.55),
-    inset 0 1px 0 rgba(255, 246, 205, 0.45);
+    0 0 0 2.5px #081230,
+    0 0 0 4px var(--lb-metal-edge),
+    0 0 0 5.2px #081230,
+    0 8px 16px rgba(3, 8, 24, 0.6),
+    inset 0 1.5px 0 rgba(255, 246, 205, 0.55),
+    inset 0 -4px 8px rgba(3, 8, 24, 0.6);
 }
-.lb-avatar-initial { font-size: 17px; font-weight: 900; line-height: 1; color: #FFE46B; text-shadow: 0 1px 2px rgba(3, 8, 24, 0.8); }
-.lb-spot--1 .lb-avatar { width: 52px; height: 52px; border-width: 3px; }
-.lb-spot--1 .lb-avatar-initial { font-size: 21px; }
-.lb-spot--2 .lb-avatar {
-  border-color: #DCE6F7;
-  box-shadow: 0 0 0 3px #0A1840, 0 0 0 4.5px rgba(220, 230, 247, 0.5), 0 6px 12px rgba(3, 8, 24, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+.lb-avatar::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 240, 168, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  pointer-events: none;
 }
-.lb-spot--3 .lb-avatar {
-  border-color: #E09A5B;
-  box-shadow: 0 0 0 3px #0A1840, 0 0 0 4.5px rgba(224, 154, 91, 0.5), 0 6px 12px rgba(3, 8, 24, 0.55), inset 0 1px 0 rgba(255, 236, 214, 0.5);
+.lb-avatar-initial {
+  position: relative;
+  z-index: 1;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  color: #FFE46B;
+  text-shadow: 0 1px 2px rgba(3, 8, 24, 0.85);
 }
+.lb-spot--1 .lb-avatar {
+  width: 68px; height: 68px;
+  border-width: 3px;
+  background: radial-gradient(circle at 34% 24%, #477CE6 0%, #1E459B 48%, #0A173C 100%);
+  box-shadow:
+    0 0 0 2.5px #081230,
+    0 0 0 4.8px var(--lb-metal-edge),
+    0 0 0 6px #081230,
+    0 0 22px rgba(255, 214, 102, 0.45),
+    0 0 40px rgba(245, 194, 73, 0.2),
+    0 10px 20px rgba(3, 8, 24, 0.62),
+    inset 0 2px 0 rgba(255, 246, 205, 0.72),
+    inset 0 -5px 10px rgba(3, 8, 24, 0.6);
+}
+.lb-spot--1 .lb-avatar-initial { font-size: 25px; color: #FFF0A6; }
+.lb-spot--2 .lb-avatar-initial { color: #F0F5FF; }
+.lb-spot--3 .lb-avatar-initial { color: #FFD8AE; }
 .lb-spot.is-me .lb-avatar {
-  border-color: #2BE3F2;
-  box-shadow: 0 0 0 3px #0A1840, 0 0 0 4.5px rgba(43, 227, 242, 0.65), 0 0 14px rgba(43, 227, 242, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border-color: #FFE49A;
+  box-shadow:
+    0 0 0 2.5px #081230,
+    0 0 0 4.5px rgba(255, 228, 154, 0.72),
+    0 0 0 6px #081230,
+    0 0 16px rgba(255, 214, 102, 0.5),
+    0 8px 16px rgba(3, 8, 24, 0.6),
+    inset 0 1.5px 0 rgba(255, 246, 205, 0.6),
+    inset 0 -4px 8px rgba(3, 8, 24, 0.6);
 }
 .lb-spot-name {
   max-width: 100%;
@@ -657,9 +774,10 @@
 .lb-spot-me-tag {
   font-style: normal;
   font-size: 8px;
-  font-weight: 800;
-  color: #062F33;
-  background: linear-gradient(180deg, #8CF6FF, #22C8DC);
+  font-weight: 900;
+  color: #3A2103;
+  background: linear-gradient(180deg, #FFF0A8, #F2B43B);
+  border: 1px solid #FFF7D6;
   border-radius: 999px;
   padding: 0 5px 1px;
   margin-inline-start: 3px;
@@ -669,13 +787,13 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1.5px 8px 2px;
+  padding: 2px 8px 2.5px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(5, 12, 34, 0.8), rgba(10, 22, 56, 0.7));
-  border: 1px solid rgba(245, 194, 73, 0.5);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.18);
+  background: linear-gradient(180deg, rgba(6, 14, 38, 0.88), rgba(11, 24, 58, 0.78));
+  border: 1px solid rgba(245, 194, 73, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.18), 0 2px 4px rgba(3, 8, 24, 0.45);
 }
-.lb-spot-score svg { width: 12px; height: 12px; flex: 0 0 auto; }
+.lb-spot-score svg { width: 14px; height: 14px; flex: 0 0 auto; }
 .lb-spot-score b {
   font-size: 11.5px;
   font-weight: 900;
@@ -684,42 +802,63 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
+/* پایه‌های معماری سه‌بعدی: تنه‌ی لاجوردی مخملی + تاج فلزی براق + numeral برجسته */
 .lb-pedestal {
   position: relative;
   width: 100%;
-  margin-top: 3px;
-  border-radius: 12px 12px 3px 3px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-radius: 9px 9px 2px 2px;
   display: grid;
   place-items: center;
-  border: 1.5px solid rgba(255, 246, 214, 0.7);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 32%),
+    linear-gradient(180deg, #17377A 0%, #0F2458 52%, #08153A 100%);
+  border: 1px solid rgba(245, 194, 73, 0.28);
   border-bottom: 0;
+  box-shadow:
+    inset 0 2px 10px rgba(3, 8, 24, 0.55),
+    inset 1px 0 0 rgba(255, 255, 255, 0.07),
+    inset -1px 0 0 rgba(0, 0, 0, 0.35),
+    0 -2px 10px var(--lb-cornice-glow);
 }
-.lb-spot--1 .lb-pedestal {
-  height: 58px;
-  background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 46%, #9E630C 100%);
-  box-shadow: 0 -3px 10px rgba(255, 214, 102, 0.45), inset 0 2px 0 rgba(255, 253, 224, 0.75), inset 0 -6px 10px rgba(90, 46, 2, 0.35);
+.lb-pedestal::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 6px;
+  background: linear-gradient(180deg, var(--lb-cornice-hi) 0%, var(--lb-cornice) 55%, var(--lb-cornice-lo) 100%);
+  box-shadow: 0 1px 0 rgba(4, 9, 26, 0.7), 0 3px 10px var(--lb-cornice-glow);
 }
-.lb-spot--2 .lb-pedestal {
-  height: 42px;
-  background: linear-gradient(180deg, #FFFFFF 0%, #D7E1F2 46%, #7C8CA8 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -5px 9px rgba(44, 56, 80, 0.35);
+.lb-pedestal::after {
+  content: '';
+  position: absolute;
+  inset: 7px 5px 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(255, 255, 255, 0) 100%);
+  border-top: 1px solid rgba(255, 240, 168, 0.12);
 }
-.lb-spot--3 .lb-pedestal {
-  height: 34px;
-  background: linear-gradient(180deg, #F6C08A 0%, #C97B3C 46%, #7A4218 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 236, 214, 0.7), inset 0 -5px 9px rgba(58, 28, 6, 0.4);
-}
-.lb-spot.is-me .lb-pedestal { box-shadow: inset 0 0 0 2px #2BE3F2, 0 0 14px rgba(43, 227, 242, 0.45); }
 .lb-pedestal-num {
+  position: relative;
+  z-index: 1;
   font-size: 22px;
   font-weight: 900;
   line-height: 1;
-  color: rgba(42, 21, 3, 0.82);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, var(--lb-cornice-hi) 0%, var(--lb-cornice) 55%, var(--lb-cornice-lo) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1.5px 0 rgba(4, 9, 26, 0.9)) drop-shadow(0 -0.5px 0 rgba(255, 255, 255, 0.25));
 }
+.lb-spot--1 .lb-pedestal { height: 60px; }
+.lb-spot--2 .lb-pedestal { height: 46px; }
+.lb-spot--3 .lb-pedestal { height: 38px; }
 .lb-spot--1 .lb-pedestal-num { font-size: 28px; }
-.lb-spot--2 .lb-pedestal-num { color: rgba(24, 34, 54, 0.78); }
-.lb-spot--3 .lb-pedestal-num { color: rgba(46, 22, 4, 0.82); }
+.lb-spot.is-me .lb-pedestal {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 228, 154, 0.65), 0 -2px 10px rgba(255, 214, 102, 0.35);
+}
 
 /* سینی فرورفته‌ی رتبه‌های ۴ تا ۱۵ (اسکرول داخلی، تنها ناحیه‌ی اسکرول‌شونده) */
 .lb-rest {
@@ -734,9 +873,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  background: linear-gradient(180deg, rgba(4, 10, 28, 0.78) 0%, rgba(8, 18, 46, 0.62) 100%);
-  border: 1px solid rgba(245, 194, 73, 0.24);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 240, 168, 0.05);
+  background: linear-gradient(180deg, rgba(5, 12, 32, 0.82) 0%, rgba(9, 20, 48, 0.68) 100%);
+  border: 1px solid rgba(245, 194, 73, 0.28);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 240, 168, 0.06);
 }
 .lb-rest::-webkit-scrollbar { display: none; }
 .lb-row {
@@ -746,14 +885,18 @@
   gap: 8px;
   padding: 5px 8px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #1C3E88 0%, #122A63 100%);
-  border: 1px solid rgba(245, 194, 73, 0.26);
-  box-shadow: 0 2px 0 rgba(4, 9, 26, 0.5), inset 0 1px 0 rgba(255, 240, 168, 0.16);
+  background: rgba(11, 22, 52, 0.72);
+  border: 1px solid rgba(245, 194, 73, 0.2);
+  box-shadow: 0 2px 0 rgba(4, 9, 26, 0.45), inset 0 1px 0 rgba(255, 240, 168, 0.09);
 }
 .lb-row.is-me {
-  background: linear-gradient(180deg, #1A6E86 0%, #0D4A63 100%);
-  border-color: #2BE3F2;
-  box-shadow: 0 2px 0 rgba(4, 9, 26, 0.5), 0 0 10px rgba(43, 227, 242, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background: linear-gradient(180deg, rgba(28, 54, 118, 0.85) 0%, rgba(11, 22, 52, 0.88) 100%);
+  border: 1.5px solid #F5C249;
+  box-shadow:
+    0 2px 0 rgba(4, 9, 26, 0.5),
+    0 0 0 1px rgba(255, 228, 154, 0.2),
+    0 0 12px rgba(245, 194, 73, 0.28),
+    inset 0 1px 0 rgba(255, 240, 168, 0.28);
 }
 .lb-rank-pill {
   flex: 0 0 auto;
@@ -771,9 +914,10 @@
   font-variant-numeric: tabular-nums;
 }
 .lb-row.is-me .lb-rank-pill {
-  color: #062F33;
-  background: linear-gradient(180deg, #8CF6FF, #22C8DC);
-  border-color: #FFF6DC;
+  color: #2A1503;
+  background: linear-gradient(180deg, #FFF0A8, #F2B43B);
+  border-color: #FFF7D6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .lb-row-avatar {
   flex: 0 0 auto;
@@ -789,7 +933,7 @@
   border: 1.5px solid rgba(245, 194, 73, 0.75);
   box-shadow: 0 1px 3px rgba(3, 8, 24, 0.5);
 }
-.lb-row.is-me .lb-row-avatar { border-color: #8CF6FF; color: #EFFFFF; }
+.lb-row.is-me .lb-row-avatar { border-color: #FFE49A; color: #FFF0A6; }
 .lb-row-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -803,9 +947,10 @@
 .lb-row-name i {
   font-style: normal;
   font-size: 8px;
-  font-weight: 800;
-  color: #062F33;
-  background: linear-gradient(180deg, #8CF6FF, #22C8DC);
+  font-weight: 900;
+  color: #3A2103;
+  background: linear-gradient(180deg, #FFF0A8, #F2B43B);
+  border: 1px solid #FFF7D6;
   border-radius: 999px;
   padding: 0 5px 1px;
   margin-inline-start: 4px;
@@ -821,7 +966,7 @@
   background: linear-gradient(180deg, rgba(255, 240, 168, 0.16), rgba(245, 180, 59, 0.08));
   border: 1px solid rgba(245, 194, 73, 0.5);
 }
-.lb-row-score svg { width: 11px; height: 11px; flex: 0 0 auto; }
+.lb-row-score svg { width: 14px; height: 14px; flex: 0 0 auto; }
 .lb-row-score b {
   font-size: 11px;
   font-weight: 900;
@@ -831,23 +976,30 @@
   unicode-bidi: isolate;
 }
 
-/* نوار چسبان «رتبه شما» در پایین مودال: همیشه دیده می‌شود */
+/* نوار «رتبه شما و تعقیب رتبه»: لاجوردی سلطنتی با حاشیه‌ی دوبل زرین و درخشش گرم */
 .lb-me-bar {
   flex: 0 0 auto;
   margin: 8px 12px 12px;
-  padding: 7px 9px;
-  border-radius: 16px;
+  padding: 7px 9px 6px;
+  border-radius: 17px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  background: linear-gradient(180deg, #1ED4C8 0%, #0E8C86 48%, #075955 100%);
-  border: 2px solid #FFE28A;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  background:
+    radial-gradient(110% 140% at 50% 0%, rgba(245, 194, 73, 0.2) 0%, rgba(245, 194, 73, 0) 62%),
+    linear-gradient(180deg, #1A3B85 0%, #0E2357 52%, #08153A 100%);
+  border: 2px solid #F5C249;
   box-shadow:
-    0 4px 0 #043B38,
-    0 8px 16px rgba(3, 8, 24, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 5px rgba(0, 0, 0, 0.25);
+    0 0 0 1px rgba(8, 18, 48, 0.9),
+    0 0 0 3px rgba(245, 194, 73, 0.42),
+    0 4px 0 #06102C,
+    0 10px 22px rgba(3, 8, 24, 0.55),
+    0 0 18px rgba(245, 194, 73, 0.22),
+    inset 0 1.5px 0 rgba(255, 240, 168, 0.45),
+    inset 0 -3px 8px rgba(3, 8, 24, 0.4);
 }
+.lb-me-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lb-me-rank {
   flex: 0 0 auto;
   display: flex;
@@ -856,11 +1008,11 @@
   gap: 1px;
   padding: 3px 8px 4px;
   border-radius: 11px;
-  background: rgba(3, 32, 34, 0.55);
-  border: 1px solid rgba(255, 226, 138, 0.7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: rgba(5, 12, 34, 0.68);
+  border: 1px solid rgba(245, 194, 73, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.2);
 }
-.lb-me-rank i { font-style: normal; font-size: 8px; font-weight: 700; color: #CFFBF4; white-space: nowrap; }
+.lb-me-rank i { font-style: normal; font-size: 8px; font-weight: 700; color: #FFE49A; white-space: nowrap; }
 .lb-me-rank b { font-size: 15px; font-weight: 900; line-height: 1.05; color: #FFE46B; font-variant-numeric: tabular-nums; }
 .lb-me-avatar {
   flex: 0 0 auto;
@@ -873,16 +1025,16 @@
   font-weight: 900;
   color: #FFE46B;
   background: radial-gradient(circle at 35% 28%, #2C5AC4 0%, #16327A 52%, #0A1840 100%);
-  border: 2px solid #FFE28A;
-  box-shadow: 0 2px 5px rgba(3, 32, 34, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  border: 2px solid #F5C249;
+  box-shadow: 0 2px 5px rgba(3, 8, 24, 0.55), 0 0 0 2px rgba(245, 194, 73, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .lb-me-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: right; }
-.lb-me-copy b { font-size: 12px; font-weight: 900; color: #FFFFFF; text-shadow: 0 1px 0 #043B38; }
+.lb-me-copy b { font-size: 12px; font-weight: 900; color: #FFF8E7; text-shadow: 0 1px 2px rgba(3, 8, 24, 0.8); }
 .lb-me-copy i {
   font-style: normal;
   font-size: 9px;
   font-weight: 700;
-  color: rgba(236, 255, 252, 0.86);
+  color: rgba(255, 240, 200, 0.78);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -898,7 +1050,7 @@
   border: 1.5px solid #FFF7D6;
   box-shadow: 0 2px 0 #7E4B08, inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
-.lb-me-score svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.lb-me-score svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .lb-me-score b {
   font-size: 13px;
   font-weight: 900;
@@ -907,6 +1059,35 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
+/* نشان انگیزه‌ی فاصله تا رتبه‌ی بالاتر */
+.lb-me-chase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 10px 3.5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #FFE9A3;
+  background: linear-gradient(180deg, rgba(6, 15, 42, 0.82), rgba(12, 27, 66, 0.72));
+  border: 1px solid rgba(245, 194, 73, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-me-chase-ic { width: 12px; height: 12px; flex: 0 0 auto; color: #FFE46B; }
+.lb-me-chase-crown { display: none; }
+.lb-me-bar.is-champion .lb-me-chase {
+  color: #2A1503;
+  background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 58%, #C9800F 100%);
+  border-color: #FFF7D6;
+  box-shadow: 0 1px 0 #6E4108, inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 0 rgba(255, 246, 205, 0.5);
+}
+.lb-me-bar.is-champion .lb-me-chase-chevron { display: none; }
+.lb-me-bar.is-champion .lb-me-chase-crown { display: block; color: #2A1503; }
 
 /* ================================================================
    6. DAILY HUD BADGE inside #game-screen.is-daily
@@ -983,20 +1164,24 @@
    ================================================================ */
 @media (max-height: 640px) {
   #leaderboardModal .leaderboard-card { max-height: 92dvh; }
-  .lb-head { padding-top: 10px; }
+  .lb-head { padding-top: 9px; padding-bottom: 3px; }
   .lb-title { font-size: 18px; }
-  .lb-spot--1 .lb-pedestal { height: 46px; }
+  .lb-prize-strip { margin: 4px 10px 2px; padding: 4px 8px; }
+  .lb-podium { padding: 4px 10px 0; gap: 4px; }
+  .lb-spot--1 .lb-pedestal { height: 44px; }
   .lb-spot--2 .lb-pedestal { height: 34px; }
   .lb-spot--3 .lb-pedestal { height: 28px; }
-  .lb-spot--1 .lb-pedestal-num { font-size: 23px; }
+  .lb-spot--1 .lb-pedestal-num { font-size: 22px; }
   .lb-pedestal-num { font-size: 18px; }
-  .lb-spot--1 .lb-avatar { width: 44px; height: 44px; }
-  .lb-spot--1 .lb-avatar-initial { font-size: 18px; }
-  .lb-avatar { width: 36px; height: 36px; }
-  .lb-avatar-initial { font-size: 15px; }
-  .lb-spot--1 .lb-crown { width: 32px; height: 23px; }
+  .lb-spot--1 .lb-avatar { width: 54px; height: 54px; }
+  .lb-spot--1 .lb-avatar-initial { font-size: 20px; }
+  .lb-avatar { width: 44px; height: 44px; }
+  .lb-avatar-initial { font-size: 16px; }
+  .lb-spot--1 .lb-crown { width: 34px; height: 24px; margin-bottom: -4px; }
+  .lb-crown { width: 24px; height: 18px; }
+  .lb-crown--sm { width: 22px; height: 16px; }
   .lb-rest { margin: 6px 10px 0; }
-  .lb-me-bar { margin: 6px 10px 10px; padding: 5px 8px; }
+  .lb-me-bar { margin: 6px 10px 9px; padding: 5px 8px 5px; gap: 4px; }
   #dailyModal .daily-card { gap: 9px; padding: 12px; }
   .daily-title { font-size: 19px; }
   #dailyRecordModal .daily-record-card { gap: 7px; padding: 14px 14px 12px; }
@@ -1007,13 +1192,15 @@
   .daily-tile-value { font-size: 11px; }
   .daily-tile-value.daily-countdown { font-size: 11.5px; }
   .daily-tile-label { font-size: 8.5px; }
+  .lb-prize-label { font-size: 9.5px; }
+  .lb-prize-badge--seal { font-size: 8px; padding: 0 5px; }
   .lb-spot-name { font-size: 10px; }
   .lb-spot--1 .lb-spot-name { font-size: 11.5px; }
-  .lb-prize-ribbon { font-size: 9px; padding-inline: 7px; }
   .drc-stat b { font-size: 11.5px; }
   .drc-stat-label { font-size: 8.5px; }
   .lb-me-copy b { font-size: 11px; }
   .lb-me-copy i { font-size: 8.5px; }
+  .lb-me-chase { font-size: 9.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .medallion-pip,

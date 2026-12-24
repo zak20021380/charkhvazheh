@@ -1962,26 +1962,43 @@
             </span>
           </div>
         </header>
-        <div class="lb-prize-ribbon">
-          <svg class="lb-ribbon-ic" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 17.5 2.8 6.8l5.4 3.8L12 4.2l3.8 6.4 5.4-3.8L20 17.5z" fill="#8A4F04" opacity=".85"/>
-            <rect x="4" y="17" width="16" height="3.2" rx="1.4" fill="#8A4F04" opacity=".85"/>
-          </svg>
-          <span>جایزه نفرات برتر این هفته • سکه و نشان سلطنتی</span>
+        <div class="lb-prize-strip" aria-label="جوایز هفتگی سکو">
+          <span class="lb-prize-lead">
+            <svg class="lb-prize-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>
+            <span class="lb-prize-label">جوایز هفتگی سکو</span>
+          </span>
+          <span class="lb-prize-badges">
+            <span class="lb-prize-badge lb-prize-badge--coin" title="سکه زرین" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><use href="#icoMintCoin"/></svg>
+            </span>
+            <span class="lb-prize-badge lb-prize-badge--diamond" title="الماس سلطنتی" aria-hidden="true">
+              <svg viewBox="0 0 40 40"><use href="#icoRoyalDiamond"/></svg>
+            </span>
+            <span class="lb-prize-badge lb-prize-badge--seal">نشان سلطنتی</span>
+          </span>
         </div>
         <div id="lbPodium" class="lb-podium" role="list" aria-label="سه نفر برتر این هفته"></div>
         <div id="lbRest" class="lb-rest" role="list" aria-label="رتبه‌های چهارم تا پانزدهم"></div>
         <footer id="lbMeBar" class="lb-me-bar" aria-label="رتبه و امتیاز زنده شما">
-          <span class="lb-me-rank"><i>رتبه شما</i><b id="lbMeRank">۱۶</b></span>
-          <span id="lbMeAvatar" class="lb-me-avatar" aria-hidden="true">ش</span>
-          <span class="lb-me-copy">
-            <b>شما</b>
-            <i id="lbMeDetail">۰ مرحله • ۰ چالش</i>
-          </span>
-          <span class="lb-me-score">
-            <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-            <b id="lbMeScore">۰</b>
-          </span>
+          <div class="lb-me-main">
+            <span class="lb-me-rank"><i>رتبه شما</i><b id="lbMeRank">۱۶</b></span>
+            <span id="lbMeAvatar" class="lb-me-avatar" aria-hidden="true">ش</span>
+            <span class="lb-me-copy">
+              <b>شما</b>
+              <i id="lbMeDetail">۰ مرحله • ۰ چالش</i>
+            </span>
+            <span class="lb-me-score">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoMintCoin"/></svg>
+              <b id="lbMeScore">۰</b>
+            </span>
+          </div>
+          <div id="lbMeChase" class="lb-me-chase" aria-live="polite">
+            <svg class="lb-me-chase-ic lb-me-chase-chevron" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2.4 13.8 8.2 12.3 9.7 8 5.4 3.7 9.7 2.2 8.2z" fill="currentColor"/>
+            </svg>
+            <svg class="lb-me-chase-ic lb-me-chase-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>
+            <span id="lbMeChaseText">صدرنشین تالار برترین‌ها</span>
+          </div>
         </footer>
       </div>
     </div>
