@@ -754,7 +754,9 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   };
 
   // ۱) کاشت: ترجیحاً در ردیفِ آزاد و روی خانه‌های تازه (کمترین دستکاری کاشی‌های بازمانده)
-  const plantList = remaining.slice();
+  // چندموجی: هر بار حداکثر به تعداد ردیف‌های تخته واژه می‌کاریم تا هر واژه
+  // ردیف مستقل خودش را داشته باشد؛ باقی واژه‌ها در پر شدن‌های بعدی می‌آیند.
+  const plantList = remaining.slice(0, Math.min(remaining.length, N));
   plantList.forEach(word => {
     let best = null;
 
@@ -886,7 +888,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       rowWords.get(r).every(word => rowHasDetectableWord(solved[r], word))
     );
   };
-  const remainingLettersPresent = () => remaining.every(word => {
+  const remainingLettersPresent = () => plantList.every(word => {
     const needed = {};
     word.split('').forEach(ch => { needed[ch] = (needed[ch] || 0) + 1; });
     const present = {};

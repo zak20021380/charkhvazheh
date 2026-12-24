@@ -411,3 +411,130 @@ test('revealing the last unfound target word triggers the normal stage victory f
   assert.equal(g.run('state.level'), 13, 'stage completion advances the level');
   assert.equal(g.run('state.coins'), 60 + 18, 'the stage reward is paid after the 40-coin spend');
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// پیشرفت کمپین: موج اره‌ای ۵ مرحله‌ای (۲ → ۶ واژه) و کاشت چندموجی ایمن
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('campaign progression follows the 5-stage sawtooth across all 105 levels', () => {
+  const g = game();
+  const plans = g.json(`Array.from({ length: 105 }, (_, i) => getLevelPlan(i + 1))`);
+
+  // ۱) ثابتِ سخت: هر طول واژه بین ۳ و اندازه‌ی شبکه است
+  plans.forEach((plan, index) => {
+    const level = index + 1;
+    assert.ok([3, 4, 5].includes(plan.gridSize), `L${level} grid size`);
+    assert.ok(plan.lengths.length >= 2 && plan.lengths.length <= 6, `L${level} word count range`);
+    assert.ok(plan.minShifts >= 2 && plan.maxShifts >= plan.minShifts, `L${level} shift range`);
+    plan.lengths.forEach(len => {
+      assert.ok(len >= 3 && len <= plan.gridSize,
+        `L${level}: word length ${len} must fit ${plan.gridSize}×${plan.gridSize}`);
+    });
+  });
+
+  // ۲) شمارش واژه‌ها طبق برنامه‌ی موج اره‌ای
+  const expectedCounts = {
+    1: 2, 3: 2, 4: 3, 5: 3, 6: 2, 7: 3, 9: 3, 10: 4, 11: 3,
+    12: 2, 13: 3, 14: 3, 15: 4, 16: 3, 17: 3, 18: 3, 19: 4, 20: 4,
+    21: 3, 22: 4, 25: 4, 26: 3, 30: 4, 31: 3, 35: 5, 36: 3, 40: 5,
+    41: 3, 42: 3, 43: 3, 44: 4, 45: 4, 46: 3, 50: 5, 51: 3, 55: 5, 56: 3, 60: 5,
+    61: 4, 65: 5, 66: 4, 70: 5, 71: 4, 75: 6, 76: 4, 80: 6,
+    81: 4, 85: 6, 86: 4, 90: 6, 91: 4, 95: 6, 96: 4, 100: 6,
+    101: 4, 102: 5, 103: 5, 104: 5, 105: 6
+  };
+  for (const [level, count] of Object.entries(expectedCounts)) {
+    assert.equal(plans[Number(level) - 1].lengths.length, count, `L${level} word count`);
+  }
+  assert.deepEqual([...new Set(plans.map(plan => plan.lengths.length))].sort(), [2, 3, 4, 5, 6],
+    'word counts reach 2, 3, 4, 5 and 6 cleanly');
+
+  // ۳) نقاط عطف طول واژه‌ها و اندازه‌ی شبکه
+  const expectedLengths = {
+    1: [3, 3], 10: [3, 3, 3, 3], 12: [3, 4], 25: [4, 4, 4, 4],
+    35: [3, 4, 4, 3, 4], 40: [4, 4, 3, 4, 4], 43: [4, 4, 5],
+    50: [3, 4, 5, 4, 4], 60: [4, 5, 4, 5, 4], 75: [3, 4, 5, 4, 4, 5],
+    80: [4, 4, 5, 4, 5, 4], 100: [4, 5, 5, 4, 5, 5], 105: [4, 5, 5, 4, 5, 5]
+  };
+  for (const [level, lengths] of Object.entries(expectedLengths)) {
+    assert.deepEqual(plans[Number(level) - 1].lengths, lengths, `L${level} target lengths`);
+  }
+
+  // ۴) نخستین‌ها: ۴ واژه در L10، ۵ واژه در L35، ۵ حرفی در L43، ۶ واژه در L75
+  assert.ok(plans.slice(0, 9).every(plan => plan.lengths.length <= 3), 'no 4-word stage before L10');
+  assert.ok(plans.slice(0, 34).every(plan => plan.lengths.length <= 4), 'no 5-word stage before L35');
+  assert.ok(plans.slice(0, 42).every(plan => plan.lengths.every(len => len <= 4)), 'no 5-letter word before L43');
+  assert.ok(plans.slice(0, 74).every(plan => plan.lengths.length <= 5), 'no 6-word stage before L75');
+  assert.ok(plans.slice(0, 11).every(plan => plan.gridSize === 3 && plan.lengths.every(len => len === 3)),
+    'Era 1 3×3 uses only 3-letter words');
+  assert.ok(plans.slice(11, 40).every(plan => plan.gridSize === 4 && plan.lengths.every(len => len <= 4)),
+    'Era 1–2 4×4 uses only 3/4-letter words');
+  assert.ok(plans.slice(40).every(plan => plan.gridSize === 5 && plan.lengths.every(len => len <= 5)),
+    'Era 3–5 5×5 uses only 4/5-letter words');
+});
+
+test('buildLevelBoard plants multi-wave targets safely on every milestone stage', () => {
+  const g = game();
+  const milestones = [1, 10, 12, 25, 35, 40, 43, 50, 60, 75, 80, 100, 105];
+
+  for (const level of milestones) {
+    const result = g.json(`(() => {
+      lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+      const plan = getLevelPlan(${level});
+      const built = buildLevelBoard(${level}, 0);
+      const N = built.gridSize;
+      const targetSet = new Set(built.targets);
+      const preformed = Array.from(preformedWords(built.cells, N, targetSet));
+      const needs = targetWordLetterNeeds(built.targets);
+      const counts = {};
+      built.cells.forEach(row => row.forEach(cell => { counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
+      const capBad = N === 4
+        ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs))
+        : [];
+      const solved = cloneCells(built.cells);
+      for (let i = built.moves.length - 1; i >= 0; i--) {
+        const m = built.moves[i];
+        shiftCells(solved, m.axis, m.index, (N - (m.steps % N)) % N);
+      }
+      const solvedWords = scanLetterMatrix(cellsToLetterMatrix(solved)).map(m => m.word);
+      const expectedPlanted = built.targets.slice(0, Math.min(built.targets.length, N));
+      return {
+        plan,
+        gridSize: N,
+        targets: built.targets,
+        targetLengths: built.targets.map(word => word.length),
+        uniqueTargets: new Set(built.targets).size,
+        preformed,
+        capBad,
+        moves: built.moves.length,
+        plantedOk: expectedPlanted.every(word => solvedWords.includes(word)),
+        allCellsFilled: built.cells.every(row => row.length === N && row.every(cell => !!cell.letter))
+      };
+    })()`);
+
+    assert.equal(result.gridSize, result.plan.gridSize, `L${level} grid size`);
+    assert.equal(result.targets.length, result.plan.lengths.length, `L${level} keeps all target words`);
+    assert.equal(result.uniqueTargets, result.targets.length, `L${level} target words are unique`);
+    assert.deepEqual(result.targetLengths, result.plan.lengths, `L${level} target lengths match plan`);
+    assert.deepEqual(result.preformed, [], `L${level} has zero pre-formed target words`);
+    assert.deepEqual(result.capBad, [], `L${level} respects the 4×4 letter cap`);
+    assert.ok(result.moves > 0, `L${level} has a scramble path`);
+    assert.equal(result.plantedOk, true, `L${level} plants the first min(targets, gridSize) words`);
+    assert.equal(result.allCellsFilled, true, `L${level} fills every board cell`);
+
+    if (result.targets.length > result.gridSize) {
+      assert.ok(result.targets.length > result.gridSize, `L${level} exercises multi-wave planting`);
+    }
+  }
+
+  // مراحل چندموجی صریح: ۴ واژه روی ۳×۳، ۵ واژه روی ۴×۴، ۶ واژه روی ۵×۵
+  for (const [level, gridSize, count] of [[10, 3, 4], [35, 4, 5], [40, 4, 5], [75, 5, 6], [80, 5, 6], [100, 5, 6], [105, 5, 6]]) {
+    const built = g.json(`(() => {
+      lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+      const b = buildLevelBoard(${level}, 0);
+      return { gridSize: b.gridSize, count: b.targets.length };
+    })()`);
+    assert.equal(built.gridSize, gridSize, `L${level} grid size`);
+    assert.equal(built.count, count, `L${level} target count`);
+    assert.ok(built.count > built.gridSize, `L${level} has more targets than rows`);
+  }
+});

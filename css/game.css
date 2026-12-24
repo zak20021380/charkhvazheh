@@ -1643,6 +1643,27 @@ canvas#boardCanvas.canvas-shuffle-pop {
   border-color: rgba(255, 228, 107, .62);
   box-shadow: 0 0 12px rgba(255, 210, 76, .16);
 }
+/* ── سینی جمع‌وجور ۵–۶ واژه‌ای: همیشه دو ردیف تمیز روی ۳۶۰×۶۴۰ ──────────
+   خانه‌ی ۱۷×۲۲، فاصله‌ی داخلی واژه ۲px و فاصله‌ی سینی ۴px؛
+   سنگین‌ترین مرحله (۳ واژه‌ی ۵ حرفی در هر ردیف) = ۳×۹۹ + ۸ = ۳۰۵px ≤ ۳۱۱px */
+#game-screen .obj-slots.obj-slots--compact {
+  gap: 4px 4px;
+}
+#game-screen .obj-slots--compact .obj-word {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+}
+#game-screen .obj-slots--compact .obj-slot {
+  width: 17px;
+  height: 22px;
+  border-radius: 5px;
+  font-size: 12px;
+  box-shadow: 0 2px 0 #BFA886, 0 3px 6px rgba(7, 16, 41, .28), inset 0 1px 0 #FFFFFF;
+}
+#game-screen .obj-slots--compact .obj-slot.is-filled {
+  box-shadow: 0 2px 0 #AD6507, 0 3px 6px rgba(7, 16, 41, .3), inset 0 1px 0 #FFF8D6;
+}
 
 /* ── جشن پایانی چهارحالته: تاج زرینِ مدالیون مرحله (حالت D — گرداب) ──
    کلاس گذرا؛ در endFinale و fxReset پاک می‌شود و هیچ تغییر ماندگاری در
@@ -1948,6 +1969,7 @@ canvas#boardCanvas.canvas-shuffle-pop {
   #game-screen .settings-btn { width: 34px; height: 34px; }
   #game-screen .objective-card { padding-inline: 10px; }
   #game-screen .obj-slots { gap: 5px 6px; }
+  #game-screen .obj-slots.obj-slots--compact { gap: 4px 4px; }
   #game-screen .power-title { min-width: 69px; padding-inline: 12px; }
 }
 @media (max-width: 345px) {
@@ -1961,6 +1983,8 @@ canvas#boardCanvas.canvas-shuffle-pop {
   #game-screen .objective-card { padding: 10px 10px 8px; }
   #game-screen .obj-topline { padding-bottom: 4px; margin-bottom: 5px; }
   #game-screen .obj-slot { width: 24px; height: 27px; font-size: 15px; }
+  #game-screen .obj-slots--compact .obj-slot { width: 17px; height: 22px; font-size: 12px; }
+  #game-screen .obj-slots--compact .obj-word { gap: 2px; padding: 2px; }
   .board-plinth { height: 17px; }
   #game-screen .power-dock { padding-top: 0; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
   #game-screen .power-btn { min-height: 91px; }

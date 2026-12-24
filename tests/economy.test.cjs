@@ -338,7 +338,7 @@ test('recentTargetWords is a persisted 45-word FIFO cooldown used by buildLevelB
   assert.equal(pool.includes(picked[0]), false, '3-letter target avoids the cooldown list');
 
   g.run(`TARGET_BY_LEN[3] = ['شنا', 'نان', 'دست']; state.recentTargetWords = ['شنا', 'نان', 'دست'];`);
-  assert.equal(g.json('buildLevelBoard(4, 0).targets').length, 2, 'exhausted cooldown falls back gracefully');
+  assert.equal(g.json('buildLevelBoard(4, 0).targets').length, 3, 'exhausted cooldown falls back gracefully');
 
   const fresh = game();
   fresh.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};
@@ -368,17 +368,18 @@ test('post-refill scramble scales by campaign level, avoids pre-formed targets, 
       shiftCells(solved, m.axis, m.index, (N - (m.steps % N)) % N);
     }
     const remaining = state.targetWords.filter(w => !state.foundTargets.has(w));
+    const planted = remaining.slice(0, Math.min(remaining.length, N));
     const needs = targetWordLetterNeeds(state.targetWords);
     const counts = {};
     planned.forEach(row => row.forEach(cell => { counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
     return {
       N, desired: refillScrambleShiftCount(), moves,
       axes: moves.map(m => m.axis[0]).join(''),
-      perTarget: moves.length / Math.max(1, remaining.length),
+      perTarget: moves.length / Math.max(1, planted.length),
       preformed: Array.from(preformedWords(planned, N, new Set(state.targetWords))),
       capBad: N === 4
         ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs)) : [],
-      solvable: remaining.every(w => solved.some(row => rowHasDetectableWord(row, w)))
+      solvable: planted.every(w => solved.some(row => rowHasDetectableWord(row, w)))
     };
   })()`);
 
@@ -410,9 +411,25 @@ test('post-refill scramble scales by campaign level, avoids pre-formed targets, 
       else base[r][c] = { letter, isTarget: false };
     }
     planSolvableRefill(base, newSlots, false);
-    return { perTarget: lastRefillScrambleMoves.length / state.targetWords.length,
+    const planted = Math.min(state.targetWords.length, N);
+    return { perTarget: lastRefillScrambleMoves.length / planted,
       axes: lastRefillScrambleMoves.map(m => m.axis[0]).join('') };
   })()`);
   assert.equal(daily.perTarget, 1, 'daily challenge keeps the original single row shift');
   assert.equal(daily.axes, 'R'.repeat(daily.axes.length));
+});
+
+test('objective tray switches to compact mode for 5–6 word and >16-slot stages', () => {
+  const g = game();
+  const slots = g.elements.get('hudGoalSlots');
+  const compactFor = words => {
+    g.run(`state.targetWords = ${JSON.stringify(words)}; buildObjectiveSlots();`);
+    return slots.classList.contains('obj-slots--compact');
+  };
+
+  assert.equal(compactFor(['ابر', 'باد', 'درم', 'شنا']), false, '4×3-letter stage stays roomy');
+  assert.equal(compactFor(['کتاب', 'آبشار', 'کوه', 'باران']), true, '4-word >16-slot stage compacts');
+  assert.equal(compactFor(['ابر', 'کتاب', 'باد', 'آبشار', 'کوه']), true, '5-word stage compacts');
+  assert.equal(compactFor(['کتاب', 'آبشار', 'کوه', 'کتاب', 'باران', 'کوه']), true, '6-word stage compacts');
+  assert.equal(compactFor(['کتاب', 'آبشار', 'کوه']), false, '3-word stage returns to roomy slots');
 });

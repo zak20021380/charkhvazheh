@@ -258,6 +258,8 @@ function buildObjectiveSlots() {
   const words = state.targetWords || [];
   const signature = words.join('|');
   const rebuilt = signature !== goalSlotsSignature;
+  const totalSlots = words.reduce((sum, word) => sum + word.length, 0);
+  goalSlotsEl.classList.toggle('obj-slots--compact', words.length >= 5 || totalSlots > 16);
 
   if (rebuilt) {
     goalSlotsSignature = signature;
