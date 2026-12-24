@@ -1800,7 +1800,6 @@ function triggerShuffle() {
   flushProgress();
   if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
   wakeBoardLoop();
-  showToast('چینش مجدد انجام شد!', 'info');
 }
 
 
