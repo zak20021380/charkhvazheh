@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="css/game.css" />
   <link rel="stylesheet" href="css/menu.css" />
   <link rel="stylesheet" href="css/modals.css" />
+  <!-- Daily Challenge + Weekly Leaderboard royal module (loaded last, additive only) -->
+  <link rel="stylesheet" href="css/royal-extras.css" />
 </head>
 <body class="girih-bg">
 
@@ -600,6 +602,96 @@
             </div>
           </article>
         </div>
+
+        <!-- دو مدالیون سلطنتی متقارن روی شانه‌های قوس کارت شاه (absolute ⇒ صفر افزایش ارتفاع) -->
+        <div class="era-medallions">
+          <!-- راست: چالش روزانه — خورشید/اسطرلاب تابان پارسی -->
+          <button id="dailyMedallionBtn" class="royal-medallion medallion-daily has-fresh" type="button" aria-label="چالش روزانه" aria-haspopup="dialog">
+            <span class="medallion-face">
+              <svg class="medallion-art" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <linearGradient id="medSunGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFF6D0"/><stop offset="48%" stop-color="#F5B942"/><stop offset="100%" stop-color="#A8660A"/>
+                  </linearGradient>
+                  <linearGradient id="medSunTurq" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#A6FAFF"/><stop offset="50%" stop-color="#22C8DC"/><stop offset="100%" stop-color="#0A7F92"/>
+                  </linearGradient>
+                  <radialGradient id="medSunCore" cx="36%" cy="30%" r="78%">
+                    <stop offset="0%" stop-color="#2E5CC4"/><stop offset="60%" stop-color="#15327A"/><stop offset="100%" stop-color="#081838"/>
+                  </radialGradient>
+                </defs>
+                <g fill="url(#medSunGold)" stroke="#8A4F04" stroke-width=".5" stroke-linejoin="round">
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(45 32 32)"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(90 32 32)"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(135 32 32)"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(180 32 32)"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(225 32 32)"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(270 32 32)"/>
+                  <path d="M32 4.2l3.1 11.6L32 20.6l-3.1-4.8z" transform="rotate(315 32 32)"/>
+                </g>
+                <g fill="#FFE9A3" opacity=".92">
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(22.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(67.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(112.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(157.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(202.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(247.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(292.5 32 32)"/>
+                  <path d="M32 11.4l1.9 6.4L32 20.4l-1.9-2.6z" transform="rotate(337.5 32 32)"/>
+                </g>
+                <circle cx="32" cy="32" r="17.6" fill="none" stroke="#FFE9A3" stroke-width="1.1" stroke-dasharray="1.6 3.1" opacity=".85"/>
+                <circle cx="32" cy="32" r="14.6" fill="url(#medSunCore)" stroke="url(#medSunGold)" stroke-width="2.2"/>
+                <path d="M32 19.2l3.3 6.6 7.3 1-5.3 5.1 1.3 7.3-6.6-3.5-6.6 3.5 1.3-7.3-5.3-5.1 7.3-1z" fill="url(#medSunTurq)" stroke="#E8FFFF" stroke-width=".9" stroke-linejoin="round"/>
+                <circle cx="32" cy="31.6" r="3" fill="url(#medSunGold)" stroke="#FFF7D6" stroke-width=".8"/>
+                <circle cx="31" cy="30.6" r=".9" fill="#FFFFFF" fill-opacity=".85"/>
+              </svg>
+            </span>
+            <span class="medallion-pip" aria-hidden="true"></span>
+            <span class="medallion-label">روزانه</span>
+          </button>
+
+          <!-- چپ: رتبه‌بندی — جام امپراتوری زرین -->
+          <button id="leaderboardMedallionBtn" class="royal-medallion medallion-board" type="button" aria-label="رتبه‌بندی هفتگی" aria-haspopup="dialog">
+            <span class="medallion-face">
+              <svg class="medallion-art" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <linearGradient id="medCupGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFF8DC"/><stop offset="42%" stop-color="#F7C24C"/><stop offset="78%" stop-color="#D98A14"/><stop offset="100%" stop-color="#8A4F04"/>
+                  </linearGradient>
+                  <linearGradient id="medCupLight" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#FFE9A3"/><stop offset="50%" stop-color="#FFF8DC"/><stop offset="100%" stop-color="#E9A93B"/>
+                  </linearGradient>
+                  <linearGradient id="medCupTurq" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#A6FAFF"/><stop offset="50%" stop-color="#22C8DC"/><stop offset="100%" stop-color="#0A7F92"/>
+                  </linearGradient>
+                </defs>
+                <path d="M20 15.5C11.5 14.4 9.2 21.2 13 26.2c2.2 2.9 5.2 3.6 8 2.8" fill="none" stroke="#B36A07" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M20 15.5C11.5 14.4 9.2 21.2 13 26.2c2.2 2.9 5.2 3.6 8 2.8" fill="none" stroke="url(#medCupLight)" stroke-width="1.9" stroke-linecap="round"/>
+                <path d="M44 15.5c8.5-1.1 10.8 5.7 7 10.7-2.2 2.9-5.2 3.6-8 2.8" fill="none" stroke="#B36A07" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M44 15.5c8.5-1.1 10.8 5.7 7 10.7-2.2 2.9-5.2 3.6-8 2.8" fill="none" stroke="url(#medCupLight)" stroke-width="1.9" stroke-linecap="round"/>
+                <path d="M19.5 13.5h25v9.2c0 9.2-5.2 15.4-12.5 17.1-7.3-1.7-12.5-7.9-12.5-17.1z" fill="url(#medCupGold)" stroke="#FFF3C4" stroke-width="1.3" stroke-linejoin="round"/>
+                <path d="M23.4 16.6c0 8.4 2.2 13.4 6.4 16.2-4.8-1.6-8-6.8-8.4-14.2z" fill="#FFFFFF" fill-opacity=".34"/>
+                <path d="M32 18.6l4.5 4.6-4.5 4.6-4.5-4.6z" fill="url(#medCupTurq)" stroke="#FFF6DC" stroke-width="1"/>
+                <path d="M32 20.4l2.8 2.8-2.8 2.8-2.8-2.8z" fill="#0A7F92" fill-opacity=".55"/>
+                <rect x="17.6" y="9.6" width="28.8" height="5.2" rx="2.6" fill="url(#medCupLight)" stroke="#8A4F04" stroke-width=".9"/>
+                <rect x="20" y="11" width="10" height="1.4" rx=".7" fill="#FFFFFF" fill-opacity=".65"/>
+                <path d="M26 9.4l1.7-3.6 2.3 2 2-3.4 2 3.4 2.3-2 1.7 3.6z" fill="url(#medCupGold)" stroke="#FFF6DC" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M28.6 39.6h6.8l1.2 6.2h-9.2z" fill="url(#medCupGold)" stroke="#8A4F04" stroke-width=".8"/>
+                <rect x="27" y="42.6" width="10" height="2.6" rx="1.3" fill="url(#medCupLight)" stroke="#8A4F04" stroke-width=".7"/>
+                <path d="M21.6 45.8h20.8l2.4 6.4H19.2z" fill="url(#medCupGold)" stroke="#FFF3C4" stroke-width="1" stroke-linejoin="round"/>
+                <rect x="17.6" y="52.2" width="28.8" height="4.4" rx="2.2" fill="url(#medCupLight)" stroke="#8A4F04" stroke-width=".9"/>
+                <g fill="#7A4404" opacity=".55">
+                  <rect x="22.6" y="53.6" width="3.6" height="1.3" rx=".65"/>
+                  <rect x="30.2" y="53.6" width="3.6" height="1.3" rx=".65"/>
+                  <rect x="37.8" y="53.6" width="3.6" height="1.3" rx=".65"/>
+                </g>
+                <path d="M47.6 8.6l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#FFF9DB" opacity=".92"/>
+              </svg>
+            </span>
+            <span class="medallion-label">رتبه‌بندی</span>
+          </button>
+        </div>
       </div>
 
       <!-- داک اقدام: دکمه‌ی لمسی زر ۲۴ عیار، تک‌ردیفه و مینیمال -->
@@ -667,6 +759,31 @@
           <span class="stage-word">مرحله</span>
           <span class="stage-level"><span id="hudLevelNum">۱</span></span>
         </span>
+        <!-- نشان حالت چالش روزانه (فقط وقتی #game-screen کلاس is-daily دارد) -->
+        <div id="dailyHudBadge" class="daily-hud-badge" aria-live="polite">
+          <svg class="dhb-sun" viewBox="0 0 32 32" aria-hidden="true">
+            <g fill="#FFE28A" stroke="#8A4F04" stroke-width=".5" stroke-linejoin="round">
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(45 16 16)"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(90 16 16)"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(135 16 16)"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(180 16 16)"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(225 16 16)"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(270 16 16)"/>
+              <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(315 16 16)"/>
+            </g>
+            <circle cx="16" cy="16" r="7" fill="url(#gGold)" stroke="#FFF7D6" stroke-width="1.1"/>
+            <path d="M16 10.6l1.7 3.4 3.7.5-2.7 2.6.6 3.7-3.3-1.8-3.3 1.8.6-3.7-2.7-2.6 3.7-.5z" fill="#17B8C9" stroke="#FFF7D6" stroke-width=".6" stroke-linejoin="round"/>
+          </svg>
+          <span class="dhb-copy">
+            <b class="dhb-title">چالش روزانه</b>
+            <span class="dhb-stats">
+              <span class="dhb-stat"><i>حرکت</i><strong id="dailyMoves">۰</strong></span>
+              <span class="dhb-sep" aria-hidden="true"></span>
+              <span class="dhb-stat"><i>زمان</i><strong id="dailyTimer" dir="ltr">۰۰:۰۰</strong></span>
+            </span>
+          </span>
+        </div>
       </div>
 
       <!-- ۳) کپسول خزانه‌ی پارسی با قاب زرین ۳۶ پیکسلی (هم‌سان با #menu-screen) -->
@@ -1205,6 +1322,263 @@
       </div>
     </div>
 
+    <!-- DAILY CHALLENGE MODAL — لوح لاجورد و زر چالش روزانه -->
+    <div id="dailyModal" class="q-modal royal-modal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle">
+      <div class="q-card daily-card">
+        <header class="daily-head">
+          <button class="q-close royal-close" type="button" data-close aria-label="بستن">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+          <div class="daily-head-titles">
+            <div class="daily-title-row">
+              <svg class="daily-title-sun" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="#FFE28A" stroke="#8A4F04" stroke-width=".5" stroke-linejoin="round">
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(45 16 16)"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(90 16 16)"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(135 16 16)"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(180 16 16)"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(225 16 16)"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(270 16 16)"/>
+                  <path d="M16 1.4l1.7 5.8L16 10.2l-1.7-3z" transform="rotate(315 16 16)"/>
+                </g>
+                <circle cx="16" cy="16" r="7" fill="url(#gGold)" stroke="#FFF7D6" stroke-width="1.1"/>
+                <path d="M16 10.6l1.7 3.4 3.7.5-2.7 2.6.6 3.7-3.3-1.8-3.3 1.8.6-3.7-2.7-2.6 3.7-.5z" fill="#17B8C9" stroke="#FFF7D6" stroke-width=".6" stroke-linejoin="round"/>
+              </svg>
+              <h3 id="dailyModalTitle" class="daily-title">چالش روزانه</h3>
+            </div>
+            <span id="dailyDateLine" class="daily-sub">چالش امروز • جدول یکسان برای همه</span>
+          </div>
+        </header>
+
+        <!-- نوار سه‌کاشی فرورفته: جدول و هدف • جایزه • شمارش معکوس -->
+        <div class="daily-tiles" role="group" aria-label="اطلاعات چالش روزانه">
+          <div class="daily-tile">
+            <span class="daily-tile-ic">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <g fill="url(#gGold)" stroke="#FFF6D6" stroke-width=".8">
+                  <rect x="3" y="3" width="7.6" height="7.6" rx="2"/>
+                  <rect x="13.4" y="3" width="7.6" height="7.6" rx="2"/>
+                  <rect x="3" y="13.4" width="7.6" height="7.6" rx="2"/>
+                  <rect x="13.4" y="13.4" width="7.6" height="7.6" rx="2"/>
+                </g>
+              </svg>
+            </span>
+            <span class="daily-tile-label">جدول و هدف</span>
+            <b class="daily-tile-value">۴×۴ • چالشی</b>
+          </div>
+          <div class="daily-tile">
+            <span class="daily-tile-ic"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg></span>
+            <span class="daily-tile-label">جایزه امروز</span>
+            <b class="daily-tile-value">+۵۰ سکه</b>
+          </div>
+          <div class="daily-tile">
+            <span class="daily-tile-ic">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.6" stroke="#7FF3E0" stroke-width="1.8"/>
+                <path d="M12 7.4V12l3.2 2" stroke="#FFE28A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="12" r="1.2" fill="#FFF6D6"/>
+              </svg>
+            </span>
+            <span class="daily-tile-label">تا چالش بعدی</span>
+            <b id="dailyCountdown" class="daily-tile-value daily-countdown" dir="ltr">۰۰:۰۰:۰۰</b>
+          </div>
+        </div>
+
+        <!-- حالت حل‌نشده: دکمه‌ی زر ۲۴ عیار -->
+        <div id="dailyUnsolved" class="daily-action">
+          <button id="dailyStartBtn" class="daily-cta" type="button">
+            <svg class="daily-cta-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoPlayCta"/></svg>
+            <span>شروع چالش امروز</span>
+          </button>
+          <p class="daily-hint">امروز همه‌ی بازیکنان یک جدول یکسان دارند؛ سریع‌تر حل کن و رکوردت را به رخ بکش!</p>
+        </div>
+
+        <!-- حالت حل‌شده: پلاک بهترین رکورد امروز + اشتراک + تمرین مجدد -->
+        <div id="dailySolved" class="daily-action hidden">
+          <div class="daily-record-plaque">
+            <span class="drp-seal" aria-hidden="true">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <linearGradient id="drpGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFF6D0"/><stop offset="48%" stop-color="#F5B942"/><stop offset="100%" stop-color="#9E630C"/>
+                  </linearGradient>
+                  <radialGradient id="drpLapis" cx="36%" cy="30%" r="80%">
+                    <stop offset="0%" stop-color="#2E5CC4"/><stop offset="58%" stop-color="#15327A"/><stop offset="100%" stop-color="#081838"/>
+                  </radialGradient>
+                </defs>
+                <g fill="url(#drpGold)" stroke="#8A4F04" stroke-width=".5" stroke-linejoin="round">
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(45 32 32)"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(90 32 32)"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(135 32 32)"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(180 32 32)"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(225 32 32)"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(270 32 32)"/>
+                  <path d="M32 4l3.2 12L32 20.4l-3.2-4.4z" transform="rotate(315 32 32)"/>
+                </g>
+                <circle cx="32" cy="32" r="15" fill="url(#drpLapis)" stroke="#FFE28A" stroke-width="2.6"/>
+                <path d="M24.6 32.6l5 5.2 10-11.6" fill="none" stroke="#FFF3B0" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="drp-copy">
+              <span class="drp-title">رکورد امروز شما</span>
+              <span class="drp-sub">چالش امروز را فتح کردی؛ نشان زرینت ثبت شد!</span>
+            </div>
+            <div class="drp-stats">
+              <span class="drp-stat"><i>زمان</i><b id="dailyBestTime">۲۴ ثانیه</b></span>
+              <span class="drp-stat"><i>حرکت</i><b id="dailyBestMoves">۵ حرکت</b></span>
+            </div>
+          </div>
+          <button id="dailyShareBtn" class="daily-share-btn" type="button">
+            <svg class="daily-share-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8.6 10.8l6.8-3.9M8.6 13.2l6.8 3.9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="17.6" cy="5.6" r="2.7" fill="currentColor"/>
+              <circle cx="6.2" cy="12" r="2.7" fill="currentColor"/>
+              <circle cx="17.6" cy="18.4" r="2.7" fill="currentColor"/>
+            </svg>
+            <span>ارسال رکورد برای دوستان</span>
+          </button>
+          <button id="dailyReplayBtn" class="daily-replay-link" type="button">تمرین مجدد (بدون پاداش تکراری)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DAILY ROYAL RECORD MODAL — کارت رکورد سلطنتی پس از فتح چالش -->
+    <div id="dailyRecordModal" class="q-modal royal-modal" role="dialog" aria-modal="true" aria-labelledby="dailyRecordTitle">
+      <div class="q-card daily-record-card">
+        <button class="q-close royal-close" type="button" data-close aria-label="بستن و بازگشت به منو">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
+        </button>
+        <div class="drc-seal" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="drcGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFF6D0"/><stop offset="46%" stop-color="#F5B942"/><stop offset="100%" stop-color="#9E630C"/>
+              </linearGradient>
+              <radialGradient id="drcLapis" cx="38%" cy="30%" r="80%">
+                <stop offset="0%" stop-color="#2A57BE"/><stop offset="56%" stop-color="#15327A"/><stop offset="100%" stop-color="#081838"/>
+              </radialGradient>
+              <linearGradient id="drcTurq" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#A6FAFF"/><stop offset="50%" stop-color="#22C8DC"/><stop offset="100%" stop-color="#0A7F92"/>
+              </linearGradient>
+            </defs>
+            <g fill="url(#drcGold)" stroke="#8A4F04" stroke-width=".7" stroke-linejoin="round">
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(45 60 60)"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(90 60 60)"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(135 60 60)"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(180 60 60)"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(225 60 60)"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(270 60 60)"/>
+              <path d="M60 5l6.2 20.4L60 33l-6.2-7.6z" transform="rotate(315 60 60)"/>
+            </g>
+            <g fill="#FFE9A3" opacity=".92">
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(22.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(67.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(112.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(157.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(202.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(247.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(292.5 60 60)"/>
+              <path d="M60 17l3.2 10.6L60 32.4l-3.2-4.8z" transform="rotate(337.5 60 60)"/>
+            </g>
+            <circle cx="60" cy="60" r="36" fill="url(#drcLapis)" stroke="url(#drcGold)" stroke-width="4.5"/>
+            <circle cx="60" cy="60" r="30" fill="none" stroke="#FFE9A3" stroke-width="1.2" stroke-dasharray="2 4.2" opacity=".8"/>
+            <path d="M60 38l5.4 11.4L77 54.8l-11.6 5.4L60 72l-5.4-11.8L43 54.8l11.6-5.4z" fill="url(#drcTurq)" stroke="#E8FFFF" stroke-width="1" opacity=".95"/>
+            <path d="M45 61.5l11 11 22.5-25.5" stroke="#6E3A04" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+            <path d="M45 59.5l11 11 22.5-25.5" stroke="#FFF6D0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M45 59.5l11 11 22.5-25.5" stroke="#F5B942" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="drc-eyebrow">چالش روزانه • <span id="dailyRecordDate">امروز</span></span>
+        <h3 id="dailyRecordTitle" class="drc-title">چالش امروز فتح شد!</h3>
+        <p id="dailyRecordSub" class="drc-sub">رکوردت ثبت شد؛ حالا دوستانت را به چالش بکش!</p>
+        <div class="drc-plaque">
+          <div class="drc-stat">
+            <span class="drc-stat-ic">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.6V12l3 1.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="drc-stat-label">زمان</span>
+            <b id="dailyRecordTime">۲۴ ثانیه</b>
+          </div>
+          <span class="drc-divider" aria-hidden="true"></span>
+          <div class="drc-stat">
+            <span class="drc-stat-ic">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.4v17.2M3.4 12h17.2M9.4 6l2.6-2.6L14.6 6M9.4 18l2.6 2.6L14.6 18M6 9.4L3.4 12 6 14.6M18 9.4l2.6 2.6L18 14.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="drc-stat-label">حرکت</span>
+            <b id="dailyRecordMoves">۵ حرکت</b>
+          </div>
+          <span class="drc-divider" aria-hidden="true"></span>
+          <div class="drc-stat drc-stat--reward">
+            <span class="drc-stat-ic"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg></span>
+            <span class="drc-stat-label">جایزه</span>
+            <b id="dailyRecordReward">+۵۰ سکه</b>
+          </div>
+        </div>
+        <p id="dailyRecordBestNote" class="drc-best-note hidden"></p>
+        <button id="dailyRecordShareBtn" class="daily-share-btn" type="button">
+          <svg class="daily-share-ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.6 10.8l6.8-3.9M8.6 13.2l6.8 3.9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="17.6" cy="5.6" r="2.7" fill="currentColor"/>
+            <circle cx="6.2" cy="12" r="2.7" fill="currentColor"/>
+            <circle cx="17.6" cy="18.4" r="2.7" fill="currentColor"/>
+          </svg>
+          <span>ارسال رکورد و کل‌کل</span>
+        </button>
+        <div class="drc-actions">
+          <button id="dailyRecordMenuBtn" class="drc-menu-btn" type="button">بازگشت به منو</button>
+          <button id="dailyRecordReplayBtn" class="drc-replay-btn" type="button">تمرین مجدد</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEEKLY LEADERBOARD MODAL — تالار برترین‌ها با سکوی سه‌پله‌ای قهرمانان -->
+    <div id="leaderboardModal" class="q-modal royal-modal" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
+      <div class="q-card leaderboard-card">
+        <header class="lb-head">
+          <button class="q-close royal-close" type="button" data-close aria-label="بستن">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
+          </button>
+          <div class="lb-head-titles">
+            <h3 id="leaderboardTitle" class="lb-title">تالار برترین‌ها</h3>
+            <span class="lb-reset-pill">
+              <svg class="lb-reset-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="2"/>
+                <path d="M12 7.4V12l3.2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="leaderboardResetText">پایان هفته: ۲ روز و ۵ ساعت</span>
+            </span>
+          </div>
+        </header>
+        <div class="lb-prize-ribbon">
+          <svg class="lb-ribbon-ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 17.5 2.8 6.8l5.4 3.8L12 4.2l3.8 6.4 5.4-3.8L20 17.5z" fill="#8A4F04" opacity=".85"/>
+            <rect x="4" y="17" width="16" height="3.2" rx="1.4" fill="#8A4F04" opacity=".85"/>
+          </svg>
+          <span>جایزه نفرات برتر این هفته • سکه و نشان سلطنتی</span>
+        </div>
+        <div id="lbPodium" class="lb-podium" role="list" aria-label="سه نفر برتر این هفته"></div>
+        <div id="lbRest" class="lb-rest" role="list" aria-label="رتبه‌های چهارم تا پانزدهم"></div>
+        <footer id="lbMeBar" class="lb-me-bar" aria-label="رتبه و امتیاز زنده شما">
+          <span class="lb-me-rank"><i>رتبه شما</i><b id="lbMeRank">۱۶</b></span>
+          <span id="lbMeAvatar" class="lb-me-avatar" aria-hidden="true">ش</span>
+          <span class="lb-me-copy">
+            <b>شما</b>
+            <i id="lbMeDetail">۰ مرحله • ۰ چالش</i>
+          </span>
+          <span class="lb-me-score">
+            <svg viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
+            <b id="lbMeScore">۰</b>
+          </span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- FROSTED ROYAL TOAST — تأیید کپی/اشتراک رکورد -->
+    <div id="royalToast" class="royal-toast" role="status" aria-live="polite"></div>
+
     <!-- TOAST NOTIFICATION OVERLAY -->
     <div id="toastOverlay" class="toast-layer" role="status" aria-live="polite"></div>
 
@@ -1223,6 +1597,8 @@
   <script src="js/renderer.js"></script>
   <script src="js/economy.js"></script>
   <script src="js/ui-input.js"></script>
+  <!-- Daily Challenge + Weekly Leaderboard module (hooks into ui-input.js) -->
+  <script src="js/daily-leaderboard.js"></script>
   <script>installPiggyPresentation();</script>
 </body>
 </html>

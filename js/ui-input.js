@@ -148,6 +148,8 @@ function onPointerUp() {
       // اعمال چرخش حلقوی روی آرایه ۵×۵
       if (shiftSteps !== 0) {
         applyCyclicShift(swipeAxis, swipeIndex, shiftSteps);
+        // شمارش حرکت‌های چالش روزانه (در حالت عادی بی‌اثر است)
+        if (typeof noteDailyMove === 'function') noteDailyMove();
         sound.playSnap();
         // راهنمای چندگامی: گامِ انجام‌شده کم می‌شود و اگر گامی مانده باشد
         // هایلایت روی همان خط می‌ماند (پیش از اسکن، چون اسکن در صورت
@@ -438,6 +440,8 @@ function checkLevelCompletion() {
   // ۱) قفل ورودی تخته: در مکث جشن هیچ لغزش اضافه‌ای پذیرفته نمی‌شود
   state.mode = 'VICTORY_WAIT';
   lockBoardInput();
+  // توقف قطعی کرنومتر چالش روزانه در همان لحظه‌ی حل (پیش از مکث جشن)
+  if (typeof onDailyPuzzleSolved === 'function') onDailyPuzzleSolved();
 
   // ۲) ضرب‌آهنگ جشن: درخشش طلایی کارت هدف، کاغذرنگی و فنفار پیروزی
   pulseStageClearCard(VICTORY_PAUSE_MS);
@@ -452,7 +456,9 @@ function checkLevelCompletion() {
   if (state.practiceLevel != null) {
     // تمرین امن: نه سکه و نه پیشرفت؛ تنها جشن پایان مرحله‌ی تمرینی
     pendingVictory.reward = 0;
-    showToast('پایان تمرین • پاداش و پیشرفتی ثبت نشد', 'info');
+    if (!(typeof isDailyMode === 'function' && isDailyMode())) {
+      showToast('پایان تمرین • پاداش و پیشرفتی ثبت نشد', 'info');
+    }
   } else {
     state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? 100 : 0);
     state.level += 1;
@@ -518,6 +524,8 @@ function openVictoryModal() {
   if (!summary) return;
 
   state.mode = 'VICTORY';
+  // چالش روزانه: به‌جای مودال پیروزی کمپین، کارت رکورد سلطنتی باز می‌شود
+  if (typeof handleDailyVictory === 'function' && handleDailyVictory(summary)) return;
 
   document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(summary.level)} تکمیل شد!`;
   document.getElementById('victoryCoins').textContent = `+${toPersianNum(summary.reward)} سکه`;
@@ -1746,6 +1754,8 @@ function beginPractice(level) {
 
 // خروج از تمرین (پایان مرحله‌ی تمرینی یا بازگشت به منو): بازگردانی پیشرفت واقعی
 function exitPracticeMode() {
+  // خروج از حالت چالش روزانه (توقف تایمر، پاک‌کردن نشان HUD، بازگردانی حافظه‌ی مولد)
+  if (typeof onExitDailyMode === 'function') onExitDailyMode();
   if (state.practiceLevel == null) return false;
 
   const snapshot = state.practiceSnapshot;
@@ -2057,6 +2067,8 @@ function closeModal(modal) {
   syncOverlayState();
   wakeBoardLoop();   // تخته پس از بسته شدن پرده یک فریم تمیز می‌گیرد
   if (modal.returnFocus && modal.returnFocus.isConnected) modal.returnFocus.focus({ preventScroll: true });
+  // قلاب پس از بسته‌شدن مودال (توقف شمارش معکوس‌ها / خروج از کارت رکورد روزانه)
+  if (typeof onModalClosed === 'function') onModalClosed(modal);
 }
 
 
@@ -2247,6 +2259,7 @@ window.onload = function () {
   loadLevel(state.level, state.boardNonce, { keepProgress: true });
   bindEvents();
   initMenuScreen();
+  if (typeof initDailyLeaderboard === 'function') initDailyLeaderboard();
   // بافت صوتی در زمان بیکاری ساخته می‌شود تا نخستین تیک کشیدن استال نکند
   if (state.soundOn && SFX.prewarm) {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(() => SFX.prewarm(), { timeout: 1500 });
