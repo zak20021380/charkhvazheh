@@ -78,7 +78,8 @@ function game(saved = null) {
   if (saved) storage.set('charkhvazheh_cache', JSON.stringify(saved));
   run('state.soundOn = false; loadSave(); buildMapNodes();');
   return {
-    run, elements, packs, bridge: sandbox.GameMonetization,
+    run, json: code => JSON.parse(JSON.stringify(run(code))),
+    elements, packs, bridge: sandbox.GameMonetization,
     saved: () => JSON.parse(storage.get('charkhvazheh_cache')),
     tick(ms) {
       const end = now + ms;
@@ -100,10 +101,10 @@ function game(saved = null) {
 test('full saved piggy survives loading, shatters once, and persists the reward', () => {
   const g = game({ piggyCount: 8, coins: 150 });
   g.run('syncPiggyModal()');
-  assert.equal(g.elements.get('modalPiggyCoins').textContent, '۲۸۰ سکه');
+  assert.equal(g.elements.get('modalPiggyCoins').textContent, '۸۰ سکه');
   assert.equal(g.elements.get('breakPiggyBtn').disabled, false);
   g.run('breakPiggyBank(); breakPiggyBank();');
-  assert.equal(g.saved().coins, 430);
+  assert.equal(g.saved().coins, 230);
   assert.equal(g.saved().piggyCount, 0);
   assert.equal(g.run('FX.coins.length > 0 && FX.shards.length > 0 && FX.confetti.length > 0'), true);
 });
@@ -138,13 +139,13 @@ test('all ten chests use unlocked-level boundaries and pay once across reloads',
   g.run('state.level = 10; updateMapStates();');
   assert.equal(g.run('mapChests[0].classList.contains("is-claimable")'), true);
   g.run(`${tap}; ${tap};`);
-  assert.equal(g.saved().coins, 270);
+  assert.equal(g.saved().coins, 225);
   assert.deepEqual(g.saved().claimedChests, [10]);
   const reloaded = game(g.saved());
   reloaded.run(tap);
-  assert.equal(reloaded.run('state.coins'), 270);
+  assert.equal(reloaded.run('state.coins'), 225);
   g.run(`state.level = 100; mapChests.forEach(chest => onMapClick({target:{closest: () => chest}}));`);
-  assert.equal(g.saved().coins, 150 + 10 * 120);
+  assert.equal(g.saved().coins, 150 + 10 * 75);
   assert.equal(g.saved().claimedChests.length, 10);
 });
 
@@ -301,4 +302,117 @@ test('reveal is disabled during daily challenge runs and never charges coins', (
   assert.equal(g.saved().coins, 100);
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.foundTargets.size'), 0);
+});
+
+test('tightened stage, milestone, chest, piggy and ad rates stay balanced', () => {
+  const g = game();
+  const rewards = g.json('[1, 3, 4, 12, 20, 40, 59, 60, 100].map(n => getLevelConfig(n).reward)');
+  assert.deepEqual(rewards, [15, 15, 16, 18, 20, 25, 29, 30, 30]);
+  assert.equal(g.run('MILESTONE_STAGE_REWARD'), 50);
+  assert.equal(g.run('CHEST_REWARD'), 75);
+  assert.equal(g.run('PIGGY_COIN_VALUE'), 10);
+  assert.equal(g.run('PIGGY_CAPACITY * PIGGY_COIN_VALUE'), 80);
+  assert.equal(g.run('AD_REWARD'), 60);
+
+  g.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {}; fxConfetti = () => {}; SFX.victoryFanfare = () => {};
+    state.level = 5; state.targetWords = ['ابر'];
+    state.foundTargets = new Set(['ابر']); state.mode = 'IDLE'; slotRevealQueue = 0;
+    checkLevelCompletion(); openVictoryModal();`);
+  assert.equal(g.run('state.coins'), 150 + 16 + 50, 'milestone adds the shared 50-coin bonus');
+  assert.equal(g.elements.get('milestoneChestRow').querySelector('span:last-child').textContent, '+۵۰ سکه');
+});
+
+test('recentTargetWords is a persisted 45-word FIFO cooldown used by buildLevelBoard', () => {
+  const g = game();
+  assert.deepEqual(g.json('state.recentTargetWords'), []);
+  const first = g.json('buildLevelBoard(30, 0).targets');
+  assert.deepEqual(g.json('buildLevelBoard(30, 0).targets'), first, 'empty cooldown stays deterministic');
+
+  const pool = g.json('TARGET_BY_LEN[3].slice(0, 50)');
+  g.run(`rememberTargetWords(${JSON.stringify(pool)}); flushProgress();`);
+  assert.equal(g.run('state.recentTargetWords.length'), 45);
+  assert.deepEqual(g.saved().recentTargetWords, g.json('state.recentTargetWords'));
+  assert.deepEqual(game(g.saved()).json('state.recentTargetWords'), g.json('state.recentTargetWords'));
+  const picked = g.json('buildLevelBoard(12, 0).targets');
+  assert.equal(pool.includes(picked[0]), false, '3-letter target avoids the cooldown list');
+
+  g.run(`TARGET_BY_LEN[3] = ['شنا', 'نان', 'دست']; state.recentTargetWords = ['شنا', 'نان', 'دست'];`);
+  assert.equal(g.json('buildLevelBoard(4, 0).targets').length, 2, 'exhausted cooldown falls back gracefully');
+
+  const fresh = game();
+  fresh.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {}; fxConfetti = () => {}; SFX.victoryFanfare = () => {};
+    state.level = 2; state.targetWords = ['شنا', 'نان'];
+    state.foundTargets = new Set(['شنا', 'نان']); state.mode = 'IDLE'; slotRevealQueue = 0;
+    checkLevelCompletion();`);
+  assert.deepEqual(fresh.json('state.recentTargetWords'), ['شنا', 'نان']);
+});
+
+test('post-refill scramble scales by campaign level, avoids pre-formed targets, and keeps daily 1-shift', () => {
+  const refillAt = (level, nonce) => game().json(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    loadLevel(${level}, ${nonce});
+    const N = gridSize;
+    const base = emptyCellMatrix(N), newSlots = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const letter = state.grid[r][c].letter;
+      if (r < 2) newSlots.push({ r, c });
+      else base[r][c] = { letter, isTarget: false };
+    }
+    const planned = planSolvableRefill(base, newSlots, false);
+    const moves = lastRefillScrambleMoves;
+    const solved = cloneCells(planned);
+    for (let i = moves.length - 1; i >= 0; i--) {
+      const m = moves[i];
+      shiftCells(solved, m.axis, m.index, (N - (m.steps % N)) % N);
+    }
+    const remaining = state.targetWords.filter(w => !state.foundTargets.has(w));
+    const needs = targetWordLetterNeeds(state.targetWords);
+    const counts = {};
+    planned.forEach(row => row.forEach(cell => { counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
+    return {
+      N, desired: refillScrambleShiftCount(), moves,
+      axes: moves.map(m => m.axis[0]).join(''),
+      perTarget: moves.length / Math.max(1, remaining.length),
+      preformed: Array.from(preformedWords(planned, N, new Set(state.targetWords))),
+      capBad: N === 4
+        ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs)) : [],
+      solvable: remaining.every(w => solved.some(row => rowHasDetectableWord(row, w)))
+    };
+  })()`);
+
+  for (const [level, expected] of [[10, 1], [20, 2], [41, 2], [45, 3]]) {
+    const r = refillAt(level, 3);
+    assert.equal(r.desired, expected, `level ${level} shift count`);
+    assert.equal(r.perTarget, expected, `level ${level} shifts per replanted target`);
+    assert.deepEqual(r.preformed, [], `level ${level} settled board has zero pre-formed targets`);
+    assert.deepEqual(r.capBad, [], `level ${level} preserves the 4×4 letter cap`);
+    assert.equal(r.solvable, true, `level ${level} planted words stay solvable`);
+    if (expected >= 2) {
+      assert.equal(r.axes.includes('R') && r.axes.includes('C') && !/(.)\1/.test(r.axes),
+        true, `level ${level} uses alternating axes`);
+    } else {
+      assert.equal(r.axes, 'R'.repeat(r.moves.length), `level ${level} keeps 1 cyclic row shift`);
+    }
+  }
+
+  const dailyGame = game();
+  dailyGame.run('dailyRuntime.active = true; state.level = 35;');
+  const daily = dailyGame.json(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    loadLevel(35, 3);
+    const N = gridSize;
+    const base = emptyCellMatrix(N), newSlots = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const letter = state.grid[r][c].letter;
+      if (r < 2) newSlots.push({ r, c });
+      else base[r][c] = { letter, isTarget: false };
+    }
+    planSolvableRefill(base, newSlots, false);
+    return { perTarget: lastRefillScrambleMoves.length / state.targetWords.length,
+      axes: lastRefillScrambleMoves.map(m => m.axis[0]).join('') };
+  })()`);
+  assert.equal(daily.perTarget, 1, 'daily challenge keeps the original single row shift');
+  assert.equal(daily.axes, 'R'.repeat(daily.axes.length));
 });

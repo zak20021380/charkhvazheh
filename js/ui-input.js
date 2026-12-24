@@ -468,7 +468,8 @@ function checkLevelCompletion() {
       showToast('پایان تمرین • پاداش و پیشرفتی ثبت نشد', 'info');
     }
   } else {
-    state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? 100 : 0);
+    rememberTargetWords(state.targetWords);
+    state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? MILESTONE_STAGE_REWARD : 0);
     state.level += 1;
     flushProgress();   // پایان مرحله: پیشرفت بی‌درنگ روی دیسک می‌نشیند
   }
@@ -552,6 +553,8 @@ function openVictoryModal() {
 
   const chestRow = document.getElementById('milestoneChestRow');
   if (summary.isMilestone) {
+    const milestoneCoinsEl = chestRow.querySelector('span:last-child');
+    if (milestoneCoinsEl) milestoneCoinsEl.textContent = `+${toPersianNum(MILESTONE_STAGE_REWARD)} سکه`;
     chestRow.classList.remove('hidden');
     chestRow.classList.add('flex');
   } else {
@@ -1419,6 +1422,7 @@ function bindEvents() {
   // مودال راهنما
   const helpModal = document.getElementById('helpModal');
   const openHelp = () => {
+    syncEconomyCopy();
     helpModal.classList.remove('hidden');
     helpModal.classList.add('flex');
     syncOverlayState();
@@ -1677,7 +1681,7 @@ function updateMapStates() {
     chest.classList.toggle('is-locked', !eligible);
     chest.classList.toggle('is-claimable', eligible && !claimed);
     chest.setAttribute('aria-disabled', String(claimed || !eligible));
-    const label = claimed ? 'دریافت شد' : eligible ? '+۱۲۰ سکه • دریافت' : 'قفل است';
+    const label = claimed ? 'دریافت شد' : eligible ? `+${toPersianNum(CHEST_REWARD)} سکه • دریافت` : 'قفل است';
     const labelEl = chest.querySelector('.chest-label');
     if (labelEl) labelEl.textContent = `مرحله ${toPersianNum(level)} • ${label}`;
     chest.setAttribute('aria-label', `صندوقچه مرحله ${toPersianNum(level)} • ${label}`);
@@ -1750,7 +1754,8 @@ function beginPractice(level) {
       boardNonce: state.boardNonce,
       levelScore: state.levelScore,
       foundTargets: new Set(state.foundTargets),
-      claimedWords: new Set(state.claimedWords)
+      claimedWords: new Set(state.claimedWords),
+      recentTargetWords: state.recentTargetWords.slice()
     };
   }
   state.practiceLevel = level;
@@ -1778,6 +1783,9 @@ function exitPracticeMode() {
     state.levelScore = snapshot.levelScore;
     state.foundTargets = new Set(snapshot.foundTargets);
     state.claimedWords = new Set(snapshot.claimedWords);
+    if (Array.isArray(snapshot.recentTargetWords)) {
+      state.recentTargetWords = snapshot.recentTargetWords.slice();
+    }
   }
 
   loadLevel(state.level, state.boardNonce, { keepProgress: true });
@@ -1926,6 +1934,28 @@ function setViewEra(index) {
   syncEraCard();
   updateMapStates();
   syncKingsList();
+}
+
+// متن راهنما و عنوان قلک را از ثابت‌های اقتصادی زنده می‌خوانیم تا با نرخ‌های
+// تازه (قلک/صندوقچه) هم‌خوان بماند، بدون دست‌زدن به چیدمان index.html
+function syncEconomyCopy() {
+  const piggyBtn = document.getElementById('piggyBtn');
+  if (piggyBtn) {
+    piggyBtn.title = `قلک کلمات اضافه • ${toPersianNum(PIGGY_CAPACITY)} کلمه = ${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه`;
+  }
+  const piggyNote = document.querySelector('#piggyModal .q-note');
+  if (piggyNote) {
+    piggyNote.textContent = `هر کلمه اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه ذخیره می‌کند؛ قلک پر را هر وقت خواستید بشکنید!`;
+  }
+  const helpModal = document.getElementById('helpModal');
+  const helpEconomy = helpModal && helpModal.querySelector('.space-y-3 > div:nth-child(3)');
+  if (helpEconomy) {
+    helpEconomy.innerHTML =
+      `<div class="font-black text-amber-300 mb-1">۳. قلک کلمات و صندوقچه</div>` +
+      `هر کلمه اضافه، ${toPersianNum(PIGGY_COIN_VALUE)} سکه در قلک ذخیره می‌کند. با ${toPersianNum(PIGGY_CAPACITY)} کلمه اضافه، قلک را بشکنید و ` +
+      `<strong class="text-amber-300">${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)} سکه</strong> بگیرید. با رسیدن به هر ۱۰ مرحله، صندوقچه نقشه را لمس کنید و ` +
+      `<strong class="text-amber-300">${toPersianNum(CHEST_REWARD)} سکه</strong> جایزه بگیرید!`;
+  }
 }
 
 function syncMenuHUD() {
@@ -2255,6 +2285,7 @@ function initMenuScreen() {
   buildMapNodes();
   buildKingsList();
   initMenuDust();
+  syncEconomyCopy();
   viewEraIndex = chapterIndexOf(state.level);
   syncMenuHUD();
   syncSettingsUI();

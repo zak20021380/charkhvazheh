@@ -401,7 +401,7 @@ test('revealing the last unfound target word triggers the normal stage victory f
   assert.equal(g.run('state.inputLocked'), true);
   assert.deepEqual(g.json('pendingVictory'), {
     level: 12,
-    reward: 54,
+    reward: 18,
     isMilestone: false,
     solved: 1,
     total: 1,
@@ -409,5 +409,5 @@ test('revealing the last unfound target word triggers the normal stage victory f
     score: g.run('state.levelScore')
   });
   assert.equal(g.run('state.level'), 13, 'stage completion advances the level');
-  assert.equal(g.run('state.coins'), 60 + 54, 'the stage reward is paid after the 40-coin spend');
+  assert.equal(g.run('state.coins'), 60 + 18, 'the stage reward is paid after the 40-coin spend');
 });

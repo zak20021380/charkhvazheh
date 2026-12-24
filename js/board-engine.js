@@ -710,9 +710,25 @@ function rowHasDetectableWord(rowCells, word) {
   return findWordsInLine(lineCells).some(match => match.word === word);
 }
 
-// کاشت واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه + وارون‌سازی یک‌لغزشی.
-// نتیجه: هر واژه‌ی حل‌نشده دقیقاً با یک لغزش حلقوی (۱ تا ۳ حرکت مجاز) ساخته می‌شود،
-// پس بازیکن هرگز به بن‌بست نمی‌رسد.
+// تعداد لغزش‌های برهم‌زدنِ وارون‌پذیر هنگام بازکاشت واژه‌های هدف (فقط کمپین):
+//   مراحل ۱–۱۵  ← ۱ لغزش (آغاز نرم)
+//   مراحل ۱۶–۴۰ ← ۲ لغزش متناوب و غیر خنثی‌کننده (۴×۴)
+//   مراحل ۴۱+   ← ۲ لغزش، و ۳ لغزش در قله‌های %۵==۰ (۵×۵)
+// چالش روزانه همیشه مسیر تک‌لغزشی قطعی خودش را حفظ می‌کند.
+function refillScrambleShiftCount() {
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return 1;
+  const lv = state.level;
+  if (lv <= 15) return 1;
+  if (lv <= 40) return 2;
+  return lv % 5 === 0 ? 3 : 2;
+}
+
+let lastRefillScrambleMoves = [];
+
+// کاشت واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه + وارون‌سازی لغزش‌های حل‌پذیر.
+// نتیجه: هر واژه‌ی حل‌نشده با دنباله‌ی وارونِ همان لغزش‌ها ساخته می‌شود،
+// روی تخته‌ی نشست‌شده هیچ واژه‌ی هدفی از پیش آماده نیست و بازیکن هرگز به بن‌بست
+// نمی‌رسد.
 function planSolvableRefill(baseCells, newSlots, quiet) {
   // Daily Challenge: deterministic refill stream seeded by date + move count,
   // so every player gets the exact same board after the same slides.
@@ -829,96 +845,47 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     }
   });
 
-  // ۴) وارون‌سازی: هر ردیفِ کاشته‌شده یک لغزش تا حل فاصله می‌گیرد و واژه‌ی
-  //    هدفی از پیش آماده روی تخته نمی‌ماند (تا آبشار آن را خودکار نسازد)
-  const rowShift = new Map();   // شماره‌ی ردیف ← تعداد لغزش اعمال‌شده
+  // ۴) وارون‌سازی: واژه‌های کاشته‌شده با دنباله‌ای از لغزش‌های حلقوی متناوب
+  //    (ردیف/ستون) پنهان می‌شوند و واژه‌ی هدفی از پیش آماده روی تخته نمی‌ماند.
+  //    چونทุก لغزش وارون‌پذیر است، بازیکن با اعمال وارون آن‌ها به ترتیب معکوس
+  //    همیشه می‌تواند تخته را حل کند.
+  const solvedSnapshot = snapshotCells(cells);
   const plantSet = new Set(plantList);
-  rowWords.forEach((words, r) => {
-    let chosen = 0;
+  const allTargetSet = new Set(state.targetWords);
+  const scrambleCount = refillScrambleShiftCount();
 
-    for (let k = 1; k < N && !chosen; k++) {
-      const test = cloneCells(cells);
-      shiftCells(test, 'ROW', r, k);
-      if (preformedWords(test, N, plantSet).size) continue;
-      chosen = k;
+  // نگاشت مختصات یک خانه پس از اعمال دنباله‌ی لغزش‌ها
+  const mapCoordThrough = (r, c, moves) => {
+    for (const move of moves) {
+      if (move.axis === 'ROW' && r === move.index) c = (c + move.steps) % N;
+      else if (move.axis === 'COL' && c === move.index) r = (r + move.steps) % N;
     }
-    if (!chosen) {
-      for (let k = 1; k < N && !chosen; k++) {
-        const test = cloneCells(cells);
-        shiftCells(test, 'ROW', r, k);
-        if (!preformedWords(test, N, new Set(words)).size) chosen = k;
-      }
-    }
-    if (!chosen) chosen = 1;
-
-    shiftCells(cells, 'ROW', r, chosen);
-    rowShift.set(r, chosen);
-  });
-
-  // موقعیت تازه‌ی حروف کاشته‌شده پس از لغزش ردیف
-  const plantedKeysNow = new Set();
-  plantedByRow.forEach((cols, r) => {
-    const k = rowShift.get(r) || 0;
-    cols.forEach(c => plantedKeysNow.add(`${r}.${(c + k) % N}`));
-  });
-
-  // ۵) حالت آرام (سقف ایمنی آبشار): هیچ واژه‌ی آماده‌ای روی تخته نماند.
-  //    حروف واژه‌های کاشته‌شده هرگز دست نمی‌خورند و اگر تغییری تشخیص‌پذیری
-  //    واژه‌ی کاشته‌شده را بشکند، به حالت قبل برگردانده می‌شود.
-  const solvedRow = r => {
-    const k = rowShift.get(r) || 0;
-    const row = cells[r];
-    const out = new Array(N);
-    for (let c = 0; c < N; c++) out[c] = row[(c + k) % N];
+    return { r, c };
+  };
+  const mapKeysThrough = (keys, moves) => {
+    const out = new Set();
+    keys.forEach(key => {
+      const parts = key.split('.');
+      const pos = mapCoordThrough(Number(parts[0]), Number(parts[1]), moves);
+      out.add(`${pos.r}.${pos.c}`);
+    });
     return out;
   };
-  const keepsPlantedWords = r => {
-    const words = rowWords.get(r);
-    if (!words) return true;
-    const row = solvedRow(r);
-    return words.every(word => rowHasDetectableWord(row, word));
-  };
-  const keepsAllPlantedWords = () =>
-    Array.from(rowWords.keys()).every(r => keepsPlantedWords(r));
-
-  if (quiet) {
-    for (let guard = 0; guard < 16; guard++) {
-      const matches = scanLetterMatrix(cellsToLetterMatrix(cells));
-      if (!matches.length) break;
-
-      let changed = false;
-      for (const match of matches) {
-        const candidates = match.cells.filter(pos => !plantedKeysNow.has(`${pos.r}.${pos.c}`));
-        candidates.sort((a, b) => (newKeys.has(`${b.r}.${b.c}`) ? 1 : 0) - (newKeys.has(`${a.r}.${a.c}`) ? 1 : 0));
-
-        for (const pos of candidates) {
-          const previous = cells[pos.r][pos.c];
-          cells[pos.r][pos.c] = {
-            letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
-            isTarget: false
-          };
-          if (!keepsPlantedWords(pos.r)) {
-            cells[pos.r][pos.c] = previous;
-            continue;
-          }
-          changed = true;
-          break;
-        }
-      }
-      if (!changed) break;
+  // وارون دنباله ⇒ تخته‌ی حل‌شده (همه‌ی واژه‌های کاشته‌شده خوانا)
+  const unscrambleCells = (src, moves) => {
+    const out = cloneCells(src);
+    for (let i = moves.length - 1; i >= 0; i--) {
+      const m = moves[i];
+      shiftCells(out, m.axis, m.index, (N - (m.steps % N)) % N);
     }
-  }
-
-  // ۶) محافظ ضدحل‌خودکارِ آبشار (حداکثر ۱۰ پرکردن نامزد): اگر واژه‌ی هدفِ
-  //    باقی‌مانده‌ای با دخالت خانه‌های تازه‌ی افتاده از پیش آماده شده باشد،
-  //    فقط همان خانه‌های تازه‌ی غیرکاشته را با پرکننده‌ی تمیز دوباره می‌اندازد.
-  //    حروف کاشته‌شده دست نمی‌خورند و هر نامزد فقط وقتی نگه داشته می‌شود که
-  //    واژه‌های کاشته‌شده تشخیص‌پذیر و همه‌ی حروف لازمِ واژه‌های باقی‌مانده
-  //    روی تخته بمانند.
-  const newKeysNow = new Set(newSlots.map(slot => {
-    const k = rowShift.get(slot.r) || 0;
-    return `${slot.r}.${(slot.c + k) % N}`;
-  }));
+    return out;
+  };
+  const keepsAllPlantedWords = moves => {
+    const solved = unscrambleCells(cells, moves);
+    return Array.from(rowWords.keys()).every(r =>
+      rowWords.get(r).every(word => rowHasDetectableWord(solved[r], word))
+    );
+  };
   const remainingLettersPresent = () => remaining.every(word => {
     const needed = {};
     word.split('').forEach(ch => { needed[ch] = (needed[ch] || 0) + 1; });
@@ -928,38 +895,181 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     }));
     return Object.keys(needed).every(ch => (present[ch] || 0) >= needed[ch]);
   });
-  const autoSolvedNewCells = () => {
-    const spots = new Map();
-    scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
-      // هر واژه‌ی معتبر (هدف یا خزانه، ۳ تا ۵ حرفی) که با دخالت خانه‌های
-      // تازه از پیش آماده شده باشد، نباید بدون حرکت بازیکن روی تخته بماند.
-      if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
-      if (!match.cells.some(pos => newKeysNow.has(`${pos.r}.${pos.c}`))) return;
-      match.cells.forEach(pos => {
-        const key = `${pos.r}.${pos.c}`;
-        if (newKeysNow.has(key) && !plantedKeysNow.has(key)) spots.set(key, pos);
-      });
-    });
-    return Array.from(spots.values());
+
+  // دنباله‌ی لغزش‌های متناوب و غیر خنثی‌کننده: برای هر واژه‌ی کاشته‌شده `count`
+  // لغزش (ردیف/ستون یکی‌درمیان) اعمال می‌شود تا هر واژه واقعاً چند حرکت از حل
+  // فاصله بگیرد. ستون‌ها ترجیحاً از میان ستون‌هایی برگزیده می‌شوند که حروف
+  // کاشته‌شده در آنجا نشسته‌اند؛ مجموع خالص لغزش‌های یک خط هرگز صفر نمی‌شود.
+  const buildScrambleMoves = (count, rng) => {
+    const moves = [];
+    const plantedRows = Array.from(rowWords.keys());
+    const rounds = Math.max(1, plantedRows.length);
+    let axis = rng() < 0.5 ? 'ROW' : 'COL';
+    for (let round = 0; round < rounds; round++) {
+      for (let i = 0; i < count; i++) {
+        let index;
+        if (axis === 'ROW') {
+          index = plantedRows[(round + i) % plantedRows.length];
+        } else {
+          const cols = new Set();
+          plantedKeys.forEach(key => {
+            const parts = key.split('.');
+            cols.add(mapCoordThrough(Number(parts[0]), Number(parts[1]), moves).c);
+          });
+          const colList = Array.from(cols);
+          index = colList.length && rng() < 0.85
+            ? colList[Math.floor(rng() * colList.length)]
+            : Math.floor(rng() * N);
+        }
+        let steps = 1 + Math.floor(rng() * (N - 1));
+        for (let guard = 0; guard < 8; guard++) {
+          const net = moves.reduce((sum, m) =>
+            (m.axis === axis && m.index === index) ? sum + m.steps : sum, 0) % N;
+          const last = moves[moves.length - 1];
+          const immediateRepeat = last && last.axis === axis && last.index === index;
+          if (!immediateRepeat && (net + steps) % N !== 0) break;
+          steps = 1 + Math.floor(rng() * (N - 1));
+        }
+        moves.push({ axis, index, steps });
+        axis = axis === 'ROW' ? 'COL' : 'ROW';
+      }
+    }
+    return moves;
   };
 
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const spots = autoSolvedNewCells();
-    if (!spots.length) break;
+  // ۵ و ۶) حالت آرام (سقف ایمنی آبشار): شکستن واژه‌های تصادفی و ازپیش‌آماده
+  //    روی خانه‌های تازه، با حفظ حروف کاشته‌شده و سقف تکرار حروف ۴×۴.
+  const settleQuietBoard = (plantedKeysNow, newKeysNow, keepPlanted) => {
+    if (quiet) {
+      for (let guard = 0; guard < 16; guard++) {
+        const matches = scanLetterMatrix(cellsToLetterMatrix(cells));
+        if (!matches.length) break;
 
-    const saved = spots.map(pos => ({ pos, cell: cells[pos.r][pos.c] }));
-    spots.forEach(pos => {
-      cells[pos.r][pos.c] = {
-        letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
-        isTarget: false
-      };
-    });
+        let changed = false;
+        for (const match of matches) {
+          const candidates = match.cells.filter(pos => !plantedKeysNow.has(`${pos.r}.${pos.c}`));
+          candidates.sort((a, b) => (newKeysNow.has(`${b.r}.${b.c}`) ? 1 : 0) - (newKeysNow.has(`${a.r}.${a.c}`) ? 1 : 0));
 
-    if (!keepsAllPlantedWords() || !remainingLettersPresent()) {
-      saved.forEach(({ pos, cell }) => { cells[pos.r][pos.c] = cell; });
+          for (const pos of candidates) {
+            const previous = cells[pos.r][pos.c];
+            cells[pos.r][pos.c] = {
+              letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
+              isTarget: false
+            };
+            if (!keepPlanted()) {
+              cells[pos.r][pos.c] = previous;
+              continue;
+            }
+            changed = true;
+            break;
+          }
+        }
+        if (!changed) break;
+      }
+    }
+
+    const autoSolvedNewCells = () => {
+      const spots = new Map();
+      scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
+        // هر واژه‌ی معتبر (هدف یا خزانه، ۳ تا ۵ حرفی) که با دخالت خانه‌های
+        // تازه از پیش آماده شده باشد، نباید بدون حرکت بازیکن روی تخته بماند.
+        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
+        if (!match.cells.some(pos => newKeysNow.has(`${pos.r}.${pos.c}`))) return;
+        match.cells.forEach(pos => {
+          const key = `${pos.r}.${pos.c}`;
+          if (newKeysNow.has(key) && !plantedKeysNow.has(key)) spots.set(key, pos);
+        });
+      });
+      return Array.from(spots.values());
+    };
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const spots = autoSolvedNewCells();
+      if (!spots.length) break;
+
+      const saved = spots.map(pos => ({ pos, cell: cells[pos.r][pos.c] }));
+      spots.forEach(pos => {
+        cells[pos.r][pos.c] = {
+          letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
+          isTarget: false
+        };
+      });
+
+      if (!keepPlanted() || !remainingLettersPresent()) {
+        saved.forEach(({ pos, cell }) => { cells[pos.r][pos.c] = cell; });
+      }
+    }
+
+    if (N === 4) {
+      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeysNow, newKeysNow);
+    }
+  };
+
+  let scrambleMoves = [];
+  let settled = false;
+
+  // مراحل ۱۶ به بعد: حداکثر ۱۲ نامزدِ ۲/۳ لغزشی؛ هر نامزد تنها وقتی پذیرفته
+  // می‌شود که هیچ واژه‌ی هدفی از پیش ساخته نباشد و واژه‌های کاشته‌شده هنوز
+  // با وارون لغزش‌ها قابل حل باشند.
+  if (scrambleCount >= 2) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      restoreCells(cells, solvedSnapshot);
+      const moves = buildScrambleMoves(scrambleCount, refillRand);
+      moves.forEach(m => shiftCells(cells, m.axis, m.index, m.steps));
+      const plantedKeysNow = mapKeysThrough(plantedKeys, moves);
+      const newKeysNow = mapKeysThrough(newKeys, moves);
+      settleQuietBoard(plantedKeysNow, newKeysNow, () => keepsAllPlantedWords(moves));
+
+      const valid = preformedWords(cells, N, allTargetSet).size === 0 &&
+        keepsAllPlantedWords(moves) && remainingLettersPresent();
+      if (valid) {
+        scrambleMoves = moves;
+        settled = true;
+        break;
+      }
     }
   }
 
+  // پشتیبان تمیز (همچنین مسیر مراحل ۱–۱۵ و چالش روزانه): همان تک‌لغزشیِ
+  // آزموده‌شده تا پرشدن مجدد هرگز معلق نماند یا تخته‌ی ازپیش‌حل‌شده نسازد.
+  if (!settled) {
+    restoreCells(cells, solvedSnapshot);
+    const rowShift = new Map();
+    const legacyMoves = [];
+    rowWords.forEach((words, r) => {
+      let chosen = 0;
+
+      for (let k = 1; k < N && !chosen; k++) {
+        const test = cloneCells(cells);
+        shiftCells(test, 'ROW', r, k);
+        if (preformedWords(test, N, plantSet).size) continue;
+        chosen = k;
+      }
+      if (!chosen) {
+        for (let k = 1; k < N && !chosen; k++) {
+          const test = cloneCells(cells);
+          shiftCells(test, 'ROW', r, k);
+          if (!preformedWords(test, N, new Set(words)).size) chosen = k;
+        }
+      }
+      if (!chosen) chosen = 1;
+
+      shiftCells(cells, 'ROW', r, chosen);
+      rowShift.set(r, chosen);
+      legacyMoves.push({ axis: 'ROW', index: r, steps: chosen });
+    });
+
+    const plantedKeysNow = new Set();
+    plantedByRow.forEach((cols, r) => {
+      const k = rowShift.get(r) || 0;
+      cols.forEach(c => plantedKeysNow.add(`${r}.${(c + k) % N}`));
+    });
+    const newKeysNow = mapKeysThrough(newKeys, legacyMoves);
+    settleQuietBoard(plantedKeysNow, newKeysNow, () => keepsAllPlantedWords(legacyMoves));
+    scrambleMoves = legacyMoves;
+  }
+
+  lastRefillScrambleMoves = scrambleMoves;
   return cells;
 }
 

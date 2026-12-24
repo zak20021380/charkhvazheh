@@ -282,7 +282,7 @@ function onMapClick(e) {
     } else if (chestLevel <= state.level) {
       const origin = economyOrigin(chest);
       state.claimedChests.push(chestLevel);
-      grantEconomyCoins(CHEST_REWARD, origin, `صندوقچه مرحله ${toPersianNum(chestLevel)}! +۱۲۰ سکه`, true);
+      grantEconomyCoins(CHEST_REWARD, origin, `صندوقچه مرحله ${toPersianNum(chestLevel)}! +${toPersianNum(CHEST_REWARD)} سکه`, true);
       // درپوشِ صندوقچه با یک پاپِ کوتاه باز می‌شود
       chest.classList.add('is-just-claimed');
       setTimeout(() => chest.classList.remove('is-just-claimed'), 700);

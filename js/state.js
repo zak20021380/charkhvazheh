@@ -78,8 +78,10 @@ const RARE_FILLER_LETTERS = ['ث', 'ذ', 'ض', 'ظ', 'ط', 'غ', 'ق', 'ص', 'ح
 const CACHE_KEY = 'charkhvazheh_cache';
 const LEGACY_KEY = 'charkh_vazheh_save_v1';
 const PIGGY_CAPACITY = 8;
-const PIGGY_COIN_VALUE = 35;
-const CHEST_REWARD = 120;
+const PIGGY_COIN_VALUE = 10;
+const CHEST_REWARD = 75;
+const MILESTONE_STAGE_REWARD = 50;
+const RECENT_TARGET_WORDS_CAP = 45;  // ~۱۵ مرحله × ۳ واژه هدف، سرد شدن چرخان
 const AD_REWARD = 60;
 const AD_COOLDOWN_MS = 30000;
 const COIN_PRODUCTS = Object.freeze({ coins_300: 300, coins_1000: 1000 });
@@ -181,7 +183,7 @@ function getLevelConfig(levelNum) {
     targetWords: state.targetWords,
     target: total,
     title: `مرحله ${toPersianNum(levelNum)}: ساخت ${toPersianNum(total)} واژه`,
-    reward: 30 + Math.min(levelNum * 2, 60)
+    reward: 15 + Math.min(Math.floor(levelNum / 4), 15)
   };
 }
 
@@ -214,6 +216,8 @@ let state = {
   levelLongWords: 0,
   stageBonusWords: [], // واژه‌های اضافه‌ی کشف‌شده در همین مرحله (در آغاز هر مرحله صفر می‌شود)
   recentWords: [],
+  // سرد شدن چرخان واژه‌های هدف (~۱۵ مرحله): جلوگیری از تکرار واژه در مراحل نزدیک
+  recentTargetWords: [],
   // وضعیت تعاملی صفحه
   grid: [], // آرایه‌ی gridSize × gridSize از آبجکت‌های کاشی
   mode: 'IDLE', // 'IDLE' | 'DRAGGING' | 'SNAPPING' | 'POPPING' | 'FALLING' | 'VICTORY_WAIT' | 'VICTORY'
@@ -341,6 +345,32 @@ function loadSave() {
       parsed.claimedWords.filter(word => typeof word === 'string' && word)
     );
   }
+  // فهرست سرد شدن واژه‌های هدف (جدیدترین ابتدا/انتها، حداکثر ۴۵ واژه)
+  if (Array.isArray(parsed.recentTargetWords)) {
+    state.recentTargetWords = normalizeRecentTargetWords(parsed.recentTargetWords);
+  }
+}
+
+// نرمال‌سازی، یکتاسازی و بریدن FIFO فهرست سرد شدن: تازه‌ترین واژه‌ها می‌مانند
+function normalizeRecentTargetWords(words) {
+  const seen = new Set();
+  const out = [];
+  const list = Array.isArray(words) ? words : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const word = normalizeWord(String(list[i] || ''));
+    if (!word || seen.has(word)) continue;
+    seen.add(word);
+    out.push(word);
+  }
+  return out.reverse().slice(-RECENT_TARGET_WORDS_CAP);
+}
+
+// ثبت واژه‌های هدف یک مرحله در فهرست سرد شدن (فقط کمپین واقعی، نه تمرین/چالش روزانه)
+function rememberTargetWords(words) {
+  if (state.practiceLevel != null) return;
+  if (typeof isDailyMode === 'function' && isDailyMode()) return;
+  if (!Array.isArray(words) || !words.length) return;
+  state.recentTargetWords = normalizeRecentTargetWords(state.recentTargetWords.concat(words));
 }
 
 /* ── ذخیره‌ی هم‌گشوده (debounced) روی localStorage ───────────────────────
@@ -375,6 +405,9 @@ function flushProgress() {
       levelScore: real ? real.levelScore : state.levelScore,
       foundTargets: Array.from(real ? real.foundTargets : state.foundTargets),
       claimedWords: Array.from(real ? real.claimedWords : state.claimedWords),
+      recentTargetWords: real
+        ? real.recentTargetWords.slice()
+        : state.recentTargetWords.slice(),
       savedAt: Date.now()
     }));
   } catch (e) {}
@@ -828,22 +861,36 @@ function buildLevelBoard(levelNum, nonce) {
   // واژه‌های هدف مرحله‌ی بلافاصله‌ی قبلی تکرار نمی‌شوند (اگر مرحله‌ای رد شده
   // باشد یا بازسازی همان مرحله باشد، استثنایی اعمال نمی‌شود)
   const adjacentExclude = lastBuiltLevelNum === levelNum - 1 ? lastBuiltTargetWords : [];
+  const cooldown = state.recentTargetWords || [];
+  const cooldownExclude = cooldown.length
+    ? adjacentExclude.concat(cooldown)
+    : adjacentExclude;
 
   let cells = null;
   let targets = [];
 
-  // چند تلاش برای چیدن تمیز واژه‌ها؛ اعداد تصادفی هر تلاش مستقل است
-  for (let attempt = 1; attempt <= 24 && !cells; attempt++) {
-    const rng = createRng(`${seed}:layout:${attempt}`);
-    const trialCells = emptyCellMatrix(N);
-    const trialTargets = pickTargetWords(plan.lengths, rng, adjacentExclude);
-    let ok = trialTargets.length > 0;
+  // چند تلاش برای چیدن تمیز واژه‌ها؛ اعداد تصادفی هر تلاش مستقل است.
+  // وقتی فهرست سرد شدن پر است، نخست با excluded کامل (~۱۵ مرحله) تلاش می‌کنیم
+  // و اگر تلاش‌ها تمام شد، به excluded تنها مرحله‌ی قبل برمی‌گردیم تا ساخت
+  // تخته هرگز شکست نخورد. وقتی فهرست خالی است، دقیقاً مسیر قطعی پیشین اجرا می‌شود.
+  const phases = cooldown.length
+    ? [{ exclude: cooldownExclude, attempts: 12 }, { exclude: adjacentExclude, attempts: 12 }]
+    : [{ exclude: adjacentExclude, attempts: 24 }];
 
-    for (const word of trialTargets) {
-      if (!placeWord(trialCells, N, word, rng)) { ok = false; break; }
+  for (const phase of phases) {
+    for (let attempt = 1; attempt <= phase.attempts && !cells; attempt++) {
+      const rng = createRng(`${seed}:layout:${attempt}`);
+      const trialCells = emptyCellMatrix(N);
+      const trialTargets = pickTargetWords(plan.lengths, rng, phase.exclude);
+      let ok = trialTargets.length > 0;
+
+      for (const word of trialTargets) {
+        if (!placeWord(trialCells, N, word, rng)) { ok = false; break; }
+      }
+
+      if (ok) { cells = trialCells; targets = trialTargets; }
     }
-
-    if (ok) { cells = trialCells; targets = trialTargets; }
+    if (cells) break;
   }
 
   // پشتیبان: هر واژه در یک ردیف مستقل
@@ -854,15 +901,18 @@ function buildLevelBoard(levelNum, nonce) {
       const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
       if (!pool.length || i >= N) return;
       let word = pool[i % pool.length];
-      if (adjacentExclude.indexOf(word) !== -1) {
+      const pickAllowed = exclude => {
+        if (exclude.indexOf(word) === -1) return true;
         for (let offset = 1; offset < pool.length; offset++) {
           const candidate = pool[(i + offset) % pool.length];
-          if (adjacentExclude.indexOf(candidate) === -1 && targets.indexOf(candidate) === -1) {
+          if (exclude.indexOf(candidate) === -1 && targets.indexOf(candidate) === -1) {
             word = candidate;
-            break;
+            return true;
           }
         }
-      }
+        return false;
+      };
+      if (!pickAllowed(cooldownExclude)) pickAllowed(adjacentExclude);
       for (let k = 0; k < word.length && k < N; k++) {
         // چیدمان راست‌به‌چپ: حرف اول در راست‌ترین خانه
         cells[i][word.length - 1 - k] = { letter: word[k], isTarget: true };
@@ -1024,6 +1074,9 @@ function loadLevel(levelNum, nonce, options) {
     // مرحله‌ی تازه ⇒ تنها جایی که قفل یکتایی واژه‌ها پاک می‌شود
     state.claimedWords = new Set();
   }
+
+  // مرحله‌ی تازه‌ی کمپین ⇒ واژه‌های هدفش وارد فهرست سرد شدن ۱۵ مرحله‌ای می‌شوند
+  if (!opts.keepProgress) rememberTargetWords(built.targets);
 
   // کارت هدف: خانه‌های خالی واژه‌های همین مرحله
   buildObjectiveSlots();
