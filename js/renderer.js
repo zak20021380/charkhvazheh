@@ -12,9 +12,10 @@
  * ==========================================================================*/
 
 /********************************************************************
- * ۷.۰ — بازخورد واژه (بدون پیل متنی در پایین تخته)
- *    پیل متنیِ کشف واژه برای واژه‌های هدف و خزانه حذف شده است؛ بازخورد
- *    واژه در ui-input.js با روبان ستایش، گوی‌های طلایی و پیل شناورِ خزانه اجرا می‌شود.
+ * ۷.۰ — بازخورد واژه (بدون هیچ پاپ‌آپ متنی)
+ *    هیچ متن واژه‌ای روی تخته، بالای کاشی‌ها یا پایین تخته رندر نمی‌شود؛
+ *    واژه‌ی هدف فقط با گوی طلایی به لوح هدف می‌رسد و واژه‌ی خزانه چیپ
+ *    پذیرش را فقط زیر پیل خزانه‌ی HUD در ui-input.js می‌گیرد.
  ********************************************************************/
 
 /* ── بازراه‌اندازی انیمیشن CSS بدون هیچ reflow اجباری ─────────────────────
@@ -51,93 +52,10 @@ function restartAnimationClass(el, cls) {
 function showWordShowcase() {}
 function hideWordShowcase() {}
 
-const bonusPopupEl = document.getElementById('bonusWordPopup');
-const bonusPraiseStrokeEl = document.getElementById('bonusPraiseStroke');
-const bonusPraiseFillEl = document.getElementById('bonusPraiseFill');
-const bonusTilesEl = document.getElementById('bonusWordTiles');
-const bonusRewardPillEl = document.getElementById('bonusRewardPill');
-const bonusPiggyRewardEl = document.getElementById('bonusPiggyReward');
-const bonusWordScoreEl = document.getElementById('bonusWordScore');
-const BONUS_POPUP_HOLD_MS = 1900;   // مکث خوانایی پاپ‌آپ واژه‌ی جایزه (پیش‌تر ۸۵۰ms)
-let bonusPopupTimer = null;         // مکث در جریان؛ کاملاً جدا از حل آبشار تخته
-
-// عبارت‌های تحسینِ پرانرژی برای واژه‌ی اضافه؛ هیچ‌کدام پشت‌سرهم تکرار نمی‌شوند
-const BONUS_PRAISE = [
-  '«تیزهوش!»',
-  '«ایول! چه واژه‌ای!»',
-  '«شاهکار!»',
-  '«دست‌مریزاد!»',
-  '«فوق‌العاده!»',
-  '«باریکلا!»',
-  '«چه کشفی!»',
-  '«معرکه‌ست!»'
-];
-let lastBonusPraiseIndex = -1;
-
-function pickBonusPraise() {
-  let index = Math.floor(Math.random() * BONUS_PRAISE.length);
-  if (index === lastBonusPraiseIndex) {
-    index = (index + 1) % BONUS_PRAISE.length;   // هرگز همان عبارت قبلی تکرار نمی‌شود
-  }
-  lastBonusPraiseIndex = index;
-  return BONUS_PRAISE[index];
-}
-
-// پاپ‌آپ فقط نمایشی است: پرواز حروف از کاشی‌های متلاشی‌شده به قلک را celebrateWord
-// انجام می‌دهد، پس اینجا هیچ گویی پرتاب نمی‌شود و هیچ بلیتی به قلک نمی‌نشیند
-function showBonusWordPopup(word, info) {
-  if (!bonusPopupEl || !document.createElement) return;
-  hideWordShowcase();
-  if (bonusPopupTimer) clearTimeout(bonusPopupTimer);
-
-  // لایه ۱ — عبارت تحسین طلاییِ بدون کادر (دورخطِ پشتی + گرادیانِ رویی)
-  const praise = pickBonusPraise();
-  if (bonusPraiseStrokeEl) bonusPraiseStrokeEl.textContent = praise;
-  if (bonusPraiseFillEl) bonusPraiseFillEl.textContent = praise;
-
-  // لایه ۲ — کاشی‌های سرامیکی با قوس و تیلت ظریف و پاپِ فنریِ پلکانی
-  const tiles = bonusTilesEl;
-  tiles.textContent = '';
-  tiles.setAttribute('aria-label', word);
-  const letters = Array.from(word);
-  const span = Math.max(1, letters.length - 1);
-  letters.forEach((letter, i) => {
-    const tile = document.createElement('span');
-    tile.className = 'bonus-letter-tile';
-    tile.textContent = letter;
-    tile.setAttribute('aria-hidden', 'true');
-    const u = letters.length > 1 ? (2 * i) / span - 1 : 0;      // ‎-۱ … +۱ روی طول واژه
-    tile.style.setProperty('--i', i);
-    tile.style.setProperty('--tilt', `${(u * 3).toFixed(2)}deg`);        // ‎-۳deg … +۳deg
-    tile.style.setProperty('--arc', `${(-5 * (1 - u * u)).toFixed(2)}px`); // قوس ظریف رو به بالا
-    tiles.appendChild(tile);
-  });
-
-  // لایه ۳ — قرص جواهرِ پاداش (آلوییِ سلطنتی، یا یاقوتیِ درخشان وقتی قلک پر شد)
-  const full = info.piggyCount >= PIGGY_CAPACITY;
-  if (bonusRewardPillEl) bonusRewardPillEl.classList.toggle('is-full', full);
-  if (bonusPiggyRewardEl) {
-    bonusPiggyRewardEl.innerHTML = full
-      ? `🎉 قلک پر شد! (<b class="bonus-num">+${toPersianNum(PIGGY_CAPACITY * PIGGY_COIN_VALUE)}</b> سکه)`
-      : '<b class="bonus-num">+۱</b> قلک';
-  }
-  if (bonusWordScoreEl) {
-    bonusWordScoreEl.innerHTML = full
-      ? ''
-      : `<i class="bonus-dot">•</i><b class="bonus-num">+${toPersianNum(info.gained)}</b>`;
-  }
-
-  bonusPopupEl.classList.remove('is-on');
-  restartAnimationClass(bonusPopupEl, 'is-on');
-  const origin = economyOrigin(bonusPopupEl);
-  fxSparks(origin.x, origin.y - 35, 12, .45);
-
-  // مکث فقط نمایشی است: هیچ قفلی روی آبشار تخته نمی‌گذارد و ورودی را نگه نمی‌دارد
-  bonusPopupTimer = setTimeout(() => {
-    bonusPopupEl.classList.remove('is-on');   // شناوری رو به بالا + محو ۲۶۰ms در css/game.css
-    bonusPopupTimer = null;
-  }, BONUS_POPUP_HOLD_MS);
-}
+// هیچ پاپ‌آپ واژه‌ی جایزه‌ای روی تخته وجود ندارد: واژه‌ی خزانه فقط چیپ پذیرش
+// زیر پیل خزانه‌ی HUD را در ui-input.js می‌گیرد. این نگه‌دار فقط برای سازگاری
+// با بارگذاری ترتیبی اسکریپت‌هاست و هرگز چیزی رندر نمی‌کند.
+function showBonusWordPopup() {}
 
 // کمبو فقط با درخشش گرم قاب چوبی نشان داده می‌شود؛ هیچ نشان شناوری
 // روی کارت هدف یا پایین تخته نمی‌نشیند.
@@ -564,18 +482,6 @@ function fxShards(x, y, size) {
   fxKick();
 }
 
-function fxCallout(x, y, lines, dur = 1400) {
-  // متن‌ها همین‌جا (بیرون از حلقه‌ی فریم) پخته می‌شوند تا fxFrame فقط مُهر بزند
-  lines.forEach(line => {
-    getTextSprite(line.text, line.size, line.color, line.glow, {
-      width: Math.max(3, line.size * 0.22),
-      color: 'rgba(5, 25, 32, 0.92)'
-    });
-  });
-  FX.callouts.push({ x, y, lines, t0: performance.now(), dur });
-  fxKick();
-}
-
 // گوی نورانی در مسیر منحنی بزیه به سمت مقصد؛ opts.delay پرتاب را در ضربه‌ی
 // شکستن پخش می‌کند و opts.letter حرف طلاییِ کاشی را روی گوی می‌نشاند
 function fxOrb(from, to, kind, onImpact, duration = 640, opts) {
@@ -791,9 +697,6 @@ function pulseMedallionCorona(ms = 420) {
 
 function fxReset() {
   hideWordShowcase();
-  if (bonusPopupTimer) clearTimeout(bonusPopupTimer);
-  bonusPopupTimer = null;
-  if (bonusPopupEl) bonusPopupEl.classList.remove('is-on');
   if (typeof clearBonusTileFlags === 'function') clearBonusTileFlags();
   pendingPiggyFlights.clear();
   syncPiggyPresentation();
@@ -1299,44 +1202,6 @@ function orderedMatchCells(match) {
   return cells;
 }
 
-function praiseFor(length) {
-  if (length >= 5) return 'شاهکار!';
-  if (length === 4) return 'فوق‌العاده!';
-  return 'عالی!';
-}
-
-/* ── راهروی امنِ متن شناور امتیاز ──────────────────────────────────────────
- * متنِ «+۵۸۰» روی بوم ۵۸px رو به بالا شناور می‌شود. مسیرش باید درون تخته
- * بماند (هرگز وارد کارت هدف و HUD بالا نشود) و هرگز روی باندِ پاپ‌آپ واژه‌ی
- * اضافه — که بی‌قاب وسط تخته می‌نشیند — نیفتد. اگر تداخل داشت، متن به
- * نزدیک‌ترین راهروی آزاد (بالای پاپ‌آپ یا زیر آن) منتقل می‌شود.
- * ======================================================================*/
-const CALLOUT_RISE_PX = 58;   // همان مقدارِ صعود در حلقه‌ی فریم (fxFrame)
-
-function safeCalloutY(x, y, lines) {
-  const half = lines.reduce((sum, line) => sum + line.size + 6, 0) / 2;
-  const r = getBoardRect();
-  const top = r.top + 4;
-  const bottom = r.top + r.height - 4;
-  const startY = Math.min(Math.max(y, top + CALLOUT_RISE_PX + half), bottom - half);
-
-  if (!bonusPopupEl || !bonusPopupEl.classList.contains('is-on')) return startY;
-  const popup = bonusPopupEl.getBoundingClientRect();
-  if (x < popup.left - 70 || x > popup.right + 70) return startY;   // هم‌پوشانی افقی ندارد
-
-  const pTop = popup.top - 10;
-  const pBottom = popup.bottom + 10;
-  if (startY + half <= pTop || startY - CALLOUT_RISE_PX - half >= pBottom) return startY;
-
-  const above = pTop - half;                          // لبه‌ی پایینِ مسیر به بالای پاپ‌آپ می‌چسبد
-  const below = pBottom + CALLOUT_RISE_PX + half;     // لبه‌ی بالای مسیر به زیر پاپ‌آپ می‌چسبد
-  const aboveOk = above - CALLOUT_RISE_PX - half >= top;
-  const belowOk = below + half <= bottom;
-  if (aboveOk && (!belowOk || Math.abs(above - startY) <= Math.abs(below - startY))) return above;
-  if (belowOk) return below;
-  return aboveOk ? above : startY;
-}
-
 // پرواز قوسی حروف از کاشی‌های در حال شکستن تا قلک: همه‌ی پرتاب‌ها درون
 // ضربه‌ی ۲ (SHATTER_MS) انجام می‌شوند و تنها آخرین گوی، جشن رسیدن را می‌زند
 const PIGGY_ORB_MS = 700;
@@ -1366,21 +1231,7 @@ function celebrateWord(match, info) {
   fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75);
 
   // ۳) متن شناور فنری: امتیاز + تحسین
-  const lines = [{
-    text: `+${toPersianNum(info.gained)}`,
-    size: Math.max(20, Math.round(tileSize * 0.42)),
-    color: '#fde047',
-    glow: 'rgba(251, 191, 36, 0.95)'
-  }];
-  if (info.isNewTarget) {
-    lines.push({
-      text: praiseFor(match.length),
-      size: Math.max(16, Math.round(tileSize * 0.32)),
-      color: '#ffe9a3',
-      glow: 'rgba(245, 185, 66, 0.95)'
-    });
-  }
-  fxCallout(cx, safeCalloutY(cx, cy - tileSize * 0.55 - stack * Math.max(32, tileSize * 0.45), lines), lines, info.isNewTarget ? 1500 : 1200);
+  // هیچ متن شناورِ واژه/ستایشی روی تخته رندر نمی‌شود.
 
   // ۴) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در کارت هدف
   if (info.isNewTarget) {
@@ -1409,8 +1260,7 @@ function celebrateWord(match, info) {
     const last = pts.length - 1;
     pts.forEach((p, k) => {
       fxOrb(p, dest, 'piggy', k === last ? arrive : null, PIGGY_ORB_MS, {
-        delay: k * PIGGY_ORB_STAGGER_MS,
-        letter: match.word[match.cells.indexOf(cells[k])]   // حرفِ همان کاشی، به ترتیب نمایش
+        delay: k * PIGGY_ORB_STAGGER_MS   // بدون حرف: هیچ متنی روی تخته سفر نمی‌کند
       });
     });
   }

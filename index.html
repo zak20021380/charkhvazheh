@@ -1067,7 +1067,7 @@
       </div>
 
       <!-- ۳) کپسول خزانه‌ی پارسی با قاب زرین ۳۶ پیکسلی (هم‌سان با #menu-screen) -->
-      <button id="piggyBtn" class="hud-chip piggy-pill" type="button" title="خزانه‌ی واژگان • ۸ واژه = ۸۰ سکه" aria-haspopup="dialog">
+      <button id="piggyBtn" class="hud-chip piggy-pill piggy-badge" type="button" title="خزانه‌ی واژگان • ۸ واژه = ۸۰ سکه" aria-haspopup="dialog">
         <span class="piggy-ic">
           <img class="piggy-img" src="assets/chest-persia.png" alt="خزانه" onerror="this.classList.add('is-broken')">
           <span class="piggy-img-fallback" aria-hidden="true"></span>
@@ -1181,26 +1181,6 @@
         </div>
       </div>
 
-      <!-- کال‌اوت شناور سه‌لایه: بدون قاب، بدون پس‌زمینه و بدون سایه‌ی کارت؛
-           سبک روی تخته می‌نشیند تا خانه‌های واژه زیر آن دیده و لمس شوند. -->
-      <div id="bonusWordPopup" class="bonus-word-popup" role="status" aria-live="polite" aria-atomic="true" dir="rtl">
-        <!-- لایه ۱ — عبارت تحسین طلاییِ بدون کادر با دو ستاره‌ی چهارپر -->
-        <div id="bonusPraise" class="bonus-praise">
-          <span class="bonus-spark bonus-spark--a" aria-hidden="true">✦</span>
-          <span class="bonus-praise-text">
-            <span id="bonusPraiseStroke" class="bonus-praise-stroke" aria-hidden="true"></span>
-            <span id="bonusPraiseFill" class="bonus-praise-fill"></span>
-          </span>
-          <span class="bonus-spark bonus-spark--b" aria-hidden="true">✦</span>
-        </div>
-        <!-- لایه ۲ — کاشی‌های سرامیکیِ سه‌بعدیِ واژه -->
-        <div id="bonusWordTiles" class="bonus-word-tiles"></div>
-        <!-- لایه ۳ — قرص جواهرِ پاداش -->
-        <div id="bonusRewardPill" class="bonus-reward-pill">
-          <span id="bonusPiggyReward" class="bonus-piggy-reward"></span>
-          <span id="bonusWordScore" class="bonus-word-score"></span>
-        </div>
-      </div>
     </main>
 
     <!-- ================= CARVED PERSEPOLIS PLINTH (beneath the board) ================= -->

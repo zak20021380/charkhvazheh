@@ -647,8 +647,8 @@ function playMatchSequence(matches, depth) {
     }
     lockBoardInput();
 
-    // ضربه ۱ — قفل و هاله روی کاشی‌ها. بنر متنیِ پایین تخته برای واژه‌های هدف
-    // و خزانه حذف شده است؛ فقط واژه‌ی خزانه پیل شناورِ پرواز به قلک می‌گیرد.
+    // ضربه ۱ — قفل و هاله روی کاشی‌ها. هیچ متن واژه‌ای روی تخته یا پایین آن
+    // ساخته نمی‌شود؛ واژه‌ی خزانه فقط چیپ پذیرش را زیر پیل خزانه‌ی HUD می‌گیرد.
     if (!info.isTargetWord && typeof showWordShowcase === 'function') {
       showWordShowcase(displayWord(match.word), info, match);
     }
@@ -672,15 +672,9 @@ function playMatchSequence(matches, depth) {
       if (info.isNewTarget) SFX.targetChime(info.combo, 0);
       triggerHaptic(info.isNewTarget ? 'success' : 'light');   // واژه‌ی هدف یا واژه‌ی جایزه
 
-      // ستایش واژه‌ی هدف: هر واژه‌ی معمای تازه (۳، ۴ و ۵+ حرفی) روبان می‌گیرد.
-      // واژه‌ی خزانه هیچ متنی نمی‌گیرد و فقط زنجیره‌ی پیاپی را می‌شکند.
-      if (info.isTargetWord) {
-        if (info.isNewTarget && typeof showTargetPraise === 'function') {
-          showTargetPraise(registerTargetWordSolved(match.word));
-        }
-      } else {
-        registerNonTargetWord();
-      }
+      // واژه‌ی هدف هیچ پاپ‌آپ/بنر/روبان متنی نمی‌گیرد (صفر متن)؛ فقط زنجیره‌ی
+      // پیاپی واژه‌های هدف نگه داشته می‌شود. واژه‌ی خزانه زنجیره را می‌شکند.
+      if (!info.isTargetWord) registerNonTargetWord();
 
       shatterMatchedCells(match.cells, () => {
         match.cells.forEach(cell => {
