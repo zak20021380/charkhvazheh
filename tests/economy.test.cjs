@@ -738,18 +738,20 @@ test('کشف حرف deducts 40 coins, reveals 1–2 clue letters, and never solv
     assert.equal(slot.textContent, clueIndices.includes(i) ? 'درخت'[i] : '');
   });
 
+  // Pass 1 moves to the second unfound word instead of piling more letters onto the first.
   g.run('triggerRevealWord()');
   assert.equal(g.run('state.coins'), 120);
-  assert.equal(g.run('state.revealedClues["درخت"].length'), 3, '4-letter word caps at three revealed letters');
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 2, 'first word waits for its Pass 2 turn');
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1, '3-letter word reveals one clue letter');
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.equal(g.run('state.levelScore'), 0);
   assert.equal(g.run('pendingVictory'), null);
 
-  // The first word is exhausted; the next tap moves to the next unfound target word.
+  // Pass 2 wraps back to the first word with the fewest passes.
   g.run('triggerRevealWord()');
   assert.equal(g.run('state.coins'), 80);
-  assert.equal(g.run('state.revealedClues["درخت"].length'), 3);
-  assert.equal(g.run('state.revealedClues["ابر"].length'), 1, '3-letter word reveals one clue letter');
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 3, '4-letter word caps at three revealed letters');
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1);
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.equal(g.run('state.levelScore'), 0);
   assert.equal(g.run('pendingVictory'), null);

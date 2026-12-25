@@ -1634,17 +1634,49 @@ function revealWordCost() {
   return typeof POWER_UP_COSTS === 'object' && POWER_UP_COSTS ? POWER_UP_COSTS.reveal : 40;
 }
 
-// نخستین واژه‌ی هدفِ کشف‌نشده که هنوز جای خالی برای حرف راهنما دارد
+// انتخاب نوبتی (Round-Robin / Breadth-First) واژه‌ی هدف بعدی برای «کشف حرف»:
+//   ۱) دور اول: نخستین واژه‌ی واجد شرایط که هنوز هیچ حرف راهنمایی ندارد.
+//   ۲) دورهای بعد: واژه‌ی واجد شرایط با کمترین تعداد دور آشکارسازی، به ترتیب
+//      سینی هدف؛ و هرگز همان واژه‌ی تپ قبلی تا وقتی گزینه‌ی دیگری وجود دارد.
 function nextClueTargetWord() {
   const words = state.targetWords || [];
+  const eligible = [];
+  const seen = new Set();
+
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
-    if (state.foundTargets.has(word)) continue;
-    if (state.claimedWords && state.claimedWords.has(normalizeWord(word))) continue;
+    const key = normalizeWord(String(word || ''));
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    if (state.foundTargets && (state.foundTargets.has(word) || state.foundTargets.has(key))) continue;
+    if (state.claimedWords && state.claimedWords.has(key)) continue;
     const revealed = revealedClueIndices(word);
-    if (revealed.length < Math.max(0, word.length - 1)) return word;
+    const maxReveal = Math.max(0, key.length - 1);
+    if (revealed.length >= maxReveal) continue;
+    eligible.push({
+      word,
+      key,
+      index: i,
+      clues: revealed.length,
+      passes: revealedCluePassCount(word)
+    });
   }
-  return null;
+
+  if (!eligible.length) return null;
+
+  // دور اول: واژه‌های بدون هیچ حرف راهنما، به ترتیب سینی هدف
+  const unrevealed = eligible.find(item => item.clues === 0);
+  if (unrevealed) return unrevealed.word;
+
+  // دورهای بعد: کمترین تعداد دور آشکارسازی، سپس ترتیب سینی هدف
+  eligible.sort((a, b) => a.passes - b.passes || a.index - b.index);
+
+  // هرگز همان واژه‌ی تپ قبلی را پشت‌سرهم انتخاب نکن (اگر گزینه‌ی دیگری هست)
+  const lastKey = state.lastRevealedClueWord || null;
+  if (lastKey && eligible.length > 1 && eligible[0].key === lastKey) {
+    return eligible[1].word;
+  }
+  return eligible[0].word;
 }
 
 // انتخاب متوازنِ اندیس‌های تازه: ۳ حرفی ⇒ ۱ حرف، ۴/۵ حرفی ⇒ تا ۲ حرف
@@ -1671,7 +1703,7 @@ function triggerRevealWord() {
   // تخته در حال انیمیشن/قفل است ⇒ ضربه نادیده گرفته می‌شود
   if (state.mode !== 'IDLE' || state.inputLocked) return;
 
-  // نخستین واژه‌ی هدفِ کشف‌نشده که هنوز حرف راهنمای بازنشده دارد
+  // واژه‌ی هدفِ بعدی طبق چرخش نوبتی (Round-Robin) روی واژه‌های واجد شرایط
   const word = nextClueTargetWord();
   if (!word) {
     showToast('همه‌ی حروف راهنمای این مرحله باز شده‌اند', 'info');
@@ -1706,6 +1738,7 @@ function triggerRevealWord() {
     state.revealedClues = {};
   }
   state.revealedClues[key] = already.concat(picks).sort((a, b) => a - b).slice(0, maxTotal);
+  state.lastRevealedClueWord = key;
   flushProgress();   // حروف راهنمای تازه و سکه‌ی کسرشده بی‌درنگ روی دیسک می‌نشینند
 
   // فقط خانه‌های تازه‌روشده‌ی همان واژه در سینی هدف روشن و جشن می‌شوند؛

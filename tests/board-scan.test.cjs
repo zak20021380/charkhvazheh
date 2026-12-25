@@ -495,7 +495,7 @@ test('کشف حرف reveals two clue letters for 4- and 5-letter targets and alw
   }
 });
 
-test('کشف حرف moves to the next unfound target word once the first word has no revealable clue slots', () => {
+test('کشف حرف distributes clues round-robin across unfound target words and wraps to Pass 2', () => {
   const g = game();
   const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
   g.sandbox.testMatrix = matrix;
@@ -516,29 +516,153 @@ test('کشف حرف moves to the next unfound target word once the first word ha
     pulseStageClearCard = () => {};
     pendingVictory = null;`);
 
+  // Pass 1: each unfound word gets its first clue before any word gets a second.
   g.run('triggerRevealWord()');
-  g.run('triggerRevealWord()');
-  assert.equal(g.run('state.coins'), 120);
-  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
-  assert.equal(g.run('state.revealedClues["درخت"]'), undefined, 'second word waits until the first is exhausted');
+  assert.equal(g.run('state.coins'), 160);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1);
+  assert.equal(g.run('state.revealedClues["درخت"]'), undefined, 'second word waits for its Pass 1 turn');
 
   g.run('triggerRevealWord()');
-  assert.equal(g.run('state.coins'), 80);
-  assert.equal(g.run('state.revealedClues["ابر"].length'), 2);
-  assert.equal(g.run('state.revealedClues["درخت"].length'), 2, 'next unfound target word receives the clues');
+  assert.equal(g.run('state.coins'), 120);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1, 'first word is not piled on while the second has zero clues');
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 2, 'second unfound target word receives its first clues');
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.equal(g.run('state.levelScore'), 0);
   assert.equal(g.run('pendingVictory'), null);
 
+  // Pass 2 wraps back to the first word (fewest passes), then finishes the second.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 80);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2, 'first word receives its Pass 2 reveal');
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 2);
+  assert.ok(g.run('state.revealedClues["ابر"].length < "ابر".length'), 'one letter always remains hidden');
+
   g.run('triggerRevealWord()');
   assert.equal(g.run('state.coins'), 40);
-  assert.equal(g.run('state.revealedClues["درخت"].length'), 3);
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 3, 'second word finishes its Pass 2 reveal');
+  assert.ok(g.run('state.revealedClues["درخت"].length < "درخت".length'), 'one letter always remains hidden');
 
   g.run('triggerRevealWord()');
   assert.equal(g.run('state.coins'), 40, 'no charge once every target word has no revealable slots');
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.equal(g.run('state.levelScore'), 0);
   assert.equal(g.run('pendingVictory'), null);
+  const toasts = g.run('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');
+});
+
+test('کشف حرف spreads three unfound target words across Pass 1 and wraps cleanly into Pass 2', () => {
+  const g = game();
+  const matrix = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 5;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 300; state.levelScore = 0;
+    state.targetWords = ['درخت', 'ابر', 'باران'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = {};
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    pendingVictory = null;`);
+
+  const clueCounts = () => g.json(`state.targetWords.map(word => (state.revealedClues[word] || []).length)`);
+
+  // Pass 1: Word 1 → Word 2 → Word 3, one word per tap.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 260);
+  assert.deepEqual(clueCounts(), [2, 0, 0], 'tap 1 reveals only in Word 1');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 220);
+  assert.deepEqual(clueCounts(), [2, 1, 0], 'tap 2 skips Word 1 and reveals in Word 2');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 180);
+  assert.deepEqual(clueCounts(), [2, 1, 2], 'tap 3 skips Word 1 and Word 2 and reveals in Word 3');
+
+  // Pass 2: wraps back to Word 1, then Word 2, then Word 3.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 140);
+  assert.deepEqual(clueCounts(), [3, 1, 2], 'tap 4 wraps to Pass 2 on Word 1');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 100);
+  assert.deepEqual(clueCounts(), [3, 2, 2], 'tap 5 gives Word 2 its Pass 2 reveal');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 60);
+  assert.deepEqual(clueCounts(), [3, 2, 4], 'tap 6 gives Word 3 its Pass 2 reveal');
+
+  // Never auto-solve: every word keeps at least one hidden letter.
+  const words = g.json('state.targetWords');
+  const counts = clueCounts();
+  words.forEach((word, i) => {
+    assert.ok(counts[i] > 0 && counts[i] < word.length, `${word}: ${counts[i]} of ${word.length} letters revealed`);
+  });
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.levelScore'), 0);
+  assert.equal(g.run('pendingVictory'), null);
+
+  // No eligible words remain ⇒ friendly toast and no charge.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 60, 'exhausted clues never charge coins');
+  const toasts = g.run('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');
+});
+
+test('کشف حرف prefers the fewest reveal passes and never repeats the same word twice in a row', () => {
+  const g = game();
+  const matrix = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 5;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 200; state.levelScore = 0;
+    state.targetWords = ['درخت', 'ابر', 'باران'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.revealedClues = { 'باران': [0, 1, 2], 'درخت': [0, 1], 'ابر': [0] };
+    state.lastRevealedClueWord = 'ابر';
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
+    fxGlow = () => {}; fxRing = () => {}; fxSparks = () => {}; fxShards = () => {}; fxConfetti = () => {};
+    SFX.victoryFanfare = () => {};
+    checkLevelCompletion = __originals.checkLevelCompletion;
+    scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {};
+    pendingVictory = null;`);
+
+  // باران has already had two passes; درخت and ابر have one each.
+  // ابر was just revealed, so the next tap must skip it and pick درخت (fewest passes).
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 160);
+  assert.equal(g.run('state.revealedClues["درخت"].length'), 3, 'fewest-pass word gets the reveal');
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1, 'last revealed word is skipped while another eligible word exists');
+  assert.equal(g.run('state.revealedClues["باران"].length'), 3, 'two-pass word waits for one-pass words');
+
+  // Next tap: ابر (one pass) is now the only one-pass word left.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 120);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 2, 'remaining one-pass word gets its second pass');
+  assert.equal(g.run('state.revealedClues["باران"].length'), 3);
+
+  // Next tap: باران finishes its second pass.
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 80);
+  assert.equal(g.run('state.revealedClues["باران"].length'), 4);
+  assert.ok(g.run('state.revealedClues["باران"].length < "باران".length'), 'one letter always remains hidden');
+
+  g.run('triggerRevealWord()');
+  assert.equal(g.run('state.coins'), 80, 'exhausted clues never charge coins');
   const toasts = g.run('window.__toasts');
   assert.equal(toasts.length, 1);
   assert.equal(toasts[0].msg, 'همه‌ی حروف راهنمای این مرحله باز شده‌اند');

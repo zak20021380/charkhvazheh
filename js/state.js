@@ -254,6 +254,8 @@ let state = {
   scoredSignatures: new Set(),
   // حروف راهنمای بازشده‌ی هر واژه‌ی هدف (کلید: واژه‌ی نرمال‌شده ← آرایه‌ی اندیس حروف)
   revealedClues: {},
+  // آخرین واژه‌ای که «کشف حرف» روی آن اعمال شد (برای چرخش نوبتی بدون تکرار پشت‌سرهم)
+  lastRevealedClueWord: null,
   // قفل یکتایی مرحله: هر واژه (بر اساس رشته‌ی نرمال‌شده) فقط یک‌بار پاداش می‌گیرد
   claimedWords: new Set(),
   // آمار مرحله جاری
@@ -374,6 +376,16 @@ function revealedClueIndices(word) {
   });
   out.sort((a, b) => a - b);
   return out.slice(0, maxReveal);
+}
+
+// شماره‌ی دورِ آشکارسازی حروف راهنما برای یک واژه‌ی هدف:
+// هر تپ ۱ حرف (واژه‌ی ۳ حرفی) یا حداکثر ۲ حرف (واژه‌ی ۴/۵ حرفی) روشن می‌کند،
+// پس تعداد دورها = سقفِ تعداد حروف بازشده تقسیم بر حروف هر تپ.
+function revealedCluePassCount(word) {
+  const key = normalizeWord(String(word || ''));
+  if (!key.length) return 0;
+  const perTap = key.length <= 3 ? 1 : 2;
+  return Math.ceil(revealedClueIndices(word).length / perTap);
 }
 
 // ۵.۲ — حافظه‌ی محلی (کش موقت تا اتصال Supabase)
@@ -1195,6 +1207,7 @@ function loadLevel(levelNum, nonce, options) {
       });
     }
     state.revealedClues = keptClues;
+    if (!sameStage) state.lastRevealedClueWord = null;
   } else {
     state.foundTargets = new Set();
     state.levelScore = 0;
@@ -1205,6 +1218,7 @@ function loadLevel(levelNum, nonce, options) {
     // مرحله‌ی تازه ⇒ تنها جایی که قفل یکتایی واژه‌ها پاک می‌شود
     state.claimedWords = new Set();
     state.revealedClues = {};
+    state.lastRevealedClueWord = null;
   }
 
   // مرحله‌ی تازه‌ی کمپین ⇒ واژه‌های هدفش وارد فهرست سرد شدن ۱۵ مرحله‌ای می‌شوند
