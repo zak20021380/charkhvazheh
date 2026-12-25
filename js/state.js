@@ -86,86 +86,130 @@ const AD_REWARD = 60;
 const AD_COOLDOWN_MS = 30000;
 const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 
-// ۴.۱ — طرح مرحله: شبکه، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
-//   منحنی سختی «موج اره‌ای» ۵ مرحله‌ای: قله در %۵==۰، نفس‌گیری در %۵==۱
-//   و افزایش تدریجی شمار واژه‌ها از ۲ تا ۶ در هر فصل.
-//   فصل ۱ (۱–۲۰)   ماد: ۳×۳ تا ۱۰ (قله‌ی ۴ واژه‌ای)، آغاز نرم ۴×۴ از ۱۱
-//   فصل ۲ (۲۱–۴۰)  هخامنشی: ۴×۴، از ۳ واژه تا نخستین ۵ واژه‌ای در ۳۵
-//   فصل ۳ (۴۱–۶۰)  ساسانی: آغاز ۵×۵ از ۴۱، نخستین واژه‌ی ۵ حرفی در ۴۳
-//   فصل ۴ (۶۱–۸۰)  افشاری: ۵×۵، از ۴ واژه تا نخستین ۶ واژه‌ای در ۷۵
-//   فصل ۵ (۸۱–۱۰۰) زند: قله‌های ۶ واژه‌ای و فینال ۱۰۰
-//   حلقه‌ی بی‌پایان (۱۰۱+): موج اره‌ای ۴ → ۶ واژه‌ای روی ۵×۵
+// ۴.۱ — طرح مرحله: شبکه‌ی مستطیلی، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
+//   منحنی پیشرفت نرم و پله‌ای: ۳×۳ → ۳×۴ → ۴×۴ → ۴×۵ → ۵×۵
+//   · تنها مرحله‌ی ۱ دو واژه‌ای است؛ از ۲ تا ۱۲۰ هر مرحله ۳ تا ۵ واژه دارد.
+//   · دو مرحله‌ی نخست هر شکل تازه با لغزش تک‌گامی ±۱ آغاز می‌شوند.
+//   · موج اره‌ای ۵ مرحله‌ای: نفس‌گیری در %۵==۱، قله در %۵==۰.
+//   · سقف مطلق: ۵ واژه و ۳ لغزش در همه‌ی مراحل (بدون دیوار ۶ واژه‌ای).
+//   پله ۱ (۱–۱۲)   ۳×۳: آموزش ۲ واژه‌ای، نخستین ۴ واژه‌ای در ۱۰، فینال ۱۲
+//   پله ۲ (۱۳–۲۴)  ۳×۴: نخستین واژه‌ی ۴ حرفی در ۱۴، فینال ۲۴
+//   پله ۳ (۲۵–۵۰)  ۴×۴: نخستین ۵ واژه‌ای در ۴۰، فینال ۵۰
+//   پله ۴ (۵۱–۷۵)  ۴×۵: نخستین واژه‌ی ۵ حرفی در ۵۲، فینال ۷۵
+//   پله ۵ (۷۶+)    ۵×۵: حلقه‌ی بی‌پایان با سقف ۵ واژه و ۳ لغزش
 function getLevelPlan(levelNum) {
   const lv = Math.max(1, Math.floor(levelNum));
+  const plan = (rows, cols, lengths, minShifts, maxShifts) =>
+    ({ rows, cols, gridSize: Math.max(rows, cols), lengths, minShifts, maxShifts });
 
-  // Dopamine hook, 3×3 graduation, then a velvet bridge to 4×4.
-  if (lv <= 10) {
-    if (lv <= 2) return { gridSize: 3, lengths: [3, 3], minShifts: 1, maxShifts: 1 };
-    if (lv === 3 || lv === 6) return { gridSize: 3, lengths: [3, 3], minShifts: 1, maxShifts: 2 };
-    if (lv === 4) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 1, maxShifts: 2 };
-    if (lv <= 9) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 2, maxShifts: 2 };
-    return { gridSize: 3, lengths: [3, 3, 3, 3], minShifts: 2, maxShifts: 3 };
-  }
-  if (lv <= 20) {
-    if (lv === 11) return { gridSize: 4, lengths: [3, 3], minShifts: 1, maxShifts: 1 };
-    if (lv === 12) return { gridSize: 4, lengths: [3, 4], minShifts: 1, maxShifts: 1 };
-    if (lv === 13) return { gridSize: 4, lengths: [3, 3, 4], minShifts: 1, maxShifts: 2 };
-    if (lv === 14) return { gridSize: 4, lengths: [3, 4, 3], minShifts: 2, maxShifts: 2 };
-    if (lv === 15) return { gridSize: 4, lengths: [3, 3, 4, 3], minShifts: 2, maxShifts: 2 };
-    if (lv === 16) return { gridSize: 4, lengths: [3, 4, 3], minShifts: 2, maxShifts: 2 };
-    if (lv === 17) return { gridSize: 4, lengths: [3, 4, 4], minShifts: 2, maxShifts: 2 };
-    if (lv === 18) return { gridSize: 4, lengths: [4, 3, 4], minShifts: 2, maxShifts: 2 };
-    if (lv === 19) return { gridSize: 4, lengths: [3, 4, 3, 4], minShifts: 2, maxShifts: 2 };
-    return { gridSize: 4, lengths: [3, 4, 4, 3], minShifts: 2, maxShifts: 3 };
+  // پله ۱ — ۳×۳ (۹ خانه): مراحل ۱ تا ۱۲
+  if (lv <= 12) {
+    if (lv === 1) return plan(3, 3, [3, 3], 1, 1);
+    if (lv <= 4) return plan(3, 3, [3, 3, 3], 1, 1);
+    if (lv === 5) return plan(3, 3, [3, 3, 3], 1, 2);
+    if (lv === 6) return plan(3, 3, [3, 3, 3], 1, 1);
+    if (lv <= 9) return plan(3, 3, [3, 3, 3], 1, 2);
+    if (lv === 10) return plan(3, 3, [3, 3, 3, 3], 1, 2);
+    if (lv === 11) return plan(3, 3, [3, 3, 3], 1, 1);
+    return plan(3, 3, [3, 3, 3, 3], 2, 2);
   }
 
-  // Flow Channel: only the active lever rises within each five-level heartbeat.
-  if (lv <= 40) {
-    const lengths = lv % 5 === 1
-      ? (lv >= 36 ? [4, 4, 4] : lv >= 31 ? [4, 3, 4] : [3, 4, 4])
-      : lv === 35 ? [3, 4, 4, 3, 4]
-      : lv === 40 ? [4, 4, 3, 4, 4]
-      : lv === 22 ? [3, 4, 4, 3]
-      : lv === 23 ? [4, 4, 3, 4]
-      : [4, 4, 4, 4];
-    const peak = lv === 30 || lv === 40;
-    return { gridSize: 4, lengths, minShifts: peak ? 3 : 2, maxShifts: lv % 5 === 1 ? 2 : 3 };
+  // پله ۲ — ۳×۴ (۱۲ خانه): مراحل ۱۳ تا ۲۴
+  if (lv <= 24) {
+    if (lv === 13) return plan(3, 4, [3, 3, 3], 1, 1);
+    if (lv === 14) return plan(3, 4, [3, 3, 4], 1, 1);
+    if (lv === 15) return plan(3, 4, [3, 4, 3], 1, 2);
+    if (lv === 16) return plan(3, 4, [3, 3, 3], 1, 1);
+    if (lv === 17) return plan(3, 4, [3, 3, 4], 1, 1);
+    if (lv === 18) return plan(3, 4, [3, 4, 4], 1, 2);
+    if (lv === 19) return plan(3, 4, [3, 4, 3, 4], 1, 2);
+    if (lv === 20) return plan(3, 4, [3, 4, 4, 3], 2, 2);
+    if (lv === 21) return plan(3, 4, [3, 3, 4], 1, 1);
+    if (lv === 22) return plan(3, 4, [3, 4, 4], 1, 2);
+    if (lv === 23) return plan(3, 4, [3, 4, 4, 3], 1, 2);
+    return plan(3, 4, [3, 4, 4, 4], 2, 2);
   }
-  if (lv <= 60) {
-    const lengths = lv === 41 ? [3, 4, 4]
-      : lv === 42 ? [4, 4, 4]
-      : lv === 43 ? [4, 4, 5]
-      : lv === 44 ? [3, 4, 4, 5]
-      : lv === 45 ? [4, 5, 4, 5]
-      : lv % 5 === 1 ? (lv === 51 ? [5, 4, 5] : [4, 5, 4])
-      : lv === 50 ? [3, 4, 5, 4, 4]
-      : lv === 55 ? [4, 4, 5, 4, 5]
-      : lv === 60 ? [4, 5, 4, 5, 4]
-      : lv % 5 === 2 ? [4, 4, 5, 4]
-      : lv % 5 === 3 && lv < 58 ? [4, 5, 4, 4]
-      : [4, 5, 4, 5];
-    const peak = lv >= 50 && lv % 5 === 0;
-    return { gridSize: 5, lengths, minShifts: lv === 41 ? 1 : peak ? 3 : 2,
-      maxShifts: peak || lv === 45 || (lv >= 46 && lv % 5 !== 1) ? 3 : 2 };
+
+  // پله ۳ — ۴×۴ (۱۶ خانه): مراحل ۲۵ تا ۵۰
+  if (lv <= 50) {
+    if (lv === 25) return plan(4, 4, [3, 3, 4], 1, 1);
+    if (lv === 26) return plan(4, 4, [3, 4, 4], 1, 1);
+    if (lv === 27) return plan(4, 4, [3, 4, 4], 1, 2);
+    if (lv === 28) return plan(4, 4, [3, 4, 4, 3], 1, 2);
+    if (lv === 29) return plan(4, 4, [4, 3, 4, 3], 2, 2);
+    if (lv === 30) return plan(4, 4, [3, 4, 4, 4], 2, 2);
+    const mod = lv % 5;
+    if (mod === 1) {
+      return lv <= 36
+        ? plan(4, 4, [3, 4, 4], 1, 1)
+        : plan(4, 4, [4, 4, 4], 1, 2);
+    }
+    if (mod === 2) {
+      return lv <= 37
+        ? plan(4, 4, [3, 4, 4, 3], 1, 2)
+        : plan(4, 4, [3, 4, 4, 4], 2, 2);
+    }
+    if (mod === 3) {
+      return lv <= 38
+        ? plan(4, 4, [3, 4, 4, 4], 2, 2)
+        : plan(4, 4, [4, 4, 4, 4], 2, 2);
+    }
+    if (mod === 4) {
+      return lv <= 39
+        ? plan(4, 4, [4, 4, 4, 4], 2, 2)
+        : plan(4, 4, [4, 4, 4, 4], 2, 3);
+    }
+    if (lv === 35) return plan(4, 4, [4, 4, 4, 4], 2, 3);
+    if (lv === 40) return plan(4, 4, [3, 4, 4, 4, 3], 2, 2);
+    if (lv === 45) return plan(4, 4, [3, 4, 4, 4, 4], 2, 3);
+    return plan(4, 4, [4, 4, 4, 4, 4], 2, 3);
   }
-  if (lv <= 80) {
-    const breather = lv % 5 === 1;
-    const peak = lv % 5 === 0;
-    const lengths = breather
-      ? (lv === 61 || lv === 71 ? [3, 4, 5, 4] : [4, 4, 5, 4])
-      : lv === 75 ? [3, 4, 5, 4, 4, 5]
-      : lv === 80 ? [4, 4, 5, 4, 5, 4]
-      : lv === 65 ? [4, 5, 5, 4, 5]
-      : lv === 70 ? [5, 4, 5, 4, 5]
-      : [4, 5, 4, 5, 4];
-    return { gridSize: 5, lengths, minShifts: breather ? 2 : 3, maxShifts: peak ? 4 : 3 };
+
+  // پله ۴ — ۴×۵ (۲۰ خانه): مراحل ۵۱ تا ۷۵
+  if (lv <= 75) {
+    if (lv === 51) return plan(4, 5, [3, 4, 4], 1, 1);
+    if (lv === 52) return plan(4, 5, [3, 4, 5], 1, 1);
+    if (lv === 53) return plan(4, 5, [4, 4, 5], 1, 2);
+    if (lv === 54) return plan(4, 5, [3, 4, 4, 5], 1, 2);
+    if (lv === 55) return plan(4, 5, [4, 4, 5, 4], 2, 2);
+    const mod = lv % 5;
+    if (mod === 1) {
+      return lv <= 61
+        ? plan(4, 5, [3, 4, 5], 1, 2)
+        : plan(4, 5, [4, 4, 5], 1, 2);
+    }
+    if (mod === 2) {
+      return lv <= 62
+        ? plan(4, 5, [3, 4, 4, 5], 2, 2)
+        : plan(4, 5, [4, 4, 5, 4], 2, 2);
+    }
+    if (mod === 3) {
+      return lv <= 63
+        ? plan(4, 5, [4, 4, 5, 4], 2, 2)
+        : plan(4, 5, [4, 5, 4, 5], 2, 3);
+    }
+    if (mod === 4) return plan(4, 5, [4, 5, 4, 5], 2, 3);
+    return lv <= 65
+      ? plan(4, 5, [3, 4, 5, 4, 4], 2, 3)
+      : plan(4, 5, [4, 4, 5, 4, 5], 2, 3);
   }
+
+  // پله ۵ — ۵×۵ (۲۵ خانه): مراحل ۷۶ به بعد
+  if (lv === 76) return plan(5, 5, [4, 4, 5], 1, 1);
+  if (lv === 77) return plan(5, 5, [3, 4, 5, 4], 1, 1);
+  if (lv === 78) return plan(5, 5, [4, 4, 5, 4], 2, 2);
+  if (lv === 79) return plan(5, 5, [4, 5, 4, 5], 2, 2);
+  if (lv === 80) return plan(5, 5, [4, 4, 5, 4, 5], 2, 3);
   const mod = lv % 5;
-  const lengths = mod === 1 ? [4, 5, 4, 5]
-    : mod === 0 ? [4, 5, 5, 4, 5, 5]
-    : mod === 2 ? [4, 4, 5, 4, 5]
-    : mod === 3 ? [4, 5, 4, 5, 5] : [5, 4, 5, 5, 4];
-  return { gridSize: 5, lengths, minShifts: mod === 0 ? 4 : 3, maxShifts: mod === 1 ? 3 : 4 };
+  if (mod === 1) {
+    return lv <= 91
+      ? plan(5, 5, [3, 4, 5, 4], 2, 2)
+      : plan(5, 5, [4, 4, 5, 4], 2, 2);
+  }
+  if (mod === 2) return plan(5, 5, [4, 5, 4, 5], 2, 2);
+  if (mod === 3) return plan(5, 5, [3, 4, 5, 4, 5], 2, 3);
+  if (mod === 4) return plan(5, 5, [4, 4, 5, 4, 5], 2, 3);
+  return plan(5, 5, [4, 5, 4, 5, 5], 3, 3);
 }
 
 // ۴.۱ب — نرمال‌سازی ابعاد تخته با سازگاری کامل با gridSize قدیمی:
@@ -757,7 +801,7 @@ function createTile(letter, r, c) {
  * ۵.۴ — مولد تضمین‌شده‌ی مرحله
  *   ۱) واژه‌های هدف تمیز در ردیف/ستون‌های جداگانه چیده می‌شوند
  *   ۲) خانه‌های خالی با حروف طبیعی فارسی پر می‌شوند
- *   ۳) برهم‌زدن حلقوی در بازه‌ی دقیق طرح مرحله (۱ حرکت برای مرحله‌های ۱–۲)،
+ *   ۳) برهم‌زدن حلقوی در بازه‌ی دقیق طرح مرحله (تک‌لغزشی برای آغاز هر شکل و نفس‌گیری‌ها)،
  *      هر تلاش از نسخه‌ی تمیز تخته آغاز می‌شود؛ لغزش‌ها روی هم انباشته نمی‌شوند
  *   چون هر جابجایی حلقوی وارون‌پذیر است، بازیکن همیشه می‌تواند با
  *   اعمال وارونِ همان حرکت‌ها (به ترتیب معکوس) تخته را حل کند.
@@ -1055,10 +1099,10 @@ function buildLevelBoard(levelNum, nonce, options) {
   const lengths = fittedLengths.length ? fittedLengths : [Math.min(3, nCols)];
   const minShifts = opts.minShifts != null ? opts.minShifts : basePlan.minShifts;
   const maxShifts = opts.maxShifts != null ? opts.maxShifts : basePlan.maxShifts;
-  // روی تخته‌های مربعی بدون بازنویسی، شیء طرح و آرایه‌ی lengths دقیقاً همان مرجع قبلی می‌ماند
-  const isSquarePlan = lengths === basePlan.lengths && minShifts === basePlan.minShifts &&
+  // بدون بازنویسی، شیء طرح و آرایه‌ی lengths دقیقاً همان مرجع قبلی می‌ماند
+  const usesBasePlan = lengths === basePlan.lengths && minShifts === basePlan.minShifts &&
     maxShifts === basePlan.maxShifts;
-  const plan = isSquarePlan ? basePlan : { lengths, minShifts, maxShifts, gridSize: N };
+  const plan = usesBasePlan ? basePlan : { lengths, minShifts, maxShifts, gridSize: N };
 
   const seed = levelSeed(levelNum, nonce);
   // واژه‌های هدف مرحله‌ی بلافاصله‌ی قبلی تکرار نمی‌شوند (اگر مرحله‌ای رد شده
@@ -1161,9 +1205,9 @@ function buildLevelBoard(levelNum, nonce, options) {
       restoreCells(cells, cleanSnapshot);
       moves.length = 0;
       applyTwoAxisScramble(N, rng, (axis, index, steps) => {
-        // The one-move onboarding boards must be solvable with a unit slide.
+        // One-shift onboarding/breather boards must be solvable with a ±1 unit slide.
         const unitSpan = axis === 'ROW' ? nCols : nRows;
-        applyMove(axis, index, plan.maxShifts === 1 && unitSpan === 4
+        applyMove(axis, index, plan.maxShifts === 1 && unitSpan > 2
           ? (steps % 2 ? 1 : unitSpan - 1) : steps);
       }, plan.minShifts, plan.maxShifts, nRows, nCols);
       const matches = scanLetterMatrix(cellsToLetterMatrix(cells)).length;

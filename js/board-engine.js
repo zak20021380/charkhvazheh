@@ -889,16 +889,19 @@ function rowHasDetectableWord(rowCells, word) {
 }
 
 // تعداد لغزش‌های برهم‌زدنِ وارون‌پذیر هنگام بازکاشت واژه‌های هدف (فقط کمپین):
-// Campaign total budget: 1 through L21, 2 at L22-40, 1 at L41-42,
-// then 2, except milestones divisible by 5 from L65 onward get 3.
-// چالش روزانه همیشه مسیر تک‌لغزشی قطعی خودش را حفظ می‌کند.
-function refillScrambleShiftCount() {
-  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return 1;
-  const lv = state.level;
-  if (lv <= 21) return 1;
-  if (lv <= 40) return 2;
-  if (lv <= 42) return 1;
-  return lv >= 65 && lv % 5 === 0 ? 3 : 2;
+// Daily always keeps its deterministic 1-shift path.
+// Campaign: 1 through L35 (all 3×3, all 3×4, early 4×4), 1 on the velvet
+// shape intros (L51–52, L76–77), and 2 everywhere else — never 3.
+function refillScrambleShiftCount(levelNum, isDaily) {
+  const daily = isDaily != null
+    ? !!isDaily
+    : (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive());
+  if (daily) return 1;
+  const raw = levelNum != null ? Number(levelNum) : Number(state.level);
+  const lv = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1;
+  if (lv <= 35) return 1;
+  if (lv === 51 || lv === 52 || lv === 76 || lv === 77) return 1;
+  return 2;
 }
 
 let lastRefillScrambleMoves = [];
