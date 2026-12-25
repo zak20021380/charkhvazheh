@@ -1208,12 +1208,13 @@ const vaultRuntime = {
 };
 
 // Win choreography (ms from the third word). The CSS in game.css follows these.
-const VAULT_DOOR_AT = 420;      // unlatch beat ends, the slab breaks away
-const VAULT_LOOT_AT = 1250;     // rewards rise inside the chamber
-const VAULT_OPEN_AT = 1300;     // the swing has settled
-const VAULT_COINS = 9;
-const VAULT_GEMS = 5;
-const VAULT_COIN_GAP = 55;
+// Three beats that never overlap: unlatch → door swing → reward pop-in.
+const VAULT_DOOR_AT = 240;      // unlatch beat ends, the door breaks away
+const VAULT_OPEN_AT = 880;      // the 620ms swing has cleared the frame
+const VAULT_LOOT_AT = 880;      // only then do the rewards pop in
+const VAULT_COINS = 5;          // claim burst: 8 particles in total
+const VAULT_GEMS = 3;
+const VAULT_COIN_GAP = 110;
 const VAULT_COIN_FLIGHT = 640;
 const VAULT_BURST_MS = VAULT_COIN_GAP * (VAULT_COINS - 1) + VAULT_COIN_FLIGHT;
 const VAULT_RESULT_DELAY = 950; // after the last coin lands
@@ -1297,6 +1298,7 @@ function vaultReset() {
   vaultRuntime.lastWord = null;
   vaultRuntime.claiming = false;
   vaultClearParticles();
+  if (typeof thawBoardLoop === 'function') thawBoardLoop();
   const game = vaultGameScreen();
   if (game && game.classList) {
     game.classList.remove('is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open',
@@ -1322,6 +1324,9 @@ function vaultActivate(foundCount, status) {
   const game = vaultGameScreen();
   if (!game || !game.classList) return;
   game.classList.add('is-daily-vault');
+  // decode the treasury bitmap during play, not on the opening frame
+  const art = vaultEl('vaultTreasuryArt');
+  if (art && typeof art.decode === 'function') art.decode().catch(() => {});
   vaultWatchSockets();
   vaultAlignSockets();
   const count = Math.max(0, Math.min(3, Math.floor(Number(foundCount) || 0)));
@@ -1332,6 +1337,7 @@ function vaultActivate(foundCount, status) {
     if (handle && handle.classList) handle.classList.add('is-unlatched');
     game.classList.add('is-vault-open', 'is-vault-instant');
     vaultRuntime.opened = true;
+    if (typeof freezeBoardLoop === 'function') freezeBoardLoop();
   }
   if (typeof game.offsetWidth === 'number') void game.offsetWidth;
 }
@@ -1387,12 +1393,21 @@ function scheduleDailyVaultVictory() {
     if (typeof triggerHaptic === 'function') triggerHaptic('heavy');
   };
   const settle = () => {
-    if (game && game.classList) game.classList.add('is-vault-open');
+    if (game && game.classList) {
+      game.classList.add('is-vault-open');
+      // the swing is over: drop its will-change / containment hints
+      game.classList.remove('is-vault-unlatching', 'is-vault-opening');
+    }
     vaultRuntime.opened = true;
     vaultRuntime.opening = false;
   };
 
-  // 1) Unlatch beat: plaque flare, gem, bolt, lever, tremor and seam beam.
+  // Nothing but the vault may paint from here on: park both canvas loops.
+  if (typeof freezeBoardLoop === 'function') freezeBoardLoop();
+  if (typeof fxReset === 'function') fxReset();
+  if (typeof resetCombo === 'function') resetCombo();   // fever glow loops behind the door
+
+  // 1) Unlatch beat: plaque pop, gem, third bolt, lever and seam gleam.
   if (game && game.classList) game.classList.add('is-vault-unlatching');
   if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultUnlatch === 'function') {
     SFX.playVaultUnlatch();
@@ -1407,10 +1422,10 @@ function scheduleDailyVaultVictory() {
     });
     return true;
   }
-  // 2) Weighted 3D swing → 3) treasure showcase. No modal until the claim.
+  // 2) Door swing-away → 3) treasure showcase. No modal until the claim.
   beat(VAULT_DOOR_AT, swing);
-  beat(VAULT_LOOT_AT, vaultShowLoot);
   beat(VAULT_OPEN_AT, settle);
+  beat(VAULT_LOOT_AT, vaultShowLoot);
   return true;
 }
 
@@ -1449,7 +1464,12 @@ function vaultShowLoot() {
   if (!reward || !game || !game.classList) return false;
   game.classList.add('is-vault-reward');
   const button = vaultEl(reward.claimed ? 'vaultResultBtn' : 'vaultClaimBtn');
-  if (button && typeof button.focus === 'function') button.focus({ preventScroll: true });
+  if (button && typeof button.focus === 'function') {
+    // focusing now would force a style flush on top of the one this frame already owes
+    const focus = () => button.focus({ preventScroll: true });
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
+    else focus();
+  }
   return true;
 }
 
@@ -1552,11 +1572,7 @@ function vaultCollectCoins(paid, calm) {
     }
     vaultLater(() => {
       show(paid.coinsBefore + Math.round(paid.coins * (i + 1) / VAULT_COINS));
-      if (coinBox && coinBox.classList) {
-        coinBox.classList.remove('is-vault-receiving');
-        void coinBox.offsetWidth;
-        coinBox.classList.add('is-vault-receiving');
-      }
+      if (typeof restartAnimationClass === 'function') restartAnimationClass(coinBox, 'is-vault-receiving');
       if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultCoinClink === 'function') {
         SFX.playVaultCoinClink(i);
       }

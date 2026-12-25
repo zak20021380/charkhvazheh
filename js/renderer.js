@@ -3454,7 +3454,8 @@ const boardLoop = {
   raf: 0,
   settleFrames: 0,
   lastNow: 0,
-  levelKey: ''
+  levelKey: '',
+  frozen: false   // Daily vault opening: the board is never repainted behind the door
 };
 
 // لایه‌های مسدودکننده‌ای که تخته را می‌پوشانند (مودال‌های .q-modal + پیروزی/راهنما)
@@ -3516,8 +3517,22 @@ function boardMotionActive() {
   return false;
 }
 
+// The vault door hides the board while it swings (and stays open afterwards),
+// so the loop is parked outright until the vault is reset.
+function freezeBoardLoop() {
+  if (boardLoop.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(boardLoop.raf);
+  boardLoop.raf = 0;
+  boardLoop.frozen = true;
+}
+
+function thawBoardLoop() {
+  if (!boardLoop.frozen) return;
+  boardLoop.frozen = false;
+  wakeBoardLoop();
+}
+
 function scheduleBoardRender() {
-  if (boardLoop.raf) return;
+  if (boardLoop.raf || boardLoop.frozen) return;
   boardLoop.raf = requestAnimationFrame(renderBoardFrame);
 }
 
@@ -3529,6 +3544,7 @@ function wakeBoardLoop() {
 
 function renderBoardFrame(now) {
   boardLoop.raf = 0;
+  if (boardLoop.frozen) return;
 
   // پشتِ پرده‌ی مودال یا در پس‌زمینه هیچ فریمی کشیده نمی‌شود؛ هنگام باز شدن
   // دوباره، closeModal/visibilitychange یک فریم تمیز می‌گیرند.

@@ -1859,29 +1859,34 @@ test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
 
-  // Word 3 → bolt #3 retracts + side lever unlatches; door swing waits 420ms.
+  // Word 3 → bolt #3 retracts + side lever unlatches; door swing waits 240ms.
   g.settleWord(targets[2], 2, 3, true);
   assert.equal(g.unlocked(), '3');
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, true, true]);
   assert.equal(g.hasClass('vaultHandle', 'is-unlatched'), true, 'side lever unlatches on unlock');
-  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 420ms unlatch beat');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 240ms unlatch beat');
   assert.equal(g.hasClass('game-screen', 'is-vault-unlatching'), true, 'unlatch beat starts at once');
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'victory modal waits for the vault sequence');
 
-  // 420ms → 3D door swing begins.
-  g.tick(419);
-  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'unlatch beat lasts 420ms');
+  assert.equal(g.run('boardLoop.frozen'), true, 'board canvas is parked the instant the sequence starts');
+
+  // 240ms → the door swings away.
+  g.tick(239);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'unlatch beat lasts 240ms');
   g.tick(1);
-  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true, 'door swing starts after 420ms');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true, 'door swing starts after 240ms');
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
 
-  // 1250ms → rewards rise inside the chamber; 1300ms → the door has settled.
-  g.tick(830);
-  assert.equal(g.hasClass('game-screen', 'is-vault-reward'), true, 'reward showcase appears');
+  // 880ms → the door has cleared; only then do the rewards pop in.
+  g.tick(639);
+  assert.equal(g.hasClass('game-screen', 'is-vault-reward'), false, 'rewards wait for the door');
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
-  g.tick(50);
-  assert.equal(g.hasClass('game-screen', 'is-vault-open'), true, 'vault is fully open at 1300ms');
+  g.tick(1);
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), true, 'vault is fully open at 880ms');
+  assert.equal(g.hasClass('game-screen', 'is-vault-reward'), true, 'reward showcase appears');
+  assert.equal(g.hasClass('game-screen', 'is-vault-unlatching'), false, 'swing hints are dropped');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'swing hints are dropped');
 
   // The open vault stays center-stage: no modal until the player claims.
   g.tick(10000);
@@ -1909,7 +1914,7 @@ test('leaving Daily for Campaign clears every vault class, bolt, lever and pendi
   g.settleWord(targets[2], 2, 3, true);
 
   // Start the 3D swing, then exit mid-sequence (before the rewards appear).
-  g.tick(420);
+  g.tick(240);
   assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true);
   assert.ok(g.run('vaultRuntime.timers.length') > 0, 'door timers are pending');
 
@@ -1924,6 +1929,7 @@ test('leaving Daily for Campaign clears every vault class, bolt, lever and pendi
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [false, false, false], 'all bolts lock again');
   assert.equal(g.hasClass('vaultHandle', 'is-unlatched'), false, 'lever resets');
   assert.equal(g.run('vaultRuntime.timers.length'), 0, 'pending vault timers are cancelled');
+  assert.equal(g.run('boardLoop.frozen'), false, 'Campaign board paints again');
 
   // Advancing time after exit must never open the Daily result modal.
   g.tick(3000);
@@ -1992,19 +1998,31 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultHandle', 'vaultBolt1', 'vaultBolt2', 'vaultBolt3']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} exists in index.html`);
   }
-  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-mouth,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-mouth\s*\{[^}]*perspective:\s*1100px/s);
+  assert.match(css, /:is\(\.is-vault-unlatching, \.is-vault-opening\) \.vault-mouth\s*\{[^}]*perspective:\s*1400px/s);
   assert.doesNotMatch(css, /#game-screen\.is-daily-vault \.vault-mouth\s*\{[^}]*perspective/s, 'no 3D during play');
-  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transition:\s*transform 880ms cubic-bezier\(0\.55, 0\.05, 0\.25, 1\)/s);
-  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(108deg\)[^}]*transform-style:\s*preserve-3d/s);
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transform-origin:\s*right center;/s);
+  assert.match(css, /\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(92deg\);[^}]*opacity:\s*0;[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none/s);
+  assert.match(css, /\.is-vault-opening \.vault-door\s*\{[^}]*contain:\s*layout paint;[^}]*transform 620ms cubic-bezier\(0\.25, 0\.85, 0\.3, 1\)/s);
+  assert.doesNotMatch(css, /preserve-3d/, 'the swinging layer is flat');
   assert.match(css, /#game-screen\.is-daily-vault \.vault-bolt\.is-unlocked \.vault-bolt-piston\s*\{[^}]*transform:\s*translateX\(10px\)/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-chamber\s*\{[^}]*pointer-events:\s*none;[^}]*visibility:\s*hidden;[^}]*opacity:\s*0;/s);
   assert.match(css, /#game-screen\.is-daily-vault\[data-vault-unlocked="2"\] \.vault-seam-leak/);
-  assert.match(css, /@keyframes vaultRaysSpin\s*\{[\s\S]*?rotate\(360deg\)/);
   assert.doesNotMatch(css, /locked-fail/, 'no lockout styling remains');
   assert.doesNotMatch(html, /dailyMoveTrack|vaultDial|۱۲ حرکت/, 'no bottom wheel drawer or move-limit copy');
   assert.match(css, /backface-visibility:\s*hidden/);
-  assert.match(css, /transform-origin:\s*right center/);
+  assert.doesNotMatch(css, /\.vault-cabinet[^{}]*\{[^}]*(transform|animation)\s*:/s, 'the cabinet never shrinks, shifts or shakes');
   assert.match(css, /\.vault-loot,\s*\.vault-handle \{ display: none; \}/, 'Campaign never renders the reward showcase');
+
+  // mobile GPU budget: no backface slab, no blur filters, no looping light show
+  const vaultDom = html.slice(html.indexOf('id="vaultStage"'), html.indexOf('<!-- /.vault-cabinet -->'));
+  assert.ok(vaultDom.length > 1000);
+  assert.doesNotMatch(vaultDom, /<filter|feGaussianBlur|feDropShadow|backdrop-filter/);
+  assert.doesNotMatch(html, /vault-door-back|vault-door-edge|vault-mote|vault-rays/);
+  const golden = fs.readFileSync(path.join(__dirname, '..', 'css', 'daily-golden.css'), 'utf8');
+  const vaultCss = golden.slice(0, golden.indexOf('RESULT OVERLAY CHROME'));
+  assert.ok(vaultCss.length > 1000);
+  assert.doesNotMatch(vaultCss, /feTurbulence|feGaussianBlur|[^-]filter:\s*drop-shadow\(0 0/, 'no SVG-filter textures in the vault');
+  assert.doesNotMatch(golden, /vault[A-Za-z]*(Spin|Pulse)[^;{]*infinite/, 'the open treasury is static');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

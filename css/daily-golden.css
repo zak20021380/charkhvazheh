@@ -65,7 +65,7 @@
   --vg-deep: #8f6b24;
   --vstile: 28px;         /* equal door stiles either side keep the keypad dead-centre */
   --vhandle-w: 14px;
-  --vault-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.72 0 0 0 0 0.8 0 0 0 0 1 0.5 0 0 0 -0.17'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --vault-grain: repeating-linear-gradient(90deg, rgba(184, 204, 255, 0.05) 0 1px, transparent 1px 3px, rgba(184, 204, 255, 0.028) 3px 4px, transparent 4px 7px);
   padding-bottom: 14px;   /* room for the steel feet */
 }
 #game-screen.daily-mode .board-plinth { display: none; }
@@ -139,16 +139,6 @@
     inset 3px 0 5px -2px rgba(255, 214, 140, 0.16),
     0 4px 7px rgba(0, 0, 0, 0.85);
 }
-/* the slab's side: gold lip · brushed steel · gold lip, with 3 bolt bores */
-#game-screen.daily-mode .vault-door-edge {
-  background:
-    radial-gradient(circle at 50% 8%, #05080f 0 4px, #d4a94c 4.5px 5.5px, transparent 6px),
-    radial-gradient(circle at 50% 27%, #05080f 0 4px, #d4a94c 4.5px 5.5px, transparent 6px),
-    radial-gradient(circle at 50% 92%, #05080f 0 4px, #d4a94c 4.5px 5.5px, transparent 6px),
-    linear-gradient(180deg, rgba(255, 244, 205, 0.3), transparent 30%, rgba(0, 0, 0, 0.35)),
-    linear-gradient(90deg, #fdeeb4 0 2px, #8f6b24 2px 3.5px, #4b5c82 3.5px, #8fa0c4 50%, #2a3552 12.5px, #8f6b24 12.5px 14px, #f6dc93 14px);
-}
-
 /* — static hardware (bolts · hinges · feet) — never takes pointer events — */
 #game-screen.daily-mode .vault-outer {
   display: block;
@@ -179,7 +169,8 @@
   position: absolute;
   width: 20px;
   height: 20px;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+  border-radius: 50%;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
 }
 .vault-boss--tl { top: 3px; left: 3px; }
 .vault-boss--tr { top: 3px; right: 3px; }
@@ -223,7 +214,15 @@
   top: 100%;
   width: 54px;
   height: 11px;
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.75));
+}
+.vault-foot::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 8px;
+  height: 7px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
 }
 .vault-foot i {
   display: block;
@@ -450,7 +449,6 @@
 #game-screen.daily-mode .vault-bolt {
   width: 13px;
   height: 13px;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
 }
 #game-screen.daily-mode .vault-bolt::before {
   content: '';
@@ -458,9 +456,6 @@
   inset: -1.5px;
   clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
   background: linear-gradient(150deg, #fff0bd 0%, #d4a94c 42%, #6d4f17 100%);
-}
-#game-screen.daily-mode .vault-bolt.is-unlocked {
-  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.95));
 }
 #game-screen.daily-mode .vault-bolt-gem {
   border-radius: 0;
@@ -491,7 +486,6 @@
   border-radius: 5px;
   font-size: clamp(13.5px, 3.9vw, 14.5px);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='v' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.65 0 0 0 0 1 0.36 0 0 0 -0.13'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23v)'/%3E%3C/svg%3E"),
     radial-gradient(110% 130% at 50% 0%, rgba(52, 92, 190, 0.6), rgba(52, 92, 190, 0) 70%),
     linear-gradient(180deg, #0b1540 0%, #142558 55%, #0c1740 100%);
   box-shadow:
@@ -554,7 +548,6 @@
   width: 15px;
   height: 15px;
   display: block;
-  filter: drop-shadow(0 0 3px rgba(56, 217, 255, 0.8));
 }
 .diamond-jewel-pop b {
   font-size: 12px;
@@ -674,23 +667,31 @@
   aspect-ratio: 20 / 132;
   transform: translateY(-50%);
   pointer-events: none;
-  filter: drop-shadow(4px 5px 3px rgba(0, 0, 0, 0.7));
+}
+/* the lever's cast shadow (and, unlatched, its golden glow) */
+.vault-handle::before {
+  content: '';
+  position: absolute;
+  inset: 4% -35% -2% 5%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
 }
 .vault-handle svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .vault-handle .vh-grip {
-  transition: transform 340ms cubic-bezier(0.34, 1.45, 0.5, 1);   /* heavy clunk + settle */
+  transition: transform 210ms cubic-bezier(0.34, 1.45, 0.5, 1);   /* heavy clunk + settle */
 }
-.vault-handle .vh-jewel { fill: #1d3a86; transition: fill 320ms ease; }
+.vault-handle .vh-jewel { fill: #1d3a86; transition: fill 200ms ease; }
 .vault-handle .vh-hub {
   transform-origin: 10px 66px;
-  transition: transform 340ms cubic-bezier(0.34, 1.45, 0.5, 1);
+  transition: transform 210ms cubic-bezier(0.34, 1.45, 0.5, 1);
 }
 .vault-handle.is-unlatched .vh-hub { transform: rotate(135deg); }   /* key-turn */
 #game-screen.daily-mode[data-vault-unlocked="1"] .vault-handle .vh-grip { transform: translateY(1.5px); }
 #game-screen.daily-mode[data-vault-unlocked="2"] .vault-handle .vh-grip { transform: translateY(3px); }
 /* all three bolts clear: the lever drops and glows, ready for the door swing */
-#game-screen.daily-mode .vault-handle.is-unlatched {
-  filter: drop-shadow(0 0 5px rgba(255, 206, 92, 0.95)) drop-shadow(3px 4px 3px rgba(0, 0, 0, 0.6));
+#game-screen.daily-mode .vault-handle.is-unlatched::before {
+  inset: 0 -90%;
+  background: radial-gradient(closest-side, rgba(255, 206, 92, 0.7), rgba(255, 206, 92, 0.2) 60%, transparent);
 }
 #game-screen.daily-mode .vault-handle.is-unlatched .vh-grip { transform: translateY(7px); }
 .vault-handle.is-unlatched .vh-jewel { fill: #2fe09e; }
@@ -750,7 +751,7 @@
   height: 11px;
   border-radius: 2px;
   background: linear-gradient(180deg, #5a3f14 0%, #d4a94c 18%, #fff2c4 29%, #c79a45 42%, #8f6b24 66%, #4a3310 86%, #160f03 100%);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* … with a polished champagne chamfered nose */
 .vdb-bolt::before {
@@ -2504,44 +2505,14 @@
    Lives inside the open vault; `.is-vault-reward` reveals it.
    ================================================================ */
 
-/* — volumetric light spilling out of the chamber — */
+/* — warm light spilling out of the chamber: static, painted once — */
 .vault-bloom {
   position: absolute;
   inset: 0;
   z-index: 1;
-  overflow: hidden;
   pointer-events: none;
-  opacity: 0;
+  background: radial-gradient(70% 42% at 50% 40%, rgba(255, 220, 130, 0.36), rgba(245, 166, 35, 0.13) 55%, transparent);
 }
-.vault-bloom i { position: absolute; display: block; border-radius: 50%; }
-.vault-bloom-rays {
-  left: 50%;
-  top: 40%;
-  width: 190%;
-  aspect-ratio: 1 / 1;
-  transform: translate(-50%, -50%);
-  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 140, 0.34) 0 7deg, rgba(255, 214, 110, 0) 13deg 30deg);
-  -webkit-mask-image: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, 0.55) 42%, transparent 82%);
-  mask-image: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, 0.55) 42%, transparent 82%);
-}
-.vault-bloom-glow {
-  left: -10%;
-  right: -10%;
-  top: 8%;
-  height: 64%;
-  background: radial-gradient(closest-side, rgba(255, 220, 130, 0.42), rgba(245, 166, 35, 0.14) 55%, transparent);
-}
-/* delay = the moment the slab passes ~35° */
-#game-screen.is-daily-vault.is-vault-opening .vault-bloom { animation: vaultBloomIn 620ms ease-out 300ms both; }
-#game-screen.is-daily-vault.is-vault-open .vault-bloom { opacity: 1; }
-#game-screen.is-daily-vault:is(.is-vault-opening, .is-vault-open) .vault-bloom-rays { animation: vaultBloomSpin 32s linear infinite; }
-#game-screen.is-daily-vault:is(.is-vault-opening, .is-vault-open) .vault-bloom-glow { animation: vaultBloomPulse 2.4s ease-in-out infinite alternate; }
-@keyframes vaultBloomIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vaultBloomSpin {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
-}
-@keyframes vaultBloomPulse { from { opacity: 0.6; } to { opacity: 1; } }
 
 /* — the showcase — */
 #game-screen.is-daily-vault.is-vault-reward .vault-loot {
@@ -2560,17 +2531,17 @@
   background: radial-gradient(84% 52% at 50% 50%, rgba(14, 2, 7, 0.78), rgba(14, 2, 7, 0.36) 68%, transparent);
 }
 .vault-loot [hidden] { display: none !important; }
-.vault-loot > *, .vl-plaques > * { animation: vaultLootIn 440ms cubic-bezier(0.34, 1.5, 0.64, 1) both; }
-.vault-loot > .vl-medal { animation-delay: 80ms; }
+.vault-loot > *, .vl-plaques > * { animation: vaultLootIn 180ms cubic-bezier(0.34, 1.5, 0.64, 1) both; }
+.vault-loot > .vl-medal { animation-delay: 20ms; }
 .vault-loot > .vl-plaques { animation: none; }
-.vl-plaques > :nth-child(1) { animation-delay: 160ms; }
-.vl-plaques > :nth-child(2) { animation-delay: 240ms; }
-.vault-loot > .vl-actions { animation-delay: 340ms; }
+.vl-plaques > :nth-child(1) { animation-delay: 40ms; }
+.vl-plaques > :nth-child(2) { animation-delay: 70ms; }
+.vault-loot > .vl-actions { animation-delay: 100ms; }
 #game-screen.is-daily-vault.is-vault-instant .vault-loot * { animation-delay: 0ms; }
 #game-screen.is-daily-vault.is-vault-instant .vault-loot > *,
 #game-screen.is-daily-vault.is-vault-instant .vl-plaques > * { animation: none; }
 @keyframes vaultLootIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.82); }
+  from { opacity: 0; transform: scale(0.8); }
   to { opacity: 1; transform: none; }
 }
 
@@ -2638,7 +2609,8 @@
   box-shadow: 0 0 14px rgba(255, 196, 60, 0.6);
 }
 .vl-art--coin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.vl-art--gem svg { width: 46px; height: 42px; filter: drop-shadow(0 0 8px rgba(84, 214, 255, 0.75)); }
+.vl-art--gem { background: radial-gradient(closest-side, rgba(84, 214, 255, 0.6), rgba(84, 214, 255, 0.18) 65%, transparent); }
+.vl-art--gem svg { width: 46px; height: 42px; }
 .vl-amount {
   font-size: 25px;
   font-weight: 900;
@@ -2699,15 +2671,15 @@
   width: 46%;
   background: linear-gradient(100deg, transparent 10%, rgba(255, 255, 255, 0.7) 50%, transparent 90%);
   transform: translateX(-120%);
-  animation: vaultSheen 3.2s ease-in-out 900ms infinite;
+  animation: vaultSheen 1.4s ease-in-out 320ms 1;
   pointer-events: none;
 }
 @keyframes vaultSheen {
   0% { transform: translateX(-120%); }
-  40%, 100% { transform: translateX(260%); }
+  100% { transform: translateX(260%); }
 }
 .vl-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 #6e3d04, 0 4px 10px rgba(0, 0, 0, 0.5); }
-.vl-cta:disabled { cursor: default; filter: saturate(0.55) brightness(0.82); }
+.vl-cta:disabled { cursor: default; opacity: 0.6; }
 .vl-cta:disabled::after { content: none; }
 .vl-ghost {
   min-height: 42px;
@@ -2776,14 +2748,13 @@
   border: 2px solid #ffe08a;
   border-radius: 50%;
   background: #c4861a url("../assets/coin-cyrus.jpg") center / cover;
-  box-shadow: 0 0 10px rgba(255, 200, 70, 0.85);
 }
-.vault-fly--gem svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(84, 214, 255, 0.95)); }
+.vault-fly--gem { background: radial-gradient(closest-side, rgba(84, 214, 255, 0.55), transparent); }
+.vault-fly--gem svg { display: block; width: 100%; height: 100%; }
 #game-screen.daily-mode .coin-pill.is-vault-receiving { animation: vaultCoinPulse 320ms ease-out; }
 @keyframes vaultCoinPulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 208, 90, 0.95); }
-  40% { transform: scale(1.1); box-shadow: 0 0 18px 6px rgba(255, 208, 90, 0.85); }
-  100% { transform: scale(1); box-shadow: 0 0 6px 1px rgba(255, 208, 90, 0.35); }
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.12); }
 }
 
 /* — result card: two calm secondary buttons share one row — */
@@ -2803,9 +2774,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vault-loot > *, .vl-plaques > *, .vl-cta::after,
-  #game-screen.is-daily-vault .vault-bloom,
-  #game-screen.is-daily-vault .vault-bloom i,
   #game-screen.daily-mode .coin-pill.is-vault-receiving { animation: none !important; }
-  #game-screen.is-daily-vault.is-vault-opening .vault-bloom { opacity: 1; }
   .vl-gem-toast { transition: none; }
 }

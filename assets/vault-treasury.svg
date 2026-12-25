@@ -1,0 +1,332 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1320" viewBox="0 0 300 440">
+<defs>
+<radialGradient id="vtVelvet" cx="50%" cy="68%" r="75%"><stop offset="0" stop-color="#9a1a3a"/><stop offset="0.45" stop-color="#5c0a22"/><stop offset="1" stop-color="#22030d"/></radialGradient>
+<linearGradient id="vtWallL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0508"/><stop offset="0.7" stop-color="#2a0a14"/><stop offset="1" stop-color="#14040a"/></linearGradient>
+<linearGradient id="vtWallR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14040a"/><stop offset="0.3" stop-color="#2a0a14"/><stop offset="1" stop-color="#0b0508"/></linearGradient>
+<linearGradient id="vtCeil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050203"/><stop offset="1" stop-color="#1c060e"/></linearGradient>
+<linearGradient id="vtFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a0c"/><stop offset="0.4" stop-color="#1d0c08"/><stop offset="1" stop-color="#080304"/></linearGradient>
+<linearGradient id="vtTrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdeeb4"/><stop offset="0.3" stop-color="#d4a94c"/><stop offset="0.6" stop-color="#6d4c18"/><stop offset="0.85" stop-color="#e2b85c"/><stop offset="1" stop-color="#5f4514"/></linearGradient>
+<linearGradient id="vtGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset="0.3" stop-color="#f7cc55"/><stop offset="0.7" stop-color="#c4861a"/><stop offset="1" stop-color="#7a4a06"/></linearGradient>
+<linearGradient id="vtBarTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#f2c24e"/></linearGradient>
+<linearGradient id="vtBarFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8d46c"/><stop offset="0.45" stop-color="#d99a24"/><stop offset="1" stop-color="#8a5608"/></linearGradient>
+<linearGradient id="vtBarSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a96d10"/><stop offset="1" stop-color="#4f2f02"/></linearGradient>
+<radialGradient id="vtCoin" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#fff7cc"/><stop offset="0.42" stop-color="#f5c544"/><stop offset="0.8" stop-color="#c58a18"/><stop offset="1" stop-color="#8a5a08"/></radialGradient>
+<linearGradient id="vtBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0" stop-opacity="0"/><stop offset="0.55" stop-color="#ffd766" stop-opacity="0.1"/><stop offset="1" stop-color="#ffcf55" stop-opacity="0.42"/></linearGradient>
+<radialGradient id="vtGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe38a" stop-opacity="0.75"/><stop offset="0.45" stop-color="#f5a623" stop-opacity="0.28"/><stop offset="1" stop-color="#f5a623" stop-opacity="0"/></radialGradient>
+<radialGradient id="vtShade" cx="50%" cy="62%" r="68%"><stop offset="0.45" stop-color="#000000" stop-opacity="0"/><stop offset="0.8" stop-color="#000000" stop-opacity="0.38"/><stop offset="1" stop-color="#000000" stop-opacity="0.82"/></radialGradient>
+<linearGradient id="vtDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000" stop-opacity="0.8"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></linearGradient>
+<pattern id="vtTuft" width="26" height="26" patternUnits="userSpaceOnUse" x="46" y="58"><path d="M0 13L13 0L26 13L13 26Z" fill="none" stroke="#1a0208" stroke-opacity=".55" stroke-width="1.4"/><path d="M1 13L13 1L25 13" fill="none" stroke="#e0506e" stroke-opacity=".14" stroke-width=".8"/><circle cx="13" cy="0" r="1.3" fill="#e2b85c" opacity=".55"/><circle cx="0" cy="13" r="1.3" fill="#e2b85c" opacity=".55"/></pattern>
+<g id="vtCoinArt"><ellipse cy="2.4" rx="11" ry="7" fill="#5c3a04"/><ellipse rx="11" ry="7" fill="url(#vtCoin)" stroke="#6b4406" stroke-width=".7"/><ellipse rx="8.3" ry="5" fill="none" stroke="#7a4e08" stroke-width=".8" stroke-dasharray="1.1 1.2"/><path d="M-.6-3.4l1.6.2.2 1.3 2.6-.4 1.1-1 .3 4-1.2-1.2-2.7.7.9 2.4h-2l-.7-1.6-2.1 1.5-1.5-.5 2.5-2.4z" fill="#8a5a08"/><path d="M-8-2.6C-6-5.6-2-6.6 1-6.4" fill="none" stroke="#fffbe0" stroke-width=".9" stroke-linecap="round"/></g>
+<g id="vtSpark"><path d="M0-7C.7-2 2-.7 7 0C2 .7 .7 2 0 7C-.7 2-2 .7-7 0C-2-.7-.7-2 0-7Z" fill="#fffdf0"/></g>
+</defs>
+<rect width="300" height="440" fill="#0b0307"/>
+<path d="M0 0H300L254 58H46Z" fill="url(#vtCeil)"/>
+<path d="M0 0L46 58V330L0 440Z" fill="url(#vtWallL)"/>
+<path d="M300 0L254 58V330L300 440Z" fill="url(#vtWallR)"/>
+<path d="M0 440L46 330H254L300 440Z" fill="url(#vtFloor)"/>
+<rect x="46" y="58" width="208" height="272" fill="url(#vtVelvet)"/>
+<rect x="46" y="58" width="208" height="272" fill="url(#vtTuft)"/>
+<rect x="46" y="58" width="208" height="34" fill="url(#vtDrop)"/>
+<path d="M46 58h14v272H46zM254 58h-14v272h14z" fill="#000" opacity=".34"/>
+<g fill="none" stroke="url(#vtTrim)" stroke-width="1.6"><path d="M0 0L46 58M300 0L254 58M46 330L0 440M254 330L300 440"/><rect x="46" y="58" width="208" height="272" stroke-width="2.4"/></g>
+<g fill="none" stroke="#b98d3c" stroke-width="1" opacity=".55"><path d="M10 34L34 64V322L10 372ZM290 34L266 64V322L290 372Z"/></g>
+<path d="M22 101l5 9-5 9-5-9z" fill="url(#vtGold)" opacity=".7"/>
+<path d="M22 187l5 9-5 9-5-9z" fill="url(#vtGold)" opacity=".7"/>
+<path d="M22 273l5 9-5 9-5-9z" fill="url(#vtGold)" opacity=".7"/>
+<path d="M278 101l5 9-5 9-5-9z" fill="url(#vtGold)" opacity=".7"/>
+<path d="M278 187l5 9-5 9-5-9z" fill="url(#vtGold)" opacity=".7"/>
+<path d="M278 273l5 9-5 9-5-9z" fill="url(#vtGold)" opacity=".7"/>
+<path d="M92 330L48.5 440" stroke="#d4a94c" stroke-opacity=".2" fill="none"/>
+<path d="M150 330L150 440" stroke="#d4a94c" stroke-opacity=".2" fill="none"/>
+<path d="M208 330L251.5 440" stroke="#d4a94c" stroke-opacity=".2" fill="none"/>
+<path d="M36.8 352H263.2" stroke="#d4a94c" stroke-opacity=".18"/>
+<path d="M23.3 384H276.7" stroke="#d4a94c" stroke-opacity=".18"/>
+<path d="M80 330V176C80 132 120 116 150 86C180 116 220 132 220 176V330Z" fill="#1d020b" opacity=".62"/>
+<path d="M80 330V176C80 132 120 116 150 86C180 116 220 132 220 176V330" fill="none" stroke="url(#vtTrim)" stroke-width="4"/>
+<path d="M87 330V183C87 139 127 123 150 97.2C173 123 213 139 213 183V330" fill="none" stroke="#e9c46a" stroke-width="1" opacity=".75"/>
+<circle cx="150" cy="170" r="78" fill="url(#vtGlow)"/>
+<path d="M181 170L171.6 174.3L178.6 181.9L168.3 182.2L171.9 191.9L162.2 188.3L161.9 198.6L154.3 191.6L150 201L145.7 191.6L138.1 198.6L137.8 188.3L128.1 191.9L131.7 182.2L121.4 181.9L128.4 174.3L119 170L128.4 165.7L121.4 158.1L131.7 157.8L128.1 148.1L137.8 151.7L138.1 141.4L145.7 148.4L150 139L154.3 148.4L161.9 141.4L162.2 151.7L171.9 148.1L168.3 157.8L178.6 158.1L171.6 165.7Z" fill="url(#vtGold)" stroke="#4a2e03" stroke-width="1"/>
+<circle cx="150" cy="170" r="18" fill="#4a0718" stroke="#fdeeb4" stroke-width="1.2"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(0 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(30 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(60 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(90 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(120 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(150 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(180 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(210 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(240 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(270 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(300 150 170)"/>
+<ellipse cx="150" cy="160" rx="2.6" ry="6" fill="url(#vtGold)" transform="rotate(330 150 170)"/>
+<circle cx="150" cy="170" r="5.5" fill="url(#vtCoin)" stroke="#4a2e03" stroke-width=".8"/>
+<rect x="50" y="238" width="52" height="5" fill="url(#vtTrim)"/><rect x="53" y="243" width="46" height="7" fill="url(#vtDrop)"/>
+<rect x="198" y="238" width="52" height="5" fill="url(#vtTrim)"/><rect x="201" y="243" width="46" height="7" fill="url(#vtDrop)"/>
+<g stroke="#4a2e03" stroke-width=".9" fill="url(#vtGold)"><path d="M68 238l3-6c-9-5-10-19-1-25l2-4v-9l-4-5h16l-3 5v9l2 4c9 6 8 20-1 25l3 6z"/><path d="M83 196c10-2 13 9 3 15" fill="none" stroke="url(#vtTrim)" stroke-width="2.6"/></g>
+<g stroke="#4a2e03" stroke-width=".9" fill="url(#vtGold)"><path d="M214 238v-3l8-4v-9c-10-3-14-12-14-24h32c0 12-4 21-14 24v9l8 4v3z"/><ellipse cx="224" cy="198" rx="16" ry="3.4"/></g>
+<circle cx="76" cy="217" r="3.4" fill="#2f6bff"/><circle cx="224" cy="210" r="3.4" fill="#e0214a"/><circle cx="75" cy="216" r="1" fill="#fff"/><circle cx="223" cy="209" r="1" fill="#fff"/>
+<path d="M96 388L62 62H238L204 388Z" fill="url(#vtBeam)"/>
+<path d="M128 388L112 70H188L172 388Z" fill="url(#vtBeam)" opacity=".7"/>
+<ellipse cx="150" cy="372" rx="150" ry="74" fill="url(#vtGlow)"/>
+<ellipse cx="150" cy="370" rx="96" ry="7" fill="#000" opacity=".55"/>
+<g transform="translate(68 351)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(109 351)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(150 351)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(191 351)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(88.5 334)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(129.5 334)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(170.5 334)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(109 317)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(150 317)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(129.5 300)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H36L40 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H40L38 17H2Z" fill="url(#vtBarFace)"/><path d="M36 0L40 5L38 17L35 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="22" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M19 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H18.4" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<ellipse cx="52" cy="394" rx="54" ry="7" fill="#000" opacity=".55"/>
+<g transform="translate(5.5 375)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(36.5 375)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(67.5 375)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(21 358)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(52 358)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(36.5 341)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<ellipse cx="248" cy="394" rx="54" ry="7" fill="#000" opacity=".55"/>
+<g transform="translate(201.5 375)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(232.5 375)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(263.5 375)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(217 358)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(248 358)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<g transform="translate(232.5 341)" stroke="#5a3604" stroke-width=".7" stroke-linejoin="round"><path d="M4 0H26L30 5H0Z" fill="url(#vtBarTop)"/><path d="M0 5H30L28 17H2Z" fill="url(#vtBarFace)"/><path d="M26 0L30 5L28 17L25 12Z" fill="url(#vtBarSide)" opacity=".7"/><rect x="8" y="7.5" width="12" height="7" rx="1.5" fill="none" stroke="#7a4e08" stroke-width=".8"/><path d="M14 8.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="#7a4e08" stroke="none"/><path d="M5 6.4H13.8" stroke="#fffbe0" stroke-width="1" fill="none" opacity=".8"/></g>
+<ellipse cx="20" cy="411" rx="14" ry="6" fill="#000" opacity=".55"/>
+<use href="#vtCoinArt" transform="translate(18.6 408) rotate(3.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(19.4 404.4) rotate(-2.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(20.6 400.8) rotate(0.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(19.5 397.2) rotate(2) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(20.7 393.6) rotate(0.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(20.5 390) rotate(1.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(20.9 386.4) rotate(-2.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(19.6 382.8) rotate(1.7) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(20.6 379.2) rotate(-3.6) scale(1.1)"/>
+<ellipse cx="281" cy="408" rx="14" ry="6" fill="#000" opacity=".55"/>
+<use href="#vtCoinArt" transform="translate(281.5 405) rotate(-0.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(282.2 401.4) rotate(2.5) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(279.9 397.8) rotate(0.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(282.2 394.2) rotate(1.5) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(281.4 390.6) rotate(0.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(282.2 387) rotate(3.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(280.6 383.4) rotate(-1.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(281.9 379.8) rotate(-1.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(280 376.2) rotate(-1.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(280.8 372.6) rotate(-1.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(282.2 369) rotate(0.5) scale(1.1)"/>
+<ellipse cx="92" cy="377" rx="14" ry="6" fill="#000" opacity=".55"/>
+<use href="#vtCoinArt" transform="translate(92.6 374) rotate(3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(90.8 370.4) rotate(-1.8) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(92.2 366.8) rotate(0.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(91.8 363.2) rotate(-2.5) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(93.1 359.6) rotate(-3.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(91.6 356) rotate(-1.2) scale(1.1)"/>
+<ellipse cx="211" cy="375" rx="14" ry="6" fill="#000" opacity=".55"/>
+<use href="#vtCoinArt" transform="translate(211.5 372) rotate(3.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(211 368.4) rotate(-2.7) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(210.7 364.8) rotate(-1.7) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(210.6 361.2) rotate(-0.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(210.5 357.6) rotate(0.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(211.3 354) rotate(-2.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(212.1 350.4) rotate(-0.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(212 346.8) rotate(1.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(173.2 385.8) rotate(-32.1) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(147.8 387.7) rotate(-25.8) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(179.8 387.9) rotate(-24.9) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(122.3 389.3) rotate(-33.2) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(139.3 390.3) rotate(10.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(140.9 391.5) rotate(0.7) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(188.9 392) rotate(27.2) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(172 393.2) rotate(24) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(187.6 394.1) rotate(-20.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(169.1 397.7) rotate(9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(204.8 399.2) rotate(-19.6) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(185.2 400.3) rotate(5.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(183.6 400.6) rotate(26.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(130.7 402.5) rotate(3) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(214.5 402.7) rotate(-21.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(213.6 402.7) rotate(-24.8) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(130.7 403.2) rotate(30.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(219.4 403.6) rotate(8.3) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(215 403.8) rotate(33.2) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(137.8 404.1) rotate(28.7) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(122.9 404.2) rotate(-14.5) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(207.7 405.7) rotate(-16.7) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(226.9 405.8) rotate(7) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(227.1 406.5) rotate(-21.3) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(207.5 407.2) rotate(-27.2) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(78.7 407.2) rotate(-12.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(180.6 407.5) rotate(19.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(209.2 407.5) rotate(19.5) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(102.7 408.5) rotate(9.8) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(182.4 409.2) rotate(4.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(186.9 409.3) rotate(-32.5) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(167.5 409.5) rotate(-9.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(237.4 409.6) rotate(28.9) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(61.4 410.2) rotate(12.2) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(132.4 410.6) rotate(32.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(165.9 410.8) rotate(-28.9) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(233.7 411.1) rotate(21.7) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(97.8 411.4) rotate(9.2) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(188.2 412.1) rotate(12.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(160.2 412.6) rotate(4.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(241.7 412.8) rotate(12.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(228.8 413.1) rotate(24.1) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(240.8 415.3) rotate(32) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(155 415.8) rotate(-17.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(120.7 415.9) rotate(-18.4) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(138.6 415.9) rotate(17.1) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(65.6 416.1) rotate(-18) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(213.5 416.5) rotate(2.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(191.7 417) rotate(-7.7) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(65.4 417.6) rotate(-3) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(195.3 417.7) rotate(18.6) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(106.8 418.4) rotate(-0.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(216.7 418.5) rotate(13.1) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(259.2 418.5) rotate(27.7) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(174.7 418.9) rotate(-7.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(253.8 418.9) rotate(4.2) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(258.8 419.1) rotate(30.9) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(245.3 419.4) rotate(-33.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(118.6 419.8) rotate(-25.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(218.5 419.8) rotate(-17.8) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(204.2 420.3) rotate(10.9) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(36.3 420.6) rotate(-13.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(248.2 420.8) rotate(-19.2) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(125.4 420.8) rotate(-33.6) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(138.4 420.9) rotate(25.9) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(263.3 420.9) rotate(12.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(108.6 421.2) rotate(9.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(89.7 421.5) rotate(12) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(206.9 421.6) rotate(31.6) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(45.1 422.1) rotate(-31.5) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(275.2 422.3) rotate(-15.2) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(268 422.3) rotate(14.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(255.1 422.4) rotate(24.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(253 422.5) rotate(-13.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(225.2 423.7) rotate(15.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(16 424.1) rotate(-17.7) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(22.9 424.4) rotate(14.6) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(281.3 424.4) rotate(4.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(40.5 424.6) rotate(-28) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(239.7 424.8) rotate(22.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(12.1 424.8) rotate(18.2) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(98.1 425.1) rotate(-8.9) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(34 425.3) rotate(-2.9) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(216.7 425.3) rotate(-5.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(277 425.6) rotate(-26.1) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(204.3 425.6) rotate(-11.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(259.9 425.9) rotate(8.3) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(241.7 426.3) rotate(19.8) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(41.6 427.2) rotate(28.1) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(223.9 427.3) rotate(17.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(20.9 427.4) rotate(5.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(197.3 427.7) rotate(-24.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(120.2 428.1) rotate(-18.3) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(21.4 428.1) rotate(23.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(224.2 428.5) rotate(-17.1) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(279.2 428.5) rotate(18.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(134.9 428.6) rotate(1.5) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(64.4 428.7) rotate(33.6) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(170.2 429) rotate(-26) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(53.3 429.1) rotate(-5.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(258.5 429.2) rotate(-6.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(83.6 429.5) rotate(4.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(79.3 429.9) rotate(8.8) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(187.3 430.1) rotate(33.9) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(30.1 430.2) rotate(-28.7) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(48.2 430.2) rotate(-18.6) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(287.2 430.4) rotate(1.6) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(66.8 430.7) rotate(-26.9) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(64.3 430.8) rotate(-4.6) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(274.8 430.8) rotate(-16.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(152.5 430.9) rotate(7) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(148.4 430.9) rotate(-28.6) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(238.8 431.2) rotate(-30.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(191.2 431.4) rotate(3.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(290.3 431.4) rotate(18.7) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(37.3 431.6) rotate(27.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(212.4 431.8) rotate(30.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(256.1 431.8) rotate(-4.5) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(228.5 431.9) rotate(12.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(32.2 432) rotate(-5.3) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(258.5 432.8) rotate(26.8) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(236 432.9) rotate(15.4) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(125.4 433) rotate(28.8) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(282.7 433.1) rotate(-31.5) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(221.3 433.4) rotate(14.6) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(42.5 433.5) rotate(-20.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(20.1 434) rotate(-32.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(109.6 434.1) rotate(26) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(253.4 434.2) rotate(10.8) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(290.9 434.6) rotate(-24.2) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(290.1 434.8) rotate(-4.9) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(236.5 434.9) rotate(0.1) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(17.4 435.1) rotate(17.3) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(257.2 435.4) rotate(28.6) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(56.4 435.9) rotate(10) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(30.8 435.9) rotate(-33.4) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(8.4 436) rotate(-32.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(201.6 436) rotate(32.7) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(149.5 436.1) rotate(28.5) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(52 436.7) rotate(-8.4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(278.9 436.7) rotate(-31.4) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(43.6 436.8) rotate(22.8) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(254.9 437) rotate(-12.4) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(279.2 437) rotate(-16.2) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(221.2 437.1) rotate(2.8) scale(0.9)"/>
+<use href="#vtCoinArt" transform="translate(64.3 437.1) rotate(4) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(186 437.2) rotate(6.2) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(23.6 437.2) rotate(8.8) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(280.3 437.6) rotate(6.9) scale(1.1)"/>
+<use href="#vtCoinArt" transform="translate(29.6 438) rotate(-18.3) scale(1)"/>
+<use href="#vtCoinArt" transform="translate(70 372) rotate(-28) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(236 366) rotate(32) scale(0.8)"/>
+<use href="#vtCoinArt" transform="translate(33 430) rotate(14) scale(1.2)"/>
+<use href="#vtCoinArt" transform="translate(268 428) rotate(-16) scale(1.2)"/>
+<circle cx="58" cy="390" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="57.1" cy="389" r=".9" fill="#fff"/>
+<circle cx="61.8" cy="394.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="60.9" cy="393.3" r=".9" fill="#fff"/>
+<circle cx="65.6" cy="398.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="64.7" cy="397.3" r=".9" fill="#fff"/>
+<circle cx="69.3" cy="401.9" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="68.4" cy="400.9" r=".9" fill="#fff"/>
+<circle cx="72.9" cy="405.2" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="72" cy="404.2" r=".9" fill="#fff"/>
+<circle cx="76.5" cy="408.2" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="75.6" cy="407.2" r=".9" fill="#fff"/>
+<circle cx="80" cy="410.9" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="79.1" cy="409.9" r=".9" fill="#fff"/>
+<circle cx="83.5" cy="413.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="82.6" cy="412.3" r=".9" fill="#fff"/>
+<circle cx="86.9" cy="415.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="86" cy="414.3" r=".9" fill="#fff"/>
+<circle cx="90.2" cy="417" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="89.3" cy="416" r=".9" fill="#fff"/>
+<circle cx="93.5" cy="418.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="92.6" cy="417.3" r=".9" fill="#fff"/>
+<circle cx="96.7" cy="419.4" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="95.8" cy="418.4" r=".9" fill="#fff"/>
+<circle cx="99.9" cy="420.1" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="99" cy="419.1" r=".9" fill="#fff"/>
+<circle cx="103" cy="420.5" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="102.1" cy="419.5" r=".9" fill="#fff"/>
+<circle cx="106" cy="420.6" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="105.1" cy="419.6" r=".9" fill="#fff"/>
+<circle cx="109" cy="420.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="108.1" cy="419.3" r=".9" fill="#fff"/>
+<circle cx="112" cy="419.7" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="111.1" cy="418.7" r=".9" fill="#fff"/>
+<circle cx="114.8" cy="418.8" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="113.9" cy="417.8" r=".9" fill="#fff"/>
+<circle cx="117.6" cy="417.6" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="116.7" cy="416.6" r=".9" fill="#fff"/>
+<circle cx="120.4" cy="416" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="119.5" cy="415" r=".9" fill="#fff"/>
+<circle cx="123.1" cy="414.1" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="122.2" cy="413.1" r=".9" fill="#fff"/>
+<circle cx="125.7" cy="411.9" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="124.8" cy="410.9" r=".9" fill="#fff"/>
+<circle cx="128.3" cy="409.4" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="127.4" cy="408.4" r=".9" fill="#fff"/>
+<circle cx="130.8" cy="406.5" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="129.9" cy="405.5" r=".9" fill="#fff"/>
+<circle cx="133.3" cy="403.3" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="132.4" cy="402.3" r=".9" fill="#fff"/>
+<circle cx="135.7" cy="399.8" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="134.8" cy="398.8" r=".9" fill="#fff"/>
+<circle cx="138" cy="396" r="3" fill="#f3ead9" stroke="#8d7a66" stroke-width=".5"/><circle cx="137.1" cy="395" r=".9" fill="#fff"/>
+<g transform="translate(150 289) rotate(0) scale(1.35)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#9fd3ee" stroke="#5b8fb5" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#dff6ff"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#ffffff"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#5b8fb5"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#dff6ff"/><path d="M3.5 -2L11 -2L0 11Z" fill="#5b8fb5"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(124 402) rotate(-14) scale(1.5)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#1b46c4" stroke="#0a1f6b" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#4c82ff"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#bcd4ff"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#0a1f6b"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#4c82ff"/><path d="M3.5 -2L11 -2L0 11Z" fill="#0a1f6b"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(183 395) rotate(12) scale(1.3)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#c0103a" stroke="#62041b" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#ff4d6d"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#ffc2cd"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#62041b"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#ff4d6d"/><path d="M3.5 -2L11 -2L0 11Z" fill="#62041b"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(153 418) rotate(6) scale(1.15)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#9fd3ee" stroke="#5b8fb5" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#dff6ff"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#ffffff"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#5b8fb5"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#dff6ff"/><path d="M3.5 -2L11 -2L0 11Z" fill="#5b8fb5"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(62 412) rotate(-20) scale(1.2)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#c0103a" stroke="#62041b" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#ff4d6d"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#ffc2cd"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#62041b"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#ff4d6d"/><path d="M3.5 -2L11 -2L0 11Z" fill="#62041b"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(232 409) rotate(18) scale(1.35)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#0b8f63" stroke="#04452f" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#35dc9c"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#c4ffe4"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#04452f"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#35dc9c"/><path d="M3.5 -2L11 -2L0 11Z" fill="#04452f"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(213 421) rotate(-8) scale(0.95)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#1b46c4" stroke="#0a1f6b" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#4c82ff"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#bcd4ff"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#0a1f6b"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#4c82ff"/><path d="M3.5 -2L11 -2L0 11Z" fill="#0a1f6b"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<g transform="translate(96 421) rotate(10) scale(0.95)"><ellipse cy="10" rx="9" ry="3" fill="#000" opacity=".45"/><path d="M-6 -9L6 -9L11 -2L0 11L-11 -2Z" fill="#0b8f63" stroke="#04452f" stroke-width="1.1" stroke-linejoin="round"/><path d="M-6 -9L6 -9L3.5 -2L-3.5 -2Z" fill="#35dc9c"/><path d="M-6 -9L-3.5 -2L-11 -2Z" fill="#c4ffe4"/><path d="M6 -9L11 -2L3.5 -2Z" fill="#04452f"/><path d="M-11 -2L-3.5 -2L0 11Z" fill="#35dc9c"/><path d="M3.5 -2L11 -2L0 11Z" fill="#04452f"/><path d="M-4.6-7.6H1" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>
+<use href="#vtSpark" transform="translate(146 281) scale(0.9)"/>
+<use href="#vtSpark" transform="translate(104 338) scale(0.6)"/>
+<use href="#vtSpark" transform="translate(204 352) scale(0.75)"/>
+<use href="#vtSpark" transform="translate(118 402) scale(0.8)"/>
+<use href="#vtSpark" transform="translate(190 395) scale(0.55)"/>
+<use href="#vtSpark" transform="translate(240 408) scale(0.65)"/>
+<use href="#vtSpark" transform="translate(44 352) scale(0.55)"/>
+<use href="#vtSpark" transform="translate(166 152) scale(0.7)"/>
+<rect width="300" height="440" fill="url(#vtShade)"/>
+</svg>
