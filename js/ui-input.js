@@ -1977,6 +1977,7 @@ function updateMapStates() {
     node.classList.toggle('is-current', isCurrent);
     node.classList.toggle('is-locked', isLocked);
     node.setAttribute('aria-disabled', String(isLocked));
+    node.setAttribute('aria-current', isCurrent ? 'step' : 'false');
     node.setAttribute('aria-label', isLocked
       ? `مرحله ${toPersianNum(localStage)} • قفل`
       : isCurrent
@@ -2412,14 +2413,19 @@ function openModalById(id) {
   if (id === 'settingsModal') syncSettingsUI();
   if (id === 'piggyModal') syncPiggyModal();
   modal.classList.add('is-open');
+  document.querySelectorAll('[aria-controls="' + id + '"]').forEach(btn => {
+    btn.setAttribute('aria-expanded', 'true');
+  });
   if (id === 'shopModal') {
     syncShopUI();
     const shopScroll = modal.querySelector('.shop-scroll');
     if (shopScroll) shopScroll.scrollTop = 0;
   }
   syncOverlayState();
-  const firstButton = modal.querySelector('button:not(:disabled)');
-  if (firstButton) firstButton.focus({ preventScroll: true });
+  const initialFocus = id === 'stageModal'
+    ? (modal.querySelector('.stage-tile.is-current:not(.is-hidden)') || modal.querySelector('button:not(:disabled)'))
+    : modal.querySelector('button:not(:disabled)');
+  if (initialFocus) initialFocus.focus({ preventScroll: true });
 }
 
 function closeModal(modal) {
@@ -2429,6 +2435,9 @@ function closeModal(modal) {
     return;
   }
   modal.classList.remove('is-open');
+  document.querySelectorAll('[aria-controls="' + modal.id + '"]').forEach(btn => {
+    btn.setAttribute('aria-expanded', 'false');
+  });
   if (modal.id === 'shopModal') clearTimeout(shopCooldownTimer);
   syncOverlayState();
   wakeBoardLoop();   // تخته پس از بسته شدن پرده یک فریم تمیز می‌گیرد
@@ -2457,9 +2466,15 @@ function bindMenuEvents() {
   if (stageGrid) {
     stageGrid.addEventListener('click', (e) => {
       const chest = e.target.closest('.map-chest');
-      if (chest && chest.classList.contains('is-claimable')) {
-        onMapClick(e);
-        return;
+      if (chest) {
+        const now = Date.now();
+        // دابل‌تپ تصادفی بلافاصله بعد از دریافت جایزه نباید ناخواسته مرحله را شروع کند
+        if (chest._lastClaimAt && now - chest._lastClaimAt < 450) return;
+        if (chest.classList.contains('is-claimable')) {
+          onMapClick(e);
+          if (state.claimedChests.includes(Number(chest.dataset.level))) chest._lastClaimAt = now;
+          return;
+        }
       }
       const node = e.target.closest('.map-node');
       if (!node) return;
@@ -2596,7 +2611,9 @@ function bindMenuEvents() {
     if (!topModal) return;
     if (e.key === 'Escape') closeModal(topModal);
     if (e.key === 'Tab') {
-      const buttons = [...topModal.querySelectorAll('button:not(:disabled)')];
+      // فقط دکمه‌های قابل‌مشاهده: ۸۰ کاشیِ is-hidden فصل‌های دیگر در تله‌ی Tab حساب نشوند
+      const buttons = [...topModal.querySelectorAll('button:not(:disabled)')].filter(el =>
+        typeof el.getClientRects !== 'function' || el.getClientRects().length > 0);
       if (!buttons.length) return;
       const index = buttons.indexOf(document.activeElement);
       if (index < 0 || (e.shiftKey && index === 0) || (!e.shiftKey && index === buttons.length - 1)) {
