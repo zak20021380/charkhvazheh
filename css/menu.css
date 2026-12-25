@@ -1129,95 +1129,271 @@
 .play-cta [hidden] { display: none; }
 
 /* ================================================================
-   MENU — ROYAL SAPPHIRE & GOLD NAVIGATION DOCK (فروشگاه | تالار پادشاهان | تنظیمات)
-   قاب یاقوت‌-لاجوردی نیمه‌شب با حاشیه‌ی زر عتیقه‌ی ۲px؛ شبکه‌ی متقارن
-   1fr/1.28fr/1fr با پدینگ یکنواخت ۶px تا تب مرکزی دقیقاً هم‌خلوص بالا و
-   پایین داشته باشد (بدون پاپ-آوت و بدون نوار نقطه‌ای لبه‌ی بالا).
-   فقط transform روی GPU متحرک است: بدون blur/filter/سایه‌ی متحرک.
+   MENU — ROYAL SAPPHIRE & GOLD NAVIGATION DOCK (تنظیمات | تالار پادشاهان | فروشگاه)
+   نوار لاجوردی یکپارچه و هم‌عرض با کارت فصل (.era-wrap = ۳۴۰px) با قاب زرین ظریف
+   دوخطه و شبکه‌ی متقارن سه‌ستونه‌ی برابر. تب‌ها در حالت استراحت ساکن و بی‌قاب
+   اضافی هستند (مدالیون نشان + برچسب خوانا + خط جداکننده‌ی محو); حالت فعال با
+   صفحه‌ی فیروزه‌ای-زرین و نشانگر نورانی پایین نمایش داده می‌شود و به‌صورت خودکار
+   دنبال کننده‌ی مودال باز است (body:has(#...Modal.is-open)) بدون نیاز به تغییر JS
+   و بدون «حالت فعال کاذب» روی تب مرکزی. کلاس .is-active نیز پشتیبانی می‌شود.
    ================================================================ */
 .menu-dock {
   position: relative;
   z-index: 2;
-  width: min(410px, calc(100% - 16px));
+  isolation: isolate;
+  width: min(340px, calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   max-width: 100%;
   margin: 0 auto;
+  margin-bottom: max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.2));
   flex: 0 0 auto;
-  flex-shrink: 0;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 1fr 1.28fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: 6px;
-  padding: 6px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #132554 0%, #09132e 100%);
-  border: 2px solid #C9A44C;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 24px;
+  border: 1.5px solid rgba(226, 182, 88, 0.82);
+  background:
+    radial-gradient(110% 150% at 50% 0%, rgba(40, 84, 172, 0.44) 0%, rgba(40, 84, 172, 0) 68%),
+    linear-gradient(180deg, #152854 0%, #0C1734 52%, #070E22 100%);
   box-shadow:
-    0 10px 24px rgba(3, 6, 18, 0.45),
-    0 3px 0 rgba(38, 24, 4, 0.55),
-    inset 0 1px 0 rgba(255, 224, 150, 0.22);
+    0 14px 30px rgba(2, 6, 20, 0.56),
+    0 3px 8px rgba(2, 6, 20, 0.4),
+    inset 0 1px 0 rgba(255, 234, 170, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42);
+}
+/* خط مویی درونی طلایی: کانال ظریف بین قاب بیرونی و تب‌ها */
+.menu-dock::before {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 226, 150, 0.11);
 }
 .dock-tab {
   position: relative;
   z-index: 1;
   min-width: 0;
-  min-height: 66px;
+  min-height: 64px;
   box-sizing: border-box;
-  padding: 8px 6px 9px;
-  border-radius: 16px;
-  border: 1.5px solid rgba(214, 226, 245, 0.14);
+  margin: 0;
+  padding: 5px 4px 9px;
+  border-radius: 18px;
+  border: 1px solid transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: #D6E2F5;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(3, 8, 24, 0.20) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  font-family: inherit;
+  text-align: center;
+  color: #BDCBE9;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.12s ease;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.22s ease;
 }
-/* سکوی یکسانِ نشان‌ها: هر سه svg دقیقاً ۲۹px و از یک خط افقی آغاز می‌شوند */
-.dock-tab svg {
-  width: 29px;
-  height: 29px;
-  flex: 0 0 29px;
+/* خط جداکننده‌ی عمودی نرم در میانه‌ی شکاف ستون‌ها (در RTL لبه‌ی راست تب بعدی) */
+.dock-tab + .dock-tab::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2.5px;
+  top: 24%;
+  bottom: 24%;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 226, 150, 0) 0%, rgba(255, 226, 150, 0.2) 50%, rgba(255, 226, 150, 0) 100%);
+  transition: opacity 0.2s ease;
+}
+/* سکوی مدالیون نشان: قاب دایره‌ای لاجوردی با رینگ زرین نازک (هم‌زبان با مدال‌های HUD) */
+.dock-ic {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 28%, #1B3976 0%, #0E1E49 62%, #08122E 100%);
+  border: 1px solid rgba(234, 192, 96, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 188, 0.18),
+    0 2px 5px rgba(2, 6, 20, 0.36);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dock-ic svg {
   display: block;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  opacity: 0.94;
+  filter: saturate(0.88) brightness(0.96) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, opacity 0.2s ease;
 }
-.dock-tab span {
+/* تراز نوری نشان‌ها: جبران اختلاف اندازه‌ی ظاهری viewBoxهای مختلف */
+#dockSettingsBtn .dock-ic svg { width: 25px; height: 25px; }
+#dockKingsBtn .dock-ic svg { width: 27px; height: 27px; }
+#dockShopBtn .dock-ic svg { width: 26px; height: 26px; }
+
+.dock-label {
   display: block;
   max-width: 100%;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
   white-space: nowrap;
-  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #BDCBE9;
+  text-shadow: 0 1px 2px rgba(3, 8, 24, 0.5);
+  transition: color 0.2s ease;
 }
-.dock-tab:active { transform: translateY(1px) scale(0.97); }
+
+/* نشانگر نورانی پایین تب فعال (نوار کوتاه زرین با هاله‌ی ملایم) */
+.dock-tab::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #E3A12B 0%, #FFE9A6 50%, #E3A12B 100%);
+  box-shadow: 0 0 8px rgba(255, 212, 90, 0.75);
+  opacity: 0;
+  transform: translateX(-50%) scaleX(0.35);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* فشردن لمسی و فوکوس صفحه‌کلید */
+.dock-tab:active { transform: scale(0.96); transition-duration: 0.08s; }
+.dock-tab:not(.is-active):active {
+  background-color: rgba(120, 168, 255, 0.1);
+  border-color: rgba(255, 226, 150, 0.2);
+}
 .dock-tab:focus-visible {
   outline: 2px solid #F7C952;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
-/* تب قهرمان (تالار پادشاهان): هم‌تراز و هم‌خلوص با کناره‌ها، فیروزه‌ی شاهی
-   عمیق با هاله‌ی نور زرین نرم پشت تاج (گرادیان شعاعی خالص، بدون فیلتر) */
-.dock-tab--hero,
+
+@media (hover: hover) {
+  .dock-tab:hover {
+    background-color: rgba(120, 168, 255, 0.07);
+    border-color: rgba(255, 226, 150, 0.14);
+  }
+  .dock-tab:hover .dock-label { color: #E7EFFF; }
+  .dock-tab:hover .dock-ic { border-color: rgba(245, 201, 82, 0.58); }
+}
+
+/* ── حالت فعال: صفحه‌ی فیروزه‌ی شاهی با حاشیه‌ی زرین، مدالیون درخشان و متن کهربایی ── */
 .dock-tab.is-active {
-  z-index: 3;
-  border-radius: 17px;
-  border: 1.5px solid #DCB15E;
-  color: #FFF8E8;
-  font-size: 13px;
-  font-weight: 800;
+  border-color: rgba(247, 201, 82, 0.78);
   background:
-    radial-gradient(circle at 50% 33%, rgba(255, 214, 120, 0.38) 0%, rgba(255, 214, 120, 0.12) 38%, rgba(255, 214, 120, 0) 68%),
-    linear-gradient(180deg, #148D8F 0%, #0A6069 58%, #06414D 100%);
-  box-shadow: 0 3px 0 #042B35, inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  text-shadow: 0 1px 2px rgba(2, 32, 38, 0.65);
+    radial-gradient(100% 85% at 50% 0%, rgba(62, 208, 212, 0.3) 0%, rgba(62, 208, 212, 0) 72%),
+    linear-gradient(180deg, #167683 0%, #0D4C5B 62%, #093744 100%);
+  box-shadow:
+    0 4px 14px rgba(3, 24, 36, 0.42),
+    0 0 18px rgba(27, 176, 184, 0.22),
+    inset 0 1px 0 rgba(195, 252, 255, 0.32);
 }
-.dock-tab--hero:active,
-.dock-tab.is-active:active {
-  transform: translateY(1px) scale(0.97);
+.dock-tab.is-active .dock-ic {
+  border-color: rgba(255, 222, 130, 0.86);
+  background: radial-gradient(circle at 50% 28%, #1F6378 0%, #0D3B4E 100%);
+  box-shadow:
+    0 0 12px rgba(255, 205, 90, 0.3),
+    inset 0 1px 0 rgba(214, 252, 255, 0.34);
+  transform: translateY(-0.5px);
+}
+.dock-tab.is-active .dock-ic svg {
+  opacity: 1;
+  filter: saturate(1.12) brightness(1.08) drop-shadow(0 2px 3px rgba(0, 20, 28, 0.45));
+  transform: scale(1.05);
+}
+.dock-tab.is-active .dock-label {
+  color: #FFE9A6;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(2, 24, 32, 0.6);
+}
+.dock-tab.is-active::after {
+  opacity: 1;
+  transform: translateX(-50%) scaleX(1);
+}
+/* پنهان‌شدن جداکننده‌های مجاور تب فعال تا صفحه‌ی فیروزه‌ای در فضای تمیز بنشیند */
+.dock-tab.is-active::before,
+.dock-tab.is-active + .dock-tab::before {
+  opacity: 0;
+}
+
+/* همگام‌سازی واقعی حالت فعال با مودال باز (بدون تغییر در فایل‌های JS):
+   قواعد :has() جدا از .is-active نوشته شده‌اند تا در مرورگرهای بسیار قدیمی
+   که :has را نمی‌شناسند، کل قاعدهٔ استاندارد از دست نرود. */
+body:has(#settingsModal.is-open) #dockSettingsBtn,
+body:has(#kingsModal.is-open) #dockKingsBtn,
+body:has(#shopModal.is-open) #dockShopBtn {
+  border-color: rgba(247, 201, 82, 0.78);
+  background:
+    radial-gradient(100% 85% at 50% 0%, rgba(62, 208, 212, 0.3) 0%, rgba(62, 208, 212, 0) 72%),
+    linear-gradient(180deg, #167683 0%, #0D4C5B 62%, #093744 100%);
+  box-shadow:
+    0 4px 14px rgba(3, 24, 36, 0.42),
+    0 0 18px rgba(27, 176, 184, 0.22),
+    inset 0 1px 0 rgba(195, 252, 255, 0.32);
+}
+body:has(#settingsModal.is-open) #dockSettingsBtn .dock-ic,
+body:has(#kingsModal.is-open) #dockKingsBtn .dock-ic,
+body:has(#shopModal.is-open) #dockShopBtn .dock-ic {
+  border-color: rgba(255, 222, 130, 0.86);
+  background: radial-gradient(circle at 50% 28%, #1F6378 0%, #0D3B4E 100%);
+  box-shadow:
+    0 0 12px rgba(255, 205, 90, 0.3),
+    inset 0 1px 0 rgba(214, 252, 255, 0.34);
+  transform: translateY(-0.5px);
+}
+body:has(#settingsModal.is-open) #dockSettingsBtn .dock-ic svg,
+body:has(#kingsModal.is-open) #dockKingsBtn .dock-ic svg,
+body:has(#shopModal.is-open) #dockShopBtn .dock-ic svg {
+  opacity: 1;
+  filter: saturate(1.12) brightness(1.08) drop-shadow(0 2px 3px rgba(0, 20, 28, 0.45));
+  transform: scale(1.05);
+}
+body:has(#settingsModal.is-open) #dockSettingsBtn .dock-label,
+body:has(#kingsModal.is-open) #dockKingsBtn .dock-label,
+body:has(#shopModal.is-open) #dockShopBtn .dock-label {
+  color: #FFE9A6;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(2, 24, 32, 0.6);
+}
+body:has(#settingsModal.is-open) #dockSettingsBtn::after,
+body:has(#kingsModal.is-open) #dockKingsBtn::after,
+body:has(#shopModal.is-open) #dockShopBtn::after {
+  opacity: 1;
+  transform: translateX(-50%) scaleX(1);
+}
+body:has(#settingsModal.is-open) #dockKingsBtn::before,
+body:has(#kingsModal.is-open) #dockKingsBtn::before,
+body:has(#kingsModal.is-open) #dockShopBtn::before,
+body:has(#shopModal.is-open) #dockShopBtn::before,
+body:has(#settingsModal.is-open) #dockSettingsBtn::before {
+  opacity: 0;
 }
 
 /* ================================================================
@@ -2058,13 +2234,15 @@
   .stage-pill { margin-top: 2px; padding: 4px 13px; }
   .era-nav-row { margin-top: 3px; margin-bottom: 8px; }
   .menu-actions { gap: 6px; min-height: 54px; padding-bottom: 2px; margin-bottom: 0; }
-  /* داک در نماهای کوتاه قد می‌کشد اما به سمت بالا رشد می‌کند (margin-top منفی
-     فقط فضای خالی زیر CTA را مصرف می‌کند) تا لبه‌ی پایینی روی صفحه بماند */
-  .menu-dock { gap: 5px; padding: 5px; margin-top: -12px; }
-  .dock-tab { min-height: 62px; padding: 7px 5px 8px; gap: 3px; font-size: 11.5px; }
-  .dock-tab svg { width: 27px; height: 27px; flex-basis: 27px; }
-  .dock-tab--hero,
-  .dock-tab.is-active { font-size: 12.5px; }
+  /* نماهای کوتاه: فشرده‌سازی عمودی ملایم داک بدون margin-top منفی (بدون هم‌پوشانی
+     با CTA و بدون کاهش ناحیه‌ی لمسی زیر ۶۰px) */
+  .menu-dock { gap: 4px; padding: 4px 5px; margin-top: 0; }
+  .dock-tab { min-height: 58px; padding: 4px 4px 8px; gap: 3px; }
+  .dock-ic { width: 30px; height: 30px; flex-basis: 30px; }
+  #dockSettingsBtn .dock-ic svg { width: 23px; height: 23px; }
+  #dockKingsBtn .dock-ic svg { width: 24px; height: 24px; }
+  #dockShopBtn .dock-ic svg { width: 23px; height: 23px; }
+  .dock-label { font-size: 12px; line-height: 1.28; }
 }
 @media (max-height: 680px) {
   #menu-screen {
@@ -2111,11 +2289,20 @@
   .stage-pill { margin-top: 0; padding: 3px 12px; }
   .era-nav-row { margin-top: 2px; margin-bottom: 7px; }
   .menu-actions { gap: 5px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
-  .menu-dock { gap: 5px; padding: 5px; margin-top: -18px; }
-  .dock-tab { min-height: 60px; padding: 7px 4px 8px; gap: 3px; font-size: 11px; }
-  .dock-tab svg { width: 26px; height: 26px; flex-basis: 26px; }
-  .dock-tab--hero,
-  .dock-tab.is-active { font-size: 12px; }
+  .menu-dock {
+    gap: 4px;
+    padding: 3px 4px;
+    margin-top: 0;
+    margin-bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) * 0.06));
+    border-radius: 21px;
+  }
+  .dock-tab { min-height: 50px; padding: 3px 3px 7px; gap: 2px; border-radius: 15px; }
+  .dock-ic { width: 27px; height: 27px; flex-basis: 27px; }
+  #dockSettingsBtn .dock-ic svg { width: 21px; height: 21px; }
+  #dockKingsBtn .dock-ic svg { width: 23px; height: 23px; }
+  #dockShopBtn .dock-ic svg { width: 22px; height: 22px; }
+  .dock-label { font-size: 11.5px; line-height: 1.25; }
+  .dock-tab::after { bottom: 2px; height: 2.5px; }
 }
 @media (max-height: 600px) {
   #menu-screen {
@@ -2167,11 +2354,20 @@
   .era-nav-row { margin-top: 2px; margin-bottom: 4px; }
   .era-nav { width: 28px; height: 28px; flex-basis: 28px; }
   .menu-actions { gap: 4px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
-  .menu-dock { gap: 4px; padding: 5px; margin-top: -18px; }
-  .dock-tab { min-height: 58px; padding: 6px 4px 7px; gap: 3px; font-size: 11px; }
-  .dock-tab svg { width: 24px; height: 24px; flex-basis: 24px; }
-  .dock-tab--hero,
-  .dock-tab.is-active { font-size: 11.5px; }
+  .menu-dock {
+    gap: 4px;
+    padding: 3px 4px;
+    margin-top: 0;
+    margin-bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) * 0.06));
+    border-radius: 21px;
+  }
+  .dock-tab { min-height: 50px; padding: 3px 3px 7px; gap: 2px; border-radius: 15px; }
+  .dock-ic { width: 27px; height: 27px; flex-basis: 27px; }
+  #dockSettingsBtn .dock-ic svg { width: 21px; height: 21px; }
+  #dockKingsBtn .dock-ic svg { width: 23px; height: 23px; }
+  #dockShopBtn .dock-ic svg { width: 22px; height: 22px; }
+  .dock-label { font-size: 11.5px; line-height: 1.25; }
+  .dock-tab::after { bottom: 2px; height: 2.5px; }
 }
 @media (max-width: 370px) {
   .menu-top { padding-left: 10px; padding-right: 10px; gap: 6px; }
@@ -2187,16 +2383,18 @@
   .era-nav-row { gap: 8px; }
   .era-dots { gap: 5px; }
   .stage-pill { padding-inline: 11px; font-size: 10.5px; }
-  .menu-dock { gap: 4px; padding-left: 5px; padding-right: 5px; }
-  .dock-tab {
-    min-width: 0;
-    padding-left: 3px;
-    padding-right: 3px;
-    font-size: 10.5px;
+  /* هم‌عرض با کارت فصل در نماهای باریک (۳۲۰px) و متن خوانای ۱۲px با حاشیه‌ی امن */
+  .menu-dock {
+    width: min(320px, calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-width: 100%;
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
-  .dock-tab--hero,
-  .dock-tab.is-active { font-size: 11.5px; }
-  .dock-tab span { display: block; max-width: 100%; white-space: nowrap; }
+  .dock-tab { min-width: 0; padding-left: 2px; padding-right: 2px; }
+}
+@media (max-width: 330px) {
+  .dock-label { font-size: 11.5px; }
 }
 @media (max-height: 520px) {
   #menu-screen {
@@ -2205,8 +2403,19 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
+  /* در چیدمان اسکرول‌شونده‌ی افقی/فوق‌کوتاه، فاصله‌ی امن در انتهای اسکرول زیر داک */
+  .menu-dock { margin-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dock-tab,
+  .dock-ic,
+  .dock-ic svg,
+  .dock-label,
+  .dock-tab::before,
+  .dock-tab::after {
+    transition-duration: 0.01ms !important;
+  }
+  .dock-tab:active { transform: none; }
   .menu-dust i,
   .crest-shimmer,
   .diamond-shimmer,

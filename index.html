@@ -1011,19 +1011,25 @@
         </button>
       </div>
 
-      <!-- داک ناوبری سه‌تب: سکوی معبد لاجورد-آبید و زر با تاج فیروزه‌ایِ برجسته‌ی «تالار پادشاهان» -->
+      <!-- داک ناوبری سه‌تب: سکوی یکپارچه‌ی لاجورد و زر با مدالیون‌های نشان و حالت فعال واقعی -->
       <nav class="menu-dock" aria-label="ناوبری اصلی">
-        <button id="dockSettingsBtn" class="dock-tab" type="button">
-          <svg aria-hidden="true"><use href="#icoDockAstrolabe"/></svg>
-          <span>تنظیمات</span>
+        <button id="dockSettingsBtn" class="dock-tab" type="button" aria-haspopup="dialog" aria-controls="settingsModal">
+          <span class="dock-ic" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false"><use href="#icoDockAstrolabe"/></svg>
+          </span>
+          <span class="dock-label">تنظیمات</span>
         </button>
-        <button id="dockKingsBtn" class="dock-tab dock-tab--hero is-active" type="button">
-          <svg aria-hidden="true"><use href="#icoDockCrownHero"/></svg>
-          <span>تالار پادشاهان</span>
+        <button id="dockKingsBtn" class="dock-tab" type="button" aria-haspopup="dialog" aria-controls="kingsModal">
+          <span class="dock-ic" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false"><use href="#icoDockCrownHero"/></svg>
+          </span>
+          <span class="dock-label">تالار پادشاهان</span>
         </button>
-        <button id="dockShopBtn" class="dock-tab" type="button">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icoDockBazaar"/></svg>
-          <span>فروشگاه</span>
+        <button id="dockShopBtn" class="dock-tab" type="button" aria-haspopup="dialog" aria-controls="shopModal">
+          <span class="dock-ic" aria-hidden="true">
+            <svg viewBox="0 0 32 32" focusable="false"><use href="#icoDockBazaar"/></svg>
+          </span>
+          <span class="dock-label">فروشگاه</span>
         </button>
       </nav>
 
