@@ -2475,45 +2475,100 @@
       </div>
     </div>
 
-    <!-- DAILY CHALLENGE MODAL — دعوت‌نامه و وضعیت شبانه‌ی لاجوردی و زرین -->
+    <!-- DAILY CHALLENGE MODAL — مُهر و فرمانِ سلطنتیِ خزانه‌ی شبانه
+         قاب فولادِ یاقوتیِ عمیق با رگه‌ی دوتایی زرِ کهن · کتیبه‌ی تخت‌جمشید · چهار لوتوس زرین -->
     <div id="dailyModal" class="q-modal royal-modal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle">
       <div id="dailyModalCard" class="q-card daily-card dmn-card">
+        <!-- قابِ تزیینی: کتیبه‌ی تخت‌جمشید روی تاج + چهار گل‌برگ لوتوس (هرگز رویداد اشاره‌گر نمی‌گیرد) -->
+        <div class="dmn-frame" aria-hidden="true">
+          <div class="dmn-frieze">
+            <svg width="100%" height="100%" focusable="false">
+              <defs>
+                <linearGradient id="dmnFriezeGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fdeeb4"/>
+                  <stop offset=".45" stop-color="#d4a94c"/>
+                  <stop offset="1" stop-color="#7a591c"/>
+                </linearGradient>
+                <radialGradient id="dmnLotusRim" cx=".36" cy=".3" r=".8">
+                  <stop offset="0" stop-color="#fff3c4"/>
+                  <stop offset=".5" stop-color="#c99a40"/>
+                  <stop offset="1" stop-color="#4a3410"/>
+                </radialGradient>
+                <pattern id="dmnFrieze" x="50%" y="0" width="22" height="13" patternUnits="userSpaceOnUse" patternTransform="translate(-11 0)">
+                  <path d="M2 11.4 V9.2 H4.4 V6.8 H6.8 V4.4 H9 V1.8 H13 V4.4 H15.2 V6.8 H17.6 V9.2 H20 V11.4 Z" fill="url(#dmnFriezeGold)" stroke="#2a1b05" stroke-width=".7"/>
+                  <path d="M11 4.4 L12.7 7.2 L11 10 L9.3 7.2 Z" fill="#14244a" stroke="#fdeeb4" stroke-width=".4"/>
+                  <circle cx="0" cy="5" r="2.5" fill="url(#dmnFriezeGold)" stroke="#2a1b05" stroke-width=".6"/>
+                  <circle cx="22" cy="5" r="2.5" fill="url(#dmnFriezeGold)" stroke="#2a1b05" stroke-width=".6"/>
+                  <circle cx="0" cy="5" r=".8" fill="#14244a"/>
+                  <circle cx="22" cy="5" r=".8" fill="#14244a"/>
+                  <rect x="0" y="11.6" width="22" height="1.4" fill="url(#dmnFriezeGold)"/>
+                </pattern>
+                <symbol id="dmnLotusBoss" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="11.5" fill="#140d03"/>
+                  <circle cx="12" cy="12" r="10.6" fill="url(#dmnLotusRim)"/>
+                  <circle cx="12" cy="12" r="9" fill="#2a1b05"/>
+                  <g fill="url(#dmnLotusRim)" stroke="#3d2a0a" stroke-width=".4"><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(0 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(30 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(90 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(150 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(180 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(210 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(240 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(270 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(300 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(330 12 12)"/></g>
+                  <circle cx="12" cy="12" r="3.7" fill="url(#dmnLotusRim)" stroke="#2a1b05" stroke-width=".7"/>
+                  <circle cx="10.9" cy="10.8" r="1.1" fill="#fffbe8" opacity=".9"/>
+                </symbol>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#dmnFrieze)"/>
+            </svg>
+          </div>
+          <svg class="dmn-boss dmn-boss--tl" viewBox="0 0 24 24" focusable="false"><use href="#dmnLotusBoss"/></svg>
+          <svg class="dmn-boss dmn-boss--tr" viewBox="0 0 24 24" focusable="false"><use href="#dmnLotusBoss"/></svg>
+          <svg class="dmn-boss dmn-boss--bl" viewBox="0 0 24 24" focusable="false"><use href="#dmnLotusBoss"/></svg>
+          <svg class="dmn-boss dmn-boss--br" viewBox="0 0 24 24" focusable="false"><use href="#dmnLotusBoss"/></svg>
+        </div>
+
         <button class="q-close royal-close dmn-close" type="button" data-close aria-label="بستن">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
         </button>
 
         <header class="dmn-head">
+          <!-- نشانِ خزانه: یاقوتِ کبودِ عمیق در حلقه‌ی چندپله‌ی زر، هلالِ برجسته‌ی تراش‌خورده -->
           <div class="dmn-crest" aria-hidden="true">
             <svg viewBox="0 0 96 96" fill="none">
               <defs>
                 <linearGradient id="dmnCrestGold" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FFF9DE"/>
-                  <stop offset="44%" stop-color="#F7C24C"/>
-                  <stop offset="100%" stop-color="#9E630C"/>
+                  <stop offset="0%" stop-color="#FFFDF0"/>
+                  <stop offset="40%" stop-color="#F7C24C"/>
+                  <stop offset="100%" stop-color="#8E5A0A"/>
                 </linearGradient>
                 <linearGradient id="dmnCrestRim" x1="8%" y1="0%" x2="90%" y2="100%">
-                  <stop offset="0%" stop-color="#FFF9DE"/>
-                  <stop offset="38%" stop-color="#F2B94A"/>
-                  <stop offset="74%" stop-color="#A66A10"/>
+                  <stop offset="0%" stop-color="#FFFBE6"/>
+                  <stop offset="34%" stop-color="#F2B94A"/>
+                  <stop offset="62%" stop-color="#8F6B24"/>
                   <stop offset="100%" stop-color="#FFE49A"/>
                 </linearGradient>
-                <radialGradient id="dmnCrestLapis" cx="36%" cy="26%" r="82%">
-                  <stop offset="0%" stop-color="#3668D8"/>
-                  <stop offset="52%" stop-color="#17347F"/>
-                  <stop offset="100%" stop-color="#07132F"/>
+                <linearGradient id="dmnCrestStep" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E9C878"/>
+                  <stop offset="48%" stop-color="#A97A26"/>
+                  <stop offset="100%" stop-color="#6D4F17"/>
+                </linearGradient>
+                <radialGradient id="dmnCrestSapphire" cx="38%" cy="24%" r="86%">
+                  <stop offset="0%" stop-color="#3A5FA8"/>
+                  <stop offset="44%" stop-color="#1B3169"/>
+                  <stop offset="100%" stop-color="#060E26"/>
                 </radialGradient>
                 <radialGradient id="dmnCrestHalo" cx="50%" cy="42%" r="55%">
-                  <stop offset="0%" stop-color="#FFE082" stop-opacity=".40"/>
+                  <stop offset="0%" stop-color="#FFE082" stop-opacity=".46"/>
                   <stop offset="100%" stop-color="#FFE082" stop-opacity="0"/>
                 </radialGradient>
+                <path id="dmnCrescent" d="M58.5 24.5a24 24 0 1 0 13.2 40.8 19.2 19.2 0 0 1-13.2-40.8z"/>
               </defs>
               <circle cx="48" cy="48" r="46" fill="url(#dmnCrestHalo)"/>
-              <circle cx="48" cy="48" r="44.5" fill="#081430" stroke="url(#dmnCrestRim)" stroke-width="2.4"/>
-              <circle cx="48" cy="48" r="40" fill="url(#dmnCrestLapis)" stroke="url(#dmnCrestGold)" stroke-width="2"/>
-              <circle cx="48" cy="48" r="35" fill="none" stroke="#FFE6A3" stroke-opacity=".42" stroke-width=".9"/>
-              <path d="M18 36A34 34 0 0 1 69 24" stroke="#FFF8DC" stroke-opacity=".52" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+              <!-- نشیمنِ تیره · حلقه‌ی زرِ تراش‌دار · پلّه‌ی دومی · یاقوتِ کبود -->
+              <circle cx="48" cy="48" r="45.4" fill="#05080f"/>
+              <circle cx="48" cy="48" r="43.6" fill="url(#dmnCrestRim)"/>
+              <circle cx="48" cy="48" r="40.6" fill="url(#dmnCrestStep)"/>
+              <circle cx="48" cy="48" r="38.8" fill="url(#dmnCrestSapphire)"/>
+              <circle cx="48" cy="48" r="35.4" fill="none" stroke="#FFE6A3" stroke-opacity=".5" stroke-width=".9"/>
+              <path d="M18 40A32 32 0 0 1 40 18.6" stroke="#FFF8DC" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round" fill="none"/>
               <ellipse cx="34" cy="29" rx="10" ry="4.6" transform="rotate(-28 34 29)" fill="#FFFFFF" fill-opacity=".14"/>
-              <path d="M58.5 24.5a24 24 0 1 0 13.2 40.8 19.2 19.2 0 0 1-13.2-40.8z" fill="url(#dmnCrestGold)" stroke="#FFF7D6" stroke-width="1.2" stroke-linejoin="round"/>
+              <!-- هلال: پهنه‌ی تیره‌ی زیرین (پهلوهای تراش) + ستیوه‌ی برجسته‌ی زرین -->
+              <use href="#dmnCrescent" fill="#6D4A0C" stroke="#3D2704" stroke-width="1.6" stroke-linejoin="round"/>
+              <use href="#dmnCrescent" transform="translate(46.9 46.9) scale(.9) translate(-48 -48)" fill="url(#dmnCrestGold)" stroke="#FFF7D6" stroke-width="1" stroke-linejoin="round"/>
               <path d="M62 31.5l2.2 5.6 5.6 2.2-5.6 2.2-2.2 5.6-2.2-5.6-5.6-2.2 5.6-2.2z" fill="#8CF6FF" stroke="#E8FFFF" stroke-width=".7" stroke-linejoin="round"/>
               <circle cx="27" cy="30" r="1.6" fill="#FFF4CC"/>
               <circle cx="72" cy="62" r="1.4" fill="#CFE0FF"/>
@@ -2530,29 +2585,22 @@
         </nav>
 
         <div id="dailyChallengePanel" class="dln-panel" role="tabpanel" aria-labelledby="dailyChallengeTab">
-        <!-- STATE A — آماده برای شروع -->
+        <!-- STATE A — خزانه‌ی بسته: دعوت به رمزگشایی -->
         <section id="dailyStateReady" class="dmn-state" aria-label="شروع چالش شبانه">
-          <p class="dmn-hook">بدون راهنما، بدون بمب؛ فقط هوشِ خودت و <b>۳ چیستان</b>!</p>
+          <p class="dmn-hook">۳ چیستان را رمزگشایی کن و <b>درِ خزانه‌ی امشب</b> را بگشا!</p>
 
           <div class="dmn-metrics" role="group" aria-label="اطلاعات چالش شبانه">
             <div class="dmn-metric">
-              <span class="dmn-metric-ic" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <rect x="3.4" y="3.4" width="7.2" height="7.2" rx="2" fill="#FFE28A" stroke="#FFF6D6" stroke-width=".9"/>
-                  <rect x="13.4" y="3.4" width="7.2" height="7.2" rx="2" fill="#FFE28A" stroke="#FFF6D6" stroke-width=".9"/>
-                  <rect x="3.4" y="13.4" width="7.2" height="7.2" rx="2" fill="#FFE28A" stroke="#FFF6D6" stroke-width=".9"/>
-                  <rect x="13.4" y="13.4" width="7.2" height="7.2" rx="2" fill="#FFE28A" stroke="#FFF6D6" stroke-width=".9"/>
-                </svg>
-              </span>
-              <span class="dmn-metric-label">حرکت‌ها</span>
-              <b class="dmn-metric-value">نامحدود</b>
-              <span class="dmn-metric-sub">۳ واژه</span>
+              <span class="dmn-metric-ic" aria-hidden="true"><i class="dmn-lock-gem"><b></b></i></span>
+              <span class="dmn-metric-label">قفل‌های خزانه</span>
+              <b class="dmn-metric-value">۳ چیستان</b>
+              <span class="dmn-metric-sub">هر رمز، یک قفل</span>
             </div>
             <div class="dmn-metric dmn-metric--reward">
               <span class="dmn-metric-ic" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><use href="#icoMintCoin"/></svg>
               </span>
-              <span class="dmn-metric-label">جایزه‌ی امشب</span>
+              <span class="dmn-metric-label">گنجینه‌ی امشب</span>
               <b class="dmn-metric-value">تا <bdi dir="ltr">+۷۵</bdi> سکه</b>
               <span class="dmn-metric-sub">با مدال الماس</span>
             </div>
@@ -2570,24 +2618,24 @@
             </div>
           </div>
 
-          <div class="dmn-tiers" role="group" aria-label="سطح مدال‌ها">
-            <span class="dmn-tier dmn-tier--diamond">
+          <div class="dmn-pace dmn-pace--legend" role="group" aria-label="مدال‌های شبانه">
+            <span class="dmn-pace-step" data-medal="diamond">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6.2 4h11.6l3.2 5.2L12 20.8 3 9.2z" fill="#7FEAFF" stroke="#F2FFFF" stroke-width="1.2" stroke-linejoin="round"/>
                 <path d="M3 9.2h18M8.6 4l1.4 5.2L12 20.8l2-11.6L15.4 4" fill="none" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="1"/>
               </svg>
-              <b>الماس</b><i dir="ltr">≤ ۶</i>
+              <b>الماس</b><i dir="ltr">≤ ۶ حرکت</i>
             </span>
-            <span class="dmn-tier-sep" aria-hidden="true">•</span>
-            <span class="dmn-tier dmn-tier--gold">
+            <span class="dmn-pace-sep" aria-hidden="true">◆</span>
+            <span class="dmn-pace-step" data-medal="gold">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7.2 13.8 5.8 6.4l4 3L12 4.8l2.2 4.6 4-3-1.4 7.4z" fill="#F7C24C" stroke="#FFF6D6" stroke-width="1" stroke-linejoin="round"/>
                 <rect x="7" y="14.2" width="10" height="2.8" rx="1.4" fill="#F7C24C" stroke="#FFF6D6" stroke-width=".8"/>
               </svg>
               <b>طلا</b><i dir="ltr">≤ ۹</i>
             </span>
-            <span class="dmn-tier-sep" aria-hidden="true">•</span>
-            <span class="dmn-tier dmn-tier--silver">
+            <span class="dmn-pace-sep" aria-hidden="true">◆</span>
+            <span class="dmn-pace-step" data-medal="silver">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.4" fill="#D7E1F2" stroke="#FFFFFF" stroke-width="1.2"/>
                 <path d="M14.4 7.2a5.6 5.6 0 1 0 2.4 8.6 4.7 4.7 0 0 1-2.4-8.6z" fill="#5B6C8A" stroke="#EEF4FF" stroke-width=".8" stroke-linejoin="round"/>
@@ -2599,31 +2647,59 @@
           <div class="dmn-actions">
             <button id="dailyStartBtn" class="dmn-cta" type="button">
               <svg class="dmn-cta-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoPlayCta"/></svg>
-              <span id="dailyStartLabel">بزن بریم! شروع چالش امشب</span>
+              <span id="dailyStartLabel">گشودنِ خزانه‌ی امشب</span>
             </button>
           </div>
         </section>
 
-        <!-- STATE B — در حال انجام -->
+        <!-- STATE B — خزانه‌ی نیمه‌باز: چند قفل باز شده و ادامه‌ی رمزگشایی -->
         <section id="dailyStateProgress" class="dmn-state hidden" aria-label="ادامه‌ی چالش شبانه">
-          <p class="dmn-hook">نصفه‌کاره ولش کردی! هنوز شانسِ برد داری</p>
+          <p id="dailyProgressHook" class="dmn-hook">خزانه‌ی امشب منتظر رمزگشاییِ توست!</p>
 
           <div class="dmn-status-card">
-            <div id="dailyProgressWords" class="dmn-word" dir="rtl" role="list" aria-label="واژه‌های یافته و مهرهای قفل‌شده"></div>
-            <div class="dmn-inline-stats">
-              <span class="dmn-inline-stat">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M4 8h13l-3-3M20 16H7l3 3" stroke="#FFE28A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <b id="dailyProgressLeft">۰ حرکت تا اینجا</b>
+            <div id="dailyProgressWords" class="dmn-word" dir="rtl" role="list" aria-label="واژه‌های رمزگشایی‌شده و قفل‌های خزانه"></div>
+            <div class="dmn-progress-strip" role="group" aria-label="پیشرفت خزانه">
+              <span class="dmn-strip-cell">
+                <span class="dmn-strip-line">
+                  <svg class="dmn-strip-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 8h13l-3-3M20 16H7l3 3" stroke="#FFE28A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <b id="dailyProgressLeft">۰ حرکت تا اینجا</b>
+                </span>
               </span>
-              <span class="dmn-inline-sep" aria-hidden="true">•</span>
-              <span class="dmn-inline-stat">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8.6" stroke="#7FF3E0" stroke-width="1.8"/>
-                  <path d="M12 7.4V12l3.2 2" stroke="#FFE28A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>تا چالش بعدی: <b id="dailyProgressCountdown" class="dmn-countdown" data-daily-countdown dir="ltr">۰۰:۰۰:۰۰</b></span>
+              <span class="dmn-strip-sep" aria-hidden="true"></span>
+              <span class="dmn-strip-cell">
+                <span class="dmn-strip-line">
+                  <svg class="dmn-strip-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8.6" stroke="#7FF3E0" stroke-width="1.8"/>
+                    <path d="M12 7.4V12l3.2 2" stroke="#FFE28A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>تا چالش بعدی:</span>
+                </span>
+                <b id="dailyProgressCountdown" class="dmn-countdown" data-daily-countdown dir="ltr">۰۰:۰۰:۰۰</b>
+              </span>
+              <span id="dailyProgressPace" class="dmn-pace dmn-pace--live dmn-strip-pace" data-medal="diamond" role="img" aria-label="تا اینجا در مسیر مدال الماس">
+                <span class="dmn-pace-step" data-medal="diamond">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6.2 4h11.6l3.2 5.2L12 20.8 3 9.2z" fill="#7FEAFF" stroke="#F2FFFF" stroke-width="1.2" stroke-linejoin="round"/>
+                    <path d="M3 9.2h18M8.6 4l1.4 5.2L12 20.8l2-11.6L15.4 4" fill="none" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="1"/>
+                  </svg>
+                  <b>الماس</b><i dir="ltr">≤ ۶</i>
+                </span>
+                <span class="dmn-pace-step" data-medal="gold">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7.2 13.8 5.8 6.4l4 3L12 4.8l2.2 4.6 4-3-1.4 7.4z" fill="#F7C24C" stroke="#FFF6D6" stroke-width="1" stroke-linejoin="round"/>
+                    <rect x="7" y="14.2" width="10" height="2.8" rx="1.4" fill="#F7C24C" stroke="#FFF6D6" stroke-width=".8"/>
+                  </svg>
+                  <b>طلا</b><i dir="ltr">≤ ۹</i>
+                </span>
+                <span class="dmn-pace-step" data-medal="silver">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8.4" fill="#D7E1F2" stroke="#FFFFFF" stroke-width="1.2"/>
+                    <path d="M14.4 7.2a5.6 5.6 0 1 0 2.4 8.6 4.7 4.7 0 0 1-2.4-8.6z" fill="#5B6C8A" stroke="#EEF4FF" stroke-width=".8" stroke-linejoin="round"/>
+                  </svg>
+                  <b>نقره</b><i dir="ltr">۱۰+</i>
+                </span>
               </span>
             </div>
           </div>
@@ -2636,23 +2712,51 @@
           </div>
         </section>
 
-        <!-- STATE C — تکمیل‌شده (برد یا باخت) -->
-        <section id="dailyStateDone" class="dmn-state hidden" aria-label="نتیجه‌ی چالش شبانه">
+        <!-- STATE C — خزانه‌ی گشوده‌شده: هر سه قفل باز و مدال به دست آمده -->
+        <section id="dailyStateDone" class="dmn-state hidden" aria-label="گشوده شدن خزانه‌ی شبانه">
           <div id="dailyDoneCard" class="dmn-status-card dmn-done-card">
-            <div id="dailyDoneCrest" class="dmn-done-crest" aria-hidden="true"></div>
-            <h4 id="dailyDoneTitle" class="dmn-done-title">ترکوندی! الماسِ امشب مالِ تو شد</h4>
-            <p id="dailyDoneSub" class="dmn-done-sub"></p>
-            <div id="dailyDoneWords" class="dmn-word" dir="rtl" role="list" aria-label="واژه‌های یافته و مهرهای قفل‌شده"></div>
-            <div class="dmn-summary-pills">
-              <span class="dmn-summary-pill">
-                <i id="dailyDoneStat1Label">مدال</i>
-                <b id="dailyDoneStat1">الماس</b>
+            <div class="dmn-done-banner">
+              <span class="dmn-done-banner-art" aria-hidden="true">
+                <svg viewBox="0 0 44 36" fill="none">
+                  <defs>
+                    <radialGradient id="dmnTreasuryGlow" cx="50%" cy="55%" r="60%">
+                      <stop offset="0%" stop-color="#FFF3C4"/>
+                      <stop offset="55%" stop-color="#F7C24C"/>
+                      <stop offset="100%" stop-color="#B86D06"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="18" cy="19" rx="16" ry="14" fill="#F7C24C" fill-opacity=".22"/>
+                  <rect x="3" y="4" width="30" height="28" rx="4" fill="#0B1738" stroke="#D4A94C" stroke-width="2"/>
+                  <rect x="7.5" y="8.5" width="17" height="19" rx="2" fill="url(#dmnTreasuryGlow)"/>
+                  <path d="M8 20.5h16M8 15h16" stroke="#B86D06" stroke-opacity=".45" stroke-width="1"/>
+                  <circle cx="12" cy="24" r="2.3" fill="#F7C24C" stroke="#FFF3C4" stroke-width=".6"/>
+                  <circle cx="17.5" cy="24" r="2.3" fill="#F7C24C" stroke="#FFF3C4" stroke-width=".6"/>
+                  <circle cx="14.8" cy="17" r="2.3" fill="#F7C24C" stroke="#FFF3C4" stroke-width=".6"/>
+                  <path d="M24.5 8.5 38 3.5v27l-13.5-3z" fill="#1A2F66" stroke="#D4A94C" stroke-width="1.8" stroke-linejoin="round"/>
+                  <circle cx="27.5" cy="18" r="1.5" fill="#F6DC93"/>
+                  <path d="M3 1.5 5.2 4.4M40.5 33l2.4 1.8" stroke="#FFE6A3" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
               </span>
-              <span class="dmn-summary-pill">
-                <i id="dailyDoneStat2Label">حرکت</i>
-                <b id="dailyDoneStat2">۵</b>
+              <b class="dmn-done-banner-title">خزانه‌ی امشب گشوده شد</b>
+              <span class="dmn-summary-pills">
+                <span class="dmn-summary-pill">
+                  <i id="dailyDoneStat1Label">مدال</i>
+                  <b id="dailyDoneStat1">الماس</b>
+                </span>
+                <span class="dmn-summary-pill">
+                  <i id="dailyDoneStat2Label">حرکت</i>
+                  <b id="dailyDoneStat2">۵</b>
+                </span>
               </span>
             </div>
+            <div class="dmn-done-hero">
+              <div id="dailyDoneCrest" class="dmn-done-crest" aria-hidden="true"></div>
+              <div class="dmn-done-copy">
+                <h4 id="dailyDoneTitle" class="dmn-done-title">ترکوندی! الماس مالِ تو شد</h4>
+                <p id="dailyDoneSub" class="dmn-done-sub"></p>
+              </div>
+            </div>
+            <div id="dailyDoneWords" class="dmn-word" dir="rtl" role="list" aria-label="واژه‌های رمزگشایی‌شده"></div>
           </div>
 
           <p class="dmn-fomo-line">
@@ -2667,7 +2771,10 @@
               </svg>
               <span id="dailyShareLabel">بفرست تو گروه که بسوزن!</span>
             </button>
-            <button id="dailyDetailsBtn" class="dmn-ghost-btn" type="button">مشاهده جزئیات و نوار حرکت</button>
+            <div class="dmn-actions-row">
+              <button id="dailyBoardBtn" class="dmn-ghost-btn" type="button">برترین‌های امشب</button>
+              <button id="dailyDetailsBtn" class="dmn-ghost-btn" type="button">جزئیات و نوار حرکت</button>
+            </div>
           </div>
         </section>
         </div>
@@ -2677,21 +2784,16 @@
             <span class="dln-reset">ریست تا <b id="dailyLeaderboardCountdown" dir="ltr">۰۰:۰۰:۰۰</b></span>
             <span class="dln-criteria">کمترین حرکت • سریع‌ترین زمان</span>
           </div>
-          <p class="dln-local-note">جدول محلی این دستگاه • فقط برنده‌های ۳ از ۳</p>
+          <p class="dln-local-note">جدول محلی این دستگاه • فقط کسانی که هر ۳ قفل را گشوده‌اند</p>
           <div id="dailyLeaderboardList" class="dln-list" role="list" aria-label="رتبه‌بندی برنده‌های امشب" aria-busy="false"></div>
           <div id="dailyLeaderboardMe" class="dln-pinned" hidden></div>
           <div id="dailyLeaderboardEmpty" class="dln-empty" hidden>
-            <svg class="dln-empty-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <circle cx="32" cy="32" r="27" fill="#112650"/>
-              <path d="M17 39l-3-19 10 7 8-13 8 13 10-7-3 19z" fill="#E9BB61"/>
-              <path d="M19 45h26M32 22v12" stroke="#FFF0BE" stroke-width="3" stroke-linecap="round"/>
-              <path d="M8 9v6M5 12h6M54 47v6M51 50h6" stroke="#A4C5F4" stroke-width="2" stroke-linecap="round"/>
-            </svg>
+            <span class="dln-empty-medal" aria-hidden="true"></span>
             <h4>سکوی امشب هنوز خالیه!</h4>
-            <p>اولین نفری باش که ۳ واژه‌ی امشب رو شکار می‌کنه و اسمش می‌ره صدر جدول.</p>
+            <p>اولین نفری باش که ۳ قفلِ امشب رو می‌شکنه و اسمش می‌ره صدر جدول.</p>
             <button id="dailyLeaderboardStartBtn" class="dmn-cta dln-start" type="button">
               <svg class="dmn-cta-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoPlayCta"/></svg>
-              شروع چالش امشب
+              گشودنِ خزانه‌ی امشب
             </button>
           </div>
           <p id="dailyLeaderboardStatus" class="dln-status" role="status" aria-live="polite"></p>

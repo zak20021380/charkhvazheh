@@ -1,5 +1,5 @@
 /* ============================================================================
- *  css/daily-golden.css — "Midnight 12-Move Rubik Challenge" night theme
+ *  css/daily-golden.css — "Midnight Unlimited-Move Rubik Challenge" night theme
  *  ----------------------------------------------------------------------------
  *  چرخ‌واژه — additive stylesheet loaded last. EVERY rule below is scoped to
  *  #game-screen.daily-mode, #dailyModal, #dailyRecordModal or the daily-only
@@ -10,7 +10,7 @@
  *   ۳) Top header bar — home + ONE centered brushed-gold pill + coins
  *   ۴) Riddle terminal — lock-gem pills, riddle plaque, inscribed word plaques
  *   ۵) Opening edge — sculpted pull-lever · seam deadbolts
- *   ۶) Starlit invitation & status modal (#dailyModal)
+ *   ۶) Royal Treasury Plaque modal (#dailyModal) · result overlay chrome (#dailyRecordModal)
  *   ۷) Jewel-toned result overlay (#dailyRecordModal)
  *   ۸) Compact viewports + reduced motion
  * ==========================================================================*/
@@ -809,11 +809,11 @@
 }
 
 /* ================================================================
-   6. ROYAL VELVET MODALS (#dailyModal & #dailyRecordModal)
+      6. RESULT OVERLAY CHROME (#dailyRecordModal)
    Sealed Vault Cards · double-bezel antique-gold rim ·
    recessed velvet-glass trays · one dominant imperial-gold CTA.
    ================================================================ */
-:is(#dailyModal .daily-card, #dailyRecordModal .daily-result-card) {
+#dailyRecordModal .daily-result-card {
   --dmn-glow: rgba(239, 196, 96, 0.16);
   --dm-gold-hairline: rgba(255, 224, 140, 0.14);
   --dm-glass-tray: rgba(4, 10, 26, 0.58);
@@ -846,7 +846,7 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(214, 176, 98, 0.42) #091128;
 }
-:is(#dailyModal .daily-card, #dailyRecordModal .daily-result-card)::before {
+#dailyRecordModal .daily-result-card::before {
   content: '';
   position: absolute;
   inset: 4px;
@@ -856,13 +856,13 @@
   pointer-events: none;
   z-index: 0;
 }
-:is(#dailyModal .daily-card, #dailyRecordModal .daily-result-card) > * { flex-shrink: 0; }
-:is(#dailyModal .daily-card, #dailyRecordModal .daily-result-card)::-webkit-scrollbar { display: block; width: 4px; }
-:is(#dailyModal .daily-card, #dailyRecordModal .daily-result-card)::-webkit-scrollbar-thumb { background: rgba(214, 176, 98, 0.42); border-radius: 999px; }
-:is(#dailyModal .daily-card, #dailyRecordModal .daily-result-card)::-webkit-scrollbar-track { background: #091128; }
+#dailyRecordModal .daily-result-card > * { flex-shrink: 0; }
+#dailyRecordModal .daily-result-card::-webkit-scrollbar { display: block; width: 4px; }
+#dailyRecordModal .daily-result-card::-webkit-scrollbar-thumb { background: rgba(214, 176, 98, 0.42); border-radius: 999px; }
+#dailyRecordModal .daily-result-card::-webkit-scrollbar-track { background: #091128; }
 
 /* ── Shared "Sealed Vault Cards" for the 3 daily words (zero overlap) ── */
-:is(#dailyModal, #dailyRecordModal) .vault-word-card {
+#dailyRecordModal .vault-word-card {
   box-sizing: border-box;
   min-width: 0;
   min-height: 58px;
@@ -876,7 +876,7 @@
   position: relative;
 }
 /* Unfound — frosted midnight-sapphire obsidian vault */
-:is(#dailyModal, #dailyRecordModal) .vault-word-card.is-sealed {
+#dailyRecordModal .vault-word-card.is-sealed {
   background: linear-gradient(160deg, rgba(28, 46, 94, 0.55), rgba(9, 16, 38, 0.78));
   border: 1px solid rgba(190, 215, 255, 0.14);
   box-shadow:
@@ -886,7 +886,7 @@
     0 3px 8px rgba(2, 6, 20, 0.35);
 }
 /* Sculpted champagne-gold padlock — standalone, no circle, no white rim */
-:is(#dailyModal, #dailyRecordModal) .vault-lock {
+#dailyRecordModal .vault-lock {
   display: block;
   width: auto;
   height: 18px;
@@ -896,7 +896,7 @@
     drop-shadow(0 1px 2px rgba(2, 6, 20, 0.55));
 }
 /* Engraved jewel bars — exact 3-letter / 4-letter length indicator */
-:is(#dailyModal, #dailyRecordModal) .vault-bars {
+#dailyRecordModal .vault-bars {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -904,7 +904,7 @@
   width: 100%;
   direction: ltr;
 }
-:is(#dailyModal, #dailyRecordModal) .vault-bar {
+#dailyRecordModal .vault-bar {
   display: block;
   flex: 0 1 12px;
   min-width: 0;
@@ -918,7 +918,7 @@
     0 1px 0 rgba(2, 6, 20, 0.50);
 }
 /* Found — illuminated brushed-gold imperial plaque (same cell geometry) */
-:is(#dailyModal, #dailyRecordModal) .vault-word-card.is-found {
+#dailyRecordModal .vault-word-card.is-found {
   background: linear-gradient(160deg, rgba(255, 214, 102, 0.26), rgba(168, 104, 14, 0.22));
   border: 1px solid rgba(255, 216, 118, 0.52);
   box-shadow:
@@ -926,7 +926,7 @@
     inset 0 0 14px rgba(255, 214, 102, 0.14),
     0 2px 8px rgba(2, 6, 20, 0.35);
 }
-:is(#dailyModal, #dailyRecordModal) .vault-word-text {
+#dailyRecordModal .vault-word-text {
   max-width: 100%;
   font-size: clamp(12.5px, 4vw, 15.5px);
   font-weight: 900;
@@ -938,7 +938,7 @@
   text-shadow: 0 1px 2px rgba(28, 14, 2, 0.55), 0 0 10px rgba(255, 214, 102, 0.28);
 }
 /* Tiny delicate check-sparkle tucked in the top-left corner */
-:is(#dailyModal, #dailyRecordModal) .vault-check {
+#dailyRecordModal .vault-check {
   position: absolute;
   top: 5px;
   left: 6px;
@@ -950,7 +950,7 @@
 }
 
 /* ── Shared close button, hero crest aura, velvet glass trays & buttons ── */
-:is(#dailyModal .dmn-close, #dailyRecordModal .royal-close) {
+#dailyRecordModal .royal-close {
   position: absolute;
   top: 10px;
   left: 10px;
@@ -969,16 +969,16 @@
   cursor: pointer;
   transition: transform 0.12s ease, background 0.12s ease;
 }
-:is(#dailyModal .dmn-close, #dailyRecordModal .royal-close) svg { width: 15px; height: 15px; display: block; }
-:is(#dailyModal .dmn-close, #dailyRecordModal .royal-close):active { transform: scale(0.94); }
-:is(#dailyModal .dmn-close, #dailyRecordModal .royal-close):focus-visible { outline: 2px solid rgba(255, 232, 166, 0.75); outline-offset: 3px; }
+#dailyRecordModal .royal-close svg { width: 15px; height: 15px; display: block; }
+#dailyRecordModal .royal-close:active { transform: scale(0.94); }
+#dailyRecordModal .royal-close:focus-visible { outline: 2px solid rgba(255, 232, 166, 0.75); outline-offset: 3px; }
 
-:is(#dailyModal .dmn-crest, #dailyModal .dmn-done-crest, #dailyRecordModal .dres-crest) {
+#dailyRecordModal .dres-crest {
   position: relative;
   flex: 0 0 auto;
   margin-inline: auto;
 }
-:is(#dailyModal .dmn-crest, #dailyModal .dmn-done-crest, #dailyRecordModal .dres-crest)::before {
+#dailyRecordModal .dres-crest::before {
   content: '';
   position: absolute;
   inset: -14px;
@@ -988,7 +988,7 @@
   filter: blur(3px);
   pointer-events: none;
 }
-:is(#dailyModal .dmn-crest, #dailyModal .dmn-done-crest, #dailyRecordModal .dres-crest) svg {
+#dailyRecordModal .dres-crest svg {
   position: relative;
   width: 100%;
   height: 100%;
@@ -998,7 +998,7 @@
     drop-shadow(0 0 12px rgba(255, 218, 128, 0.32));
 }
 
-:is(#dailyModal .dmn-eyebrow, #dailyRecordModal .dres-eyebrow) {
+#dailyRecordModal .dres-eyebrow {
   align-self: center;
   max-width: calc(100% - 72px);
   display: inline-flex;
@@ -1017,13 +1017,13 @@
   letter-spacing: 0.2px;
   white-space: nowrap;
 }
-:is(#dailyModal .dmn-eyebrow bdi, #dailyRecordModal .dres-eyebrow bdi) {
+#dailyRecordModal .dres-eyebrow bdi {
   color: #FFE6A3;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
-:is(#dailyModal .dmn-status-card, #dailyRecordModal .dres-summary) {
+#dailyRecordModal .dres-summary {
   background:
     radial-gradient(110% 80% at 50% 0%, var(--dmn-glow) 0%, transparent 70%),
     var(--dm-glass-tray);
@@ -1039,7 +1039,7 @@
   0%, 62% { background-position: 180% 0, 0 0; }
   100% { background-position: -60% 0, 0 0; }
 }
-:is(#dailyModal .dmn-cta, #dailyRecordModal .dres-share-btn) {
+#dailyRecordModal .dres-share-btn {
   position: relative;
   box-sizing: border-box;
   overflow: hidden;
@@ -1061,17 +1061,17 @@
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-:is(#dailyModal .dmn-cta, #dailyRecordModal .dres-share-btn):active {
+#dailyRecordModal .dres-share-btn:active {
   transform: translateY(3px);
   box-shadow:
     0 1px 0 #7D4705,
     0 4px 12px rgba(0, 0, 0, 0.42),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.72);
 }
-:is(#dailyModal .dmn-cta, #dailyRecordModal .dres-share-btn):focus-visible { outline: 3px solid rgba(255, 240, 190, 0.85); outline-offset: 3px; }
+#dailyRecordModal .dres-share-btn:focus-visible { outline: 3px solid rgba(255, 240, 190, 0.85); outline-offset: 3px; }
 
 /* Calm frosted glass secondary button — zero competing gold border */
-:is(#dailyModal .dmn-ghost-btn, #dailyRecordModal .dres-menu-btn) {
+#dailyRecordModal .dres-menu-btn {
   box-sizing: border-box;
   border-radius: 13px;
   color: #F2F6FF;
@@ -1083,51 +1083,292 @@
   cursor: pointer;
   transition: transform 0.12s ease, background 0.12s ease;
 }
-:is(#dailyModal .dmn-ghost-btn, #dailyRecordModal .dres-menu-btn):active { transform: translateY(1px); }
-:is(#dailyModal .dmn-ghost-btn, #dailyRecordModal .dres-menu-btn):focus-visible { outline: 3px solid rgba(180, 210, 255, 0.65); outline-offset: 3px; }
+#dailyRecordModal .dres-menu-btn:active { transform: translateY(1px); }
+#dailyRecordModal .dres-menu-btn:focus-visible { outline: 3px solid rgba(180, 210, 255, 0.65); outline-offset: 3px; }
 @media (hover: hover) {
-  :is(#dailyModal .dmn-cta, #dailyRecordModal .dres-share-btn):hover { filter: brightness(1.06); }
-  :is(#dailyModal .dmn-ghost-btn, #dailyRecordModal .dres-menu-btn):hover { background: rgba(255, 255, 255, 0.10); }
-  :is(#dailyModal .dmn-close, #dailyRecordModal .royal-close):hover { background: rgba(255, 255, 255, 0.12); }
+  #dailyRecordModal .dres-share-btn:hover { filter: brightness(1.06); }
+  #dailyRecordModal .dres-menu-btn:hover { background: rgba(255, 255, 255, 0.10); }
+  #dailyRecordModal .royal-close:hover { background: rgba(255, 255, 255, 0.12); }
 }
 
-/* ── #dailyModal layout & internal components ── */
+/* ================================================================
+   ۶.ب) ROYAL TREASURY PLAQUE MODAL (#dailyModal)
+   مُهر و فرمانِ سلطنتیِ خزانه‌ی شبانه — قاب فولادِ یاقوتیِ عمیق با رگه‌ی
+   دوتایی زرِ کهن · کتیبه‌ی تخت‌جمشید · چهار لوتوس زرین · نشانِ خزانه.
+   Every rule is scoped to #dailyModal: campaign modals and the result
+   overlay (#dailyRecordModal) never match anything in this block.
+   ================================================================ */
 #dailyModal .daily-card {
+  --vg-lite: #f6dc93;
+  --vg: #d4a94c;
+  --vg-deep: #8f6b24;
+  --dmn-glow: rgba(239, 196, 96, 0.16);
+  --dmn-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.72 0 0 0 0 0.8 0 0 0 0 1 0.24 0 0 0 -0.08'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --dmn-velvet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='v' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.65 0 0 0 0 1 0.36 0 0 0 -0.13'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23v)'/%3E%3C/svg%3E");
+  --dmn-lapis: radial-gradient(110% 130% at 50% 0%, rgba(52, 92, 190, 0.55) 0%, rgba(52, 92, 190, 0) 70%),
+               linear-gradient(180deg, #060d24 0%, #0f1e45 62%, #16295a 100%);
+  --dmn-oct: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
   width: min(92vw, 400px);
   max-width: min(92vw, 400px);
   max-height: 88dvh;
-  padding: 14px 16px 16px;
+  padding: 28px 16px 20px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 12px;
+  text-align: center;
+  color: #FFF5DC;
+  /* armored sapphire-steel plaque: 3px edge painted by the beveled antique-gold
+     border-box layer; the inset rings carve the dark seam + recessed gold hairline */
+  border: 3px solid transparent;
+  border-radius: 22px;
+  background:
+    var(--dmn-grain) padding-box,
+    radial-gradient(130% 44% at 50% 0%, rgba(255, 198, 100, 0.22) 0%, rgba(255, 198, 100, 0) 70%) padding-box,
+    linear-gradient(165deg, #1b2740 0%, #0d1526 52%, #070c17 100%) padding-box,
+    linear-gradient(158deg, #fdeeb4 0%, var(--vg) 16%, #5f4514 40%, #e2b85c 62%, var(--vg-deep) 82%, #4a3410 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px #05070d,
+    inset 0 0 0 2px rgba(212, 169, 76, 0.52),
+    inset 0 7px 10px rgba(255, 214, 140, 0.14),
+    inset 0 -12px 16px rgba(0, 0, 0, 0.6),
+    0 0 0 1px #03050a,
+    0 6px 0 #3a2809,
+    0 7px 0 1px #03050a,
+    0 22px 46px rgba(0, 0, 0, 0.72),
+    0 0 46px var(--dmn-glow);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#dailyModal .daily-card::-webkit-scrollbar { display: none; }
+/* recessed inner gold hairline, seated just inside the beveled edge */
+#dailyModal .daily-card::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 19px;
+  border: 1px solid rgba(255, 224, 140, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.10), 0 0 0 1px rgba(5, 8, 16, 0.5);
+  pointer-events: none;
+  z-index: 0;
 }
 #dailyModal .daily-card.is-diamond { --dmn-glow: rgba(127, 234, 255, 0.16); }
 #dailyModal .daily-card.is-gold { --dmn-glow: rgba(239, 196, 96, 0.18); }
 #dailyModal .daily-card.is-silver { --dmn-glow: rgba(204, 222, 255, 0.12); }
-#dailyModal .daily-card.is-lost { --dmn-glow: rgba(132, 163, 229, 0.10); }
+/* the «برترین‌های امشب» tab keeps one fixed plaque height so only the list scrolls */
+#dailyModal .daily-card.is-board { height: min(560px, 88dvh); }
 
+/* — armored frame: Persepolis frieze on the crown + four sculpted lotus bosses — */
+#dailyModal .dmn-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#dailyModal .dmn-frieze {
+  position: absolute;
+  top: 2px;
+  left: 25px;
+  right: 25px;
+  height: 15px;
+  padding: 1px 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #04070f, #111c36);
+  box-shadow:
+    inset 0 2px 3px #000,
+    0 0 0 1px var(--vg-deep),
+    0 1.5px 0 1px rgba(246, 220, 147, 0.34);
+}
+#dailyModal .dmn-frieze svg { display: block; }
+#dailyModal .dmn-boss {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+}
+#dailyModal .dmn-boss--tl { top: 1px; left: 1px; }
+#dailyModal .dmn-boss--tr { top: 1px; right: 1px; }
+#dailyModal .dmn-boss--bl { bottom: 1px; left: 1px; }
+#dailyModal .dmn-boss--br { bottom: 1px; right: 1px; }
+
+/* — close: sculpted dark-sapphire stud in a brushed-gold rim (home button family) — */
+#dailyModal .dmn-close {
+  position: absolute;
+  top: 41px;
+  left: 9px;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #FFF0B5;
+  background:
+    radial-gradient(circle at 50% 22%, #2e529f 0%, #1a2f66 44%, #0b1738 80%, #070f26 100%) padding-box,
+    conic-gradient(from 200deg, #fdeeb4, #d4a94c 18%, #6d4f17 36%, #f6dc93 52%, #b4862f 70%, #fff3c4 86%, #d4a94c) border-box;
+  border: 2px solid transparent;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 246, 205, 0.28),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px #05080f,
+    0 3px 0 #071029,
+    0 5px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+#dailyModal .dmn-close svg { width: 15px; height: 15px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+#dailyModal .dmn-close:active {
+  transform: translateY(3px) scale(0.94);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 246, 205, 0.28),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px #05080f,
+    0 0 0 #071029,
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+#dailyModal .dmn-close:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
+@media (hover: hover) {
+  #dailyModal .dmn-close:hover { filter: brightness(1.12); }
+}
+
+/* — header: Treasury Crest · embossed gold title · recessed sapphire-and-gold date pill — */
 #dailyModal .dmn-head {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 2px 44px 0;
+  gap: 4px;
+  padding: 0 46px;
 }
-#dailyModal .dmn-crest { width: 66px; height: 66px; margin-bottom: 1px; }
+#dailyModal :is(.dmn-crest, .dmn-done-crest) {
+  position: relative;
+  flex: 0 0 auto;
+  margin-inline: auto;
+}
+#dailyModal :is(.dmn-crest, .dmn-done-crest)::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 220, 130, 0.5) 0%, rgba(255, 210, 120, 0.2) 42%, rgba(255, 210, 120, 0) 72%);
+  filter: blur(3px);
+  pointer-events: none;
+}
+#dailyModal :is(.dmn-crest, .dmn-done-crest) svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter:
+    drop-shadow(0 6px 10px rgba(1, 5, 18, 0.7))
+    drop-shadow(0 0 10px rgba(255, 218, 128, 0.28));
+}
+#dailyModal .dmn-crest { width: 62px; height: 62px; }
 #dailyModal .dmn-title {
   margin: 0;
   font-size: clamp(20px, 5.6vw, 23px);
   font-weight: 900;
-  line-height: 1.35;
+  line-height: 1.3;
   letter-spacing: 0.2px;
-  background: linear-gradient(180deg, #FFFDF0 0%, #FFE9A8 38%, #F2C45E 68%, #D99A2B 100%);
+  background: linear-gradient(180deg, #FFFDF0 0%, #FFE9A8 40%, #F2C45E 70%, #C98A22 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 3px rgba(2, 6, 20, 0.6));
+  /* hard one-pixel lip under the gold = embossed; the second pass is the ambient shade */
+  filter: drop-shadow(0 1px 0 rgba(74, 52, 16, 0.9)) drop-shadow(0 2px 3px rgba(2, 6, 20, 0.65));
 }
+#dailyModal .dmn-eyebrow {
+  align-self: center;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 12px 3px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #D9E2F4;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #070d22 0%, #101f48 100%);
+  border: 1px solid rgba(212, 169, 76, 0.55);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.16),
+    0 0 0 1px #04070f,
+    0 1px 0 1px rgba(246, 220, 147, 0.22);
+}
+#dailyModal .dmn-eyebrow bdi {
+  color: #FFE082;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* — tab switcher: recessed obsidian-lapis track · raised gold-rimmed active pill — */
+#dailyModal .dln-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #04070f 0%, #0d1530 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.08),
+    0 0 0 1px rgba(212, 169, 76, 0.3),
+    0 1.5px 0 1px rgba(246, 220, 147, 0.18);
+}
+#dailyModal .dln-tab {
+  min-height: 38px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #A9B8D6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+#dailyModal .dln-tab[aria-selected="true"] {
+  color: #FFD978;
+  border-color: var(--vg);
+  background: linear-gradient(180deg, #2a3d66 0%, #18294c 60%, #111d3a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 205, 0.45),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.4),
+    0 0 0 1px #05080f,
+    0 2px 0 #05080f,
+    0 0 10px rgba(212, 169, 76, 0.25);
+  text-shadow: 0 0 10px rgba(255, 214, 130, 0.35);
+}
+#dailyModal .dln-tab:focus-visible { outline: 2px solid #f6dc93; outline-offset: 2px; }
+
+#dailyModal .dln-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  animation: dlnReveal 0.18s ease-out;
+}
+#dailyModal [hidden] { display: none !important; }
+#dailyModal .dln-board { flex: 1 1 auto; }
 
 #dailyModal .dmn-state {
   display: flex;
@@ -1142,13 +1383,14 @@
   max-width: 100%;
   font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.75;
-  color: #DCE4F4;
+  line-height: 1.7;
+  color: #EDE6D6;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-#dailyModal .dmn-hook b { color: #FFE6A3; font-weight: 900; }
+#dailyModal .dmn-hook b { color: #FFE082; font-weight: 900; }
 
+/* — STATE A · briefing tiles: recessed lapis tablets in thin antique-gold frames — */
 #dailyModal .dmn-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1161,29 +1403,31 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 8px 4px 7px;
-  border-radius: 14px;
+  padding: 8px 3px 7px;
+  border-radius: 10px;
   text-align: center;
-  background: linear-gradient(180deg, rgba(4, 10, 26, 0.70) 0%, rgba(8, 17, 42, 0.52) 100%);
-  border: 1px solid var(--dm-gold-hairline);
+  background: var(--dmn-velvet), var(--dmn-lapis);
+  border: 1px solid #a9833a;
   box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(180, 210, 255, 0.06),
-    0 1px 0 rgba(255, 230, 160, 0.05);
+    inset 0 3px 6px rgba(0, 0, 0, 0.8),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.24),
+    0 0 0 1px #04070f,
+    0 1.5px 0 1px rgba(246, 220, 147, 0.26);
 }
 #dailyModal .dmn-metric--reward {
+  border-color: #e2b85c;
   background:
-    radial-gradient(100% 80% at 50% 0%, rgba(245, 194, 73, 0.16) 0%, rgba(245, 194, 73, 0) 70%),
-    linear-gradient(180deg, rgba(4, 10, 26, 0.70) 0%, rgba(8, 17, 42, 0.52) 100%);
-  border-color: rgba(255, 224, 140, 0.22);
+    var(--dmn-velvet),
+    radial-gradient(110% 130% at 50% 0%, rgba(245, 194, 73, 0.2) 0%, rgba(245, 194, 73, 0) 70%),
+    var(--dmn-lapis);
 }
-#dailyModal .dmn-metric-ic { width: 20px; height: 20px; display: grid; place-items: center; }
-#dailyModal .dmn-metric-ic svg { width: 20px; height: 20px; display: block; }
+#dailyModal .dmn-metric-ic { width: 18px; height: 18px; display: grid; place-items: center; margin-bottom: 1px; }
+#dailyModal .dmn-metric-ic svg { width: 18px; height: 18px; display: block; }
 #dailyModal .dmn-metric-label {
   font-size: 9.5px;
   font-weight: 700;
   line-height: 1.4;
-  color: rgba(255, 232, 168, 0.82);
+  color: #E9C77E;
   white-space: nowrap;
 }
 #dailyModal .dmn-metric-value {
@@ -1196,159 +1440,406 @@
   text-shadow: 0 1px 2px rgba(3, 8, 24, 0.8);
 }
 #dailyModal .dmn-metric--reward .dmn-metric-value { color: #FFE6A3; }
-#dailyModal .dmn-metric-value.dmn-countdown {
-  color: #7FF3E0;
+#dailyModal .dmn-metric-value.dmn-countdown { color: #7FF3E0; }
+#dailyModal .dmn-countdown {
   letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 0 10px rgba(127, 243, 224, 0.35), 0 1px 2px rgba(3, 8, 24, 0.8);
 }
 #dailyModal .dmn-metric-sub {
   font-size: 9px;
   font-weight: 600;
   line-height: 1.4;
-  color: rgba(197, 207, 228, 0.78);
+  color: rgba(197, 207, 228, 0.85);
   white-space: nowrap;
 }
 
-#dailyModal .dmn-tiers {
+/* — medal ladder: legend (all three lit) · live meter (only the player's tier lit) — */
+#dailyModal .dmn-pace {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 4px 6px;
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: var(--dm-glass-tray);
-  border: 1px solid var(--dm-gold-hairline);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.40);
+  gap: 2px 4px;
+  direction: rtl;
 }
-#dailyModal .dmn-tier {
+#dailyModal .dmn-pace-step {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  padding: 2px 7px 2px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
   font-size: 10px;
   font-weight: 800;
   line-height: 1.5;
-  color: #DCE4F4;
+  color: #F3EBD8;
   white-space: nowrap;
+  transition: color 0.18s, border-color 0.18s, background 0.18s, box-shadow 0.18s;
 }
-#dailyModal .dmn-tier svg { width: 13px; height: 13px; flex: 0 0 auto; display: block; }
-#dailyModal .dmn-tier b { font-weight: 900; color: #FFF3CE; }
-#dailyModal .dmn-tier i {
-  font-style: normal;
-  font-weight: 800;
-  color: #FFE6A3;
-  font-variant-numeric: tabular-nums;
+#dailyModal .dmn-pace-step svg { width: 12px; height: 12px; flex: 0 0 auto; display: block; opacity: 0.55; }
+#dailyModal .dmn-pace-step b { font-weight: 900; }
+#dailyModal .dmn-pace-step i { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+#dailyModal .dmn-pace-step[data-medal="diamond"] b { color: #BFF7FF; }
+#dailyModal .dmn-pace-step[data-medal="gold"] b { color: #FFE6A3; }
+#dailyModal .dmn-pace-step[data-medal="silver"] b { color: #E8EFFC; }
+#dailyModal .dmn-pace-sep { color: rgba(212, 169, 76, 0.7); font-size: 7px; line-height: 1; }
+#dailyModal .dmn-pace--legend {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #04070f 0%, #0d1530 100%);
+  border: 1px solid rgba(212, 169, 76, 0.4);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.7),
+    0 0 0 1px #04070f,
+    0 1px 0 1px rgba(246, 220, 147, 0.2);
 }
-#dailyModal .dmn-tier--diamond b { color: #BFF7FF; }
-#dailyModal .dmn-tier--diamond i { color: #8CF6FF; }
-#dailyModal .dmn-tier--gold b { color: #FFE6A3; }
-#dailyModal .dmn-tier--silver b { color: #E8EFFC; }
-#dailyModal .dmn-tier-sep { color: rgba(255, 226, 138, 0.45); font-size: 10px; line-height: 1; }
+#dailyModal .dmn-pace--legend .dmn-pace-step svg,
+#dailyModal .dmn-pace--live .dmn-pace-step svg { opacity: 1; }
+#dailyModal .dmn-pace--legend .dmn-pace-step svg { filter: drop-shadow(0 0 3px rgba(255, 214, 130, 0.3)); }
+#dailyModal .dmn-pace--live { color: rgba(214, 224, 244, 0.62); }
+#dailyModal .dmn-pace--live .dmn-pace-step { padding: 1px 6px; font-size: 9.5px; color: rgba(214, 224, 244, 0.6); }
+#dailyModal .dmn-pace--live .dmn-pace-step svg { opacity: 0.4; }
+#dailyModal .dmn-pace--live .dmn-pace-step b { color: inherit; }
+#dailyModal :is(.dmn-pace--live[data-medal="diamond"] .dmn-pace-step[data-medal="diamond"],
+                .dmn-pace--live[data-medal="gold"] .dmn-pace-step[data-medal="gold"],
+                .dmn-pace--live[data-medal="silver"] .dmn-pace-step[data-medal="silver"]) {
+  color: #FFF5DC;
+  border-color: var(--vg);
+  background: linear-gradient(180deg, #2a3d66 0%, #18294c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 205, 0.4),
+    0 0 0 1px #05080f,
+    0 0 8px rgba(212, 169, 76, 0.28);
+}
+#dailyModal :is(.dmn-pace--live[data-medal="diamond"] .dmn-pace-step[data-medal="diamond"],
+                .dmn-pace--live[data-medal="gold"] .dmn-pace-step[data-medal="gold"],
+                .dmn-pace--live[data-medal="silver"] .dmn-pace-step[data-medal="silver"]) b { color: #FFE082; }
+#dailyModal :is(.dmn-pace--live[data-medal="diamond"] .dmn-pace-step[data-medal="diamond"],
+                .dmn-pace--live[data-medal="gold"] .dmn-pace-step[data-medal="gold"],
+                .dmn-pace--live[data-medal="silver"] .dmn-pace-step[data-medal="silver"]) svg {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(255, 214, 130, 0.45));
+}
 
+/* — recessed sapphire well that carries the plaques (resume · victory) — */
 #dailyModal .dmn-status-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
   padding: 10px;
-  border-radius: 16px;
+  border-radius: 12px;
+  background:
+    radial-gradient(110% 80% at 50% 0%, var(--dmn-glow) 0%, rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, #060d24 0%, #0b1636 100%);
+  border: 1px solid rgba(212, 169, 76, 0.42);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.14),
+    0 0 0 1px #04070f,
+    0 1.5px 0 1px rgba(246, 220, 147, 0.22);
 }
+#dailyModal .dmn-done-card.is-diamond { --dmn-glow: rgba(127, 234, 255, 0.16); }
+#dailyModal .dmn-done-card.is-gold { --dmn-glow: rgba(245, 194, 73, 0.18); }
+#dailyModal .dmn-done-card.is-silver { --dmn-glow: rgba(220, 230, 247, 0.13); }
+
+/* — the 3 lock / word plaques: miniatures of the vault's inscribed plaques — */
 #dailyModal .dmn-word {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
   min-width: 0;
   direction: rtl;
 }
-
-#dailyModal .dmn-inline-stats {
+#dailyModal .dmn-plaque {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 62px;
+  padding: 9px 6px;
+  border-radius: 10px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px 6px;
-  font-size: 11px;
-  line-height: 1.6;
-  font-weight: 700;
-  color: #DCE4F4;
+  gap: 6px;
 }
-#dailyModal .dmn-inline-stat {
+/* cracked — solid brushed-gold sculpted plaque with engraved royal-navy letters */
+#dailyModal .dmn-plaque.is-cracked {
+  color: #0d1629;
+  border: 1px solid #ffedb0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #fde68a 0%, #d4a23c 62%, #9c6d1a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 232, 0.85),
+    inset 0 -2px 0 rgba(92, 58, 6, 0.55),
+    0 2px 0 #5c3f0c,
+    0 4px 7px rgba(0, 0, 0, 0.55);
+}
+/* crisp top specular bevel across the brushed face */
+#dailyModal .dmn-plaque.is-cracked::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 18%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 36%, rgba(255, 255, 255, 0) 48%);
+  pointer-events: none;
+}
+#dailyModal .dmn-plaque-word {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+  direction: rtl;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 0 rgba(255, 240, 180, 0.7);
+}
+/* locked — recessed royal lapis-velvet plaque framed in thin antique gold */
+#dailyModal .dmn-plaque.is-locked {
+  background: var(--dmn-velvet), var(--dmn-lapis);
+  border: 1px solid #b8903f;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.8),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.24),
+    0 0 0 1px #04070f,
+    0 1.5px 0 1px rgba(246, 220, 147, 0.26);
+}
+/* emerald-cut gems in an antique-gold bezel (same cut as the vault's deadbolt gems) */
+#dailyModal :is(.dmn-gem-badge, .dmn-lock-gem) {
+  position: relative;
+  z-index: 2;
+  display: block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+#dailyModal :is(.dmn-gem-badge, .dmn-lock-gem)::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  clip-path: var(--dmn-oct);
+  background: linear-gradient(150deg, #fff0bd 0%, #d4a94c 42%, #6d4f17 100%);
+}
+#dailyModal :is(.dmn-gem-badge, .dmn-lock-gem) b {
+  position: absolute;
+  inset: 0;
+  display: block;
+  clip-path: var(--dmn-oct);
+}
+#dailyModal .dmn-lock-gem b {
+  background:
+    linear-gradient(150deg, #ffb3c0 0%, #e2425f 45%, #9c112c 100%) center / 46% 46% no-repeat,
+    conic-gradient(from 22.5deg, #c92544 0 45deg, #8e0f28 0 90deg, #560616 0 135deg, #730a20 0 180deg, #9c132e 0 225deg, #c21e3e 0 270deg, #ff7a91 0 315deg, #ee4561 0);
+}
+#dailyModal .dmn-lock-gem b::after {       /* the keyhole that makes the ruby a lock */
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 5.4px;
+  height: 7.4px;
+  background: #2a0710;
+  clip-path: polygon(28% 40%, 50% 0, 72% 40%, 61% 56%, 80% 100%, 20% 100%, 39% 56%);
+}
+#dailyModal .dmn-plaque.is-locked .dmn-lock-gem {
+  filter: drop-shadow(0 0 4px rgba(226, 66, 95, 0.85)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+#dailyModal .dmn-metric-ic .dmn-lock-gem {
+  width: 17px;
+  height: 17px;
+  filter: drop-shadow(0 0 4px rgba(226, 66, 95, 0.7)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+#dailyModal .dmn-gem-badge { position: absolute; top: 4px; left: 4px; }
+#dailyModal .dmn-gem-badge b {
+  background:
+    linear-gradient(150deg, #f0fff9 0%, #63f2bf 45%, #0f9c6c 100%) center / 46% 46% no-repeat,
+    conic-gradient(from 22.5deg, #17c48a 0 45deg, #0b8f63 0 90deg, #04573b 0 135deg, #07704c 0 180deg, #0c9366 0 225deg, #14b981 0 270deg, #a7ffdc 0 315deg, #4fe3ae 0);
+}
+#dailyModal .dmn-gem-badge b::after {      /* crisp white tick on the emerald */
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 5.4px;
+  width: 7px;
+  height: 4px;
+  border-left: 1.6px solid #FFFFFF;
+  border-bottom: 1.6px solid #FFFFFF;
+  transform: rotate(-45deg);
+}
+#dailyModal .dmn-plaque.is-cracked .dmn-gem-badge {
+  filter: drop-shadow(0 0 4px rgba(35, 220, 160, 0.9)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+/* delicate gold diamond engravings — one per letter of the sealed word */
+#dailyModal .dmn-diamonds {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5px;
+  direction: ltr;
+}
+#dailyModal .dmn-diamonds i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f6dc93, #8f6b24);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  opacity: 0.85;
+}
+
+/* — STATE B · vault progress strip: move count · live countdown · medal ladder — */
+#dailyModal .dmn-progress-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 5px 8px;
+  align-items: center;
+  padding: 6px 8px 7px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #04070f 0%, #0a1229 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(212, 169, 76, 0.22);
+}
+#dailyModal .dmn-strip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+}
+#dailyModal .dmn-strip-line {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-size: 11px;
+  line-height: 1.6;
+  font-weight: 700;
+  color: #E6D9BC;
   white-space: nowrap;
 }
-#dailyModal .dmn-inline-stat svg { width: 13px; height: 13px; flex: 0 0 auto; display: block; }
-#dailyModal .dmn-inline-stat b { font-weight: 900; color: #FFE6A3; font-variant-numeric: tabular-nums; }
-#dailyModal .dmn-inline-stat .dmn-countdown {
-  font-size: 12.5px;
-  font-weight: 900;
-  color: #7FF3E0;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.4px;
+#dailyModal .dmn-strip-line b { font-weight: 900; color: #FFE082; font-variant-numeric: tabular-nums; }
+#dailyModal .dmn-strip-ic { width: 13px; height: 13px; flex: 0 0 auto; display: block; }
+#dailyModal .dmn-strip-sep {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: stretch;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(212, 169, 76, 0) 0%, rgba(212, 169, 76, 0.55) 30%, rgba(212, 169, 76, 0.55) 70%, rgba(212, 169, 76, 0) 100%);
 }
-#dailyModal .dmn-inline-sep { color: rgba(255, 226, 138, 0.45); font-size: 10px; line-height: 1; }
+#dailyModal .dmn-strip-cell .dmn-countdown { font-size: 13px; font-weight: 900; color: #7FF3E0; }
+#dailyModal .dmn-strip-pace {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-top: 5px;
+  border-top: 1px solid rgba(212, 169, 76, 0.16);
+}
 
-#dailyModal .dmn-done-card { gap: 7px; padding: 11px 10px 10px; }
-#dailyModal .dmn-done-card.is-diamond { --dmn-glow: rgba(127, 234, 255, 0.16); }
-#dailyModal .dmn-done-card.is-gold { --dmn-glow: rgba(245, 194, 73, 0.18); }
-#dailyModal .dmn-done-card.is-silver { --dmn-glow: rgba(220, 230, 247, 0.13); }
-#dailyModal .dmn-done-card.is-lost { --dmn-glow: rgba(132, 163, 229, 0.12); }
-#dailyModal .dmn-done-crest { width: 62px; height: 62px; }
-#dailyModal .dmn-done-title {
-  margin: 0;
-  font-size: clamp(16px, 4.6vw, 19px);
-  font-weight: 900;
-  line-height: 1.45;
-  color: #FFE6A3;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  text-shadow: 0 2px 2px rgba(2, 6, 20, 0.45);
+/* — STATE C · opened treasury: banner · medal crest · victory copy — */
+#dailyModal .dmn-done-banner {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-content: center;
+  column-gap: 7px;
+  margin: -10px -10px 0;
+  padding: 4px 8px 5px;
+  border-bottom: 1px solid rgba(212, 169, 76, 0.3);
+  border-radius: 11px 11px 0 0;
+  background:
+    linear-gradient(180deg, rgba(226, 184, 92, 0.22) 0%, rgba(226, 184, 92, 0.07) 75%, rgba(226, 184, 92, 0) 100%),
+    linear-gradient(180deg, #14244f 0%, #0c1838 100%);
 }
-#dailyModal .dmn-done-sub {
-  margin: 0 auto;
-  max-width: 100%;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.7;
-  color: #DCE4F4;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+#dailyModal .dmn-done-banner-art { grid-row: 1 / span 2; width: 38px; height: 32px; }
+#dailyModal .dmn-done-banner-art svg { display: block; width: 100%; height: 100%; }
+#dailyModal .dmn-done-banner-title {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #FFE082;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(2, 6, 20, 0.7);
 }
 #dailyModal .dmn-summary-pills {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-top: 1px;
+  gap: 5px;
+  margin-top: 2px;
 }
 #dailyModal .dmn-summary-pill {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 0 8px 1px;
   border-radius: 999px;
-  background: rgba(4, 10, 26, 0.62);
-  border: 1px solid var(--dm-gold-hairline);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
+  line-height: 1.4;
   white-space: nowrap;
+  background: linear-gradient(180deg, #070d22 0%, #0f1e45 100%);
+  border: 1px solid rgba(212, 169, 76, 0.5);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 1px #04070f;
 }
 #dailyModal .dmn-summary-pill i {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
-  color: rgba(255, 228, 154, 0.82);
+  color: rgba(255, 228, 154, 0.85);
 }
 #dailyModal .dmn-summary-pill b {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 900;
-  color: #FFF3CE;
+  color: #FFF5DC;
   font-variant-numeric: tabular-nums;
 }
-
+#dailyModal .dmn-done-hero {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+#dailyModal .dmn-done-crest { width: 62px; height: 62px; }
+#dailyModal .dmn-done-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+#dailyModal .dmn-done-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #FFE6A3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 2px rgba(2, 6, 20, 0.45);
+}
+#dailyModal .dmn-done-sub {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #E6DCC8;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 #dailyModal .dmn-fomo-line {
   margin: 0;
   display: flex;
@@ -1359,16 +1850,10 @@
   font-size: 11px;
   line-height: 1.65;
   font-weight: 700;
-  color: #DCE4F4;
+  color: #E6DCC8;
   text-align: center;
 }
-#dailyModal .dmn-fomo-line .dmn-countdown {
-  font-size: 13px;
-  font-weight: 900;
-  color: #FFE6A3;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.5px;
-}
+#dailyModal .dmn-fomo-line .dmn-countdown { font-size: 13px; font-weight: 900; color: #FFE082; }
 #dailyModal .dmn-fomo-extra {
   display: inline-flex;
   align-items: center;
@@ -1379,6 +1864,7 @@
 #dailyModal .dmn-fomo-extra:empty { display: none; }
 #dailyModal .dmn-fomo-extra bdi { color: #FFE6A3; font-weight: 900; }
 
+/* — actions: one sculpted royal-gold CTA + a pair of sapphire ghost buttons — */
 #dailyModal .dmn-actions {
   display: flex;
   flex-direction: column;
@@ -1387,7 +1873,15 @@
   margin-top: auto;
   padding-top: 2px;
 }
+#dailyModal .dmn-actions-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+}
 #dailyModal .dmn-cta {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
   width: 100%;
   min-height: 52px;
   padding: 9px 12px;
@@ -1395,71 +1889,382 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  border-radius: 15px;
+  font: inherit;
   font-size: 15px;
   line-height: 1.6;
   font-weight: 900;
   white-space: normal;
+  color: #0d1629;                 /* razor-sharp: no soft text halo */
+  text-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    linear-gradient(110deg, rgba(255, 255, 255, 0) 24%, rgba(255, 255, 255, 0.5) 47%, rgba(255, 255, 255, 0.12) 56%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg, #fff2b8 0%, #f3c451 34%, #d99a2b 68%, #a96a0f 100%);
+  background-size: 220% 100%, 100% 100%;
+  border: 1px solid #ffedb0;
+  animation: dmGoldShimmer 4.8s ease-in-out infinite;
+  box-shadow:
+    0 5px 0 #5c3a06,              /* solid dark-bronze bottom edge */
+    0 6px 0 1px #2e1c02,
+    0 12px 22px rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(212, 169, 76, 0.28),
+    inset 0 2px 0 rgba(255, 252, 232, 0.9),   /* crisp metallic top shine */
+    inset 0 -3px 5px rgba(92, 58, 6, 0.38);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
+#dailyModal .dmn-cta:active {
+  transform: translateY(5px);
+  box-shadow:
+    0 0 0 #5c3a06,
+    0 1px 0 1px #2e1c02,
+    0 3px 8px rgba(0, 0, 0, 0.45),
+    0 0 20px rgba(212, 169, 76, 0.28),
+    inset 0 2px 0 rgba(255, 252, 232, 0.75),
+    inset 0 -2px 4px rgba(92, 58, 6, 0.45);
+}
+#dailyModal .dmn-cta:focus-visible { outline: 3px solid rgba(255, 240, 190, 0.85); outline-offset: 3px; }
 #dailyModal .dmn-cta-ic { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
 #dailyModal .dmn-ghost-btn {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 40px;
-  padding: 7px 12px;
-  font-size: 12px;
-  line-height: 1.6;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
   font-weight: 800;
+  white-space: normal;
+  color: #FFE6A3;
+  text-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(circle at 50% 20%, #2e529f 0%, #1a2f66 46%, #0b1738 80%, #070f26 100%) padding-box,
+    conic-gradient(from 200deg, #fdeeb4, #d4a94c 18%, #6d4f17 36%, #f6dc93 52%, #b4862f 70%, #fff3c4 86%, #d4a94c) border-box;
+  border: 1.5px solid transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 205, 0.32),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.45),
+    0 0 0 1px #05080f,
+    0 3px 0 #071029;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+#dailyModal .dmn-ghost-btn:active {
+  transform: translateY(3px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 205, 0.32),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.45),
+    0 0 0 1px #05080f,
+    0 0 0 #071029;
+}
+#dailyModal .dmn-ghost-btn:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
+@media (hover: hover) {
+  #dailyModal .dmn-cta:hover { filter: brightness(1.06); }
+  #dailyModal .dmn-ghost-btn:hover { filter: brightness(1.12); }
 }
 
-/* Tonight's leaderboard — isolated from campaign and result modal. */
-#dailyModal .daily-card { border-color: rgba(160, 189, 237, 0.18); }
-#dailyModal .daily-card::before { border-color: rgba(160, 189, 237, 0.08); }
-#dailyModal .dln-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: rgba(3, 9, 26, 0.62); }
-#dailyModal .dln-tab { min-height: 40px; padding: 6px 4px; border: 0; border-radius: 11px; background: transparent; color: #B5C6E6; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; transition: background .18s, color .18s; }
-#dailyModal .dln-tab[aria-selected="true"] { background: rgba(104, 146, 218, 0.19); color: #FFE6A3; box-shadow: inset 0 1px 0 rgba(220, 235, 255, 0.12); }
-#dailyModal .dln-tab:focus-visible { outline: 2px solid #A4C5F4; outline-offset: 1px; }
-#dailyModal .dln-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; animation: dlnReveal .18s ease-out; }
-#dailyModal [hidden] { display: none !important; }
-#dailyModal .dln-board { height: min(350px, 52dvh); flex-shrink: 1; }
-#dailyModal .dln-meta { display: flex; justify-content: space-between; align-items: center; gap: 5px; direction: ltr; }
-#dailyModal .dln-reset { direction: rtl; color: #BCD0EF; font-size: 10px; white-space: nowrap; }
-#dailyModal .dln-reset b { display: inline-block; color: #9EEBDC; font-variant-numeric: tabular-nums; }
-#dailyModal .dln-criteria { direction: rtl; padding: 4px 6px; border-radius: 999px; background: rgba(146, 174, 224, .09); color: #D6E2F6; font-size: 9px; }
-#dailyModal .dln-local-note { margin: 0; font-size: 9px; color: #9DAFCD; }
-#dailyModal .dln-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #465D85 transparent; display: flex; flex-direction: column; gap: 7px; }
-#dailyModal .dln-row { flex: 0 0 auto; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 62px; padding: 8px; border-radius: 16px; background: rgba(40, 66, 116, .28); text-align: right; }
-#dailyModal .dln-row.is-me { background: rgba(70, 102, 156, .32); box-shadow: inset 3px 0 0 rgba(232, 191, 107, .65); }
-#dailyModal .dln-rank { display: flex; flex-direction: column; align-items: center; color: #CAD8F0; font-size: 12px; font-weight: 900; }
-#dailyModal .dln-rank svg { width: 29px; height: 25px; }
-#dailyModal .dln-rank.is-gold { color: #E9BB61; }
-#dailyModal .dln-rank.is-silver { color: #DCE6F7; }
-#dailyModal .dln-rank.is-bronze { color: #D99560; }
-#dailyModal .dln-name { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; font-weight: 800; }
-#dailyModal .dln-name bdi { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#dailyModal .is-me .dln-name { color: #FFE8AA; text-shadow: 0 0 12px rgba(232, 191, 107, .24); }
-#dailyModal .dln-first { padding: 1px 6px; border-radius: 999px; background: rgba(232, 191, 107, .14); color: #E9C77E; font-size: 8px; font-style: normal; white-space: nowrap; }
-#dailyModal .dln-metrics { display: grid; grid-template-columns: 16px auto; gap: 3px 5px; align-items: center; font-size: 10px; color: #D5E1F5; }
-#dailyModal .dln-metrics svg { width: 16px; height: 16px; }
-#dailyModal .dln-time { grid-column: 2; justify-self: end; font-variant-numeric: tabular-nums; color: #AEBFDC; }
-#dailyModal .dln-pinned { flex: 0 0 auto; padding-top: 5px; }
-#dailyModal .dln-pinned-label { display: block; margin-bottom: 5px; font-size: 10px; color: #E9C77E; text-align: right; }
-#dailyModal .dln-empty { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 8px 6px; }
-#dailyModal .dln-empty-crest { width: 66px; height: 66px; flex-shrink: 0; }
+/* — «برترین‌های امشب» · tonight's best, in the same sapphire-and-gold language — */
+#dailyModal .dln-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  direction: ltr;
+}
+#dailyModal .dln-reset {
+  direction: rtl;
+  color: #D5E0F4;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+#dailyModal .dln-reset b {
+  display: inline-block;
+  color: #7FF3E0;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px rgba(127, 243, 224, 0.35);
+}
+#dailyModal .dln-criteria {
+  direction: rtl;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #070d22 0%, #101f48 100%);
+  border: 1px solid rgba(212, 169, 76, 0.45);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 1px #04070f;
+  color: #E6D9BC;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#dailyModal .dln-local-note { margin: 0; font-size: 9.5px; color: #A9B6D0; }
+#dailyModal .dln-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 169, 76, 0.55) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 3px 2px 2px;
+}
+#dailyModal .dln-list::-webkit-scrollbar { width: 4px; }
+#dailyModal .dln-list::-webkit-scrollbar-thumb { background: rgba(212, 169, 76, 0.55); border-radius: 999px; }
+#dailyModal .dln-list::-webkit-scrollbar-track { background: transparent; }
+/* recessed dark-lapis row with a thin gold accent */
+#dailyModal .dln-row {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0c1840 0%, #0a1330 100%);
+  border: 1px solid rgba(212, 169, 76, 0.34);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.6),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.1),
+    0 0 0 1px #04070f;
+  text-align: right;
+}
+#dailyModal .dln-row.is-me {
+  border-color: #e2b85c;
+  background: linear-gradient(180deg, #1b2f66 0%, #13224f 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    inset -3px 0 0 0 #f6dc93,
+    0 0 0 1px #04070f,
+    0 0 12px rgba(226, 184, 92, 0.22);
+}
+/* rank medallion: metallic conic rim (gold · silver · bronze) on a sapphire face, crown on top */
+#dailyModal :is(.dln-rank, .dln-empty-medal) {
+  --m1: #fff3c4;
+  --m2: #f5b942;
+  --m3: #b87711;
+  --mg: rgba(245, 185, 66, 0.3);
+  --m-ink: #5a3a06;
+  position: relative;
+  isolation: isolate;
+  width: 30px;
+  height: 30px;
+  margin: 5px auto 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 38% 26%, #2e529f 0%, #16295e 52%, #07112c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 2px 3px rgba(255, 255, 255, 0.1),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.55);
+}
+#dailyModal :is(.dln-rank, .dln-empty-medal)::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: conic-gradient(from 205deg, var(--m1), var(--m2) 14%, var(--m3) 34%, var(--m2) 48%, var(--m1) 58%, var(--m2) 72%, var(--m3) 88%, var(--m1));
+  box-shadow:
+    0 0 0 1px #05080f,
+    0 2px 4px rgba(0, 0, 0, 0.65),
+    0 0 8px var(--mg);
+}
+#dailyModal :is(.dln-rank, .dln-empty-medal)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 15px;
+  height: 9px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, var(--m1) 0%, var(--m2) 55%, var(--m3) 100%);
+  clip-path: polygon(0 100%, 0 16%, 26% 60%, 50% 0, 74% 60%, 100% 16%, 100% 100%);
+}
+#dailyModal .dln-rank.is-silver { --m1: #ffffff; --m2: #dce6f7; --m3: #8a9bbd; --mg: rgba(220, 230, 247, 0.3); --m-ink: #46567a; }
+#dailyModal .dln-rank.is-bronze { --m1: #ffd9b0; --m2: #d99560; --m3: #7a4322; --mg: rgba(217, 149, 96, 0.3); --m-ink: #4d2712; }
+#dailyModal .dln-rank b {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--m-ink);                /* engraved into the metal, light lip below */
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+/* ranks 4+ : quiet numbered stud, a single gold hairline for a rim */
+#dailyModal .dln-rank.is-plain {
+  width: 26px;
+  height: 26px;
+  margin-top: 4px;
+  background: radial-gradient(circle at 38% 26%, #1a2a55 0%, #0e1a3e 60%, #070f28 100%);
+  box-shadow:
+    0 0 0 1px rgba(212, 169, 76, 0.5),
+    0 0 0 2px #04070f,
+    inset 0 1px 2px rgba(255, 255, 255, 0.08);
+}
+#dailyModal .dln-rank.is-plain::before,
+#dailyModal .dln-rank.is-plain::after { content: none; }
+#dailyModal .dln-rank.is-plain b { color: #D5E0F4; text-shadow: none; }
+#dailyModal .dln-name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #F2F5FC;
+}
+#dailyModal .dln-name bdi {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#dailyModal .is-me .dln-name { color: #FFE8AA; text-shadow: 0 0 12px rgba(226, 184, 92, 0.3); }
+#dailyModal .dln-first {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(226, 184, 92, 0.14);
+  border: 1px solid rgba(226, 184, 92, 0.45);
+  color: #FFE082;
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+#dailyModal .dln-metrics {
+  display: grid;
+  grid-template-columns: 15px auto;
+  gap: 2px 6px;
+  align-items: center;
+  justify-items: start;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #E6D9BC;
+  white-space: nowrap;
+}
+#dailyModal .dln-metrics svg { width: 15px; height: 15px; display: block; }
+#dailyModal .dln-time {
+  grid-column: 2;
+  justify-self: start;
+  font-variant-numeric: tabular-nums;
+  color: #AEBFDC;
+}
+#dailyModal .dln-pinned { flex: 0 0 auto; padding-top: 6px; }
+#dailyModal .dln-pinned-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #FFE082;
+  text-align: right;
+}
+#dailyModal .dln-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 6px;
+}
+#dailyModal .dln-empty-medal { width: 60px; height: 60px; margin: 13px auto 0; }
+#dailyModal .dln-empty-medal::after { width: 26px; height: 16px; top: -14px; }
 #dailyModal .dln-empty h4 { margin: 0; font-size: 16px; color: #FFE6A3; }
-#dailyModal .dln-empty p { margin: 0; font-size: 11px; line-height: 1.9; color: #BCCCE7; text-wrap: balance; }
-#dailyModal .dln-start { min-height: 42px; width: auto; margin: 4px 0; padding: 6px 16px; font-size: 12px; }
-#dailyModal .dln-status { margin: 0; font-size: 11px; color: #BCCCE7; }
+#dailyModal .dln-empty p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: #D5DEEF;
+  text-wrap: balance;
+}
+#dailyModal .dln-start {
+  width: auto;
+  min-height: 42px;
+  margin: 2px 0;
+  padding: 6px 18px;
+  font-size: 13px;
+}
+#dailyModal .dln-status { margin: 0; font-size: 11px; color: #D5DEEF; }
 #dailyModal .dln-status:empty { display: none; }
 @keyframes dlnReveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* — compact plaque (short phones: every state fits without the card scrolling) — */
 @media (max-height: 640px) {
+  #dailyModal .daily-card { gap: 8px; padding: 24px 14px 18px; }
+  #dailyModal .dmn-close { top: 33px; width: 34px; height: 34px; }
+  #dailyModal .dmn-head { gap: 3px; }
+  #dailyModal .dmn-crest { width: 54px; height: 54px; }
+  #dailyModal .dmn-title { font-size: 20px; }
+  #dailyModal .dmn-eyebrow { font-size: 10.5px; padding: 1px 10px 2px; }
+  #dailyModal .dln-tab { min-height: 32px; }
   #dailyModal .dln-panel { gap: 8px; }
-  #dailyModal .dln-board { height: min(320px, 50dvh); }
-  #dailyModal .dln-tab { min-height: 36px; font-size: 11px; }
+  #dailyModal .dmn-state { gap: 8px; }
+  #dailyModal .dmn-hook { font-size: 12px; line-height: 1.6; }
+  #dailyModal .dmn-metric { padding: 6px 3px 5px; gap: 1px; }
+  #dailyModal .dmn-metric-ic,
+  #dailyModal .dmn-metric-ic svg { width: 16px; height: 16px; }
+  #dailyModal .dmn-metric-ic .dmn-lock-gem { width: 15px; height: 15px; }
+  #dailyModal .dmn-metric-value { font-size: 12px; }
+  #dailyModal .dmn-pace-step { font-size: 9.5px; padding: 1px 6px 1px 5px; }
+  #dailyModal .dmn-pace--live .dmn-pace-step { font-size: 9px; padding: 0 5px; }
+  #dailyModal .dmn-status-card { padding: 8px; gap: 6px; }
+  #dailyModal .dmn-plaque { min-height: 52px; padding: 6px 5px; gap: 4px; }
+  #dailyModal .dmn-plaque-word { font-size: 15px; }
+  #dailyModal .dmn-progress-strip { gap: 4px 8px; padding: 5px 8px 6px; }
+  #dailyModal .dmn-done-banner { margin: -8px -8px 0; }
+  #dailyModal .dmn-summary-pill { line-height: 1.4; }
+  #dailyModal .dmn-done-hero { gap: 8px; }
+  #dailyModal .dmn-done-crest { width: 48px; height: 48px; }
+  #dailyModal .dmn-done-title { font-size: 15.5px; }
+  #dailyModal .dmn-done-sub { font-size: 10.5px; line-height: 1.5; }
+  #dailyModal .dmn-fomo-line { line-height: 1.5; }
+  #dailyModal .dmn-cta { min-height: 46px; font-size: 14px; padding: 7px 10px; }
+  #dailyModal .dmn-ghost-btn { min-height: 32px; padding: 5px 6px; font-size: 11px; }
+  #dailyModal .dmn-actions { gap: 6px; }
+  #dailyModal .dln-row { min-height: 52px; }
+}
+/* very short phones: the next-challenge countdown lives on in the board tab header */
+@media (max-height: 600px) {
+  #dailyModal .dmn-fomo-line { display: none; }
+}
+@media (max-width: 350px) {
+  #dailyModal .daily-card { padding-inline: 12px; }
+  #dailyModal .dmn-head { padding-inline: 40px; }
+  #dailyModal .dmn-close { left: 7px; }
+  #dailyModal .dmn-metric-label { font-size: 8.5px; }
+  #dailyModal .dmn-metric-value { font-size: 11px; }
+  #dailyModal .dmn-metric-sub { font-size: 8px; }
+  #dailyModal .dmn-pace { gap: 2px 3px; }
+  #dailyModal .dmn-pace--legend .dmn-pace-step { padding-inline: 5px 4px; }
+  #dailyModal .dmn-done-title { font-size: 15px; }
+  #dailyModal .dmn-done-sub { font-size: 10px; }
+  #dailyModal .dmn-cta { font-size: 13px; }
+  #dailyModal .dmn-ghost-btn { font-size: 10.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #dailyModal .dln-panel { animation: none; }
-  #dailyModal .dln-tab { transition: none; }
+  #dailyModal .dln-tab,
+  #dailyModal .dmn-pace-step { transition: none; }
+  #dailyModal .dmn-cta { animation: none !important; }
+  #dailyModal .dmn-close,
+  #dailyModal .dmn-cta,
+  #dailyModal .dmn-ghost-btn { transition: none; }
 }
-
 /* ================================================================
    7. JEWEL-TONED RESULT OVERLAY (#dailyRecordModal)
    ================================================================ */
@@ -1657,26 +2462,6 @@
 @media (max-height: 640px) {
   #game-screen.daily-mode .hud-top { min-height: 48px; padding: 5px 10px; }
   #game-screen.daily-mode #dailyHeaderPill { height: 32px; font-size: 12px; }
-  #dailyModal .daily-card { gap: 8px; padding: 12px 14px 14px; }
-  #dailyModal .dmn-head { gap: 4px; padding-top: 1px; }
-  #dailyModal .dmn-crest { width: 52px; height: 52px; }
-  #dailyModal .dmn-title { font-size: 20px; }
-  #dailyModal .dmn-eyebrow { font-size: 10px; padding: 2px 9px; }
-  #dailyModal .dmn-state { gap: 8px; }
-  #dailyModal .dmn-hook { font-size: 11.5px; line-height: 1.65; }
-  #dailyModal .dmn-metric { padding: 6px 3px 6px; gap: 1px; }
-  #dailyModal .dmn-metric-ic,
-  #dailyModal .dmn-metric-ic svg { width: 18px; height: 18px; }
-  #dailyModal .dmn-metric-value { font-size: 12px; }
-  #dailyModal .dmn-tiers { padding: 4px 7px; }
-  #dailyModal .dmn-status-card { padding: 8px; gap: 6px; }
-  #dailyModal .dmn-done-card { padding: 9px 8px 8px; gap: 6px; }
-  #dailyModal .dmn-done-crest { width: 50px; height: 50px; }
-  #dailyModal .dmn-done-title { font-size: 16.5px; }
-  #dailyModal .dmn-done-sub { font-size: 11px; line-height: 1.6; }
-  #dailyModal .dmn-cta { min-height: 46px; font-size: 14px; padding: 7px 10px; }
-  #dailyModal .dmn-ghost-btn { min-height: 36px; padding: 5px 10px; font-size: 11.5px; }
-  #dailyModal .dmn-actions { gap: 6px; }
   #dailyRecordModal .daily-result-card { gap: 6px; padding: 10px 12px 12px; }
   #dailyRecordModal .dres-title { font-size: 20px; }
   #dailyRecordModal .dres-summary { padding: 8px; gap: 8px; }
@@ -1699,18 +2484,6 @@
   #game-screen.daily-mode .obj-slots { column-gap: 4px; }
   #game-screen.daily-mode .obj-word { gap: 2px; padding-inline: 2px; }
   .vault-foot { width: 46px; }
-  #dailyModal .daily-card { padding-inline: 12px; }
-  #dailyModal .dmn-head { padding-inline: 38px; }
-  #dailyModal .dmn-metric-label { font-size: 8.5px; }
-  #dailyModal .dmn-metric-value { font-size: 11px; }
-  #dailyModal .dmn-metric-sub { font-size: 8px; }
-  #dailyModal .dmn-tier { font-size: 9px; }
-  #dailyModal .dmn-tier svg { width: 11px; height: 11px; }
-  #dailyModal .dmn-done-title { font-size: 15.5px; }
-  #dailyModal .dmn-done-sub { font-size: 10.5px; }
-  #dailyModal .dmn-summary-pill { padding: 3px 8px; }
-  #dailyModal .dmn-summary-pill b { font-size: 10.5px; }
-  #dailyModal .dmn-cta { font-size: 13px; }
   #dailyRecordModal .daily-result-card { padding-inline: 10px; }
   #dailyRecordModal .dres-stat b { font-size: 14px; }
 }
@@ -1720,11 +2493,7 @@
   .vault-handle .vh-hub,
   .vdb-bolt { transition: none !important; }
   .diamond-jewel-pop,
-  #dailyModal .dmn-cta,
   #dailyRecordModal .dres-share-btn { animation: none !important; }
-  #dailyModal .dmn-close,
-  #dailyModal .dmn-cta,
-  #dailyModal .dmn-ghost-btn,
   #dailyRecordModal .royal-close,
   #dailyRecordModal .dres-share-btn,
   #dailyRecordModal .dres-menu-btn { transition: none; }

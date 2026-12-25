@@ -14,6 +14,8 @@
  *        the campaign save/board is mirrored through practiceSnapshot and never
  *        modified or advanced)
  *      · jewel-toned result overlay + spoiler-free Telegram share card
+ *      · Royal Treasury Plaque entry modal (#dailyModal): sealed → resumed →
+ *        opened, plus «برترین‌های امشب», in the vault's sapphire-gold chrome
  *   ۲) Legacy solved-day store (leaderboard score + menu medallion).
  *   ۳) Weekly Champions Podium leaderboard with a live player score and a
  *      single-point backend adapter (window.CharkhLeaderboardAPI).
@@ -1730,6 +1732,23 @@ function royalLeaveDailyToMenu() {
 /* ────────────────────────────────────────────────────────────────
  *  ۸) Jewel crest, result overlay & spoiler-free share card
  * ──────────────────────────────────────────────────────────────── */
+// Medal emblem in the 120-unit crest box — shared by the result-overlay crest
+// (goldenCrestSvg) and the Treasury Plaque crest (royalTreasuryMedalSvg).
+function goldenCrestEmblemSvg(kind, uid) {
+  if (kind === 'diamond') {
+    return `<path d="M41 50 51 37h18l10 13-19 32z" fill="url(#${uid}Main)" stroke="#F2FFFF" stroke-width="1.6" stroke-linejoin="round"/>`
+      + `<path d="M41 50h38M51 37l6 13 3 32M69 37l-6 13-3 32" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>`;
+  }
+  if (kind === 'gold') {
+    return `<path d="M40 71 37.6 45.6l11.6 9.6L60 38.4l10.8 16.8 11.6-9.6L80 71z" fill="url(#${uid}Main)" stroke="#FFF6D6" stroke-width="1.6" stroke-linejoin="round"/>`
+      + `<rect x="40" y="73" width="40" height="7.6" rx="3.8" fill="url(#${uid}Main)" stroke="#FFF6D6" stroke-width="1.3"/>`
+      + `<circle cx="60" cy="38.4" r="3.2" fill="#FFF6D6"/>`
+      + `<circle cx="37.6" cy="45.6" r="2.4" fill="#FFE9A3"/><circle cx="82.4" cy="45.6" r="2.4" fill="#FFE9A3"/>`;
+  }
+  return `<path d="M42 50 51 39h18l9 11-18 30z" fill="url(#${uid}Main)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>`
+      + `<path d="M42 50h36M51 39l9 41 9-41" fill="none" stroke="#FFFFFF" stroke-opacity=".65" stroke-width="1.2"/>`;
+}
+
 function goldenCrestSvg(kind) {
   const key = (kind === 'diamond' || kind === 'gold') ? kind : 'silver';
   const uid = `gcr${++goldenCrestSeq}`;
@@ -1738,20 +1757,6 @@ function goldenCrestSvg(kind) {
     gold: { a: '#FFF6CF', b: '#F7C24C', c: '#D98A14', ring: '#FFE082' },
     silver: { a: '#FFFFFF', b: '#DCE6F7', c: '#9AAACA', ring: '#EEF4FF' }
   }[key];
-
-  let emblem = '';
-  if (key === 'diamond') {
-    emblem = `<path d="M41 50 51 37h18l10 13-19 32z" fill="url(#${uid}Main)" stroke="#F2FFFF" stroke-width="1.6" stroke-linejoin="round"/>`
-      + `<path d="M41 50h38M51 37l6 13 3 32M69 37l-6 13-3 32" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>`;
-  } else if (key === 'gold') {
-    emblem = `<path d="M40 71 37.6 45.6l11.6 9.6L60 38.4l10.8 16.8 11.6-9.6L80 71z" fill="url(#${uid}Main)" stroke="#FFF6D6" stroke-width="1.6" stroke-linejoin="round"/>`
-      + `<rect x="40" y="73" width="40" height="7.6" rx="3.8" fill="url(#${uid}Main)" stroke="#FFF6D6" stroke-width="1.3"/>`
-      + `<circle cx="60" cy="38.4" r="3.2" fill="#FFF6D6"/>`
-      + `<circle cx="37.6" cy="45.6" r="2.4" fill="#FFE9A3"/><circle cx="82.4" cy="45.6" r="2.4" fill="#FFE9A3"/>`;
-  } else {
-    emblem = `<path d="M42 50 51 39h18l9 11-18 30z" fill="url(#${uid}Main)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>`
-      + `<path d="M42 50h36M51 39l9 41 9-41" fill="none" stroke="#FFFFFF" stroke-opacity=".65" stroke-width="1.2"/>`;
-  }
 
   return `<svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
     <defs>
@@ -1777,7 +1782,54 @@ function goldenCrestSvg(kind) {
     <circle cx="60" cy="60" r="36.4" fill="none" stroke="${pal.ring}" stroke-width=".9" opacity=".42"/>
     <path d="M25 43A38 38 0 0 1 85 32" stroke="#FFF8DC" stroke-opacity=".52" stroke-width="1.8" stroke-linecap="round" fill="none"/>
     <ellipse cx="44" cy="33" rx="12" ry="5.5" transform="rotate(-28 44 33)" fill="#FFFFFF" fill-opacity=".13"/>
-    ${emblem}
+    ${goldenCrestEmblemSvg(key, uid)}
+  </svg>`;
+}
+
+// Treasury Plaque crest (#dailyModal only): the entry modal's deep-sapphire seal —
+// seated dark well, beveled antique-gold ring, a second gold step, sapphire
+// cabochon — with the medal emblem seated in it. #dailyRecordModal keeps
+// goldenCrestSvg untouched.
+function royalTreasuryMedalSvg(kind) {
+  const key = (kind === 'diamond' || kind === 'gold') ? kind : 'silver';
+  const uid = `trc${++goldenCrestSeq}`;
+  const ring = { diamond: '#8CF6FF', gold: '#FFE082', silver: '#EEF4FF' }[key];
+  const pal = {
+    diamond: { a: '#F2FEFF', b: '#7FEAFF', c: '#19A9D8' },
+    gold: { a: '#FFF6CF', b: '#F7C24C', c: '#D98A14' },
+    silver: { a: '#FFFFFF', b: '#DCE6F7', c: '#9AAACA' }
+  }[key];
+
+  return `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="${uid}Gold" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#FFFDF0"/><stop offset="40%" stop-color="#F7C24C"/><stop offset="100%" stop-color="#8E5A0A"/>
+      </linearGradient>
+      <linearGradient id="${uid}Rim" x1="8%" y1="0%" x2="90%" y2="100%">
+        <stop offset="0%" stop-color="#FFFBE6"/><stop offset="34%" stop-color="#F2B94A"/><stop offset="62%" stop-color="#8F6B24"/><stop offset="100%" stop-color="#FFE49A"/>
+      </linearGradient>
+      <linearGradient id="${uid}Step" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#E9C878"/><stop offset="48%" stop-color="#A97A26"/><stop offset="100%" stop-color="#6D4F17"/>
+      </linearGradient>
+      <radialGradient id="${uid}Sapphire" cx="38%" cy="24%" r="86%">
+        <stop offset="0%" stop-color="#3A5FA8"/><stop offset="44%" stop-color="#1B3169"/><stop offset="100%" stop-color="#060E26"/>
+      </radialGradient>
+      <radialGradient id="${uid}Main" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="${pal.a}"/><stop offset="48%" stop-color="${pal.b}"/><stop offset="100%" stop-color="${pal.c}"/>
+      </radialGradient>
+      <radialGradient id="${uid}Halo" cx="50%" cy="42%" r="55%">
+        <stop offset="0%" stop-color="${ring}" stop-opacity=".46"/><stop offset="100%" stop-color="${ring}" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="48" cy="48" r="46" fill="url(#${uid}Halo)"/>
+    <circle cx="48" cy="48" r="45.4" fill="#05080f"/>
+    <circle cx="48" cy="48" r="43.6" fill="url(#${uid}Rim)"/>
+    <circle cx="48" cy="48" r="40.6" fill="url(#${uid}Step)"/>
+    <circle cx="48" cy="48" r="38.8" fill="url(#${uid}Sapphire)"/>
+    <circle cx="48" cy="48" r="35.4" fill="none" stroke="${ring}" stroke-opacity=".5" stroke-width=".9"/>
+    <path d="M18 40A32 32 0 0 1 40 18.6" stroke="#FFF8DC" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <ellipse cx="34" cy="29" rx="10" ry="4.6" transform="rotate(-28 34 29)" fill="#FFFFFF" fill-opacity=".14"/>
+    <g transform="scale(.8)">${goldenCrestEmblemSvg(key, uid)}</g>
   </svg>`;
 }
 
@@ -2223,18 +2275,17 @@ function formatDailySolveTime(durationMs) {
   return `${toPersianNum(Math.floor(seconds / 60))}:${toPersianNum(seconds % 60).padStart(2, '۰')}`;
 }
 
-function tonightRankCrest(rank) {
-  if (rank > 3) return toPersianNum(rank);
-  return '<svg viewBox="0 0 32 28" fill="none" aria-hidden="true">'
-    + '<path d="M5 19 3 7l7 5 6-9 6 9 7-5-2 12z" fill="currentColor"/>'
-    + '<path d="M7 23h18M16 6v9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
-    + '<path d="m16 13 3 3-3 3-3-3z" fill="#112650"/></svg>';
+// Rank medallion: the numeral is HTML so it stays razor-sharp at any zoom; the
+// metallic rim (gold · silver · bronze) and the crown are painted by CSS.
+function tonightRankMedallionHtml(rank) {
+  const kind = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'plain';
+  return `<span class="dln-rank is-${kind}" aria-label="رتبه ${toPersianNum(rank)}">`
+    + `<b aria-hidden="true">${toPersianNum(rank)}</b></span>`;
 }
 
 function tonightRowHtml(entry, rank, firstId) {
-  const kind = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
   return `<div class="dln-row${entry.isCurrentUser ? ' is-me' : ''}" role="listitem">`
-    + `<span class="dln-rank is-${kind}" aria-label="رتبه ${toPersianNum(rank)}">${tonightRankCrest(rank)}</span>`
+    + tonightRankMedallionHtml(rank)
     + `<span class="dln-name"><bdi>${goldenEscapeHtml(entry.name)}</bdi>`
     + (entry.id === firstId ? '<i class="dln-first">اولین نفر</i>' : '') + '</span>'
     + `<span class="dln-metrics"><span aria-label="مدال ${GOLDEN_MEDALS[entry.medal].label}">${GOLDEN_PACE_SVG[entry.medal]}</span>`
@@ -2305,12 +2356,54 @@ function selectDailyTab(tab, focus) {
   const board = document.getElementById('dailyLeaderboardPanel');
   if (challenge) challenge.hidden = leaderboard;
   if (board) board.hidden = !leaderboard;
+  // one fixed plaque height while the board is up: only the list scrolls
+  const card = document.getElementById('dailyModalCard');
+  if (card) card.classList.toggle('is-board', leaderboard);
   if (leaderboard) refreshTonightLeaderboard();
 }
 
-// Same Sealed Vault Cards in #dailyModal as in #dailyRecordModal.
+// Royal Treasury Plaques for #dailyModal — miniatures of the vault's inscribed
+// plaques. Cracked = solid brushed-gold plaque with the word and a glowing emerald
+// badge. Locked = recessed lapis-velvet plaque with a glowing ruby lock gem and one
+// gold diamond engraving per letter (never dashes, never question marks).
+function royalVaultPlaquesHtml(rec) {
+  const found = (rec && rec.foundTargets) || [];
+  const targets = (rec && Array.isArray(rec.targetWords) && rec.targetWords.length)
+    ? rec.targetWords
+    : goldenTargetWordsFor((rec && rec.date) || royalTodayKey());
+  return targets.map(word => {
+    const isCracked = found.indexOf(word) !== -1;
+    const letters = goldenDisplayLetters(word);
+    const label = isCracked
+      ? `قفل باز شد؛ واژه: ${goldenEscapeHtml(letters.join(''))}`
+      : `قفل بسته؛ ${toPersianNum(letters.length)} حرفی`;
+    const content = isCracked
+      ? '<i class="dmn-gem-badge" aria-hidden="true"><b></b></i>'
+        + '<span class="dmn-plaque-word">' + goldenEscapeHtml(letters.join('')) + '</span>'
+      : '<i class="dmn-lock-gem" aria-hidden="true"><b></b></i>'
+        + '<span class="dmn-diamonds" aria-hidden="true">'
+        + letters.map(() => '<i></i>').join('')
+        + '</span>';
+    return `<div class="dmn-plaque ${isCracked ? 'is-cracked' : 'is-locked'}" role="listitem" aria-label="${label}">`
+      + content + '</div>';
+  }).join('');
+}
+
+// #dailyModal shows the Royal Treasury Plaques; the result overlay keeps its own
+// Sealed Vault Cards (goldenResultWordsHtml).
 function goldenDailyModalWordsHtml(rec) {
-  return goldenJewelWordSealsHtml(rec, 'dmn-word-seal');
+  return royalVaultPlaquesHtml(rec);
+}
+
+// Resume copy by how many locks are still sealed — never a move limit and never a
+// "chance to win": every resume is a step towards the treasury.
+function royalProgressHookHtml(found, total) {
+  const left = Math.max(0, total - found);
+  if (found <= 0) return 'خزانه‌ی امشب منتظر رمزگشاییِ توست!';
+  if (left <= 1) {
+    return `<b>${toPersianNum(found)} قفل</b> از <b>${toPersianNum(total)} قفل</b> باز شده — فقط یک رمز تا باز شدن خزانه!`;
+  }
+  return `<b>${toPersianNum(found)} قفل</b> از <b>${toPersianNum(total)} قفل</b> باز شده — <b>${toPersianNum(left)} چیستان</b> تا گنجینه!`;
 }
 
 function royalRefreshDailyModal() {
@@ -2342,13 +2435,22 @@ function royalRefreshDailyModal() {
   if (done) done.classList.toggle('hidden', !played);
 
   const card = document.getElementById('dailyModalCard');
-  if (card) card.classList.remove('is-diamond', 'is-gold', 'is-silver', 'is-lost');
+  if (card) card.classList.remove('is-diamond', 'is-gold', 'is-silver');
 
   if (inProgress) {
     const wordsEl = document.getElementById('dailyProgressWords');
     if (wordsEl) wordsEl.innerHTML = goldenDailyModalWordsHtml(record);
     const leftEl = document.getElementById('dailyProgressLeft');
     if (leftEl) leftEl.textContent = `${toPersianNum(movesUsed)} حرکت تا اینجا`;
+    const hookEl = document.getElementById('dailyProgressHook');
+    if (hookEl) hookEl.innerHTML = royalProgressHookHtml(foundCount, targets.length || 3);
+    // moves only set the medal pace: the ladder shows where the player stands
+    const paceEl = document.getElementById('dailyProgressPace');
+    if (paceEl) {
+      const pace = goldenMedalForMoves(movesUsed);
+      paceEl.dataset.medal = pace;
+      paceEl.setAttribute('aria-label', `تا اینجا در مسیر مدال ${GOLDEN_MEDALS[pace].label}`);
+    }
   }
 
   if (played) {
@@ -2358,16 +2460,21 @@ function royalRefreshDailyModal() {
     const doneCard = document.getElementById('dailyDoneCard');
     if (doneCard) doneCard.className = `dmn-status-card dmn-done-card is-${medalKey}`;
     const crest = document.getElementById('dailyDoneCrest');
-    if (crest) crest.innerHTML = goldenCrestSvg(medalKey);
+    if (crest) crest.innerHTML = royalTreasuryMedalSvg(medalKey);
 
     const diamond = medalKey === 'diamond';
+    const gold = medalKey === 'gold';
+    const movesText = toPersianNum(movesUsed);
     const titleEl = document.getElementById('dailyDoneTitle');
-    if (titleEl) titleEl.textContent = diamond ? 'ترکوندی! الماسِ امشب مالِ تو شد' : 'دمت گرم! چالش امشب رو بردی';
+    if (titleEl) {
+      titleEl.textContent = diamond ? 'ترکوندی! الماس مالِ تو شد'
+        : gold ? 'دمت گرم! مدال طلا رسید' : 'خزانه باز شد! مدال نقره رسید';
+    }
     const subEl = document.getElementById('dailyDoneSub');
     if (subEl) {
       subEl.textContent = diamond
-        ? `فقط تو ${toPersianNum(movesUsed)} حرکت کلِ جدول رو جمع کردی!`
-        : `تو ${toPersianNum(movesUsed)} حرکت کارو تموم کردی؛ فرداشب بریم واسه الماس!`;
+        ? `هر ۳ قفل رو فقط با ${movesText} حرکت شکوندی و درِ خزانه رو گشودی!`
+        : `هر ۳ قفل رو با ${movesText} حرکت گشودی؛ فرداشب بریم واسه الماس!`;
     }
     const shareLabelEl = document.getElementById('dailyShareLabel');
     if (shareLabelEl) shareLabelEl.textContent = diamond ? 'بفرست تو گروه که بسوزن!' : 'ارسال رکورد و کل‌کل';
@@ -2812,6 +2919,7 @@ function royalBindEvents() {
   });
   royalBindClick('dailyShareBtn', () => { goldenShareRecord(goldenTodayRecord()); });
   royalBindClick('dailyDetailsBtn', () => { royalOpenDailyDetails(); });
+  royalBindClick('dailyBoardBtn', () => selectDailyTab('leaderboard', true));
   royalBindClick('dailyRecordShareBtn', () => {
     goldenShareRecord(goldenCurrentResultRecord());
   });
