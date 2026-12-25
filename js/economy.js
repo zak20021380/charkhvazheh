@@ -172,7 +172,7 @@ const SHOP_PACKS = Object.freeze([
     stars: 35,
     title: 'گنجینه‌ی آغازین',
     ribbon: '۲× ارزش • فقط یک‌بار',
-    note: 'معادل ۱۸ کشف واژه',
+    note: 'معادل ۱۸ کشف حرف',
     oneTime: true
   }),
   Object.freeze({ id: 'pack_300', coins: 300, stars: 25, title: 'کیسه طلا' }),

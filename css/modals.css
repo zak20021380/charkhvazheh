@@ -692,11 +692,12 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 
 /* ================================================================
    SHOP MODAL — فروشگاه شاهانه: لاجورد نیمه‌شب و طلای عتیق
-   هم‌خانواده‌ی #settingsModal؛ قاب دولایه‌ی زرین، برق بالای شیشه،
-   سربرگ ثابت با موجودی زنده و اسکرول داخلی نرم برای ۳۶۰×۶۴۰.
+   قاب دولایه‌ی زرین، سربرگ فشرده‌ی تک‌ردیفه، کارت آغازین متقارن،
+   شبکه‌ی ۲×۲ هم‌تراز و نوار ویدیوی کپسولی؛ بدون blur و بدون
+   سایه‌ی متحرک سنگین (فقط transform/opacity).
    ================================================================ */
 #shopModal {
-  padding: 12px;
+  padding: 8px;
   background:
     radial-gradient(circle at 50% 28%, rgba(38, 74, 150, .42), transparent 62%),
     linear-gradient(180deg, rgba(5, 11, 30, .88), rgba(3, 7, 20, .95));
@@ -705,18 +706,18 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 #shopModal .q-card.shop-shell {
   position: relative;
   width: min(100%, 400px);
-  max-height: min(88dvh, 600px);
+  max-height: calc(100dvh - 16px);
   display: flex;
   flex-direction: column;
   padding: 0;
-  border-radius: 26px;
+  border-radius: 24px;
   overflow: hidden;
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(245, 194, 73, .16) 0%, rgba(245, 194, 73, 0) 56%),
+    radial-gradient(120% 70% at 50% 0%, rgba(245, 194, 73, .14) 0%, rgba(245, 194, 73, 0) 56%),
     linear-gradient(165deg, rgba(16, 31, 68, .98), rgba(7, 14, 34, .995));
   border: 1.5px solid rgba(201, 162, 39, 1);
   box-shadow:
-    0 24px 70px rgba(0, 0, 0, .74),
+    0 20px 56px rgba(0, 0, 0, .72),
     inset 0 1px 0 rgba(255, 255, 255, .14),
     inset 0 0 0 3px rgba(16, 31, 68, .98),
     inset 0 0 0 4px rgba(201, 162, 39, .42);
@@ -727,53 +728,54 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 86px;
-  border-radius: 26px 26px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(30, 64, 175, 0));
+  height: 72px;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(30, 64, 175, 0));
   pointer-events: none;
   z-index: 1;
 }
 
-/* سربرگ ثابت فروشگاه: عنوان راست، موجودی زنده و دکمه‌ی گرد بستن چپ */
+/* سربرگ فشرده‌ی تک‌ردیفه: عنوان راست، موجودی زنده و دکمه‌ی گرد بستن چپ */
 #shopModal .shop-head {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 4;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px 10px;
-  background: linear-gradient(180deg, rgba(12, 24, 54, .98) 0%, rgba(9, 18, 42, .94) 100%);
+  gap: 8px;
+  padding: 5px 11px;
+  background: linear-gradient(180deg, rgba(12, 24, 54, .98) 0%, rgba(9, 18, 42, .96) 100%);
   border-bottom: 1px solid rgba(201, 162, 39, .28);
-  box-shadow: 0 6px 18px rgba(2, 6, 18, .35);
+  box-shadow: 0 4px 12px rgba(2, 6, 18, .28);
 }
 #shopModal .shop-head-titles {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 #shopModal .shop-head .q-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 900;
+  line-height: 1.15;
   color: #FFF3C4;
   letter-spacing: .2px;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 0 18px rgba(201, 162, 39, .35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 0 14px rgba(201, 162, 39, .28);
   white-space: nowrap;
 }
 #shopModal .shop-head-sub {
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 600;
+  line-height: 1.2;
   color: rgba(184, 206, 255, .66);
   white-space: nowrap;
 }
 #shopModal .shop-head-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex: 0 0 auto;
 }
 
@@ -782,24 +784,25 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px 5px 8px;
+  height: 27px;
+  padding: 0 9px 0 7px;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(10, 21, 50, .92), rgba(6, 13, 31, .96));
   border: 1px solid rgba(201, 162, 39, .55);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .08),
-    inset 0 -4px 10px rgba(0, 0, 0, .35),
-    0 2px 8px rgba(0, 0, 0, .35);
+    inset 0 -3px 8px rgba(0, 0, 0, .32),
+    0 2px 6px rgba(0, 0, 0, .30);
   color: #FFE49A;
 }
 #shopModal .shop-balance-ic {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   flex: 0 0 auto;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45));
 }
 #shopModal .shop-balance b {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 900;
   color: #FFF3C4;
   font-variant-numeric: tabular-nums;
@@ -812,31 +815,26 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   animation: shopBalancePulse .52s ease;
 }
 @keyframes shopBalancePulse {
-  0%, 100% { transform: scale(1); border-color: rgba(201, 162, 39, .55); }
-  35% {
-    transform: scale(1.07);
-    border-color: #FFE49A;
-    box-shadow: 0 0 16px rgba(255, 214, 102, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
-  }
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.06); }
 }
 
 /* دکمه‌ی بستن گرد با حاشیه‌ی زرین (هم‌سان تنظیمات) */
 #shopModal .shop-close {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border-radius: 50%;
   color: #FFE49A;
   background: radial-gradient(circle at 35% 28%, rgba(58, 92, 172, .55), rgba(9, 18, 44, .95) 72%);
-  border: 1.5px solid rgba(201, 162, 39, .78);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 3px 10px rgba(0, 0, 0, .45);
-  transition: transform .12s ease, box-shadow .2s ease, border-color .2s ease;
+  border: 1.5px solid rgba(201, 162, 39, .82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 8px rgba(0, 0, 0, .42);
+  transition: transform .12s ease, border-color .18s ease;
 }
-#shopModal .shop-close svg { width: 15px; height: 15px; }
+#shopModal .shop-close svg { width: 14px; height: 14px; }
 #shopModal .shop-close:active {
   transform: scale(.9);
   border-color: #F5C249;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 0 3px rgba(201, 162, 39, .22);
 }
 
 /* ناحیه‌ی اسکرول داخلی */
@@ -849,10 +847,10 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: 10px 12px 11px;
+  padding: 12px 10px 5px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 4px;
 }
 #shopModal .shop-scroll::-webkit-scrollbar { display: none; }
 #shopModal .shop-scroll > * { flex: 0 0 auto; }
@@ -863,83 +861,60 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 7px;
+  gap: 2px;
   width: 100%;
-  padding: 10px 12px 11px;
-  border-radius: 20px;
+  padding: 6px 11px 2px;
+  border-radius: 18px;
   text-align: right;
-  overflow: hidden;
+  overflow: visible;
   isolation: isolate;
   background:
-    radial-gradient(120% 140% at 88% 0%, rgba(255, 214, 102, .34) 0%, rgba(255, 214, 102, 0) 48%),
-    linear-gradient(135deg, #7A102B 0%, #A8173A 38%, #3A1B5E 72%, #122A63 100%);
-  border: 1.5px solid rgba(255, 214, 102, .85);
+    radial-gradient(110% 130% at 86% 16%, rgba(255, 214, 102, .24) 0%, rgba(255, 214, 102, 0) 46%),
+    linear-gradient(135deg, #5d1735 0%, #2a123b 58%, #131c46 100%);
+  border: 1.5px solid rgba(232, 184, 74, .92);
   box-shadow:
-    0 10px 24px rgba(4, 8, 22, .55),
-    0 0 0 1px rgba(255, 214, 102, .18),
-    inset 0 1px 0 rgba(255, 246, 214, .38),
-    inset 0 -10px 22px rgba(20, 4, 14, .35);
+    0 8px 20px rgba(4, 8, 22, .52),
+    0 0 0 1px rgba(255, 214, 102, .14),
+    inset 0 1px 0 rgba(255, 246, 214, .32),
+    inset 0 -10px 22px rgba(12, 4, 20, .32);
   cursor: pointer;
-  transition: transform .16s ease, box-shadow .2s ease, border-color .2s ease;
+  transition: transform .14s ease, border-color .18s ease, box-shadow .18s ease;
 }
 #shopModal .shop-starter:not(:disabled):hover {
   border-color: #FFE9A3;
   box-shadow:
-    0 12px 28px rgba(4, 8, 22, .6),
-    0 0 22px rgba(255, 214, 102, .28),
-    inset 0 1px 0 rgba(255, 246, 214, .42),
-    inset 0 -10px 22px rgba(20, 4, 14, .35);
+    0 10px 24px rgba(4, 8, 22, .56),
+    0 0 18px rgba(255, 214, 102, .22),
+    inset 0 1px 0 rgba(255, 246, 214, .38),
+    inset 0 -10px 22px rgba(12, 4, 20, .32);
 }
-#shopModal .shop-starter:not(:disabled):active { transform: scale(.985); }
+#shopModal .shop-starter:not(:disabled):active { transform: scale(.988); }
 #shopModal .shop-starter:disabled { cursor: default; opacity: .6; }
 #shopModal .shop-starter[hidden] { display: none; }
-
-/* درخشش مورب فلزی (sheen) */
-#shopModal .shop-starter::after {
-  content: '';
-  position: absolute;
-  top: -60%;
-  bottom: -60%;
-  left: 0;
-  width: 42%;
-  background: linear-gradient(105deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 246, 214, .30) 42%,
-    rgba(255, 255, 255, .58) 50%,
-    rgba(255, 246, 214, .30) 58%,
-    rgba(255, 255, 255, 0) 100%);
-  transform: translateX(320%) skewX(-18deg);
-  animation: shopSheen 4.2s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 1;
-  mix-blend-mode: screen;
-}
-@keyframes shopSheen {
-  0%, 58% { transform: translateX(320%) skewX(-18deg); opacity: 0; }
-  64% { opacity: 1; }
-  100% { transform: translateX(-320%) skewX(-18deg); opacity: 0; }
-}
 #shopModal .shop-starter > * {
   position: relative;
   z-index: 2;
 }
 
+/* روبان شناور روی لبه‌ی بالایی کارت */
 #shopModal .shop-starter-ribbon {
-  align-self: flex-start;
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 9px 2px;
+  padding: 1px 11px 2px;
   border-radius: 999px;
   font-size: 9px;
   font-weight: 900;
-  line-height: 1.6;
+  line-height: 1.5;
   color: #3B1E02;
   background: linear-gradient(180deg, #FFF3C4 0%, #F5C249 55%, #D99A1F 100%);
   border: 1px solid #FFF7D6;
   box-shadow: 0 3px 8px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .7);
-  transform: rotate(-1.5deg);
-  transform-origin: right center;
   white-space: nowrap;
 }
 #shopModal .shop-starter-main {
@@ -949,52 +924,91 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   min-width: 0;
 }
 #shopModal .shop-starter-art {
-  width: 60px;
-  height: 60px;
-  flex: 0 0 auto;
-  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .4));
+  position: relative;
+  width: 86px;
+  height: 66px;
+  flex: 0 0 86px;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
 }
-#shopModal .shop-starter-art svg { width: 100%; height: 100%; display: block; }
+#shopModal .shop-starter-art::before {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 102, .42) 0%, rgba(255, 190, 80, .16) 42%, rgba(255, 190, 80, 0) 72%);
+  z-index: -1;
+  pointer-events: none;
+}
+#shopModal .shop-starter-art svg {
+  width: 68px;
+  height: 68px;
+  display: block;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .42));
+}
 #shopModal .shop-starter-info {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 1px;
+  padding-top: 4px;
   min-width: 0;
   flex: 1 1 auto;
+  text-align: center;
 }
 #shopModal .shop-starter-kicker {
   font-size: 8.5px;
   font-weight: 800;
+  line-height: 1.2;
   letter-spacing: .2px;
   color: #FFE49A;
   opacity: .92;
 }
 #shopModal .shop-starter-title {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 900;
+  line-height: 1.2;
   color: #FFF8EC;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
-  line-height: 1.4;
 }
 #shopModal .shop-starter-amount {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 4px;
+  direction: rtl;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1.1;
   color: #FFE49A;
 }
 #shopModal .shop-starter-amount b {
-  font-size: 19px;
+  font-size: 23px;
   font-weight: 900;
+  line-height: 1.05;
   color: #FFF3C4;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 0 14px rgba(255, 214, 102, .45);
-  line-height: 1.15;
+}
+#shopModal .shop-coin-ic {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .42));
+}
+#shopModal .shop-starter-amount .shop-coin-ic {
+  width: 18px;
+  height: 18px;
+}
+#shopModal .shop-starter-unit {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255, 228, 154, .86);
 }
 #shopModal .shop-starter-note {
   font-size: 9px;
   font-weight: 600;
+  line-height: 1.25;
   color: rgba(255, 232, 190, .82);
 }
 #shopModal .shop-starter-buy {
@@ -1002,24 +1016,57 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   align-items: center;
 }
 #shopModal .shop-starter-cta {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #FFE9A3 0%, #F5C249 52%, #D99A1F 100%);
-  border: 1.5px solid #FFF7D6;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, #FFE9A3 0%, #F5C249 50%, #D99A1F 100%);
+  border: 1.5px solid #FFF3C4;
   box-shadow:
-    0 4px 0 #8A4F04,
-    0 8px 16px rgba(0, 0, 0, .38),
+    0 3px 0 #8A4F04,
+    0 6px 12px rgba(0, 0, 0, .35),
     inset 0 1px 0 rgba(255, 255, 255, .75);
   color: #3B1E02;
   transition: transform .12s ease, box-shadow .12s ease, filter .15s ease;
 }
+#shopModal .shop-starter-cta > * {
+  position: relative;
+  z-index: 2;
+}
+#shopModal .shop-starter-cta::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 246, 214, .34) 42%,
+    rgba(255, 255, 255, .58) 50%,
+    rgba(255, 246, 214, .34) 58%,
+    rgba(255, 255, 255, 0) 100%);
+  transform: translateX(320%) skewX(-18deg);
+  animation: shopSheen 4.6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes shopSheen {
+  0%, 58% { transform: translateX(320%) skewX(-18deg); opacity: 0; }
+  64% { opacity: 1; }
+  100% { transform: translateX(-320%) skewX(-18deg); opacity: 0; }
+}
 #shopModal .shop-starter-cta-label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 900;
   color: #3B1E02;
   text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
@@ -1027,7 +1074,7 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 }
 #shopModal .shop-starter:not(:disabled):hover .shop-starter-cta { filter: brightness(1.05); }
 #shopModal .shop-starter:not(:disabled):active .shop-starter-cta {
-  transform: translateY(3px);
+  transform: translateY(2px);
   box-shadow: 0 1px 0 #8A4F04, 0 3px 8px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .65);
 }
 
@@ -1037,16 +1084,18 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   pointer-events: none;
 }
 @keyframes shopStarterClaimed {
-  0% { opacity: 1; transform: scale(1); filter: brightness(1); }
-  30% { opacity: 1; transform: scale(1.025); filter: brightness(1.25); }
-  100% { opacity: 0; transform: scale(.92) translateY(-6px); filter: brightness(1.1); }
+  0% { opacity: 1; transform: scale(1); }
+  30% { opacity: 1; transform: scale(1.025); }
+  100% { opacity: 0; transform: scale(.92) translateY(-6px); }
 }
 
 /* ── شبکه‌ی ۲×۲ بسته‌های سکه ─────────────────────────────────────── */
 #shopModal .shop-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  row-gap: 18px;
+  column-gap: 10px;
+  margin-top: 10px;
   direction: rtl;
 }
 #shopModal .shop-pack {
@@ -1054,170 +1103,217 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
-  padding: 10px 8px 8px;
+  padding: 9px 9px 3px;
   border-radius: 18px;
   text-align: center;
-  overflow: hidden;
+  overflow: visible;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, 0) 30%),
-    linear-gradient(180deg, rgba(17, 34, 76, .92) 0%, rgba(8, 17, 42, .96) 100%);
-  border: 1px solid rgba(201, 162, 39, .36);
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 214, 102, .10) 0%, rgba(255, 214, 102, 0) 55%),
+    linear-gradient(180deg, rgba(17, 34, 76, .96) 0%, rgba(8, 17, 42, .98) 100%);
+  border: 1px solid rgba(201, 162, 39, .42);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .10),
-    inset 0 -8px 16px rgba(0, 0, 0, .32),
+    inset 0 -8px 16px rgba(0, 0, 0, .30),
     0 4px 12px rgba(2, 6, 18, .35);
   cursor: pointer;
-  transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+  transition: transform .14s ease, border-color .18s ease, box-shadow .18s ease;
 }
 #shopModal .shop-pack:not(:disabled):hover {
-  border-color: rgba(245, 194, 73, .75);
+  border-color: rgba(245, 194, 73, .78);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .12),
-    inset 0 -8px 16px rgba(0, 0, 0, .32),
-    0 6px 18px rgba(2, 6, 18, .45),
-    0 0 16px rgba(245, 194, 73, .18);
+    inset 0 -8px 16px rgba(0, 0, 0, .30),
+    0 6px 16px rgba(2, 6, 18, .42),
+    0 0 14px rgba(245, 194, 73, .16);
 }
-#shopModal .shop-pack:not(:disabled):active { transform: scale(.97); }
+#shopModal .shop-pack:not(:disabled):active { transform: scale(.98); }
 #shopModal .shop-pack:disabled { cursor: default; opacity: .55; }
 
 /* کارت پرطرفدارترین: قاب طلایی درخشان */
 #shopModal .shop-pack.is-featured {
   border: 1.5px solid #F5C249;
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 214, 102, .26) 0%, rgba(255, 214, 102, 0) 58%),
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 214, 102, .24) 0%, rgba(255, 214, 102, 0) 58%),
     linear-gradient(180deg, rgba(28, 52, 108, .96) 0%, rgba(10, 21, 52, .98) 100%);
   box-shadow:
-    0 0 0 1px rgba(245, 194, 73, .25),
-    0 0 22px rgba(245, 194, 73, .32),
-    0 8px 20px rgba(2, 6, 18, .5),
-    inset 0 1px 0 rgba(255, 246, 214, .35),
-    inset 0 -8px 16px rgba(0, 0, 0, .3);
+    0 0 0 1px rgba(245, 194, 73, .22),
+    0 0 16px rgba(245, 194, 73, .24),
+    0 6px 16px rgba(2, 6, 18, .45),
+    inset 0 1px 0 rgba(255, 246, 214, .32),
+    inset 0 -8px 16px rgba(0, 0, 0, .28);
   z-index: 1;
 }
 #shopModal .shop-pack.is-featured:not(:disabled):hover {
   border-color: #FFE9A3;
   box-shadow:
-    0 0 0 1px rgba(245, 194, 73, .35),
-    0 0 28px rgba(245, 194, 73, .45),
-    0 10px 24px rgba(2, 6, 18, .55),
-    inset 0 1px 0 rgba(255, 246, 214, .4),
-    inset 0 -8px 16px rgba(0, 0, 0, .3);
+    0 0 0 1px rgba(245, 194, 73, .32),
+    0 0 22px rgba(245, 194, 73, .34),
+    0 8px 20px rgba(2, 6, 18, .5),
+    inset 0 1px 0 rgba(255, 246, 214, .38),
+    inset 0 -8px 16px rgba(0, 0, 0, .28);
 }
-/* کارت گنج سلطنتی: زمرد و زر */
+/* کارت گنج سلطنتی: زمرد و زر با قاب ظریف */
 #shopModal .shop-pack.is-royal {
-  border-color: rgba(124, 245, 200, .55);
+  border: 1.5px solid rgba(232, 184, 74, .82);
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(124, 245, 200, .16) 0%, rgba(124, 245, 200, 0) 58%),
-    linear-gradient(180deg, rgba(16, 44, 74, .95) 0%, rgba(8, 18, 42, .98) 100%);
+    linear-gradient(180deg, rgba(16, 46, 74, .95) 0%, rgba(8, 18, 42, .98) 100%);
   box-shadow:
-    0 0 16px rgba(34, 199, 126, .18),
+    inset 0 0 0 1px rgba(124, 245, 200, .18),
+    0 0 14px rgba(34, 199, 126, .14),
     0 6px 16px rgba(2, 6, 18, .42),
     inset 0 1px 0 rgba(255, 255, 255, .12),
-    inset 0 -8px 16px rgba(0, 0, 0, .3);
+    inset 0 -8px 16px rgba(0, 0, 0, .28);
+}
+#shopModal .shop-pack.is-royal:not(:disabled):hover {
+  border-color: #FFE9A3;
+  box-shadow:
+    inset 0 0 0 1px rgba(124, 245, 200, .24),
+    0 0 18px rgba(34, 199, 126, .20),
+    0 8px 18px rgba(2, 6, 18, .48),
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 -8px 16px rgba(0, 0, 0, .28);
 }
 /* کارت خزانه‌ی شاهنشاهی: لنگر قیمت */
 #shopModal .shop-pack.is-vault {
-  border-color: rgba(201, 162, 39, .5);
+  border-color: rgba(201, 162, 39, .55);
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(245, 194, 73, .18) 0%, rgba(245, 194, 73, 0) 58%),
     linear-gradient(180deg, rgba(24, 34, 78, .95) 0%, rgba(8, 15, 38, .98) 100%);
 }
 
-/* برچسب‌های بالای کارت */
+/* برچسب‌های شناور روی لبه‌ی بالایی کارت */
 #shopModal .shop-pack-badge {
   position: absolute;
-  top: 0;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 2;
-  padding: 2px 9px 3px;
-  border-radius: 0 0 10px 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  padding: 0 10px;
+  border-radius: 999px;
   font-size: 8.5px;
   font-weight: 900;
-  line-height: 1.6;
+  line-height: 1;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
 #shopModal .shop-pack-badge--gold {
   color: #3B1E02;
   background: linear-gradient(180deg, #FFF0B5 0%, #F5C249 55%, #D99A1F 100%);
   border: 1px solid #FFF7D6;
-  border-top: 0;
 }
 #shopModal .shop-pack-badge--emerald {
   color: #04281B;
-  background: linear-gradient(180deg, #B6FFE0 0%, #34D399 52%, #0E9F6E 100%);
+  background: linear-gradient(180deg, #B8F7DC 0%, #2FC48C 52%, #0D7F58 100%);
   border: 1px solid #F5C249;
-  border-top: 0;
   box-shadow:
-    0 2px 6px rgba(0, 0, 0, .35),
-    0 0 10px rgba(52, 211, 153, .35),
+    0 2px 6px rgba(0, 0, 0, .38),
+    0 0 8px rgba(52, 211, 153, .28),
     inset 0 1px 0 rgba(255, 255, 255, .5);
 }
-#shopModal .shop-pack.is-featured,
-#shopModal .shop-pack.is-royal { padding-top: 18px; }
 
+/* صحنه‌ی یکسان آیکون: ارتفاع ثابت ۵۸px با هاله‌ی گرم */
 #shopModal .shop-pack-art {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35));
+  position: relative;
+  width: 100%;
+  height: 58px;
+  flex: 0 0 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
 }
-#shopModal .shop-pack-art svg { width: 100%; height: 100%; display: block; }
+#shopModal .shop-pack-art::before {
+  content: '';
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 102, .26) 0%, rgba(91, 141, 245, .12) 46%, rgba(91, 141, 245, 0) 72%);
+  z-index: -1;
+  pointer-events: none;
+}
+#shopModal .shop-pack.is-featured .shop-pack-art::before {
+  background: radial-gradient(circle, rgba(255, 214, 102, .34) 0%, rgba(245, 185, 66, .14) 46%, rgba(245, 185, 66, 0) 72%);
+}
+#shopModal .shop-pack.is-royal .shop-pack-art::before {
+  background: radial-gradient(circle, rgba(124, 245, 200, .24) 0%, rgba(255, 214, 102, .14) 46%, rgba(255, 214, 102, 0) 72%);
+}
+#shopModal .shop-pack.is-vault .shop-pack-art::before {
+  background: radial-gradient(circle, rgba(255, 214, 102, .32) 0%, rgba(91, 141, 245, .14) 46%, rgba(91, 141, 245, 0) 72%);
+}
+#shopModal .shop-pack-art svg {
+  width: 54px;
+  height: 54px;
+  display: block;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .38));
+}
+
+/* سلسله‌مراتب تایپوگرافی با خطوط پایه‌ی یکسان */
 #shopModal .shop-pack-name {
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  font-size: 12px;
   font-weight: 800;
-  color: #FFF8EC;
-  line-height: 1.5;
+  line-height: 1;
+  color: #E8DCC0;
   white-space: nowrap;
 }
 #shopModal .shop-pack-amount {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
+  height: 24px;
+  margin-top: 0;
   direction: rtl;
   color: #FFE49A;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 #shopModal .shop-pack-amount b {
-  font-size: 16px;
+  font-size: 21px;
   font-weight: 900;
-  color: #FFF3C4;
+  line-height: 1;
+  color: #FFF6D8;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 0 12px rgba(245, 194, 73, .3);
-  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 0 12px rgba(245, 194, 73, .28);
 }
-#shopModal .shop-pack-amount i {
-  font-style: normal;
-  font-size: 9px;
-  font-weight: 700;
-  color: rgba(255, 228, 154, .8);
+#shopModal .shop-pack-amount .shop-coin-ic {
+  width: 15px;
+  height: 15px;
 }
 #shopModal .shop-pack-bonus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 16px;
-  padding: 1px 8px;
+  height: 22px;
+  min-height: 22px;
+  margin-top: 0;
+  padding: 0 9px;
   border-radius: 999px;
-  font-size: 8.5px;
+  font-size: 10.5px;
   font-weight: 800;
-  line-height: 1.6;
-  color: #B6FFE0;
-  background: linear-gradient(180deg, rgba(34, 199, 126, .22), rgba(6, 96, 60, .3));
-  border: 1px solid rgba(124, 245, 200, .4);
+  line-height: 1;
+  color: #C8F7E2;
+  background: linear-gradient(180deg, rgba(28, 120, 88, .38), rgba(8, 52, 40, .55));
+  border: 1px solid rgba(124, 245, 200, .32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
   white-space: nowrap;
 }
 #shopModal .shop-pack-bonus--empty {
   visibility: hidden;
   border-color: transparent;
   background: none;
+  box-shadow: none;
 }
 #shopModal .shop-pack-cta {
   display: flex;
@@ -1225,34 +1321,35 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   justify-content: center;
   width: 100%;
   margin-top: auto;
-  padding-top: 3px;
+  padding-top: 2px;
 }
 
-/* پیل قیمت تلگرام استارز: لاجورد براق با قاب زرین */
-#shopModal .shop-price {
+/* دکمه‌های خرید تمام‌عرض با لبه‌ی برجسته‌ی سه‌بعدی */
+#shopModal .shop-pack .shop-price {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 68px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, #274A9A 0%, #142C66 55%, #0A1738 100%);
-  border: 1.5px solid #F5C249;
+    linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, #2C55A8 0%, #1A3778 52%, #0E2050 100%);
+  border: 1.5px solid #E8B84A;
   box-shadow:
-    0 3px 0 #5E3A08,
-    0 6px 12px rgba(0, 0, 0, .38),
-    inset 0 1px 0 rgba(255, 246, 214, .35);
+    0 3px 0 #081430,
+    0 5px 10px rgba(0, 0, 0, .35),
+    inset 0 1px 0 rgba(255, 246, 214, .38);
   color: #FFF3C4;
-  transition: transform .12s ease, box-shadow .12s ease, filter .15s ease, border-color .2s ease;
+  transition: transform .12s ease, box-shadow .12s ease, filter .15s ease, border-color .18s ease;
 }
 #shopModal .shop-price b {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 900;
-  line-height: 1.3;
-  color: #FFF3C4;
+  line-height: 1;
+  color: #FFF6D8;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
@@ -1264,33 +1361,101 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 }
 #shopModal .shop-pack:not(:disabled):hover .shop-price {
   border-color: #FFE9A3;
-  filter: brightness(1.08);
+  filter: brightness(1.06);
 }
 #shopModal .shop-pack:not(:disabled):active .shop-price {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #5E3A08, 0 3px 8px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 246, 214, .3);
+  transform: translateY(1px);
+  box-shadow:
+    0 2px 0 #081430,
+    0 3px 7px rgba(0, 0, 0, .30),
+    inset 0 1px 0 rgba(255, 246, 214, .32);
 }
-#shopModal .shop-price--hero {
-  min-width: 58px;
-  padding: 3px 9px;
-  background: linear-gradient(180deg, #1B3A7E 0%, #0C1C45 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .35), 0 2px 5px rgba(0, 0, 0, .35);
-}
-#shopModal .shop-price--hero b { font-size: 12.5px; }
 
-/* درخشش طلایی هنگام خرید (shimmer burst) */
+/* دکمه‌ی زرین کارت پرطرفدارترین */
+#shopModal .shop-pack.is-featured .shop-price {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #FFE9A3 0%, #F5C249 50%, #D99A1F 100%);
+  border-color: #FFF7D6;
+  box-shadow:
+    0 3px 0 #8A4F04,
+    0 5px 10px rgba(0, 0, 0, .35),
+    inset 0 1px 0 rgba(255, 255, 255, .78);
+  color: #3B1E02;
+}
+#shopModal .shop-pack.is-featured .shop-price b {
+  color: #3B1E02;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+}
+#shopModal .shop-pack.is-featured .shop-star {
+  filter: drop-shadow(0 1px 1px rgba(59, 30, 2, .35));
+}
+#shopModal .shop-pack.is-featured:not(:disabled):active .shop-price {
+  box-shadow:
+    0 2px 0 #8A4F04,
+    0 3px 7px rgba(0, 0, 0, .30),
+    inset 0 1px 0 rgba(255, 255, 255, .65);
+}
+
+/* دکمه‌ی زمردی کارت بهترین ارزش */
+#shopModal .shop-pack.is-royal .shop-price {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, #2FC488 0%, #148A5E 52%, #0A5A3E 100%);
+  border-color: #E8B84A;
+  box-shadow:
+    0 3px 0 #053826,
+    0 5px 10px rgba(0, 0, 0, .35),
+    inset 0 1px 0 rgba(255, 255, 255, .38);
+  color: #FFF8E8;
+}
+#shopModal .shop-pack.is-royal .shop-price b {
+  color: #FFF8E8;
+}
+#shopModal .shop-pack.is-royal:not(:disabled):active .shop-price {
+  box-shadow:
+    0 2px 0 #053826,
+    0 3px 7px rgba(0, 0, 0, .30),
+    inset 0 1px 0 rgba(255, 255, 255, .32);
+}
+
+/* پیل قیمت کوچک داخل دکمه‌ی زرین گنجینه‌ی آغازین */
+#shopModal .shop-price--hero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 24px;
+  min-width: 54px;
+  padding: 0 8px;
+  gap: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1B3A7E 0%, #0C1C45 100%);
+  border: 1px solid #F5C249;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .35), 0 2px 5px rgba(0, 0, 0, .35);
+  color: #FFF3C4;
+}
+#shopModal .shop-price--hero b {
+  font-size: 12px;
+  color: #FFF3C4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+#shopModal .shop-price--hero .shop-star {
+  width: 13px;
+  height: 13px;
+}
+
+/* درخشش طلایی هنگام خرید (shimmer burst) — فقط transform/opacity */
 #shopModal .shop-starter.is-burst,
 #shopModal .shop-pack.is-burst {
   animation: shopCardBurst .72s cubic-bezier(.22, 1, .36, 1);
 }
 @keyframes shopCardBurst {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 214, 102, .7); }
-  28% {
-    transform: scale(1.035);
-    box-shadow: 0 0 0 6px rgba(255, 214, 102, .28), 0 0 34px rgba(255, 214, 102, .65);
-  }
-  100% { transform: scale(1); box-shadow: 0 0 0 12px rgba(255, 214, 102, 0); }
+  0% { transform: scale(1); }
+  28% { transform: scale(1.035); }
+  100% { transform: scale(1); }
 }
+#shopModal .shop-starter.is-burst::after,
 #shopModal .shop-pack.is-burst::after {
   content: '';
   position: absolute;
@@ -1302,6 +1467,7 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
     rgba(255, 214, 102, 0) 70%);
   animation: shopBurstFlash .72s ease-out forwards;
   pointer-events: none;
+  z-index: 5;
 }
 @keyframes shopBurstFlash {
   0% { opacity: 0; transform: scale(.6); }
@@ -1309,40 +1475,35 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
   100% { opacity: 0; transform: scale(1.15); }
 }
 
-/* ── نوار ویدیوی جایزه: زمرد و زر ────────────────────────────────── */
+/* ── نوار ویدیوی جایزه: کپسول فرورفته‌ی لاجوردی + دکمه‌ی زمردی-زرین ── */
 #shopModal .shop-ad {
   position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 5px 9px;
   border-radius: 16px;
   text-align: right;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 40%),
-    linear-gradient(135deg, rgba(10, 61, 48, .92) 0%, rgba(7, 34, 32, .96) 55%, rgba(8, 20, 44, .96) 100%);
-  border: 1px solid rgba(124, 245, 200, .42);
+    linear-gradient(180deg, rgba(255, 255, 255, .05) 0%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(180deg, rgba(10, 21, 50, .92) 0%, rgba(6, 13, 31, .96) 100%);
+  border: 1px solid rgba(201, 162, 39, .42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .12),
-    inset 0 -6px 14px rgba(0, 0, 0, .3),
-    0 4px 12px rgba(2, 6, 18, .35),
-    0 0 14px rgba(34, 199, 126, .12);
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    inset 0 -6px 14px rgba(0, 0, 0, .35),
+    0 2px 8px rgba(2, 6, 18, .30);
   cursor: pointer;
-  transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+  transition: transform .14s ease, border-color .18s ease;
 }
 #shopModal .shop-ad:not(:disabled):hover {
   border-color: rgba(245, 194, 73, .75);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .14),
-    0 6px 16px rgba(2, 6, 18, .45),
-    0 0 18px rgba(34, 199, 126, .22);
 }
-#shopModal .shop-ad:not(:disabled):active { transform: scale(.98); }
+#shopModal .shop-ad:not(:disabled):active { transform: scale(.99); }
 #shopModal .shop-ad:disabled { cursor: default; opacity: .72; }
 #shopModal .shop-ad-ic {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   flex: 0 0 auto;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4));
 }
@@ -1350,34 +1511,53 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 #shopModal .shop-ad-txt {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
   flex: 1 1 auto;
 }
-#shopModal .shop-ad-txt b { font-size: 12px; font-weight: 900; color: #FFF8EC; }
+#shopModal .shop-ad-txt b {
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: #FFF8EC;
+}
 #shopModal .shop-ad-txt i {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
+  line-height: 1.35;
   color: rgba(182, 255, 224, .78);
 }
 #shopModal .shop-ad-pill {
   flex: 0 0 auto;
-  min-width: 62px;
-  padding: 5px 9px;
-  border-radius: 999px;
-  text-align: center;
-  font-size: 10px;
+  min-width: 66px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 10.5px;
   font-weight: 900;
   color: #04281B;
-  background: linear-gradient(180deg, #B6FFE0 0%, #34D399 52%, #0E9F6E 100%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, #B8F7DC 0%, #2FC48C 52%, #0D7F58 100%);
   border: 1.5px solid #F5C249;
   box-shadow:
     0 3px 0 #065F46,
-    0 5px 10px rgba(0, 0, 0, .35),
+    0 5px 10px rgba(0, 0, 0, .32),
     inset 0 1px 0 rgba(255, 255, 255, .55);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+#shopModal .shop-ad:not(:disabled):active .shop-ad-pill {
+  transform: translateY(1px);
+  box-shadow:
+    0 2px 0 #065F46,
+    0 3px 7px rgba(0, 0, 0, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .48);
 }
 #shopModal .shop-ad:disabled .shop-ad-pill {
   color: #FFE49A;
@@ -1389,17 +1569,17 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 /* یادداشت‌های پایین فروشگاه */
 #shopModal .shop-note {
   margin: -2px 0 0;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.45;
   text-align: center;
   color: rgba(184, 206, 255, .62);
 }
 #shopModal .shop-mode-note {
   margin: -4px 0 0;
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.45;
   text-align: center;
   color: rgba(184, 206, 255, .48);
   letter-spacing: .1px;
@@ -1416,68 +1596,65 @@ button.shop-card:not(:disabled):hover { border-color: #f5b942; }
 
 /* احترام به کاهش حرکت */
 @media (prefers-reduced-motion: reduce) {
-  #shopModal .shop-starter::after { animation: none; opacity: 0; }
+  #shopModal .shop-starter-cta::after { animation: none; opacity: 0; }
   #shopModal .shop-starter.is-claiming,
   #shopModal .shop-starter.is-burst,
   #shopModal .shop-pack.is-burst,
+  #shopModal .shop-starter.is-burst::after,
   #shopModal .shop-pack.is-burst::after,
   #shopModal .shop-balance.is-ticking { animation: none; }
 }
 
 /* صفحه‌ی کوچک ۳۶۰×۶۴۰: فشرده، خوانا و بدون سرریز افقی */
 @media (max-width: 380px) {
-  #shopModal { padding: 10px; }
-  #shopModal .q-card.shop-shell { border-radius: 22px; }
-  #shopModal .shop-head { padding: 11px 11px 9px; gap: 8px; }
+  #shopModal { padding: 6px; }
+  #shopModal .q-card.shop-shell { border-radius: 22px; max-height: calc(100dvh - 12px); }
+  #shopModal .shop-head { padding: 5px 10px; gap: 7px; }
   #shopModal .shop-head .q-title { font-size: 16px; }
-  #shopModal .shop-head-sub { font-size: 8.5px; }
+  #shopModal .shop-head-sub { font-size: 8px; }
   #shopModal .shop-head-tools { gap: 6px; }
-  #shopModal .shop-balance { padding: 4px 8px 4px 6px; gap: 4px; }
+  #shopModal .shop-balance { height: 26px; padding: 0 8px 0 6px; gap: 4px; }
   #shopModal .shop-balance-ic { width: 16px; height: 16px; }
   #shopModal .shop-balance b { font-size: 12px; }
-  #shopModal .shop-close { width: 31px; height: 31px; }
-  #shopModal .shop-scroll { padding: 9px 9px 10px; gap: 8px; }
-  #shopModal .shop-starter { padding: 9px 10px 10px; gap: 7px; border-radius: 17px; }
-  #shopModal .shop-starter-ribbon { font-size: 8px; padding: 1px 8px 2px; }
+  #shopModal .shop-close { width: 29px; height: 29px; }
+  #shopModal .shop-scroll { padding: 12px 9px 5px; gap: 4px; }
+  #shopModal .shop-starter { padding: 6px 10px 2px; gap: 1px; border-radius: 17px; }
+  #shopModal .shop-starter-ribbon { font-size: 8.5px; padding: 1px 9px 2px; }
   #shopModal .shop-starter-main { gap: 8px; }
-  #shopModal .shop-starter-art { width: 56px; height: 56px; }
-  #shopModal .shop-starter-kicker { font-size: 8px; }
-  #shopModal .shop-starter-title { font-size: 13.5px; }
-  #shopModal .shop-starter-amount b { font-size: 18px; }
+  #shopModal .shop-starter-art { width: 82px; height: 66px; flex-basis: 82px; }
+  #shopModal .shop-starter-art svg { width: 68px; height: 68px; }
+  #shopModal .shop-starter-kicker { font-size: 8.5px; }
+  #shopModal .shop-starter-title { font-size: 14.5px; }
+  #shopModal .shop-starter-amount b { font-size: 22px; }
   #shopModal .shop-starter-note { font-size: 8.5px; }
-  #shopModal .shop-starter-cta { padding: 5px 8px; gap: 6px; }
-  #shopModal .shop-starter-cta-label { font-size: 11px; }
-  #shopModal .shop-grid { gap: 7px; }
-  #shopModal .shop-pack { padding: 9px 6px 7px; border-radius: 15px; gap: 2px; }
-  #shopModal .shop-pack.is-featured,
-  #shopModal .shop-pack.is-royal { padding-top: 17px; }
-  #shopModal .shop-pack-art { width: 48px; height: 48px; }
-  #shopModal .shop-pack-name { font-size: 10.5px; }
-  #shopModal .shop-pack-amount b { font-size: 15px; }
-  #shopModal .shop-pack-badge { font-size: 7.5px; padding: 1px 7px 2px; }
-  #shopModal .shop-pack-bonus { font-size: 7.5px; min-height: 15px; padding: 0 6px; }
-  #shopModal .shop-pack-cta { padding-top: 2px; }
-  #shopModal .shop-price { min-width: 60px; padding: 4px 9px; }
-  #shopModal .shop-price b { font-size: 12px; }
-  #shopModal .shop-star { width: 13px; height: 13px; }
-  #shopModal .shop-ad { padding: 7px 8px; gap: 7px; border-radius: 14px; }
-  #shopModal .shop-ad-ic { width: 32px; height: 32px; }
+  #shopModal .shop-starter-cta { height: 40px; padding: 0 8px; gap: 6px; }
+  #shopModal .shop-starter-cta-label { font-size: 12px; }
+  #shopModal .shop-grid { row-gap: 18px; column-gap: 10px; margin-top: 10px; }
+  #shopModal .shop-pack { padding: 9px 8px 3px; border-radius: 16px; }
+  #shopModal .shop-pack-art { height: 58px; flex-basis: 58px; }
+  #shopModal .shop-pack-art svg { width: 52px; height: 52px; }
+  #shopModal .shop-pack-name { font-size: 12px; }
+  #shopModal .shop-pack-amount b { font-size: 20px; }
+  #shopModal .shop-pack-bonus { font-size: 10.5px; }
+  #shopModal .shop-pack .shop-price { height: 36px; }
+  #shopModal .shop-ad { padding: 5px 8px; gap: 7px; border-radius: 14px; }
+  #shopModal .shop-ad-ic { width: 30px; height: 30px; }
   #shopModal .shop-ad-txt b { font-size: 11px; }
   #shopModal .shop-ad-txt i { font-size: 8.5px; }
-  #shopModal .shop-ad-pill { min-width: 54px; padding: 4px 7px; font-size: 9px; }
-  #shopModal .shop-note { font-size: 8.5px; }
-  #shopModal .shop-mode-note { font-size: 8px; }
+  #shopModal .shop-ad-pill { min-width: 60px; height: 28px; padding: 0 8px; font-size: 10px; }
+  #shopModal .shop-note { font-size: 8px; }
+  #shopModal .shop-mode-note { font-size: 7.5px; }
 }
 @media (max-height: 660px) {
-  #shopModal .shop-head { padding: 10px 12px 8px; }
-  #shopModal .shop-scroll { padding: 8px 10px 9px; gap: 7px; }
-  #shopModal .shop-starter { padding: 8px 10px 9px; gap: 6px; }
-  #shopModal .shop-starter-art { width: 54px; height: 54px; }
-  #shopModal .shop-pack { padding: 8px 6px 6px; }
-  #shopModal .shop-pack.is-featured,
-  #shopModal .shop-pack.is-royal { padding-top: 16px; }
-  #shopModal .shop-pack-art { width: 46px; height: 46px; }
-  #shopModal .shop-ad { padding: 6px 8px; }
+  #shopModal .shop-head { padding: 5px 10px; }
+  #shopModal .shop-scroll { padding: 12px 9px 5px; gap: 4px; }
+  #shopModal .shop-starter { padding: 6px 10px 2px; gap: 1px; }
+  #shopModal .shop-starter-art { height: 66px; }
+  #shopModal .shop-starter-art svg { width: 68px; height: 68px; }
+  #shopModal .shop-pack { padding: 9px 8px 3px; }
+  #shopModal .shop-pack-art { height: 58px; flex-basis: 58px; }
+  #shopModal .shop-pack-art svg { width: 52px; height: 52px; }
+  #shopModal .shop-ad { padding: 5px 8px; }
   #shopModal .shop-ad-ic { width: 30px; height: 30px; }
 }
 
