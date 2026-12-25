@@ -26,8 +26,9 @@
  *    onExitDailyMode() · onModalClosed(modal) · initDailyLeaderboard()
  *
  *  Win flow: the third word opens the safe and the reward waits INSIDE it.
- *  Coins and diamonds are credited only by claimDailyVaultReward() (the
- *  «دریافت جایزه» button), once per dateKey.
+ *  Coins and diamonds are credited once per dateKey: by the «دریافت جایزه»
+ *  button (claimDailyVaultReward), or, for a past day left unclaimed, on the
+ *  next launch (royalPayPastVaultRewards).
  * ==========================================================================*/
 
 // آدرس مینی‌اپ تلگرام برای لینک مستقیم چالش شبانه؛
@@ -574,6 +575,58 @@ function goldenClaimReward(medal) {
   };
 }
 
+// Balance half of a payout; the record's claim marker must already be on disk.
+function royalCreditDailyReward(coins, diamonds) {
+  // mirrored into the snapshot so the save keeps it while campaign stays parked
+  if (state.practiceSnapshot) {
+    state.practiceSnapshot.coins = (Number(state.practiceSnapshot.coins) || 0) + coins;
+  }
+  state.coins += coins;
+  addDiamonds(diamonds);   // flushes coins and diamonds together
+  royalSyncDiamondPill();
+}
+
+function goldenRecordSolved(rec) {
+  if (!rec) return false;
+  if (rec.status === 'won') return true;
+  // closed between the third word and the finale: saved as 'playing' with 3/3
+  const targets = Array.isArray(rec.targetWords) ? rec.targetWords : [];
+  const found = Array.isArray(rec.foundTargets) ? rec.foundTargets : [];
+  return targets.length === 3 && targets.every(word => found.indexOf(word) !== -1);
+}
+
+// Launch-time safety net: a past day solved but never claimed can no longer be
+// opened, so pay it now. Today's reward stays in its vault.
+function royalPayPastVaultRewards() {
+  const today = royalTodayKey();
+  let days = 0;
+  let coins = 0;
+  let diamonds = 0;
+  Object.keys(goldenLoadStore().records).sort().forEach(dateKey => {
+    const rec = goldenLoadRecord(dateKey);
+    if (dateKey >= today || !goldenRecordSolved(rec) || goldenRecordClaimed(rec)) return;
+    const medal = GOLDEN_MEDALS[rec.medal] ? rec.medal : goldenMedalForMoves(rec.movesUsed);
+    const offer = goldenClaimReward(medal);
+    goldenSaveRecord(dateKey, {
+      status: 'won', medal, reward: offer.coins,
+      rewardClaimed: true, claimedCoins: offer.coins, claimedDiamonds: offer.diamonds
+    });
+    // marker did not reach disk (storage full): pay nothing, retry next launch
+    if (!goldenRecordClaimed(goldenLoadRecord(dateKey))) return;
+    days += 1;
+    coins += offer.coins;
+    diamonds += offer.diamonds;
+  });
+  if (!days) return null;
+
+  royalCreditDailyReward(coins, diamonds);
+  if (typeof updateHUD === 'function') updateHUD();
+  if (typeof syncMenuHUD === 'function') syncMenuHUD();
+  const source = days === 1 ? 'خزانه‌ی شبانه‌ی قبلی' : `${toPersianNum(days)} خزانه‌ی شبانه‌ی قبلی`;
+  showToast(`جایزه‌ی ${source} رسید: +${toPersianNum(coins)}\u00a0سکه و +${toPersianNum(diamonds)}\u00a0الماس`, 'gold');
+  return { days, coins, diamonds };
+}
+
 // What the open vault is holding (or already paid out) for the running day.
 function dailyVaultRewardState() {
   if (!dailyRuntime.active || dailyRuntime.status !== 'won') return null;
@@ -602,14 +655,8 @@ function claimDailyVaultReward() {
   goldenPersist();   // the claim marker reaches disk BEFORE any balance moves
 
   const coinsBefore = state.coins;
-  // mirrored into the snapshot so the save keeps it while campaign stays parked
-  if (state.practiceSnapshot) {
-    state.practiceSnapshot.coins = (Number(state.practiceSnapshot.coins) || 0) + pending.coins;
-  }
-  state.coins += pending.coins;
-  addDiamonds(pending.diamonds);   // flushes coins and diamonds together
+  royalCreditDailyReward(pending.coins, pending.diamonds);
   pendingDiamondDelta += pending.diamonds;
-  royalSyncDiamondPill();
   return { coins: pending.coins, diamonds: pending.diamonds, coinsBefore };
 }
 
@@ -1544,7 +1591,7 @@ function vaultCollectDiamonds(count, calm) {
 /* ────────────────────────────────────────────────────────────────
  *  ۷) Start / teardown (campaign-safe via practiceSnapshot)
  * ──────────────────────────────────────────────────────────────── */
-function royalStartDailyChallenge() {
+function royalStartDailyChallenge(options) {
   const dateKey = royalTodayKey();
 
   if (!dailyRuntime.active) {
@@ -1616,7 +1663,7 @@ function royalStartDailyChallenge() {
 
   if (dailyRuntime.status !== 'playing') {
     vaultShowLoot();
-  } else {
+  } else if (!(options && options.quiet)) {
     showToast(
       dailyRuntime.movesUsed > 0
         ? 'ادامه‌ی چالش امشب • از همان‌جا که بودی'
@@ -2867,10 +2914,10 @@ function royalClearDailyDeepLink() {
   } catch (error) { /* private / file:// origins — ignore */ }
 }
 
-function royalHandleDailyDeepLink() {
+function royalHandleDailyDeepLink(options) {
   if (!royalDetectDailyDeepLink()) return false;
   royalClearDailyDeepLink();
-  royalStartDailyChallenge();   // a finished day lands in its open vault
+  royalStartDailyChallenge(options);   // a finished day lands in its open vault
   return true;
 }
 
@@ -2881,8 +2928,11 @@ function initDailyLeaderboard() {
   installRoyalDiamondReturnHook();
   royalBindEvents();
   royalRefreshMedallion();
+  // before the deep link, so the payout toast lands while the menu is still up
+  const paidPast = royalPayPastVaultRewards();
   // نقطه‌ی ورود لینک مستقیم (پس از آماده‌شدن state و DOM در window.onload)
-  royalHandleDailyDeepLink();
+  // the payout toast must not be covered by the «challenge started» one
+  royalHandleDailyDeepLink({ quiet: !!paidPast });
 
   // پایش سبک تغییر روز برای مدالیون (فقط هنگام عوض‌شدن تاریخ دست به DOM می‌زند)
   if (dailyRuntime.dayWatchId == null) {

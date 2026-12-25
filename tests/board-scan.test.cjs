@@ -2093,6 +2093,47 @@ test('a second claim, a re-entry and a legacy auto-paid day never pay again', ()
   assert.deepEqual(balances(g), paid);
 });
 
+test('the next launch pays solved-but-unclaimed past days exactly once and leaves today in its vault', () => {
+  const g = openDailyVault(5);   // today: solved, not claimed
+  g.run('exitPracticeMode()');
+  g.run(`(() => {
+    const raw = JSON.parse(localStorage.getItem(GOLDEN_STORE_KEY));
+    const today = raw.records[royalTodayKey()];
+    const day = back => { let key = royalTodayKey(); while (back--) key = goldenDateBefore(key); return key; };
+    const put = (back, patch) => { raw.records[day(back)] = { ...today, date: day(back), ...patch }; };
+    put(1, {});                                                             // diamond pace
+    put(2, { status: 'playing', medal: null, movesUsed: 12 });              // closed before the finale
+    put(3, { rewarded: true, rewardClaimed: true });                        // already claimed
+    put(4, { rewarded: true, rewardClaimed: undefined });                   // auto-paid by the old flow
+    put(5, { status: 'playing', foundTargets: today.foundTargets.slice(0, 2) });   // never solved
+    localStorage.setItem(GOLDEN_STORE_KEY, JSON.stringify(raw));
+    globalThis.__toasts = [];
+    showToast = message => { __toasts.push(message); };
+  })()`);
+  assert.deepEqual(balances(g), { coins: 150, diamonds: 3 });
+
+  g.run('initDailyLeaderboard()');
+  const paid = { coins: 150 + 75 + 50, diamonds: 3 + 3 + 1 };
+  assert.deepEqual(balances(g), paid);
+  assert.deepEqual(saved(g), paid, 'persisted at once');
+  assert.deepEqual(g.json('__toasts'), [g.run(
+    "'جایزه‌ی ' + toPersianNum(2) + ' خزانه‌ی شبانه‌ی قبلی رسید: +' + toPersianNum(125) + '\\u00a0سکه و +' + toPersianNum(4) + '\\u00a0الماس'"
+  )]);
+  const records = g.json(`(() => {
+    const out = [];
+    let key = royalTodayKey();
+    for (let i = 0; i <= 5; i++) { const r = goldenLoadRecord(key); out.push([r.rewardClaimed === true, r.claimedCoins || 0]); key = goldenDateBefore(key); }
+    return out;
+  })()`);
+  assert.deepEqual(records.slice(0, 3), [[false, 0], [true, 75], [true, 50]], 'today waits; past days are marked');
+  assert.equal(records[5][0], false, 'an unsolved day is never paid');
+
+  g.run('initDailyLeaderboard()');
+  assert.equal(g.run('royalPayPastVaultRewards()'), null);
+  assert.deepEqual(balances(g), paid, 'a second launch pays nothing');
+  assert.equal(g.run('__toasts.length'), 1);
+});
+
 test('an unclaimed reward is still waiting after leaving and coming back', () => {
   const g = openDailyVault(5);
   g.run('exitPracticeMode()');
