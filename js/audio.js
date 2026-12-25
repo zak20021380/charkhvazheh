@@ -447,21 +447,6 @@ const SFX = (() => {
     metallicVoice(3951.07, { type: 'sine', dur: 0.3, gain: 0.035, at: 0.82 });
   }
 
-  // ۱۳) قفل شدن آهنی سنگین هنگام تمام شدن حرکت‌ها (دو ضربه‌ی بم)
-  function playVaultLockedFail() {
-    if (!isOn()) return;
-    metallicVoice(72, { type: 'sine', to: 38, dur: 0.34, gain: 0.32, attack: 0.003 });
-    metallicVoice(118, { type: 'triangle', to: 54, dur: 0.22, gain: 0.18, attack: 0.003 });
-    metallicVoice(64, { type: 'sine', to: 34, dur: 0.3, gain: 0.26, attack: 0.003, at: 0.17 });
-    metallicVoice(104, {
-      type: 'square', to: 52, dur: 0.12, gain: 0.08, filter: 240, q: 1.5, at: 0.17
-    });
-    noiseVoice({ filter: 180, filterTo: 90, q: 0.7, dur: 0.22, gain: 0.07, attack: 0.004, at: 0.02 });
-    metallicVoice(420, {
-      type: 'square', to: 180, dur: 0.06, gain: 0.04, filter: 600, q: 2, at: 0.01
-    });
-  }
-
   // باز کردن ایمن بافت صوتی در نخستین تعامل کاربر (و بازگردانی پس از تعلیق مرورگر)
   UNLOCK_EVENTS.forEach(type => {
     window.addEventListener(type, unlockAudio, { passive: true, capture: true });
@@ -497,7 +482,6 @@ const SFX = (() => {
     finaleVortex,
     playVaultBoltUnlock,
     playVaultDoorOpen,
-    playVaultLockedFail,
     boardFinaleTick: (step = 0, at = 0) => {
       if (!isOn()) return;
       voice(440 * Math.pow(2, Math.max(0, step) / 24), { type: 'sine', dur: 0.09, gain: 0.055, at });

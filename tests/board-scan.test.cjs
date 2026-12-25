@@ -1683,7 +1683,6 @@ function vaultGame() {
     SFX.victoryFanfare = () => {};
     SFX.playVaultBoltUnlock = n => { __vaultSfx.push(['bolt', n]); };
     SFX.playVaultDoorOpen = () => { __vaultSfx.push(['door']); };
-    SFX.playVaultLockedFail = () => { __vaultSfx.push(['fail']); };
     triggerHaptic = kind => { __vaultHaptics.push(kind); };
     buildObjectiveSlots = () => {};
     resizeCanvas = () => {};
@@ -1772,7 +1771,6 @@ test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 
   assert.equal(g.hasClass('game-screen', 'is-daily-vault'), true, 'Daily mode activates the vault');
   assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false);
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
-  assert.equal(g.hasClass('game-screen', 'is-vault-locked-fail'), false);
   assert.equal(g.unlocked(), '0', 'vault starts with 0 bolts unlocked');
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [false, false, false]);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
@@ -1796,11 +1794,11 @@ test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
 
-  // Word 3 → bolt #3 retracts + dial spins; door swing waits ~250ms.
+  // Word 3 → bolt #3 retracts + side lever unlatches; door swing waits ~250ms.
   g.settleWord(targets[2], 2, 3, true);
   assert.equal(g.unlocked(), '3');
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, true, true]);
-  assert.equal(g.hasClass('vaultDial', 'is-spun'), true, 'combination dial spins on unlock');
+  assert.equal(g.hasClass('vaultHandle', 'is-unlatched'), true, 'side lever unlatches on unlock');
   assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 250ms bolt beat');
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'victory modal waits for the vault sequence');
@@ -1826,12 +1824,11 @@ test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 
   const sfx = g.sfx();
   assert.deepEqual(sfx.filter(item => item[0] === 'bolt').map(item => item[1]), [1, 2, 3], 'rising bolt SFX 1 → 2 → 3');
   assert.equal(sfx.filter(item => item[0] === 'door').length, 1, 'door-open SFX fires once');
-  assert.equal(sfx.some(item => item[0] === 'fail'), false, 'no failure SFX on victory');
   assert.ok(g.haptics().includes('success'), 'victory haptic fires');
   assert.ok(g.haptics().includes('heavy'), 'door swing haptic fires');
 });
 
-test('leaving Daily for Campaign clears every vault class, bolt, dial and pending door timer', () => {
+test('leaving Daily for Campaign clears every vault class, bolt, lever and pending door timer', () => {
   const g = vaultGame();
   g.run('royalStartDailyChallenge()');
   const targets = g.json('dailyRuntime.targetWords');
@@ -1848,12 +1845,12 @@ test('leaving Daily for Campaign clears every vault class, bolt, dial and pendin
 
   assert.equal(g.run('dailyRuntime.active'), false, 'daily runtime is torn down');
   assert.equal(g.run('state.practiceLevel'), null, 'campaign practice snapshot is restored');
-  for (const cls of ['is-daily-vault', 'is-vault-opening', 'is-vault-open', 'is-vault-locked-fail']) {
+  for (const cls of ['is-daily-vault', 'is-vault-opening', 'is-vault-open']) {
     assert.equal(g.hasClass('game-screen', cls), false, `${cls} is cleared`);
   }
   assert.equal(g.unlocked(), '0', 'data-vault-unlocked resets to 0');
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [false, false, false], 'all bolts lock again');
-  assert.equal(g.hasClass('vaultDial', 'is-spun'), false, 'dial resets');
+  assert.equal(g.hasClass('vaultHandle', 'is-unlatched'), false, 'lever resets');
   assert.equal(g.run('vaultRuntime.timers.length'), 0, 'pending vault timers are cancelled');
 
   // Advancing time after exit must never open the Daily result modal.
@@ -1862,32 +1859,53 @@ test('leaving Daily for Campaign clears every vault class, bolt, dial and pendin
   assert.equal(g.hasClass('game-screen', 'is-daily-vault'), false, 'Campaign stays vault-free');
 });
 
-test('running out of moves with fewer than 3 words triggers the crimson armored lockout before the failure modal', () => {
+test('Daily has no move limit: play continues past 12 moves and a late solve still wins', () => {
   const g = vaultGame();
   g.run('royalStartDailyChallenge()');
   const targets = g.json('dailyRuntime.targetWords');
   g.settleWord(targets[0], 0, 1, false);
-  assert.equal(g.unlocked(), '1');
 
-  // 12th move resolves without finding another target word.
-  g.run('dailyRuntime.movesUsed = 12; onDailyCascadeSettled();');
+  g.run('dailyRuntime.movesUsed = 40; dailyRuntime.moveLog = Array(40).fill("step"); onDailyCascadeSettled();');
+  g.tick(3000);
+  assert.equal(g.run('dailyRuntime.status'), 'playing');
+  assert.equal(g.run('dailyRuntime.finished'), false);
+  assert.equal(g.run('state.inputLocked'), false, 'input stays open');
+  assert.equal(g.run('noteDailyMove()'), 'step', 'further moves are still accepted');
+  assert.equal(g.run('dailyRuntime.movesUsed'), 41);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'no failure modal');
+  assert.equal(g.run('goldenLoadRecord(royalTodayKey()).movesUsed'), 41, 'count is saved unclamped');
 
-  assert.equal(g.run('dailyRuntime.status'), 'lost');
-  assert.equal(g.hasClass('game-screen', 'is-vault-locked-fail'), true, 'lockout state activates');
-  assert.equal(g.unlocked(), '1', 'only the found word keeps its bolt unlocked');
-  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, false, false]);
-  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'a failed vault never swings open');
-  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'failure modal waits for the iron shake');
+  g.settleWord(targets[1], 1, 2, false);
+  g.settleWord(targets[2], 2, 3, true);
+  g.tick(3000);
+  assert.equal(g.run('dailyRuntime.status'), 'won');
+  assert.equal(g.run('dailyRuntime.medal'), 'silver');
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true);
+  const entries = g.json("JSON.parse(localStorage.getItem('charkhvazheh_daily_lb_' + royalTodayKey()))");
+  assert.equal(entries[0].movesUsed, 41, 'leaderboard accepts long solves');
+  assert.ok(g.run('goldenShareText(goldenLoadRecord(royalTodayKey()))').split('\n').some(line => Array.from(line).length === 12 && /^(🟩|🟦)+$/u.test(line)),
+    'long share strip is compacted to 12 cells');
+});
 
-  const sfx = g.sfx();
-  assert.equal(sfx.filter(item => item[0] === 'fail').length, 1, 'iron lock thud SFX fires once');
-  assert.ok(g.haptics().includes('error'), 'error haptic fires');
+test('a record locked out under the old 12-move rules resumes as playable', () => {
+  const g = vaultGame();
+  g.run('royalStartDailyChallenge()');
+  const targets = g.json('dailyRuntime.targetWords');
+  g.settleWord(targets[0], 0, 1, false);
+  g.run('exitPracticeMode()');
+  g.run(`(() => {
+    const raw = JSON.parse(localStorage.getItem(GOLDEN_STORE_KEY));
+    const board = goldenBuildPuzzle(royalTodayKey(), goldenTargetWordsFor(royalTodayKey())).map(row => row.join(''));
+    Object.assign(raw.records[royalTodayKey()], { status: 'lost', movesUsed: 12, board });
+    localStorage.setItem(GOLDEN_STORE_KEY, JSON.stringify(raw));
+  })()`);
 
-  g.tick(899);
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'failure modal still waits at 899ms');
-  g.tick(1);
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true, 'failure modal opens cleanly after the shake');
+  g.run('royalStartDailyChallenge()');
+  assert.equal(g.run('dailyRuntime.status'), 'playing');
+  assert.equal(g.run('dailyRuntime.finished'), false);
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run('dailyRuntime.movesUsed'), 12);
+  assert.equal(g.unlocked(), '1', 'found word is kept');
 });
 
 test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mode', () => {
@@ -1896,7 +1914,7 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'game.css'), 'utf8');
 
-  for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultDial', 'vaultBolt1', 'vaultBolt2', 'vaultBolt3']) {
+  for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultHandle', 'vaultBolt1', 'vaultBolt2', 'vaultBolt3']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} exists in index.html`);
   }
   assert.match(css, /#game-screen\.is-daily-vault \.vault-mouth\s*\{[^}]*perspective:\s*1100px/s);
@@ -1905,10 +1923,9 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   assert.match(css, /#game-screen\.is-daily-vault \.vault-bolt\.is-unlocked \.vault-bolt-piston\s*\{[^}]*transform:\s*translateX\(10px\)/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-chamber\s*\{[^}]*pointer-events:\s*none;[^}]*visibility:\s*hidden;[^}]*opacity:\s*0;/s);
   assert.match(css, /#game-screen\.is-daily-vault\[data-vault-unlocked="2"\] \.vault-seam-leak/);
-  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-locked-fail \.vault-mouth\s*\{[^}]*animation:\s*vaultIronShake 360ms/s);
-  assert.match(css, /@keyframes vaultIronShake\s*\{[\s\S]*?translateX\(-6px\)/);
   assert.match(css, /@keyframes vaultRaysSpin\s*\{[\s\S]*?rotate\(360deg\)/);
-  assert.match(css, /ef4444/i, 'crimson lockout gem color is present');
+  assert.doesNotMatch(css, /locked-fail/, 'no lockout styling remains');
+  assert.doesNotMatch(html, /dailyMoveTrack|vaultDial|۱۲ حرکت/, 'no bottom wheel drawer or move-limit copy');
   assert.match(css, /backface-visibility:\s*hidden/);
   assert.match(css, /transform-origin:\s*right center/);
 });

@@ -158,11 +158,6 @@ function onPointerUp() {
         // عمودی و لغزش ستون می‌تواند واژه‌ای افقی بسازد. پس از نشستن کاشی‌های
         // تازه هیچ آبشار خودکاری وجود ندارد و واژه‌ی بعدی به لغزش بعدی نیاز دارد.
         resolveBoardScan(false);
-        // چالش شبانه: همان اسکن و آبشار کمپین اجرا می‌شود؛ فقط وضعیت نهایی
-        // (پایان ۱۲ حرکت) پس از نشستن کاشی‌ها پیگیری می‌گردد.
-        if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
-          if (typeof onDailyGoldenSlideResolved === 'function') onDailyGoldenSlideResolved();
-        }
       } else {
         state.mode = 'IDLE';
       }

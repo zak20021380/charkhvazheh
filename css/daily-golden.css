@@ -8,8 +8,8 @@
  *   ۱) Starlit royal night sky (#game-screen.daily-mode)
  *   ۲) Royal Persian safe shell (sapphire steel · antique-gold trim & hardware)
  *   ۳) Top header bar — home + ONE centered brushed-gold pill + coins
- *   ۴) Riddle terminal — lock-gem pills, riddle strip, 3 code wells
- *   ۵) Lower deck — centred royal handle · seam deadbolts
+ *   ۴) Riddle terminal — lock-gem pills, riddle plaque, inscribed word plaques
+ *   ۵) Opening edge — sculpted pull-lever · seam deadbolts
  *   ۶) Starlit invitation & status modal (#dailyModal)
  *   ۷) Jewel-toned result overlay (#dailyRecordModal)
  *   ۸) Compact viewports + reduced motion
@@ -63,6 +63,9 @@
   --vg-lite: #f6dc93;
   --vg: #d4a94c;
   --vg-deep: #8f6b24;
+  --vstile: 36px;         /* door stile that carries the lever, left of the keypad */
+  --vhandle-w: 19px;
+  --vault-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.72 0 0 0 0 0.8 0 0 0 0 1 0.5 0 0 0 -0.17'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   padding-bottom: 14px;   /* room for the steel feet */
 }
 #game-screen.daily-mode .board-plinth { display: none; }
@@ -74,36 +77,46 @@
   flex-direction: column;
   flex: 0 1 auto;
   min-height: 0;
-  width: calc(100% - 12px);
+  width: 100%;
   margin: auto 0;
-  padding: 11px;
-  border: 2px solid transparent;   /* painted by the beveled gold border-box layer */
-  border-radius: 15px;
+  padding: 24px 7px 22px;   /* crown beam · corner bosses */
+  border: 3px solid transparent;   /* painted by the beveled gold border-box layer */
+  border-radius: 17px;
   background:
-    repeating-linear-gradient(90deg, rgba(178, 204, 255, 0.028) 0 1px, transparent 1px 3px) padding-box,
-    linear-gradient(165deg, #1d2a44 0%, #10192b 52%, #090f1c 100%) padding-box,
-    linear-gradient(158deg, var(--vg-lite) 0%, var(--vg) 20%, var(--vg-deep) 46%, var(--vg) 74%, #6d5019 100%) border-box;
+    var(--vault-grain) padding-box,
+    radial-gradient(130% 46% at 50% 0%, rgba(255, 198, 100, 0.2), rgba(255, 198, 100, 0) 70%) padding-box,
+    linear-gradient(165deg, #22304f 0%, #121b31 48%, #080d19 100%) padding-box,
+    linear-gradient(158deg, #fdeeb4 0%, var(--vg) 16%, #5f4514 40%, #e2b85c 62%, var(--vg-deep) 82%, #4a3410 100%) border-box;
   box-shadow:
-    inset 0 1.5px 0 rgba(178, 204, 255, 0.2),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px #05070d,
+    inset 0 0 0 2px rgba(212, 169, 76, 0.42),
+    inset 0 5px 7px rgba(255, 214, 140, 0.2),
+    inset 0 -8px 10px rgba(0, 0, 0, 0.6),
+    inset 5px 0 8px rgba(0, 0, 0, 0.34),
+    inset -5px 0 8px rgba(0, 0, 0, 0.42),
     0 0 0 1px #03050a,
-    0 12px 28px rgba(0, 0, 0, 0.62);
+    0 4px 0 #3a2809,
+    0 5px 0 1px #03050a,
+    0 16px 30px rgba(0, 0, 0, 0.7);
 }
-/* 3px recessed door seam with an inner gold chamfer around it */
+/* gilded armor frame around a deep shadowed door seam */
 #game-screen.daily-mode .vault-mouth {
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   padding: 3px;
-  border-radius: 9px;
-  background: #04070e;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background:
+    linear-gradient(#020308, #020308) padding-box,
+    linear-gradient(172deg, #fbe6a0 0%, #b4862f 30%, #4a3410 58%, #d4a94c 88%, #6d4f17 100%) border-box;
   box-shadow:
-    0 0 0 1px var(--vg-deep),
-    0 0 0 2px #04070e,
-    0 1.5px 0 1.5px rgba(246, 220, 147, 0.42);
+    0 0 0 2px #060a14,
+    0 -2px 4px 2px rgba(0, 0, 0, 0.55),
+    0 2px 0 2px rgba(246, 220, 147, 0.3);
 }
-/* the heavy brushed sapphire door slab */
+/* the thick cast door slab, seated deep in the frame */
 #game-screen.daily-mode .vault-door {
   position: relative;
   z-index: 2;
@@ -111,16 +124,20 @@
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  padding: 6px;
-  border-radius: 7px;
+  padding: 4px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
   background:
-    repeating-linear-gradient(90deg, rgba(178, 204, 255, 0.03) 0 1px, transparent 1px 3px, rgba(0, 0, 0, 0.06) 3px 4px),
-    linear-gradient(100deg, #131e35 0%, #21304f 30%, #172440 46%, #1d2a44 68%, #0f1829 100%);
+    var(--vault-grain) padding-box,
+    radial-gradient(120% 34% at 50% 0%, rgba(255, 202, 110, 0.16), rgba(255, 202, 110, 0) 72%) padding-box,
+    linear-gradient(102deg, #111b33 0%, #243559 28%, #172542 48%, #1f2f50 70%, #0c1427 100%) padding-box,
+    linear-gradient(180deg, #e9c878 0%, #6d7fa8 7%, #222f4d 42%, #05080f 100%) border-box;
   box-shadow:
-    inset 0 1.5px 0 rgba(246, 220, 147, 0.3),
-    inset 1px 0 0 rgba(246, 220, 147, 0.14),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
-    inset -1px 0 0 rgba(0, 0, 0, 0.45);
+    inset 0 2px 0 rgba(255, 224, 160, 0.2),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    inset -5px 0 8px -3px rgba(0, 0, 0, 0.6),
+    inset 3px 0 5px -2px rgba(255, 214, 140, 0.16),
+    0 4px 7px rgba(0, 0, 0, 0.85);
 }
 /* the swinging door's side thickness reads as bronze, not grey steel */
 #game-screen.daily-mode .vault-door-edge {
@@ -135,35 +152,53 @@
   z-index: 6;
   pointer-events: none;
 }
-.vault-hex {
+/* antique-gold frieze recessed along the crown beam */
+.vault-crown {
   position: absolute;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #150e03;
+  top: 6px;
+  left: 27px;
+  right: 27px;
+  height: 15px;
+  padding: 1px 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #04070f, #111c36);
   box-shadow:
-    inset 0 1px 2px #000,
-    0 0 0 1px rgba(143, 107, 36, 0.7),
-    0 1.5px 0 1px rgba(0, 0, 0, 0.45);
+    inset 0 2px 3px #000,
+    0 0 0 1px var(--vg-deep),
+    0 1.5px 0 1px rgba(246, 220, 147, 0.34);
 }
-.vault-hex::after {
+.vault-crown svg { display: block; }
+/* sculpted lotus stud bosses in the four corners */
+.vault-boss {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+}
+.vault-boss--tl { top: 3px; left: 3px; }
+.vault-boss--tr { top: 3px; right: 3px; }
+.vault-boss--bl { bottom: 2px; left: 3px; }
+.vault-boss--br { bottom: 2px; right: 3px; }
+/* slim gold inlay along the foot beam */
+#game-screen.daily-mode .vault-outer::after {
   content: '';
   position: absolute;
-  inset: 1.5px;
-  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
-  background: linear-gradient(150deg, #fff0bd 0%, #d4a94c 36%, #8f6b24 66%, #3f2c0b 100%);
+  left: 34px;
+  right: 34px;
+  bottom: 9px;
+  height: 6px;
+  background:
+    radial-gradient(closest-side, #f6dc93 0 50%, #8f6b24 80%, transparent 100%) 50% 50% / 12px 6px round,
+    linear-gradient(var(--vg-deep), var(--vg-deep)) 50% 50% / 100% 1px no-repeat;
 }
-.vault-hex--tl { top: 3px; left: 3px; }
-.vault-hex--tr { top: 3px; right: 3px; }
-.vault-hex--bl { bottom: 3px; left: 3px; }
-.vault-hex--br { bottom: 3px; right: 3px; }
 
 /* brushed-gold barrel hinges straddling the right-hand door seam */
 .vault-barrel {
   position: absolute;
-  right: 8px;
-  width: 12px;
-  height: 54px;
+  right: 6px;
+  width: 13px;
+  height: 62px;
   border-radius: 4px;
   background:
     linear-gradient(180deg, transparent 31%, #120b02 31% 34%, rgba(255, 240, 196, 0.55) 34% 36%, transparent 36% 64%, #120b02 64% 67%, rgba(255, 240, 196, 0.55) 67% 69%, transparent 69%),
@@ -200,10 +235,10 @@
 /* — middle zone: machined keypad panel around the 4×4 grid — */
 #game-screen.daily-mode .board-stage {
   flex: 0 1 auto;
-  width: calc(100% - 12px);
+  width: calc(100% - var(--vstile) - 6px);
   aspect-ratio: 1 / 1;
   min-height: 0;
-  margin: 6px auto;
+  margin: 9px 6px 9px var(--vstile);
 }
 #game-screen.daily-mode .board-stage::before { content: none; }
 #game-screen.daily-mode .board-frame {
@@ -300,8 +335,8 @@
 #game-screen.daily-mode .objective-card {
   flex: 0 0 auto;
   margin: 0;
-  padding: 6px 6px 7px;
-  gap: 6px;
+  padding: 6px 4px 8px;
+  gap: 7px;
   border: 2px solid #060a14;
   border-radius: 10px;
   background:
@@ -342,7 +377,7 @@
   direction: rtl;
 }
 /* clutter stays in the DOM for the runtime, never on the safe face */
-#game-screen.daily-mode :is(#dailyMovesPill, #dailyPacePill) { display: none !important; }
+#game-screen.daily-mode #dailyPacePill { display: none !important; }
 
 .vault-riddle-index {
   padding-inline: 3px;
@@ -406,7 +441,7 @@
 .vault-lock-pill:focus-visible { outline: 2px solid #f6dc93; outline-offset: 2px; }
 
 /* emerald-cut gem in a gold bezel: faceted ruby shut → radiant emerald cracked
-   (the lit / lockout layers are the ::before / ::after driven in game.css) */
+   (the lit layer is the ::before driven in game.css) */
 #game-screen.daily-mode .vault-bolt {
   width: 13px;
   height: 13px;
@@ -438,36 +473,38 @@
     conic-gradient(from 22.5deg, #17c48a 0 45deg, #0b8f63 0 90deg, #04573b 0 135deg, #07704c 0 180deg, #0c9366 0 225deg, #14b981 0 270deg, #a7ffdc 0 315deg, #4fe3ae 0);
 }
 
-/* — the riddle strip: fixed two-line height so switching never moves the keypad — */
+/* — engraved velvet-and-lapis plaque: fixed two-line height so switching never
+     moves the keypad — */
 .vault-riddle-box {
   position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: calc(2.9em + 8px);
-  padding: 4px 11px;
-  border-radius: 6px;
-  font-size: clamp(13px, 3.75vw, 14px);
+  height: calc(2.9em + 18px);
+  padding: 8px 15px;
+  border-radius: 5px;
+  font-size: clamp(13.5px, 3.9vw, 14.5px);
   background:
-    radial-gradient(120% 140% at 50% 0%, rgba(62, 98, 182, 0.34), rgba(62, 98, 182, 0) 66%),
-    linear-gradient(180deg, #0c1533 0%, #121f42 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='v' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.65 0 0 0 0 1 0.36 0 0 0 -0.13'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23v)'/%3E%3C/svg%3E"),
+    radial-gradient(110% 130% at 50% 0%, rgba(52, 92, 190, 0.6), rgba(52, 92, 190, 0) 70%),
+    linear-gradient(180deg, #0b1540 0%, #142558 55%, #0c1740 100%);
   box-shadow:
-    inset 0 2px 7px rgba(0, 0, 0, 0.65),
-    inset 0 -1px 0 rgba(150, 180, 255, 0.12);
+    inset 0 3px 9px rgba(0, 0, 0, 0.7),
+    inset 0 -2px 6px rgba(255, 196, 96, 0.14),
+    0 0 0 1px #8f6b24,
+    0 0 0 2.5px #05081a,
+    0 1.5px 0 2.5px rgba(246, 220, 147, 0.3);
 }
-.vault-riddle-box::before,
+/* stepped antique-gold corner brackets */
 .vault-riddle-box::after {
   content: '';
   position: absolute;
-  top: 5px;
-  bottom: 5px;
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(226, 184, 92, 0), #e2b85c 30% 70%, rgba(226, 184, 92, 0));
+  inset: 1px;
+  border: 16px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M1.5 15V9.5H5V5H9.5V1.5H15' fill='none' stroke='%23e9c46a' stroke-width='1.6'/%3E%3Cpath d='M8 5.6L10.4 8L8 10.4L5.6 8Z' fill='%23f6dc93'/%3E%3Cg transform='translate(48 0) scale(-1 1)'%3E%3Cpath d='M1.5 15V9.5H5V5H9.5V1.5H15' fill='none' stroke='%23e9c46a' stroke-width='1.6'/%3E%3Cpath d='M8 5.6L10.4 8L8 10.4L5.6 8Z' fill='%23f6dc93'/%3E%3C/g%3E%3Cg transform='translate(0 48) scale(1 -1)'%3E%3Cpath d='M1.5 15V9.5H5V5H9.5V1.5H15' fill='none' stroke='%23e9c46a' stroke-width='1.6'/%3E%3Cpath d='M8 5.6L10.4 8L8 10.4L5.6 8Z' fill='%23f6dc93'/%3E%3C/g%3E%3Cg transform='translate(48 48) scale(-1 -1)'%3E%3Cpath d='M1.5 15V9.5H5V5H9.5V1.5H15' fill='none' stroke='%23e9c46a' stroke-width='1.6'/%3E%3Cpath d='M8 5.6L10.4 8L8 10.4L5.6 8Z' fill='%23f6dc93'/%3E%3C/g%3E%3C/svg%3E") 16 / 16px stretch;
+  pointer-events: none;
 }
-.vault-riddle-box::before { left: 3px; }
-.vault-riddle-box::after { right: 3px; }
 .vault-riddle-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -528,182 +565,136 @@
   100% { opacity: 0; transform: translateY(-18px) scale(0.94); }
 }
 
-/* Passcode channels: one framed capsule per target word with recessed LCD digit
-   cells. All three share one row, so the riddle strip above gets the height. */
-#game-screen.daily-mode .obj-slots { flex-wrap: nowrap; gap: 5px; }
-#game-screen.daily-mode .obj-word {
-  padding: 3px;
-  gap: 2px;
-  border-radius: 8px;
-  background: rgba(6, 12, 30, 0.78);
-  border: 1px solid rgba(180, 136, 52, 0.3);
-  box-shadow:
-    inset 0 1px 0 rgba(150, 180, 255, 0.1),
-    inset 0 -6px 10px rgba(0, 0, 0, 0.28),
-    0 1px 2px rgba(0, 0, 0, 0.6);
+/* Royal inscribed word plaques: two words on the top row, the third centred
+   beneath, so every letter tile stays large and legible. */
+#game-screen.daily-mode .obj-slots {
+  --tile: clamp(26px, calc(10vw - 7px), 30px);
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 7px 6px;
 }
+#game-screen.daily-mode .obj-word {
+  justify-self: center;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 9px;
+  background: rgba(5, 10, 28, 0.66);
+  border: 1.5px solid rgba(180, 136, 52, 0.24);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+#game-screen.daily-mode .obj-word:nth-child(3) { grid-column: 1 / -1; }
+/* unsolved: recessed dark-lapis tablet in a brushed antique-gold frame */
 #game-screen.daily-mode .obj-slot {
-  width: clamp(15px, calc(8vw - 11px), 21px);
-  height: clamp(24px, 7vw, 27px);
-  border-radius: 3px;
-  background: #030712;
-  border: 1px solid rgba(180, 136, 52, 0.34);
+  width: var(--tile);
+  height: calc(var(--tile) + 3px);
+  border-radius: 6px;
+  border: 1.5px solid #a9833a;
+  background: linear-gradient(180deg, #060d24 0%, #101f48 62%, #182b5c 100%);
   box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.9),
-    inset 0 0 7px rgba(90, 128, 220, 0.14);
-  font-size: clamp(13px, 4vw, 16px);
+    inset 0 3px 6px rgba(0, 0, 0, 0.8),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.24),
+    0 0 0 1px #04070f,
+    0 1.5px 0 1px rgba(246, 220, 147, 0.26);
+  font-size: calc(var(--tile) * 0.64);
   font-style: normal;   /* the slot is an <i>: no faux-italic Persian */
 }
-/* empty digit: a faint gold underscore — "enter the passcode" */
+/* empty cell: a small engraved gold diamond */
 #game-screen.daily-mode .obj-slot:not(.is-filled):not(.obj-slot--clue)::after {
   content: '';
   position: absolute;
-  inset: auto 0 5px;
-  margin: 0 auto;
-  width: 50%;
-  height: 2px;
+  inset: 0;
+  margin: auto;
+  width: 7px;
+  height: 7px;
   border-radius: 1px;
-  transform: none;
-  background: #c99f4d;
-  box-shadow: 0 0 4px rgba(226, 184, 92, 0.7);
-  opacity: 0.7;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f6dc93, #8f6b24);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  opacity: 0.62;
 }
-/* cracked digit: emerald-gold LCD phosphor */
+/* cracked: solid brushed-gold plaque with engraved royal-navy letters */
 #game-screen.daily-mode .obj-slot.is-filled {
-  color: #fde68a;
-  background: linear-gradient(180deg, #072a22 0%, #03150f 100%);
-  border: 1px solid rgba(52, 211, 153, 0.8);
-  box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.42), 0 0 6px rgba(16, 185, 129, 0.3);
-  text-shadow: 0 0 6px rgba(52, 211, 153, 0.95), 0 0 2px rgba(253, 230, 138, 0.7);
+  color: #0d1629;
+  font-weight: 900;
+  border: 1px solid #ffedb0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #fde68a 0%, #d4a23c 62%, #9c6d1a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 232, 0.85),
+    inset 0 -2px 0 rgba(92, 58, 6, 0.55),
+    0 2px 0 #5c3f0c,
+    0 4px 7px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 0 rgba(255, 240, 180, 0.7);
 }
-#game-screen.daily-mode .obj-slot.is-filled::before { background: #6ee7b7; }
 #game-screen.daily-mode .obj-slot.obj-slot--clue:not(.is-filled) {
   color: #fbbf24;
   background: #120d03;
-  border: 1px solid rgba(251, 191, 36, 0.65);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
   box-shadow: inset 0 0 7px rgba(251, 191, 36, 0.25);
   text-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
 }
 #game-screen.daily-mode .obj-word.is-done {
-  border-color: rgba(16, 185, 129, 0.9);
-  background: rgba(6, 46, 38, 0.72);
-  box-shadow:
-    0 0 10px rgba(16, 185, 129, 0.45),
-    inset 0 0 9px rgba(16, 185, 129, 0.2);
+  border-color: rgba(233, 196, 106, 0.55);
+  background: rgba(92, 66, 14, 0.34);
+  box-shadow: 0 0 9px rgba(233, 196, 106, 0.3);
 }
-/* the capsule that belongs to the riddle on screen: warm gold border glow */
+/* the word that belongs to the riddle on screen: beveled royal-gold frame */
 #game-screen.daily-mode .obj-word.is-selected {
-  border-color: #e2b85c;
+  border-color: #fbe29a;
+  background: rgba(88, 64, 18, 0.55);
   box-shadow:
-    0 0 0 1px rgba(226, 184, 92, 0.4),
-    0 0 10px rgba(226, 184, 92, 0.55),
-    inset 0 0 8px rgba(226, 184, 92, 0.2);
-}
-#game-screen.daily-mode .obj-word.is-done.is-selected {
-  border-color: #6ee7b7;
-  box-shadow:
-    0 0 0 1px #e2b85c,
-    0 0 11px rgba(226, 184, 92, 0.5),
-    inset 0 0 9px rgba(16, 185, 129, 0.2);
+    0 0 0 1.5px #8f6b24,
+    0 0 0 2.5px rgba(5, 8, 16, 0.9),
+    0 0 13px 2px rgba(246, 190, 70, 0.7),
+    inset 0 1px 0 rgba(255, 246, 210, 0.6),
+    inset 0 0 9px rgba(246, 196, 84, 0.38);
 }
 
 /* ================================================================
-   5. LOWER DECK — centred royal handle between two inlaid grooves
+   5. OPENING EDGE — sculpted pull-lever + 3 seam deadbolts
    ================================================================ */
-#dailyMoveTrack { display: none; }
-#game-screen.daily-mode .power-dock {
-  display: block;
-  padding: 0;
-}
-#game-screen.daily-mode .power-dock .power-btn { display: none; }
-#game-screen.daily-mode #dailyMoveTrack {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 66px;
-  padding: 0 8px;
-  border-radius: 7px;
-  direction: ltr;
-  background:
-    repeating-linear-gradient(180deg, rgba(178, 204, 255, 0.035) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #243355 0%, #18243f 45%, #0f182c 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgba(246, 220, 147, 0.42),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(212, 169, 76, 0.2),
-    0 0 0 1px #070b15;
-}
-/* move dots + micro-label: still rendered by the runtime, never shown */
-#game-screen.daily-mode .dmj-info { display: none !important; }
+#game-screen.daily-mode .power-dock { display: none; }
 
-/* recessed channel with a brushed-gold inlay, ending in a royal stud */
-.vault-groove {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 26px;
-  background:
-    linear-gradient(90deg, rgba(212, 169, 76, 0), rgba(212, 169, 76, 0.7)) right 3px / 68% 1px no-repeat,
-    linear-gradient(90deg, rgba(3, 6, 14, 0), #03060e) right 4px / 68% 2px no-repeat,
-    linear-gradient(90deg, rgba(3, 6, 14, 0), #03060e) right 20px / 68% 2px no-repeat,
-    linear-gradient(90deg, rgba(212, 169, 76, 0), rgba(212, 169, 76, 0.7)) right 22px / 68% 1px no-repeat;
-}
-.vault-groove::before {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 0;
-  top: 9px;
-  height: 8px;
-  border-radius: 4px 0 0 4px;
-  background:
-    linear-gradient(180deg, transparent 0 3px, #f6dc93 3px 4px, #8f6b24 4px 5.5px, transparent 5.5px),
-    #04070e;
-  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(178, 204, 255, 0.2);
-}
-.vault-groove::after {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 7px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #fff3c4 0%, #d4a94c 36%, #8f6b24 68%, #3a2809 100%);
-  box-shadow:
-    0 0 0 2px #070b15,
-    0 0 0 3px rgba(212, 169, 76, 0.55),
-    0 3px 4px 2px rgba(0, 0, 0, 0.45);
-}
-.vault-groove--mirror { transform: scaleX(-1); }
-
-/* — heavy royal handle: turns 30° per cracked word (words 1 and 2) — */
-#game-screen.daily-mode #vaultDial {
+/* lever: centred between the middle and lower deadbolts, wholly inside the
+   stile (bolts end at x = 11 from the door edge, the keypad lip starts later) */
+#game-screen.daily-mode .vault-handle {
   display: block;
-  flex: 0 0 auto;
-  width: 60px;
-  height: 60px;
+  position: absolute;
+  top: 66.667%;
+  left: calc(6.5px - var(--vstile));
+  z-index: 6;
+  width: var(--vhandle-w);
+  aspect-ratio: 20 / 132;
+  transform: translateY(-50%);
   pointer-events: none;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(4px 5px 3px rgba(0, 0, 0, 0.7));
 }
-#vaultDial svg { display: block; width: 100%; height: 100%; }
-#vaultDial .vw-spin {
-  transform-origin: 30px 30px;
+.vault-handle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.vault-handle .vh-grip {
   transition: transform 340ms cubic-bezier(0.34, 1.45, 0.5, 1);   /* heavy clunk + settle */
 }
-#game-screen.daily-mode[data-vault-unlocked="1"] #vaultDial .vw-spin { transform: rotate(30deg); }
-#game-screen.daily-mode:is([data-vault-unlocked="2"], [data-vault-unlocked="3"]) #vaultDial .vw-spin { transform: rotate(60deg); }
+.vault-handle .vh-jewel { fill: #1d3a86; transition: fill 320ms ease; }
+#game-screen.daily-mode[data-vault-unlocked="1"] .vault-handle .vh-grip { transform: translateY(1.5px); }
+#game-screen.daily-mode[data-vault-unlocked="2"] .vault-handle .vh-grip { transform: translateY(3px); }
+/* all three bolts clear: the lever drops and glows, ready for the door swing */
+#game-screen.daily-mode .vault-handle.is-unlatched {
+  filter: drop-shadow(0 0 5px rgba(255, 206, 92, 0.95)) drop-shadow(3px 4px 3px rgba(0, 0, 0, 0.6));
+}
+#game-screen.daily-mode .vault-handle.is-unlatched .vh-grip { transform: translateY(7px); }
+.vault-handle.is-unlatched .vh-jewel { fill: #2fe09e; }
 
 /* — 3 locking deadbolts across the left door seam —
-     x = 0 is the door's left edge (.board-stage sits 12px inside it).
-     Nothing reaches x = 12, where the keypad canvas starts.
+     x = 0 is the door's left edge (.board-stage sits --vstile + 5.5px inside it).
+     Nothing reaches x = 12, where the lever begins.
      locked: bolt -12…10 · retracted: +18px, clipped at 11 by its channel */
 #game-screen.daily-mode .vault-deadbolts {
   display: block;
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -12px;
+  left: calc(-5.5px - var(--vstile));
   width: 0;
   z-index: 6;
   pointer-events: none;
@@ -1668,16 +1659,24 @@
   #dailyRecordModal .dres-title { font-size: 20px; }
   #dailyRecordModal .dres-summary { padding: 8px; gap: 8px; }
 }
+@media (max-height: 580px) {
+  #game-screen.daily-mode .vault-cabinet { padding: 22px 6px 19px; }
+  #game-screen.daily-mode .board-stage { margin-block: 7px; }
+  #game-screen.daily-mode .objective-card { gap: 6px; padding-bottom: 6px; }
+  #game-screen.daily-mode .obj-slots { row-gap: 5px; }
+  .vault-riddle-box { height: calc(2.9em + 10px); padding-block: 4px; }
+  .vault-boss { width: 18px; height: 18px; }
+}
 @media (max-width: 380px) {
   #game-screen.daily-mode #dailyHeaderPill { padding: 0 11px; font-size: 12px; gap: 5px; }
 }
 @media (max-width: 350px) {
   #game-screen.daily-mode #dailyHeaderPill { font-size: 11px; padding: 0 9px; }
   .vault-lock-pill { min-width: 40px; gap: 4px; padding-inline: 6px 7px; }
-  #game-screen.daily-mode .obj-slots { gap: 4px; }
+  #game-screen.daily-mode { --vstile: 33px; --vhandle-w: 16px; }
+  #game-screen.daily-mode .obj-slots { column-gap: 4px; }
+  #game-screen.daily-mode .obj-word { gap: 2px; padding-inline: 2px; }
   .vault-foot { width: 46px; }
-  #game-screen.daily-mode #dailyMoveTrack { height: 62px; padding-inline: 6px; }
-  #game-screen.daily-mode #vaultDial { width: 56px; height: 56px; }
   #dailyModal .daily-card { padding-inline: 12px; }
   #dailyModal .dmn-head { padding-inline: 38px; }
   #dailyModal .dmn-metric-label { font-size: 8.5px; }
@@ -1695,7 +1694,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .diamond-jewel-pop,
-  #vaultDial .vw-spin,
+  .vault-handle .vh-grip,
   .vdb-bolt { transition: none !important; }
   .diamond-jewel-pop,
   #dailyModal .dmn-cta,
