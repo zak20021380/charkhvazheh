@@ -1293,6 +1293,27 @@
 
     <!-- ================= CENTER 5x5 CONVEYOR BOARD (untouched) ================= -->
     <main class="board-stage">
+      <!-- Daily: 3 heavy deadbolts on the left door seam (retract per solved word) -->
+      <div class="vault-deadbolts" aria-hidden="true">
+        <span class="vault-deadbolt vault-deadbolt--1">
+          <i class="vdb-strike"></i>
+          <i class="vdb-pocket"></i>
+          <span class="vdb-channel"><i class="vdb-bolt"></i></span>
+          <i class="vdb-collar"></i>
+        </span>
+        <span class="vault-deadbolt vault-deadbolt--2">
+          <i class="vdb-strike"></i>
+          <i class="vdb-pocket"></i>
+          <span class="vdb-channel"><i class="vdb-bolt"></i></span>
+          <i class="vdb-collar"></i>
+        </span>
+        <span class="vault-deadbolt vault-deadbolt--3">
+          <i class="vdb-strike"></i>
+          <i class="vdb-pocket"></i>
+          <span class="vdb-channel"><i class="vdb-bolt"></i></span>
+          <i class="vdb-collar"></i>
+        </span>
+      </div>
       <div class="vault-keypad">
         <div class="vault-keywell">
           <div class="board-frame">
@@ -1533,10 +1554,89 @@
 
       <!-- ═══ DAILY 12-MOVE JEWEL TRACK — replaces the 3 power-ups in daily-mode ═══ -->
       <section id="dailyMoveTrack" class="daily-move-track" aria-label="مسیر ۱۲ حرکت">
-        <div id="dailyMoveJewels" class="dmj-jewels" role="img" aria-label="حرکت‌های امشب"></div>
-        <div class="dmj-micro-label">بدون راهنما • رقابت عادلانه</div>
-        <!-- reserved mount for the Phase 3 handle wheel -->
-        <span class="vault-dial" id="vaultDial" aria-hidden="true"></span>
+        <div class="dmj-info">
+          <div id="dailyMoveJewels" class="dmj-jewels" role="img" aria-label="حرکت‌های امشب"></div>
+          <div class="dmj-micro-label">بدون راهنما • رقابت عادلانه</div>
+        </div>
+        <!-- 3-spoke vault handle: static escutcheon + ring, rotating spokes, static hub -->
+        <span class="vault-dial" id="vaultDial" aria-hidden="true">
+          <svg viewBox="0 0 56 56" focusable="false">
+            <defs>
+              <linearGradient id="vwPlate" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6d7a92"/>
+                <stop offset=".45" stop-color="#313a4e"/>
+                <stop offset="1" stop-color="#121825"/>
+              </linearGradient>
+              <radialGradient id="vwWell" cx=".5" cy=".56" r=".5">
+                <stop offset="0" stop-color="#1d2535"/>
+                <stop offset=".72" stop-color="#111724"/>
+                <stop offset="1" stop-color="#03050a"/>
+              </radialGradient>
+              <linearGradient id="vwGold" x1="10" y1="4" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fff0b8"/>
+                <stop offset=".28" stop-color="#d9ae52"/>
+                <stop offset=".55" stop-color="#9a7230"/>
+                <stop offset=".8" stop-color="#5a3d14"/>
+                <stop offset="1" stop-color="#b08a42"/>
+              </linearGradient>
+              <linearGradient id="vwSpoke" x1="24" y1="0" x2="32" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#59667f"/>
+                <stop offset=".34" stop-color="#f4f8ff"/>
+                <stop offset=".62" stop-color="#97a6c0"/>
+                <stop offset="1" stop-color="#2b354a"/>
+              </linearGradient>
+              <radialGradient id="vwSteel" cx=".36" cy=".3" r=".75">
+                <stop offset="0" stop-color="#ffffff"/>
+                <stop offset=".45" stop-color="#a9b7d0"/>
+                <stop offset="1" stop-color="#2d374c"/>
+              </radialGradient>
+              <radialGradient id="vwHub" cx=".36" cy=".3" r=".8">
+                <stop offset="0" stop-color="#fff5c8"/>
+                <stop offset=".45" stop-color="#d8ab4c"/>
+                <stop offset="1" stop-color="#5c3f12"/>
+              </radialGradient>
+            </defs>
+            <!-- recessed escutcheon + micro-screws -->
+            <circle cx="28" cy="28" r="27" fill="url(#vwPlate)" stroke="#05080f" stroke-width="1"/>
+            <circle cx="28" cy="28" r="25.4" fill="url(#vwWell)" stroke="rgba(214,228,250,.2)" stroke-width=".7"/>
+            <circle cx="3.6" cy="3.6" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M2.4 4.8 L4.8 2.4" stroke="#141b29" stroke-width=".8"/>
+            <circle cx="52.4" cy="3.6" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M51.2 4.8 L53.6 2.4" stroke="#141b29" stroke-width=".8"/>
+            <circle cx="3.6" cy="52.4" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M2.4 53.6 L4.8 51.2" stroke="#141b29" stroke-width=".8"/>
+            <circle cx="52.4" cy="52.4" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M51.2 53.6 L53.6 51.2" stroke="#141b29" stroke-width=".8"/>
+            <!-- soft cast shadow (offset stays downward while the wheel turns) -->
+            <g transform="translate(0 2.6)" opacity=".55">
+              <circle cx="28" cy="28" r="20.6" fill="none" stroke="#000" stroke-width="7"/>
+              <g class="vw-spin" fill="#000">
+                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z"  transform="rotate(0 28 28)"/>
+                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z"  transform="rotate(120 28 28)"/>
+                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z"  transform="rotate(240 28 28)"/>
+              </g>
+            </g>
+            <!-- brushed antique-gold grip ring -->
+            <circle cx="28" cy="28" r="20.6" fill="none" stroke="url(#vwGold)" stroke-width="6.4"/>
+            <circle cx="28" cy="28" r="23.8" fill="none" stroke="#241704" stroke-width=".8"/>
+            <circle cx="28" cy="28" r="17.4" fill="none" stroke="#241704" stroke-width=".8"/>
+            <circle cx="28" cy="28" r="20.6" fill="none" stroke="rgba(60,38,6,.4)" stroke-width=".6"/>
+            <path d="M10.4 20.6 A19.1 19.1 0 0 1 35.6 10.5" fill="none" stroke="#fff8dc" stroke-width="1.1" stroke-linecap="round" opacity=".85"/>
+            <!-- 3 tapered steel spokes with grip studs -->
+            <g class="vault-wheel vw-spin">
+              <g stroke="#10182a" stroke-width=".7" stroke-linejoin="round">
+                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z" fill="url(#vwSpoke)" transform="rotate(0 28 28)"/>
+                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z" fill="url(#vwSpoke)" transform="rotate(120 28 28)"/>
+                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z" fill="url(#vwSpoke)" transform="rotate(240 28 28)"/>
+                <circle cx="28" cy="6.4" r="3.5" fill="url(#vwSteel)" transform="rotate(0 28 28)"/>
+                <circle cx="28" cy="6.4" r="3.5" fill="url(#vwSteel)" transform="rotate(120 28 28)"/>
+                <circle cx="28" cy="6.4" r="3.5" fill="url(#vwSteel)" transform="rotate(240 28 28)"/>
+              </g>
+            </g>
+            <!-- raised brass hub cap -->
+            <circle cx="28" cy="29.6" r="8.6" fill="#000" opacity=".5"/>
+            <circle cx="28" cy="28" r="8.4" fill="url(#vwHub)" stroke="#2a1b05" stroke-width=".9"/>
+            <circle cx="28" cy="28" r="5.4" fill="none" stroke="rgba(92,60,12,.75)" stroke-width=".8"/>
+            <circle cx="28" cy="28" r="4.5" fill="none" stroke="rgba(255,244,200,.55)" stroke-width=".6"/>
+            <circle cx="28" cy="28" r="2.4" fill="url(#vwGold)" stroke="#3a2608" stroke-width=".5"/>
+          </svg>
+        </span>
       </section>
     </footer>
 

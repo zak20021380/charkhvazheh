@@ -9,7 +9,7 @@
  *   ۲) Armored safe shell (cabinet · door · hardware · keypad well)
  *   ۳) Top header bar — home + ONE centered brushed-gold pill + coins
  *   ۴) LCD code screen — LEDs, moves/medal badges, 3 code wells
- *   ۵) Lower steel deck — 12-move dots (replaces the 3 power-ups)
+ *   ۵) Lower steel deck — vault wheel + 12-move dots · seam deadbolts
  *   ۶) Starlit invitation & status modal (#dailyModal)
  *   ۷) Jewel-toned result overlay (#dailyRecordModal)
  *   ۸) Compact viewports + reduced motion
@@ -495,8 +495,8 @@
 }
 
 /* ================================================================
-   5. LOWER STEEL DECK — move dots + micro-label on the right;
-      left/center stay clear for the Phase 3 handle
+   5. LOWER STEEL DECK — move dots + micro-label on the right,
+      3-spoke vault wheel on the left
    ================================================================ */
 #dailyMoveTrack { display: none; }
 #game-screen.daily-mode .power-dock {
@@ -506,12 +506,11 @@
 #game-screen.daily-mode .power-dock .power-btn { display: none; }
 #game-screen.daily-mode #dailyMoveTrack {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;   /* rtl: physical right */
-  justify-content: center;
-  gap: 7px;
-  height: 56px;
-  padding: 0 14px;
+  align-items: center;
+  justify-content: space-between;   /* rtl: info right · wheel left */
+  gap: 10px;
+  height: 60px;
+  padding: 0 14px 0 8px;
   border-radius: 7px;
   direction: rtl;
   background:
@@ -521,6 +520,13 @@
     inset 0 1.5px 0 rgba(255, 255, 255, 0.2),
     inset 0 -2px 0 rgba(0, 0, 0, 0.45),
     0 0 0 1px #080d17;
+}
+.dmj-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
 }
 .dmj-jewels {
   display: flex;
@@ -568,6 +574,123 @@
   color: #AEBDD6;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.1);   /* etched */
 }
+
+/* — 3-spoke vault handle: turns 30° per cracked word (words 1 and 2) — */
+#game-screen.daily-mode #vaultDial {
+  display: block;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+}
+#vaultDial svg { display: block; width: 100%; height: 100%; }
+#vaultDial .vw-spin {
+  transform-origin: 28px 28px;
+  transition: transform 340ms cubic-bezier(0.34, 1.45, 0.5, 1);   /* heavy clunk + settle */
+}
+#game-screen.daily-mode[data-vault-unlocked="1"] #vaultDial .vw-spin { transform: rotate(30deg); }
+#game-screen.daily-mode:is([data-vault-unlocked="2"], [data-vault-unlocked="3"]) #vaultDial .vw-spin { transform: rotate(60deg); }
+
+/* — 3 locking deadbolts across the left door seam —
+     x = 0 is the door's left edge (.board-stage sits 12px inside it).
+     Nothing reaches x = 12, where the keypad canvas starts.
+     locked: bolt -12…10 · retracted: +18px, clipped at 11 by its channel */
+#game-screen.daily-mode .vault-deadbolts {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.vault-deadbolt {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.vault-deadbolt--1 { top: 16.667%; }
+.vault-deadbolt--2 { top: 50%; }
+.vault-deadbolt--3 { top: 83.333%; }
+.vault-deadbolt > * {
+  position: absolute;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* receiver slot + strike plate on the outer steel wall */
+.vdb-strike {
+  left: -14px;
+  top: -9px;
+  width: 11px;
+  height: 18px;
+  border-radius: 3px 1px 1px 3px;
+  background: #04070d;
+  box-shadow:
+    inset 2px 2px 4px #000,
+    0 0 0 1px #5b6983,
+    0 1.5px 0 1px rgba(0, 0, 0, 0.55);
+}
+/* recessed pocket milled into the door edge */
+.vdb-pocket {
+  left: 0;
+  top: -7.5px;
+  width: 11px;
+  height: 15px;
+  border-radius: 1px 3px 3px 1px;
+  background: #05080f;
+  box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(214, 228, 250, 0.28);
+}
+.vdb-channel {
+  left: -13px;
+  top: -5.5px;
+  width: 24px;
+  height: 13px;
+  overflow: hidden;
+}
+/* chrome cylinder … */
+.vdb-bolt {
+  position: absolute;
+  left: 1px;
+  top: 0;
+  width: 22px;
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4a5670 0%, #c9d5ea 18%, #ffffff 29%, #a7b5ce 42%, #63718c 66%, #2a3449 86%, #0c111c 100%);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* … with a brushed-gold chamfered nose */
+.vdb-bolt::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 100%;
+  clip-path: polygon(38% 0, 100% 0, 100% 100%, 38% 100%, 0 76%, 0 24%);
+  background: linear-gradient(180deg, #8a6524 0%, #f4d27c 18%, #fff6cc 29%, #d6a84a 46%, #8d6423 70%, #3d2806 100%);
+  box-shadow: inset -1px 0 0 rgba(30, 18, 2, 0.75);
+}
+/* bolted guide collar the cylinder slides through */
+.vdb-collar {
+  left: 1px;
+  top: -9px;
+  width: 5px;
+  height: 18px;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 50% 2.5px, #eef4ff 0 0.7px, #0a0f19 1.1px 1.8px, transparent 2px),
+    radial-gradient(circle at 50% calc(100% - 2.5px), #eef4ff 0 0.7px, #0a0f19 1.1px 1.8px, transparent 2px),
+    linear-gradient(90deg, #8d9cb8 0%, #596781 40%, #2b354a 100%);
+  box-shadow: 0 0 0 1px #070b13, -1px 2px 3px rgba(0, 0, 0, 0.6);
+}
+#game-screen.daily-mode:is([data-vault-unlocked="1"], [data-vault-unlocked="2"], [data-vault-unlocked="3"]) .vault-deadbolt--1 .vdb-bolt,
+#game-screen.daily-mode:is([data-vault-unlocked="2"], [data-vault-unlocked="3"]) .vault-deadbolt--2 .vdb-bolt,
+#game-screen.daily-mode[data-vault-unlocked="3"] .vault-deadbolt--3 .vdb-bolt { transform: translateX(18px); }
+/* the wall receivers must not ride the swinging door */
+#game-screen.daily-mode:is(.is-vault-opening, .is-vault-open) .vdb-strike { visibility: hidden; }
 
 /* ================================================================
    6. ROYAL VELVET MODALS (#dailyModal & #dailyRecordModal)
@@ -1454,6 +1577,8 @@
   #game-screen.daily-mode .obj-word { padding-inline: 3px; }
   #game-screen.daily-mode #dailyObjectiveMeta { gap: 3px; padding-inline: 0; }
   .vault-foot { width: 46px; }
+  #game-screen.daily-mode #dailyMoveTrack { height: 58px; padding-inline: 10px 6px; }
+  #game-screen.daily-mode #vaultDial { width: 54px; height: 54px; }
   #game-screen.daily-mode .dmj-micro-label { font-size: 8.5px; }
   #dailyModal .daily-card { padding-inline: 12px; }
   #dailyModal .dmn-head { padding-inline: 38px; }
@@ -1471,6 +1596,10 @@
   #dailyRecordModal .dres-stat b { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dmj-pip.is-latest,
+  .diamond-jewel-pop,
+  #vaultDial .vw-spin,
+  .vdb-bolt { transition: none !important; }
   .dmj-pip.is-latest,
   .diamond-jewel-pop,
   #dailyModal .dmn-cta,

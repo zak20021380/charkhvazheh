@@ -2238,7 +2238,9 @@ canvas#boardCanvas.canvas-shuffle-pop {
 .vault-outer,
 .vault-bezel,
 .vault-seam-leak,
-.vault-door-edge { display: none; }
+.vault-door-edge,
+.vault-deadbolts,
+.vault-dial { display: none; }
 
 /* ── 2. Daily 3D stage: the door is a direct child of the mouth ──────────── */
 #game-screen.is-daily-vault .vault-mouth {
@@ -2348,9 +2350,8 @@ canvas#boardCanvas.canvas-shuffle-pop {
   height: 11px;
   flex: 0 0 auto;
 }
-/* piston + dial are dormant mounts until the Phase 3 handle/bolts */
-#game-screen.is-daily-vault .vault-bolt-piston,
-#game-screen.is-daily-vault .vault-dial { display: none; }
+/* the LED capsules show only their gem (the deadbolts live on the door seam) */
+#game-screen.is-daily-vault .vault-bolt-piston { display: none; }
 #game-screen.is-daily-vault .vault-bolt.is-unlocked .vault-bolt-piston {
   transform: translateX(10px);
 }
