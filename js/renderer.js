@@ -462,6 +462,8 @@ const SHARD_COLORS = ['#fffdf7', '#fdf3d7', '#efd39a', '#fbbf24', '#fde047', '#c
 
 function fxShards(x, y, size) {
   const count = 8 + Math.floor(Math.random() * 3);   // ۸ تا ۱۰ قطعه
+  // daily keypad caps break into steel / emerald chips, never cream stone
+  const palette = isDailyKeypad() ? KEY_SHARD_COLORS : SHARD_COLORS;
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.7;
     const speed = 95 + Math.random() * 205;
@@ -474,7 +476,7 @@ function fxShards(x, y, size) {
       rot: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 17,
       shape: Math.random() < 0.5 ? 'square' : 'tri',
-      color: SHARD_COLORS[Math.floor(Math.random() * SHARD_COLORS.length)],
+      color: palette[Math.floor(Math.random() * palette.length)],
       age: 0,
       life: 0.55 + Math.random() * 0.4
     });
@@ -2051,6 +2053,249 @@ function paintTileGlyph(g, letter, size, bright) {
   }
 }
 
+/* ── Daily Challenge ONLY: armored-safe keypad skin ─────────────────────
+ * Same sprite pipeline as the campaign marble tiles (painted once, stamped
+ * per frame); only the painters differ, so campaign pixels are untouched.
+ * Canvas shadows ignore the transform ⇒ every blur/offset is × renderScale.
+ * ======================================================================*/
+let keypadSkin = false;   // refreshed by renderBoard before any sprite is built
+
+const KEY_AMBER_RGB = '245, 185, 66';      // #f5b942 — live / pressed key
+const KEY_EMERALD_RGB = '16, 185, 129';    // #10b981 — accepted PIN digit
+const KEY_SHARD_COLORS = ['#3b4a66', '#263246', '#9bb2d4', '#10b981', '#6ee7b7', '#f8d88a'];
+
+function isDailyKeypad() {
+  return typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
+}
+
+// `pressed` sinks the cap into its skirt; the footprint never changes
+function keypadGeometry(size, pressed) {
+  const depth = Math.max(3, Math.min(4, size * 0.064));
+  const travel = pressed ? Math.min(2.2, depth - 1.2) : 0;
+  const x = -size / 2;
+  const y = -size / 2;
+  const radius = Math.max(8, size * 0.19);
+  const fy = y + travel;
+  const fh = size - depth;
+  return { depth, travel, x, y, radius, fy, fh, faceCY: fy + fh / 2 };
+}
+
+function paintKeypadHalo(g, size) {
+  const haloR = size * 0.9;
+  const halo = g.createRadialGradient(0, 0, size * 0.2, 0, 0, haloR);
+  halo.addColorStop(0, `rgba(${KEY_EMERALD_RGB}, 0.60)`);
+  halo.addColorStop(0.55, `rgba(${KEY_EMERALD_RGB}, 0.22)`);
+  halo.addColorStop(1, `rgba(${KEY_EMERALD_RGB}, 0)`);
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(0, 0, haloR, 0, Math.PI * 2);
+  g.fill();
+}
+
+function paintKeypadBase(g, size, flags) {
+  const accepted = !!(flags.lock || flags.sel);
+  const active = !accepted && !!(flags.slide || flags.hint);
+  const { depth, x, y, radius, fy, fh } = keypadGeometry(size, active);
+  const dpr = renderScale.sx;
+
+  // 1) key skirt: the solid side wall the cap travels into
+  g.save();
+  g.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  g.shadowBlur = size * 0.09 * dpr;
+  g.shadowOffsetY = size * 0.03 * dpr;
+  g.fillStyle = '#050911';
+  drawRoundedRect(g, x, y + depth, size, size - depth, radius);
+  g.fill();
+  g.restore();
+  g.lineWidth = 1;
+  g.strokeStyle = 'rgba(155, 178, 212, 0.22)';
+  drawRoundedRect(g, x + 0.5, y + depth + 0.5, size - 1, size - depth - 1, radius - 0.5);
+  g.stroke();
+
+  // 2) chamfered dark-steel rim
+  const rim = g.createLinearGradient(0, fy, 0, fy + fh);
+  rim.addColorStop(0, '#4a5973');
+  rim.addColorStop(0.45, '#2a364c');
+  rim.addColorStop(1, '#1c2639');
+  g.fillStyle = rim;
+  drawRoundedRect(g, x, fy, size, fh, radius);
+  g.fill();
+
+  // 3) matte gunmetal cap inset inside the chamfer
+  const chamfer = Math.max(1.8, size * 0.038);
+  const cx = x + chamfer;
+  const cy = fy + chamfer;
+  const cw = size - chamfer * 2;
+  const ch = fh - chamfer * 2;
+  const cr = Math.max(6, radius - chamfer);
+  const cap = g.createLinearGradient(0, cy, 0, cy + ch);
+  cap.addColorStop(0, '#263246');
+  cap.addColorStop(0.5, '#161f2e');
+  cap.addColorStop(1, '#0e1522');
+  g.fillStyle = cap;
+  drawRoundedRect(g, cx, cy, cw, ch, cr);
+  g.fill();
+
+  g.save();
+  drawRoundedRect(g, cx, cy, cw, ch, cr);
+  g.clip();
+
+  // brushed grain: deterministic hairlines, phase differs per letter
+  for (let i = 0, yy = cy + 0.5; yy < cy + ch; i++, yy += 1.5) {
+    const n = Math.sin((i + 1) * 12.9898 + (flags.code || 0) * 0.371) * 43758.5453;
+    const k = n - Math.floor(n);
+    g.fillStyle = k < 0.55
+      ? `rgba(190, 212, 245, ${(0.008 + k * 0.075).toFixed(3)})`
+      : `rgba(0, 0, 0, ${((k - 0.55) * 0.3).toFixed(3)})`;
+    g.fillRect(cx, yy, cw, 0.6);
+  }
+
+  // finger dish: restrained squircle recess, shaded top / catching light below
+  const inset = size * 0.12;
+  const dw = cw - inset * 2;
+  const dh = ch - inset * 2;
+  const dish = g.createLinearGradient(0, cy + inset, 0, cy + inset + dh);
+  dish.addColorStop(0, 'rgba(0, 0, 0, 0.24)');
+  dish.addColorStop(1, 'rgba(170, 196, 235, 0.08)');
+  g.fillStyle = dish;
+  drawRoundedRect(g, cx + inset, cy + inset, dw, dh, dw * 0.4);
+  g.fill();
+  const dishEdge = g.createLinearGradient(0, cy + inset, 0, cy + inset + dh);
+  dishEdge.addColorStop(0, 'rgba(0, 0, 0, 0.34)');
+  dishEdge.addColorStop(1, 'rgba(170, 196, 235, 0.14)');
+  g.strokeStyle = dishEdge;
+  g.lineWidth = 1;
+  g.stroke();
+
+  // backlight under the cap: emerald when accepted, faint amber when live
+  if (accepted) {
+    const lamp = g.createRadialGradient(0, cy + ch / 2, size * 0.04, 0, cy + ch / 2, size * 0.62);
+    lamp.addColorStop(0, 'rgba(52, 211, 153, 0.76)');
+    lamp.addColorStop(0.6, `rgba(${KEY_EMERALD_RGB}, 0.48)`);
+    lamp.addColorStop(1, 'rgba(5, 82, 60, 0.60)');
+    g.fillStyle = lamp;
+    g.fillRect(cx, cy, cw, ch);
+  } else if (active) {
+    g.fillStyle = `rgba(${KEY_AMBER_RGB}, 0.09)`;
+    g.fillRect(cx, cy, cw, ch);
+  }
+  g.restore();
+
+  // 4) metal hairline + bright top specular edge
+  g.lineWidth = 1;
+  g.strokeStyle = active ? 'rgba(205, 222, 250, 0.55)' : 'rgba(155, 178, 212, 0.26)';
+  drawRoundedRect(g, x + 0.5, fy + 0.5, size - 1, fh - 1, radius - 0.5);
+  g.stroke();
+
+  g.lineCap = 'round';
+  g.lineWidth = 1.2;
+  g.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+  g.beginPath();
+  g.moveTo(x + 1.2, fy + radius * 0.7);
+  g.quadraticCurveTo(x + 1.2, fy + 1.1, x + radius, fy + 1.1);
+  g.lineTo(x + size - radius, fy + 1.1);
+  g.quadraticCurveTo(x + size - 1.2, fy + 1.1, x + size - 1.2, fy + radius * 0.7);
+  g.stroke();
+
+  // 5) backlit border: amber while live, emerald + gold when accepted
+  if (active || accepted) {
+    const rgb = accepted ? KEY_EMERALD_RGB : KEY_AMBER_RGB;
+    g.save();
+    g.shadowColor = `rgba(${rgb}, 0.85)`;
+    g.shadowBlur = size * 0.13 * dpr;
+    g.strokeStyle = `rgb(${rgb})`;
+    g.lineWidth = Math.max(1.6, size * 0.03);
+    drawRoundedRect(g, x + 1, fy + 1, size - 2, fh - 2, radius - 1);
+    g.stroke();
+    g.restore();
+  }
+  if (accepted) {
+    g.strokeStyle = '#ffd766';
+    g.lineWidth = Math.max(1.2, size * 0.022);
+    drawRoundedRect(g, cx + 0.8, cy + 0.8, cw - 1.6, ch - 1.6, cr - 0.8);
+    g.stroke();
+  }
+}
+
+// 'pulse' = a new letter seating; 'flash'/'bonus' = accepted-digit flash
+function paintKeypadOverlay(g, size, kind) {
+  const { x, fy, fh, radius } = keypadGeometry(size, false);
+  const dpr = renderScale.sx;
+
+  if (kind === 'pulse') {
+    g.save();
+    g.shadowColor = `rgba(${KEY_AMBER_RGB}, 0.7)`;
+    g.shadowBlur = size * 0.1 * dpr;
+    g.strokeStyle = 'rgba(248, 216, 138, 0.9)';
+    g.lineWidth = Math.max(1.4, size * 0.028);
+    drawRoundedRect(g, x + 1.5, fy + 1.5, size - 3, fh - 3, radius - 1.5);
+    g.stroke();
+    g.restore();
+    return;
+  }
+
+  g.fillStyle = `rgba(${KEY_EMERALD_RGB}, 0.34)`;
+  drawRoundedRect(g, x, fy, size, fh, radius);
+  g.fill();
+
+  g.save();
+  g.shadowColor = 'rgba(255, 215, 102, 0.9)';
+  g.shadowBlur = size * 0.12 * dpr;
+  g.strokeStyle = '#ffe08a';
+  g.lineWidth = Math.max(2, size * 0.045);
+  drawRoundedRect(g, x + 1, fy + 1, size - 2, fh - 2, radius - 1);
+  g.stroke();
+  g.restore();
+
+  const inner = Math.max(3.4, size * 0.07);
+  g.strokeStyle = '#6ee7b7';
+  g.lineWidth = Math.max(1.2, size * 0.022);
+  drawRoundedRect(g, x + inner, fy + inner, size - inner * 2, fh - inner * 2, Math.max(4, radius - inner));
+  g.stroke();
+}
+
+// Backlit engraved legend. mode: 0 idle · 1 pressed/live · 2 accepted
+function paintKeypadGlyph(g, letter, size, mode) {
+  const accepted = mode === 2;
+  const { fh, faceCY } = keypadGeometry(size, mode === 1);
+  const fontSize = Math.max(10, Math.round(fh * 0.6));
+  g.font = `900 ${fontSize}px 'Vazirmatn', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  const off = getGlyphOffset(letter, fontSize);
+  const gx = off.x;
+  const gy = faceCY + off.y;
+
+  // engraved cut: dark lip just above the lit legend
+  g.fillStyle = 'rgba(0, 0, 0, 0.85)';
+  g.fillText(letter, gx, gy - 1);
+
+  // tight backlight bloom
+  g.save();
+  g.shadowColor = accepted ? 'rgba(52, 211, 153, 0.85)' : 'rgba(245, 198, 92, 0.45)';
+  g.shadowBlur = 5 * renderScale.sx;
+  g.fillStyle = accepted ? '#ecfdf5' : '#f8d88a';
+  g.fillText(letter, gx, gy);
+  g.restore();
+
+  // crisp lit face on top keeps the edges razor sharp
+  const lit = g.createLinearGradient(0, faceCY - fontSize * 0.4, 0, faceCY + fontSize * 0.4);
+  lit.addColorStop(0, accepted ? '#ffffff' : '#fef0c7');
+  lit.addColorStop(1, accepted ? '#d1fae5' : '#f8d88a');
+  g.fillStyle = lit;
+  g.fillText(letter, gx, gy);
+}
+
+// A held key sinks on touch-down, before any axis lock: the demand loop is
+// asleep then, so wake it. The frame runs after ui-input.js updates state.drag.
+function wakeKeypadPress() {
+  if (isDailyKeypad()) wakeBoardLoop();
+}
+['mousedown', 'touchstart'].forEach(type =>
+  canvas.addEventListener(type, wakeKeypadPress, { passive: true }));
+['mouseup', 'touchend', 'touchcancel'].forEach(type =>
+  window.addEventListener(type, wakeKeypadPress, { passive: true }));
+
 /* ── ساخت و بازیابی اسپرایت‌ها ─────────────────────────────────────────*/
 /* کلید رشته‌ایِ اسپرایت در یک فریم برای همه‌ی کاشی‌ها یکی است (px/py/scale
  * مشترک‌اند)؛ پس یک‌بار ساخته و در فریم‌های بعد بی‌درنگ برگردانده می‌شود.
@@ -2078,7 +2323,8 @@ function getTileHaloSprite(key, px, py, size, kind) {
   let sprite = tileHaloCache.get(cacheKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * 0.42), Math.ceil(py * 0.42));
-  paintTileHalo(sprite.g, size, bonus ? 'bonus' : '');
+  if (keypadSkin) paintKeypadHalo(sprite.g, size);
+  else paintTileHalo(sprite.g, size, bonus ? 'bonus' : '');
   return cacheSet(tileHaloCache, cacheKey, sprite);
 }
 
@@ -2087,16 +2333,18 @@ function getTileSprite(key, px, py, size, letter, flags) {
   let sprite = tileSpriteCache.get(fullKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
-  paintTileBase(sprite.g, size, flags);
+  (keypadSkin ? paintKeypadBase : paintTileBase)(sprite.g, size, flags);
   return cacheSet(tileSpriteCache, fullKey, sprite);
 }
 
 function getTileGlyphSprite(key, px, py, size, letter, bright) {
-  const fullKey = `g|${key}|${letter}|${bright ? 1 : 0}`;
+  // campaign passes a boolean (0/1); the daily keypad passes a mode (0/1/2)
+  const fullKey = `g|${key}|${letter}|${Number(bright)}`;
   let sprite = tileSpriteCache.get(fullKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
-  paintTileGlyph(sprite.g, letter, size, !!bright);
+  if (keypadSkin) paintKeypadGlyph(sprite.g, letter, size, Number(bright));
+  else paintTileGlyph(sprite.g, letter, size, !!bright);
   return cacheSet(tileSpriteCache, fullKey, sprite);
 }
 
@@ -2105,7 +2353,7 @@ function getTileOverlaySprite(key, px, py, size, kind) {
   let sprite = tileOverlayCache.get(fullKey);
   if (sprite) return sprite;
   sprite = createTileSpriteCanvas(px, py, Math.ceil(px * TILE_SPRITE_PAD), Math.ceil(py * TILE_SPRITE_PAD));
-  paintTileOverlay(sprite.g, size, kind);
+  (keypadSkin ? paintKeypadOverlay : paintTileOverlay)(sprite.g, size, kind);
   return cacheSet(tileOverlayCache, fullKey, sprite);
 }
 
@@ -2182,7 +2430,8 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   const paintSize = px / sx;   // اندازه‌ی دقیقِ منطبق با کلید کش
   const flagBits = (tileFlags.alt ? 1 : 0) | (tileFlags.sel ? 2 : 0) |
     (tileFlags.lock ? 4 : 0) | (tileFlags.hint ? 8 : 0) | (tileFlags.slide ? 16 : 0);
-  const bundle = tileSpriteBundle(tile, px, py, paintSize, flagBits, !!isSliding);
+  const glyphState = keypadSkin ? (matched ? 2 : (isSliding ? 1 : 0)) : !!isSliding;
+  const bundle = tileSpriteBundle(tile, px, py, paintSize, flagBits, glyphState);
 
   if (matched) {
     const haloKind = tile.bonusMatch ? 'bonus' : '';
@@ -2253,10 +2502,10 @@ function drawMatchConnectors(L) {
   ctx.save();
   ctx.lineCap = 'round';
   if (traceLinks(false)) {
-    ctx.strokeStyle = 'rgba(255, 213, 79, 0.24)';
+    ctx.strokeStyle = keypadSkin ? 'rgba(16, 185, 129, 0.32)' : 'rgba(255, 213, 79, 0.24)';
     ctx.lineWidth = Math.max(7, L.tile * 0.16);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 220, 110, 0.94)';
+    ctx.strokeStyle = keypadSkin ? 'rgba(52, 211, 153, 0.95)' : 'rgba(255, 220, 110, 0.94)';
     ctx.lineWidth = Math.max(2.5, L.tile * 0.055);
     ctx.stroke();
   }
@@ -3253,7 +3502,9 @@ function renderBoard(now) {
   if (!W || !H || !(tile > 0)) return;
 
   // بارگذاری مرحله‌ی تازه ⇒ اسپرایت‌های کاشیِ مرحله‌ی قبلی باطل می‌شوند
-  const levelKey = `${state.level}|${state.boardNonce}|${gridSize}`;
+  // (the skin is part of the key: campaign and daily never share sprites)
+  keypadSkin = isDailyKeypad();
+  const levelKey = `${state.level}|${state.boardNonce}|${gridSize}|${keypadSkin ? 'key' : 'tile'}`;
   if (boardLoop.levelKey !== levelKey) {
     boardLoop.levelKey = levelKey;
     clearSpriteCaches();
@@ -3316,20 +3567,20 @@ function renderBoard(now) {
       const ar = cellRadius + grow;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 213, 79, 0.10)';
+      ctx.fillStyle = keypadSkin ? 'rgba(245, 185, 66, 0.07)' : 'rgba(255, 213, 79, 0.10)';
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.fill();
 
       // هاله‌ی پهن و نرمِ فیروزه‌ای (بدون shadowBlur در حلقه‌ی فریم)
-      ctx.globalAlpha = 0.38;
-      ctx.strokeStyle = '#1CE0D0';
+      ctx.globalAlpha = keypadSkin ? 0.2 : 0.38;
+      ctx.strokeStyle = keypadSkin ? '#f5b942' : '#1CE0D0';
       ctx.lineWidth = Math.max(5, tile * 0.13);
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      ctx.strokeStyle = '#FFD54F';
-      ctx.lineWidth = Math.max(2, tile * 0.045);
+      ctx.strokeStyle = keypadSkin ? 'rgba(245, 185, 66, 0.72)' : '#FFD54F';
+      ctx.lineWidth = keypadSkin ? 1.2 : Math.max(2, tile * 0.045);
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.stroke();
       ctx.restore();
@@ -3354,6 +3605,10 @@ function renderBoard(now) {
 
       const baseX = gridX + c * pitch + (isHinted ? hintNudgeX : 0);
       const baseY = gridY + r * pitch + (isHinted ? hintNudgeY : 0);
+
+      // daily keypad: the key under the finger sinks before an axis is chosen
+      const isPressed = keypadSkin && state.drag.active && !state.drag.axis &&
+        state.drag.row === r && state.drag.col === c;
 
       if (isDraggingRow) {
         // نوار نقاله‌ی افقی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
@@ -3388,7 +3643,7 @@ function renderBoard(now) {
           }
         }
       } else {
-        drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
+        drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isPressed, hintLift);
       }
     }
   }

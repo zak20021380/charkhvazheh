@@ -283,15 +283,17 @@
 #game-screen.daily-mode .objective-card {
   flex: 0 0 auto;
   margin: 0;
-  padding: 8px 8px 9px;
+  padding: 8px 6px 9px;
   gap: 8px;
   border: 2px solid #0a0f19;
   border-radius: 10px;
   background:
-    repeating-linear-gradient(180deg, rgba(120, 190, 220, 0.028) 0 1px, transparent 1px 3px),
-    #060d18;
+    repeating-linear-gradient(180deg, rgba(94, 234, 212, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 62%, rgba(16, 120, 112, 0.16) 0%, rgba(16, 120, 112, 0) 70%),
+    linear-gradient(180deg, #05111a 0%, #030a11 100%);
   box-shadow:
     inset 0 4px 12px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(45, 212, 191, 0.12),
     0 0 0 1.5px #46546f,
     0 1.5px 0 1.5px rgba(214, 228, 250, 0.3);
   -webkit-backdrop-filter: none;
@@ -412,34 +414,84 @@
   100% { opacity: 0; transform: translateY(-18px) scale(0.94); }
 }
 
-/* Recessed digital code wells (glowing gold / emerald when solved) */
+/* Passcode channels: one framed capsule per target word, a mini padlock at
+   its leading edge and recessed LCD digit cells (not crossword boxes).
+   Two 4-digit capsules must fit side by side on a 320px screen. */
 #game-screen.daily-mode .obj-slots { gap: 6px 8px; }
 #game-screen.daily-mode .obj-word {
-  padding: 2px;
-  gap: 3px;
-  border-radius: 7px;
-  background: transparent;
-  border: 1px solid transparent;
-  box-shadow: none;
+  padding: 3px 4px;
+  gap: 2px;
+  border-radius: 8px;
+  background: rgba(8, 28, 40, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(148, 222, 255, 0.09),
+    inset 0 -6px 10px rgba(0, 0, 0, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.6);
+}
+/* padlock: ruby/amber shut → emerald open once the code is cracked */
+#game-screen.daily-mode .obj-word::before {
+  content: '';
+  flex: 0 0 9px;
+  width: 9px;
+  height: 13px;
+  margin-inline-end: 1px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M2.4 7V4.4a2.6 2.6 0 0 1 5.2 0V7' fill='none' stroke='%23c98a2e' stroke-width='1.5'/%3E%3Crect x='.5' y='6' width='9' height='7.5' rx='1.6' fill='%238e2537' stroke='%23e0a23c' stroke-width='.8'/%3E%3Cpath d='M5 8.6v2.4' stroke='%23ffd978' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.88;
+}
+#game-screen.daily-mode .obj-word.is-done::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M2.4 7V3.4a2.6 2.6 0 0 1 5.2 0v1' fill='none' stroke='%236ee7b7' stroke-width='1.5' stroke-linecap='round'/%3E%3Crect x='.5' y='6' width='9' height='7.5' rx='1.6' fill='%2310b981' stroke='%23a7f3d0' stroke-width='.8'/%3E%3Cpath d='M5 8.6v2.4' stroke='%23032b1f' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(16, 185, 129, 0.9));
 }
 #game-screen.daily-mode .obj-slot {
-  width: clamp(22px, 6.6vw, 28px);
-  height: clamp(25px, 7.4vw, 31px);
-  border-radius: 4px;
-  background: #020710;
-  border: 1px solid rgba(94, 164, 176, 0.45);
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(140, 200, 220, 0.12);
+  width: clamp(20px, calc(6.6vw - 1px), 25px);
+  height: clamp(26px, 7.8vw, 30px);
+  border-radius: 3px;
+  background: #030912;
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.9),
+    inset 0 0 7px rgba(45, 212, 191, 0.12);
+  font-size: clamp(15px, 4.6vw, 18px);
+  font-style: normal;   /* the slot is an <i>: no faux-italic Persian */
 }
+/* empty digit: a faint glowing LED underscore — "enter the passcode" */
+#game-screen.daily-mode .obj-slot:not(.is-filled):not(.obj-slot--clue)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 5px;
+  margin: 0 auto;
+  width: 48%;
+  height: 2px;
+  border-radius: 1px;
+  transform: none;
+  background: #2dd4bf;
+  box-shadow: 0 0 5px rgba(45, 212, 191, 0.9);
+  opacity: 0.68;
+}
+/* cracked digit: emerald-gold LCD phosphor */
 #game-screen.daily-mode .obj-slot.is-filled {
-  color: #2A1503;
-  background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 55%, #C9800F 100%);
-  border: 1px solid #FFF6D0;
-  box-shadow: 0 0 10px rgba(255, 206, 84, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: #fde68a;
+  background: linear-gradient(180deg, #072a22 0%, #03150f 100%);
+  border: 1px solid rgba(52, 211, 153, 0.8);
+  box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.42), 0 0 6px rgba(16, 185, 129, 0.3);
+  text-shadow: 0 0 6px rgba(52, 211, 153, 0.95), 0 0 2px rgba(253, 230, 138, 0.7);
+}
+#game-screen.daily-mode .obj-slot.is-filled::before { background: #6ee7b7; }
+#game-screen.daily-mode .obj-slot.obj-slot--clue:not(.is-filled) {
+  color: #fbbf24;
+  background: #120d03;
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  box-shadow: inset 0 0 7px rgba(251, 191, 36, 0.25);
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
 }
 #game-screen.daily-mode .obj-word.is-done {
-  border-color: rgba(16, 185, 129, 0.75);
-  background: rgba(16, 185, 129, 0.14);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+  border-color: rgba(16, 185, 129, 0.9);
+  background: rgba(6, 46, 38, 0.72);
+  box-shadow:
+    0 0 10px rgba(16, 185, 129, 0.45),
+    inset 0 0 9px rgba(16, 185, 129, 0.2);
 }
 
 /* ================================================================
@@ -1399,6 +1451,7 @@
   .dom-moves-pill b { font-size: 12px; }
   .dom-moves-pill, .dom-pace-pill { font-size: 9.5px; }
   .vault-leds { gap: 6px; padding-inline: 2px; }
+  #game-screen.daily-mode .obj-word { padding-inline: 3px; }
   #game-screen.daily-mode #dailyObjectiveMeta { gap: 3px; padding-inline: 0; }
   .vault-foot { width: 46px; }
   #game-screen.daily-mode .dmj-micro-label { font-size: 8.5px; }
