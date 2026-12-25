@@ -1273,21 +1273,37 @@
       <!-- طبقه‌ی ۲ — سینی تمام‌عرض خانه‌های واژه -->
       <div id="hudGoalSlots" class="obj-slots" role="group" aria-label="واژه‌های هدف مرحله"></div>
 
-      <!-- ═══ DAILY 12-MOVE META STRIP — inside .objective-card, above the familiar slots ═══ -->
-      <div id="dailyObjectiveMeta" class="daily-obj-meta" aria-label="وضعیت چالش شبانه">
-        <!-- 3 LED lock indicators (lit by vaultSetBoltState) -->
-        <span class="vault-leds" aria-hidden="true">
-          <span class="vault-bolt" id="vaultBolt1"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem1"></i></span>
-          <span class="vault-bolt" id="vaultBolt2"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem2"></i></span>
-          <span class="vault-bolt" id="vaultBolt3"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem3"></i></span>
-        </span>
-        <span id="dailyMovesPill" class="dom-moves-pill" aria-live="polite"><b id="dailyMovesLeft">۱۲</b> حرکت</span>
-        <span id="dailyPacePill" class="dom-pace-pill" data-medal="diamond" aria-live="polite">
-          <span id="dailyPaceIcon" class="dom-pace-icon" aria-hidden="true"></span>
-          <span id="dailyPaceText" class="dom-pace-text">الماس ≤ ۶</span>
-          <span class="dom-pace-sep" aria-hidden="true">•</span>
-          <span id="dailyFoundCount" class="dom-found-count">۰ / ۳</span>
-        </span>
+      <!-- ═══ DAILY RIDDLE TERMINAL — inside .objective-card, above the familiar slots ═══ -->
+      <div id="dailyObjectiveMeta" class="daily-obj-meta" role="group" aria-label="چیستان رمز">
+        <div class="vault-riddle-head">
+          <!-- 3 selectable Royal Lock Gems: gem N ↔ riddle N ↔ code well N -->
+          <span class="vault-leds" role="group" aria-label="انتخاب رمز">
+            <button type="button" class="vault-lock-pill" id="vaultLock1" aria-pressed="true" aria-label="رمز ۱">
+              <span class="vault-bolt" id="vaultBolt1" aria-hidden="true"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem1"></i></span>
+              <b aria-hidden="true">۱</b>
+            </button>
+            <button type="button" class="vault-lock-pill" id="vaultLock2" aria-pressed="false" aria-label="رمز ۲">
+              <span class="vault-bolt" id="vaultBolt2" aria-hidden="true"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem2"></i></span>
+              <b aria-hidden="true">۲</b>
+            </button>
+            <button type="button" class="vault-lock-pill" id="vaultLock3" aria-pressed="false" aria-label="رمز ۳">
+              <span class="vault-bolt" id="vaultBolt3" aria-hidden="true"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem3"></i></span>
+              <b aria-hidden="true">۳</b>
+            </button>
+          </span>
+          <span id="dailyRiddleIndex" class="vault-riddle-index">رمز ۱ از ۳</span>
+          <!-- still updated by the runtime; hidden on the safe face by daily-golden.css -->
+          <span id="dailyMovesPill" class="dom-moves-pill"><b id="dailyMovesLeft">۱۲</b> حرکت</span>
+          <span id="dailyPacePill" class="dom-pace-pill" data-medal="diamond">
+            <span id="dailyPaceIcon" class="dom-pace-icon" aria-hidden="true"></span>
+            <span id="dailyPaceText" class="dom-pace-text">الماس ≤ ۶</span>
+            <span class="dom-pace-sep" aria-hidden="true">•</span>
+            <span id="dailyFoundCount" class="dom-found-count">۰ / ۳</span>
+          </span>
+        </div>
+        <div class="vault-riddle-box">
+          <p id="dailyRiddleText" class="vault-riddle-text" aria-live="polite"></p>
+        </div>
       </div>
     </section>
 
@@ -1552,91 +1568,122 @@
         </span>
       </button>
 
-      <!-- ═══ DAILY 12-MOVE JEWEL TRACK — replaces the 3 power-ups in daily-mode ═══ -->
-      <section id="dailyMoveTrack" class="daily-move-track" aria-label="مسیر ۱۲ حرکت">
+      <!-- ═══ DAILY VAULT DECK — centred royal handle (replaces the 3 power-ups in daily-mode) ═══ -->
+      <section id="dailyMoveTrack" class="daily-move-track" aria-label="دستگیره‌ی گاوصندوق">
+        <!-- move dots: still rendered by the runtime, hidden on the safe face -->
         <div class="dmj-info">
           <div id="dailyMoveJewels" class="dmj-jewels" role="img" aria-label="حرکت‌های امشب"></div>
           <div class="dmj-micro-label">بدون راهنما • رقابت عادلانه</div>
         </div>
-        <!-- 3-spoke vault handle: static escutcheon + ring, rotating spokes, static hub -->
+        <span class="vault-groove" aria-hidden="true"></span>
+        <!-- heavy 3-spoke handle: static notched bezel, rotating spokes, static sapphire boss -->
         <span class="vault-dial" id="vaultDial" aria-hidden="true">
-          <svg viewBox="0 0 56 56" focusable="false">
+          <svg viewBox="0 0 60 60" focusable="false">
             <defs>
-              <linearGradient id="vwPlate" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#6d7a92"/>
-                <stop offset=".45" stop-color="#313a4e"/>
-                <stop offset="1" stop-color="#121825"/>
+              <linearGradient id="vhBezel" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff1bd"/>
+                <stop offset=".24" stop-color="#d4a94c"/>
+                <stop offset=".5" stop-color="#8f6b24"/>
+                <stop offset=".72" stop-color="#4a3410"/>
+                <stop offset="1" stop-color="#d4a94c"/>
               </linearGradient>
-              <radialGradient id="vwWell" cx=".5" cy=".56" r=".5">
-                <stop offset="0" stop-color="#1d2535"/>
-                <stop offset=".72" stop-color="#111724"/>
-                <stop offset="1" stop-color="#03050a"/>
+              <linearGradient id="vhChamfer" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#241703"/>
+                <stop offset=".55" stop-color="#8f6b24"/>
+                <stop offset="1" stop-color="#f6dc93"/>
+              </linearGradient>
+              <radialGradient id="vhWell" cx=".5" cy=".58" r=".5">
+                <stop offset="0" stop-color="#1c2849"/>
+                <stop offset=".7" stop-color="#0b1122"/>
+                <stop offset="1" stop-color="#02040a"/>
               </radialGradient>
-              <linearGradient id="vwGold" x1="10" y1="4" x2="46" y2="52" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#fff0b8"/>
-                <stop offset=".28" stop-color="#d9ae52"/>
-                <stop offset=".55" stop-color="#9a7230"/>
-                <stop offset=".8" stop-color="#5a3d14"/>
-                <stop offset="1" stop-color="#b08a42"/>
+              <linearGradient id="vhSpokeLit" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#b98d37"/>
+                <stop offset=".55" stop-color="#f6dc93"/>
+                <stop offset="1" stop-color="#fff3c6"/>
               </linearGradient>
-              <linearGradient id="vwSpoke" x1="24" y1="0" x2="32" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#59667f"/>
-                <stop offset=".34" stop-color="#f4f8ff"/>
-                <stop offset=".62" stop-color="#97a6c0"/>
-                <stop offset="1" stop-color="#2b354a"/>
+              <linearGradient id="vhSpokeShade" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#c2973f"/>
+                <stop offset="1" stop-color="#5a3f12"/>
               </linearGradient>
-              <radialGradient id="vwSteel" cx=".36" cy=".3" r=".75">
-                <stop offset="0" stop-color="#ffffff"/>
-                <stop offset=".45" stop-color="#a9b7d0"/>
-                <stop offset="1" stop-color="#2d374c"/>
+              <radialGradient id="vhKnob" cx=".36" cy=".3" r=".8">
+                <stop offset="0" stop-color="#fff6d2"/>
+                <stop offset=".4" stop-color="#e2b85c"/>
+                <stop offset=".74" stop-color="#8f6b24"/>
+                <stop offset="1" stop-color="#3d2a0a"/>
               </radialGradient>
-              <radialGradient id="vwHub" cx=".36" cy=".3" r=".8">
-                <stop offset="0" stop-color="#fff5c8"/>
-                <stop offset=".45" stop-color="#d8ab4c"/>
-                <stop offset="1" stop-color="#5c3f12"/>
+              <radialGradient id="vhBoss" cx=".36" cy=".28" r=".85">
+                <stop offset="0" stop-color="#fff6d2"/>
+                <stop offset=".45" stop-color="#d4a94c"/>
+                <stop offset="1" stop-color="#4a3410"/>
+              </radialGradient>
+              <radialGradient id="vhSapphire" cx=".38" cy=".3" r=".78">
+                <stop offset="0" stop-color="#6c93ee"/>
+                <stop offset=".42" stop-color="#20398a"/>
+                <stop offset="1" stop-color="#080f30"/>
               </radialGradient>
             </defs>
-            <!-- recessed escutcheon + micro-screws -->
-            <circle cx="28" cy="28" r="27" fill="url(#vwPlate)" stroke="#05080f" stroke-width="1"/>
-            <circle cx="28" cy="28" r="25.4" fill="url(#vwWell)" stroke="rgba(214,228,250,.2)" stroke-width=".7"/>
-            <circle cx="3.6" cy="3.6" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M2.4 4.8 L4.8 2.4" stroke="#141b29" stroke-width=".8"/>
-            <circle cx="52.4" cy="3.6" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M51.2 4.8 L53.6 2.4" stroke="#141b29" stroke-width=".8"/>
-            <circle cx="3.6" cy="52.4" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M2.4 53.6 L4.8 51.2" stroke="#141b29" stroke-width=".8"/>
-            <circle cx="52.4" cy="52.4" r="2.3" fill="url(#vwSteel)" stroke="#05080f" stroke-width=".8"/><path d="M51.2 53.6 L53.6 51.2" stroke="#141b29" stroke-width=".8"/>
-            <!-- soft cast shadow (offset stays downward while the wheel turns) -->
-            <g transform="translate(0 2.6)" opacity=".55">
-              <circle cx="28" cy="28" r="20.6" fill="none" stroke="#000" stroke-width="7"/>
-              <g class="vw-spin" fill="#000">
-                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z"  transform="rotate(0 28 28)"/>
-                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z"  transform="rotate(120 28 28)"/>
-                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z"  transform="rotate(240 28 28)"/>
+            <!-- machined bezel: gold collar with knurled dial notches over an obsidian well -->
+            <circle cx="30" cy="30" r="29.5" fill="#05070f"/>
+            <circle cx="30" cy="30" r="26.6" fill="none" stroke="url(#vhBezel)" stroke-width="4.8"/>
+            <circle cx="30" cy="30" r="26.6" fill="none" stroke="#2a1b05" stroke-width="3" stroke-dasharray=".8 2.681" opacity=".75"/>
+            <circle cx="30" cy="30" r="29" fill="none" stroke="#f6dc93" stroke-width=".6" opacity=".75"/>
+            <circle cx="30" cy="30" r="24" fill="url(#vhWell)" stroke="#1a1003" stroke-width=".9"/>
+            <circle cx="30" cy="30" r="23" fill="none" stroke="url(#vhChamfer)" stroke-width="1"/>
+            <!-- bronze cast shadow (offset stays downward while the handle turns) -->
+            <g transform="translate(0 2.6)" opacity=".72">
+              <g class="vw-spin" fill="#160e03">
+                <path d="M23.4 30 L26 10 H34 L36.6 30 Z" transform="rotate(0 30 30)"/>
+                <path d="M23.4 30 L26 10 H34 L36.6 30 Z" transform="rotate(120 30 30)"/>
+                <path d="M23.4 30 L26 10 H34 L36.6 30 Z" transform="rotate(240 30 30)"/>
+                <circle cx="30" cy="8" r="5.1"/>
+                <circle cx="49.05" cy="41" r="5.1"/>
+                <circle cx="10.95" cy="41" r="5.1"/>
               </g>
             </g>
-            <!-- brushed antique-gold grip ring -->
-            <circle cx="28" cy="28" r="20.6" fill="none" stroke="url(#vwGold)" stroke-width="6.4"/>
-            <circle cx="28" cy="28" r="23.8" fill="none" stroke="#241704" stroke-width=".8"/>
-            <circle cx="28" cy="28" r="17.4" fill="none" stroke="#241704" stroke-width=".8"/>
-            <circle cx="28" cy="28" r="20.6" fill="none" stroke="rgba(60,38,6,.4)" stroke-width=".6"/>
-            <path d="M10.4 20.6 A19.1 19.1 0 0 1 35.6 10.5" fill="none" stroke="#fff8dc" stroke-width="1.1" stroke-linecap="round" opacity=".85"/>
-            <!-- 3 tapered steel spokes with grip studs -->
+            <!-- heavy tapered gold spokes with beveled grip knobs -->
             <g class="vault-wheel vw-spin">
-              <g stroke="#10182a" stroke-width=".7" stroke-linejoin="round">
-                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z" fill="url(#vwSpoke)" transform="rotate(0 28 28)"/>
-                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z" fill="url(#vwSpoke)" transform="rotate(120 28 28)"/>
-                <path d="M23.8 28 L25.7 8.5 H30.3 L32.2 28 Z" fill="url(#vwSpoke)" transform="rotate(240 28 28)"/>
-                <circle cx="28" cy="6.4" r="3.5" fill="url(#vwSteel)" transform="rotate(0 28 28)"/>
-                <circle cx="28" cy="6.4" r="3.5" fill="url(#vwSteel)" transform="rotate(120 28 28)"/>
-                <circle cx="28" cy="6.4" r="3.5" fill="url(#vwSteel)" transform="rotate(240 28 28)"/>
+              <g transform="rotate(0 30 30)">
+                <path d="M23.4 30 L26 10 H30 V30 Z" fill="url(#vhSpokeLit)"/>
+                <path d="M30 30 V10 H34 L36.6 30 Z" fill="url(#vhSpokeShade)"/>
+                <path d="M23.4 30 L26 10 H34 L36.6 30 Z" fill="none" stroke="#2a1b05" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M30 11 V22" stroke="#fff6d2" stroke-width=".7" stroke-linecap="round" opacity=".8"/>
+                <rect x="24.8" y="13.4" width="10.4" height="2.6" rx="1.1" fill="url(#vhBoss)" stroke="#241703" stroke-width=".6"/>
               </g>
+              <g transform="rotate(120 30 30)">
+                <path d="M23.4 30 L26 10 H30 V30 Z" fill="url(#vhSpokeLit)"/>
+                <path d="M30 30 V10 H34 L36.6 30 Z" fill="url(#vhSpokeShade)"/>
+                <path d="M23.4 30 L26 10 H34 L36.6 30 Z" fill="none" stroke="#2a1b05" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M30 11 V22" stroke="#fff6d2" stroke-width=".7" stroke-linecap="round" opacity=".8"/>
+                <rect x="24.8" y="13.4" width="10.4" height="2.6" rx="1.1" fill="url(#vhBoss)" stroke="#241703" stroke-width=".6"/>
+              </g>
+              <g transform="rotate(240 30 30)">
+                <path d="M23.4 30 L26 10 H30 V30 Z" fill="url(#vhSpokeLit)"/>
+                <path d="M30 30 V10 H34 L36.6 30 Z" fill="url(#vhSpokeShade)"/>
+                <path d="M23.4 30 L26 10 H34 L36.6 30 Z" fill="none" stroke="#2a1b05" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M30 11 V22" stroke="#fff6d2" stroke-width=".7" stroke-linecap="round" opacity=".8"/>
+                <rect x="24.8" y="13.4" width="10.4" height="2.6" rx="1.1" fill="url(#vhBoss)" stroke="#241703" stroke-width=".6"/>
+              </g>
+              <circle cx="30" cy="8" r="5" fill="url(#vhKnob)" stroke="#241703" stroke-width=".9"/>
+              <circle cx="30" cy="8" r="2.4" fill="none" stroke="rgba(58,38,6,.6)" stroke-width=".7"/>
+              <circle cx="28.50" cy="6.40" r="1.1" fill="#fffbe8" opacity=".9"/>
+              <circle cx="49.05" cy="41" r="5" fill="url(#vhKnob)" stroke="#241703" stroke-width=".9"/>
+              <circle cx="49.05" cy="41" r="2.4" fill="none" stroke="rgba(58,38,6,.6)" stroke-width=".7"/>
+              <circle cx="47.55" cy="39.40" r="1.1" fill="#fffbe8" opacity=".9"/>
+              <circle cx="10.95" cy="41" r="5" fill="url(#vhKnob)" stroke="#241703" stroke-width=".9"/>
+              <circle cx="10.95" cy="41" r="2.4" fill="none" stroke="rgba(58,38,6,.6)" stroke-width=".7"/>
+              <circle cx="9.45" cy="39.40" r="1.1" fill="#fffbe8" opacity=".9"/>
             </g>
-            <!-- raised brass hub cap -->
-            <circle cx="28" cy="29.6" r="8.6" fill="#000" opacity=".5"/>
-            <circle cx="28" cy="28" r="8.4" fill="url(#vwHub)" stroke="#2a1b05" stroke-width=".9"/>
-            <circle cx="28" cy="28" r="5.4" fill="none" stroke="rgba(92,60,12,.75)" stroke-width=".8"/>
-            <circle cx="28" cy="28" r="4.5" fill="none" stroke="rgba(255,244,200,.55)" stroke-width=".6"/>
-            <circle cx="28" cy="28" r="2.4" fill="url(#vwGold)" stroke="#3a2608" stroke-width=".5"/>
+            <!-- central boss: gold collar, royal-sapphire enamel, eight-point star -->
+            <circle cx="30" cy="31.8" r="8.9" fill="#02040a" opacity=".6"/>
+            <circle cx="30" cy="30" r="8.5" fill="url(#vhBoss)" stroke="#241703" stroke-width=".9"/>
+            <circle cx="30" cy="30" r="6.1" fill="url(#vhSapphire)" stroke="#f6dc93" stroke-width=".8"/>
+            <path d="M30 25.8 L30.77 28.15 L32.97 27.03 L31.85 29.23 L34.2 30 L31.85 30.77 L32.97 32.97 L30.77 31.85 L30 34.2 L29.23 31.85 L27.03 32.97 L28.15 30.77 L25.8 30 L28.15 29.23 L27.03 27.03 L29.23 28.15 Z" fill="url(#vhBoss)" stroke="#3d2a0a" stroke-width=".35" stroke-linejoin="round"/>
+            <circle cx="30" cy="30" r="1.2" fill="#fff4cc"/>
+            <path d="M25.2 28.1 A5.2 5.2 0 0 1 28.7 25" fill="none" stroke="#cfe0ff" stroke-width=".8" stroke-linecap="round" opacity=".8"/>
           </svg>
         </span>
+        <span class="vault-groove vault-groove--mirror" aria-hidden="true"></span>
       </section>
     </footer>
 

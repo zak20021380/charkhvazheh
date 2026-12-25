@@ -100,6 +100,7 @@ const dailyRuntime = {
   targetWords: [],
   board: [],
   foundTargets: [],
+  riddleIndex: 0,       // lock / riddle currently shown on the terminal
   movesUsed: 0,
   moveLog: [],          // 'step' (no word) | 'hit' (≥1 word found)
   status: 'playing',    // 'playing' | 'won' | 'lost'
@@ -855,6 +856,10 @@ function onDailyCascadeSettled() {
     royalDailyAwardDiamonds(dateKey, newlyFound);
     // هر واژه‌ی هدف یک پیستون گاوصندوق را باز می‌کند (۱ → ۲ → ۳)
     vaultUnlockTo(found.length, { animate: true });
+    if (newlyFound.indexOf(dailyRuntime.targetWords[dailyRuntime.riddleIndex]) !== -1) {
+      const next = goldenFirstUnsolvedIndex();
+      if (next !== -1) dailyRuntime.riddleIndex = next;
+    }
   }
   if (found.length > before && dailyRuntime.moveLog.length) {
     dailyRuntime.moveLog[dailyRuntime.moveLog.length - 1] = 'hit';
@@ -937,6 +942,7 @@ function goldenUpdateDailyHud() {
   if (foundEl) foundEl.textContent = `${toPersianNum(foundCount)} / ${toPersianNum(dailyRuntime.targetWords.length || 3)}`;
 
   goldenRenderMoveTrack();
+  goldenRenderRiddle();
 }
 
 function goldenRenderMoveTrack() {
@@ -951,6 +957,72 @@ function goldenRenderMoveTrack() {
     html += `<i class="dmj-pip ${cls}${latest}" aria-hidden="true"></i>`;
   }
   host.innerHTML = html;
+}
+
+/* ────────────────────────────────────────────────────────────────
+ *  ۶.۰.۱) Royal Riddle Terminal — lock N ↔ riddle N ↔ code well N
+ *  Data hook: set window.CharkhDailyRiddles to a { word: riddle } map or to a
+ *  function (word, { index, dateKey }) => riddle. The strip shows two lines and
+ *  clips the rest, so keep each riddle to about 65 characters (≈70 fit at 320px).
+ * ──────────────────────────────────────────────────────────────── */
+// TEMPORARY layout placeholders, used only while no riddle is supplied.
+// They do NOT describe the day's words.
+const DAILY_SAMPLE_RIDDLES = [
+  'بنیان‌گذار هخامنشیان و صاحب منشور حقوق بشر',
+  'هرچه بیشتر از آن برداری، بزرگ‌تر می‌شود',
+  'بلندترین شب سال'
+];
+
+function dailyRiddleFor(word, index) {
+  const source = typeof window !== 'undefined' ? window.CharkhDailyRiddles : null;
+  let text = '';
+  try {
+    if (typeof source === 'function') {
+      text = source(word, { index, dateKey: dailyRuntime.dateKey });
+    } else if (source && word) {
+      text = source[word] || source[displayWord(word)];
+    }
+  } catch (error) { /* a broken riddle source must never break the puzzle */ }
+  text = typeof text === 'string' ? text.trim() : '';
+  return text || DAILY_SAMPLE_RIDDLES[index % DAILY_SAMPLE_RIDDLES.length];
+}
+
+function goldenFirstUnsolvedIndex() {
+  return dailyRuntime.targetWords.findIndex(word => dailyRuntime.foundTargets.indexOf(word) === -1);
+}
+
+function goldenRenderRiddle() {
+  const words = dailyRuntime.targetWords;
+  if (!words.length) return;
+  const active = Math.max(0, Math.min(words.length - 1, dailyRuntime.riddleIndex));
+
+  const textEl = document.getElementById('dailyRiddleText');
+  const text = dailyRiddleFor(words[active], active);
+  if (textEl && textEl.textContent !== text) textEl.textContent = text;
+  const indexEl = document.getElementById('dailyRiddleIndex');
+  if (indexEl) indexEl.textContent = `رمز ${toPersianNum(active + 1)} از ${toPersianNum(words.length)}`;
+
+  words.forEach((word, i) => {
+    const pill = document.getElementById('vaultLock' + (i + 1));
+    if (!pill) return;
+    const cracked = dailyRuntime.foundTargets.indexOf(word) !== -1;
+    pill.setAttribute('aria-pressed', String(i === active));
+    pill.setAttribute('aria-label', `رمز ${toPersianNum(i + 1)} — ${cracked ? 'باز شده' : 'قفل'}`);
+    pill.classList.toggle('is-cracked', cracked);
+  });
+
+  const host = document.getElementById('hudGoalSlots');
+  if (host && typeof host.querySelectorAll === 'function') {
+    host.querySelectorAll('.obj-word').forEach(group => {
+      group.classList.toggle('is-selected', group.dataset.word === words[active]);
+    });
+  }
+}
+
+function goldenSelectRiddle(index) {
+  if (!dailyRuntime.active || index < 0 || index >= dailyRuntime.targetWords.length) return;
+  dailyRuntime.riddleIndex = index;
+  goldenRenderRiddle();
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -1104,9 +1176,13 @@ function vaultSetBoltState(count) {
   const unlocked = Math.max(0, Math.min(3, Math.floor(Number(count) || 0)));
   const game = vaultGameScreen();
   if (game && game.dataset) game.dataset.vaultUnlocked = String(unlocked);
+  // Each gem belongs to its own lock, so solving word 2 first lights gem 2;
+  // the door deadbolts and handle still advance by count.
   for (let i = 1; i <= 3; i++) {
     const bolt = vaultEl('vaultBolt' + i);
-    if (bolt && bolt.classList) bolt.classList.toggle('is-unlocked', i <= unlocked);
+    const word = dailyRuntime.targetWords[i - 1];
+    const cracked = unlocked >= 3 || (word ? dailyRuntime.foundTargets.indexOf(word) !== -1 : i <= unlocked);
+    if (bolt && bolt.classList) bolt.classList.toggle('is-unlocked', cracked);
   }
   return unlocked;
 }
@@ -1277,6 +1353,7 @@ function royalStartDailyChallenge() {
   vaultActivate(dailyRuntime.foundTargets.length, dailyRuntime.status);
 
   goldenInstallBoard(dailyRuntime.board, dailyRuntime.foundTargets);
+  dailyRuntime.riddleIndex = Math.max(0, goldenFirstUnsolvedIndex());
   if (dailyRuntime.status !== 'playing') {
     dailyRuntime.finished = true;
     state.inputLocked = true;
@@ -2490,6 +2567,7 @@ function royalBindEvents() {
     goldenShareRecord(goldenCurrentResultRecord());
   });
   royalBindClick('dailyRecordMenuBtn', () => royalLeaveDailyToMenu());
+  [0, 1, 2].forEach(i => royalBindClick('vaultLock' + (i + 1), () => goldenSelectRiddle(i)));
   royalBindClick('menuDiamondPill', () => {
     const popover = document.getElementById('menuDiamondPopover');
     const open = !!(popover && popover.classList && popover.classList.contains('hidden'));
