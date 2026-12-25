@@ -1800,6 +1800,7 @@ test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, true, true]);
   assert.equal(g.hasClass('vaultHandle', 'is-unlatched'), true, 'side lever unlatches on unlock');
   assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 250ms bolt beat');
+  assert.equal(g.hasClass('game-screen', 'is-vault-unlatching'), true, 'unlatch beat starts at once');
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'victory modal waits for the vault sequence');
 
@@ -1845,7 +1846,7 @@ test('leaving Daily for Campaign clears every vault class, bolt, lever and pendi
 
   assert.equal(g.run('dailyRuntime.active'), false, 'daily runtime is torn down');
   assert.equal(g.run('state.practiceLevel'), null, 'campaign practice snapshot is restored');
-  for (const cls of ['is-daily-vault', 'is-vault-opening', 'is-vault-open']) {
+  for (const cls of ['is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open']) {
     assert.equal(g.hasClass('game-screen', cls), false, `${cls} is cleared`);
   }
   assert.equal(g.unlocked(), '0', 'data-vault-unlocked resets to 0');
@@ -1917,8 +1918,9 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultHandle', 'vaultBolt1', 'vaultBolt2', 'vaultBolt3']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} exists in index.html`);
   }
-  assert.match(css, /#game-screen\.is-daily-vault \.vault-mouth\s*\{[^}]*perspective:\s*1100px/s);
-  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transition:\s*transform 850ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/s);
+  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-mouth,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-mouth\s*\{[^}]*perspective:\s*1100px/s);
+  assert.doesNotMatch(css, /#game-screen\.is-daily-vault \.vault-mouth\s*\{[^}]*perspective/s, 'no 3D during play');
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transition:\s*transform 800ms cubic-bezier\(0\.22, 0\.85, 0\.32, 1\) 100ms/s);
   assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(104deg\)[^}]*transform-style:\s*preserve-3d/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-bolt\.is-unlocked \.vault-bolt-piston\s*\{[^}]*transform:\s*translateX\(10px\)/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-chamber\s*\{[^}]*pointer-events:\s*none;[^}]*visibility:\s*hidden;[^}]*opacity:\s*0;/s);

@@ -63,8 +63,8 @@
   --vg-lite: #f6dc93;
   --vg: #d4a94c;
   --vg-deep: #8f6b24;
-  --vstile: 36px;         /* door stile that carries the lever, left of the keypad */
-  --vhandle-w: 19px;
+  --vstile: 28px;         /* equal door stiles either side keep the keypad dead-centre */
+  --vhandle-w: 14px;
   --vault-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.72 0 0 0 0 0.8 0 0 0 0 1 0.5 0 0 0 -0.17'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   padding-bottom: 14px;   /* room for the steel feet */
 }
@@ -139,9 +139,14 @@
     inset 3px 0 5px -2px rgba(255, 214, 140, 0.16),
     0 4px 7px rgba(0, 0, 0, 0.85);
 }
-/* the swinging door's side thickness reads as bronze, not grey steel */
+/* the slab's side: gold lip · brushed steel · gold lip, with 3 bolt bores */
 #game-screen.daily-mode .vault-door-edge {
-  background: linear-gradient(90deg, #0d0901 0%, #4a3510 24%, #c99f4d 46%, #2a1d08 72%, #0a0701 100%);
+  background:
+    radial-gradient(circle at 50% 8%, #05080f 0 4px, #d4a94c 4.5px 5.5px, transparent 6px),
+    radial-gradient(circle at 50% 27%, #05080f 0 4px, #d4a94c 4.5px 5.5px, transparent 6px),
+    radial-gradient(circle at 50% 92%, #05080f 0 4px, #d4a94c 4.5px 5.5px, transparent 6px),
+    linear-gradient(180deg, rgba(255, 244, 205, 0.3), transparent 30%, rgba(0, 0, 0, 0.35)),
+    linear-gradient(90deg, #fdeeb4 0 2px, #8f6b24 2px 3.5px, #4b5c82 3.5px, #8fa0c4 50%, #2a3552 12.5px, #8f6b24 12.5px 14px, #f6dc93 14px);
 }
 
 /* — static hardware (bolts · hinges · feet) — never takes pointer events — */
@@ -235,10 +240,10 @@
 /* — middle zone: machined keypad panel around the 4×4 grid — */
 #game-screen.daily-mode .board-stage {
   flex: 0 1 auto;
-  width: calc(100% - var(--vstile) - 6px);
+  width: calc(100% - var(--vstile) * 2);
   aspect-ratio: 1 / 1;
   min-height: 0;
-  margin: 9px 6px 9px var(--vstile);
+  margin: 9px var(--vstile);
 }
 #game-screen.daily-mode .board-stage::before { content: none; }
 #game-screen.daily-mode .board-frame {
@@ -657,13 +662,13 @@
    ================================================================ */
 #game-screen.daily-mode .power-dock { display: none; }
 
-/* lever: centred between the middle and lower deadbolts, wholly inside the
-   stile (bolts end at x = 11 from the door edge, the keypad lip starts later) */
+/* lever: a slim pull mounted along the door's inner-left edge rail (x = 4),
+   centred in the open span between the 2nd and 3rd deadbolts */
 #game-screen.daily-mode .vault-handle {
   display: block;
   position: absolute;
-  top: 66.667%;
-  left: calc(6.5px - var(--vstile));
+  top: 59.5%;
+  left: calc(-1.5px - var(--vstile));
   z-index: 6;
   width: var(--vhandle-w);
   aspect-ratio: 20 / 132;
@@ -676,6 +681,11 @@
   transition: transform 340ms cubic-bezier(0.34, 1.45, 0.5, 1);   /* heavy clunk + settle */
 }
 .vault-handle .vh-jewel { fill: #1d3a86; transition: fill 320ms ease; }
+.vault-handle .vh-hub {
+  transform-origin: 10px 66px;
+  transition: transform 340ms cubic-bezier(0.34, 1.45, 0.5, 1);
+}
+.vault-handle.is-unlatched .vh-hub { transform: rotate(135deg); }   /* key-turn */
 #game-screen.daily-mode[data-vault-unlocked="1"] .vault-handle .vh-grip { transform: translateY(1.5px); }
 #game-screen.daily-mode[data-vault-unlocked="2"] .vault-handle .vh-grip { transform: translateY(3px); }
 /* all three bolts clear: the lever drops and glows, ready for the door swing */
@@ -687,7 +697,7 @@
 
 /* — 3 locking deadbolts across the left door seam —
      x = 0 is the door's left edge (.board-stage sits --vstile + 5.5px inside it).
-     Nothing reaches x = 12, where the lever begins.
+     The lever shares this margin but never the same height as a bolt.
      locked: bolt -12…10 · retracted: +18px, clipped at 11 by its channel */
 #game-screen.daily-mode .vault-deadbolts {
   display: block;
@@ -705,27 +715,14 @@
   width: 0;
   height: 0;
 }
-.vault-deadbolt--1 { top: 16.667%; }
-.vault-deadbolt--2 { top: 50%; }
-.vault-deadbolt--3 { top: 83.333%; }
+.vault-deadbolt--1 { top: 8%; }
+.vault-deadbolt--2 { top: 27%; }
+.vault-deadbolt--3 { top: 92%; }
 .vault-deadbolt > * {
   position: absolute;
   display: block;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-}
-/* receiver slot + strike plate on the outer steel wall */
-.vdb-strike {
-  left: -14px;
-  top: -9px;
-  width: 11px;
-  height: 18px;
-  border-radius: 3px 1px 1px 3px;
-  background: #04070d;
-  box-shadow:
-    inset 2px 2px 4px #000,
-    0 0 0 1px #8f6b24,
-    0 1.5px 0 1px rgba(0, 0, 0, 0.55);
 }
 /* recessed pocket milled into the door edge */
 .vdb-pocket {
@@ -783,8 +780,33 @@
 #game-screen.daily-mode:is([data-vault-unlocked="1"], [data-vault-unlocked="2"], [data-vault-unlocked="3"]) .vault-deadbolt--1 .vdb-bolt,
 #game-screen.daily-mode:is([data-vault-unlocked="2"], [data-vault-unlocked="3"]) .vault-deadbolt--2 .vdb-bolt,
 #game-screen.daily-mode[data-vault-unlocked="3"] .vault-deadbolt--3 .vdb-bolt { transform: translateX(18px); }
-/* the wall receivers must not ride the swinging door */
-#game-screen.daily-mode:is(.is-vault-opening, .is-vault-open) .vdb-strike { visibility: hidden; }
+/* the victory toast drops below the safe so it never covers the treasury */
+#game-screen.daily-mode:is(.is-vault-unlatching, .is-vault-open) .game-status-toast { top: calc(100% - 32px); }
+
+/* — receiver sockets: bolted to the STATIONARY cabinet wall, so they stay
+     behind when the door swings. vaultAlignSockets() copies each bolt's height. */
+#game-screen.daily-mode .vault-strikes {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.vault-strikes i {
+  position: absolute;
+  left: -2px;
+  width: 10px;
+  height: 20px;
+  border-radius: 3px 2px 2px 3px;
+  background:
+    linear-gradient(90deg, #000 0%, #04070d 60%, #111a2e 100%) center / 6px 13px no-repeat,
+    linear-gradient(90deg, #f6dc93 0%, #a57c2c 45%, #4a3410 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 205, 0.6),
+    0 0 0 1px #0c0801,
+    2px 2px 3px rgba(0, 0, 0, 0.6);
+  margin-top: -10px;      /* `top` is the bolt's centre line */
+}
 
 /* ================================================================
    6. ROYAL VELVET MODALS (#dailyModal & #dailyRecordModal)
@@ -1660,7 +1682,7 @@
   #dailyRecordModal .dres-summary { padding: 8px; gap: 8px; }
 }
 @media (max-height: 580px) {
-  #game-screen.daily-mode .vault-cabinet { padding: 22px 6px 19px; }
+  #game-screen.daily-mode .vault-cabinet { padding: 22px 7px 19px; }
   #game-screen.daily-mode .board-stage { margin-block: 7px; }
   #game-screen.daily-mode .objective-card { gap: 6px; padding-bottom: 6px; }
   #game-screen.daily-mode .obj-slots { row-gap: 5px; }
@@ -1673,7 +1695,7 @@
 @media (max-width: 350px) {
   #game-screen.daily-mode #dailyHeaderPill { font-size: 11px; padding: 0 9px; }
   .vault-lock-pill { min-width: 40px; gap: 4px; padding-inline: 6px 7px; }
-  #game-screen.daily-mode { --vstile: 33px; --vhandle-w: 16px; }
+  #game-screen.daily-mode { --vstile: 25px; --vhandle-w: 12px; }
   #game-screen.daily-mode .obj-slots { column-gap: 4px; }
   #game-screen.daily-mode .obj-word { gap: 2px; padding-inline: 2px; }
   .vault-foot { width: 46px; }
@@ -1695,6 +1717,7 @@
 @media (prefers-reduced-motion: reduce) {
   .diamond-jewel-pop,
   .vault-handle .vh-grip,
+  .vault-handle .vh-hub,
   .vdb-bolt { transition: none !important; }
   .diamond-jewel-pop,
   #dailyModal .dmn-cta,

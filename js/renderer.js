@@ -2224,18 +2224,18 @@ function paintKeypadBase(g, size, flags) {
 
   // 4) hairline brushed-gold bevel rim
   const rim = g.createLinearGradient(0, fy, 0, fy + fh);
-  rim.addColorStop(0, active ? 'rgba(255, 224, 140, 0.98)' : 'rgba(226, 184, 92, 0.45)');
-  rim.addColorStop(0.55, active ? 'rgba(240, 196, 98, 0.85)' : 'rgba(180, 136, 52, 0.18)');
-  rim.addColorStop(1, active ? 'rgba(226, 184, 92, 0.75)' : 'rgba(180, 136, 52, 0.18)');
+  rim.addColorStop(0, active ? 'rgba(255, 224, 140, 0.98)' : 'rgba(246, 204, 112, 0.82)');
+  rim.addColorStop(0.55, active ? 'rgba(240, 196, 98, 0.85)' : 'rgba(198, 150, 58, 0.34)');
+  rim.addColorStop(1, active ? 'rgba(226, 184, 92, 0.75)' : 'rgba(180, 136, 52, 0.26)');
   g.lineWidth = active ? 1.4 : 1;
   g.strokeStyle = rim;
   drawRoundedRect(g, x + 0.5, fy + 0.5, w - 1, fh - 1, radius - 0.5);
   g.stroke();
 
-  // 5) specular highlight along the top edge
+  // 5) antique-gold top chamfer: a crisp lit edge, matching the solved plaques
   g.lineCap = 'round';
-  g.lineWidth = 1.5;
-  g.strokeStyle = active ? 'rgba(255, 244, 208, 0.92)' : 'rgba(255, 236, 190, 0.52)';
+  g.lineWidth = 1.6;
+  g.strokeStyle = active ? 'rgba(255, 244, 208, 0.92)' : 'rgba(255, 224, 150, 0.88)';
   g.beginPath();
   g.moveTo(x + radius * 0.55, fy + 1.5);
   g.lineTo(x + w - radius * 0.55, fy + 1.5);

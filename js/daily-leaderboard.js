@@ -859,6 +859,7 @@ function onDailyCascadeSettled() {
     const dateKey = dailyRuntime.dateKey || royalTodayKey();
     royalDailyAwardDiamonds(dateKey, newlyFound);
     // هر واژه‌ی هدف یک پیستون گاوصندوق را باز می‌کند (۱ → ۲ → ۳)
+    vaultRuntime.lastWord = newlyFound[newlyFound.length - 1];
     vaultUnlockTo(found.length, { animate: true });
     if (newlyFound.indexOf(dailyRuntime.targetWords[dailyRuntime.riddleIndex]) !== -1) {
       const next = goldenFirstUnsolvedIndex();
@@ -1092,7 +1093,9 @@ const vaultRuntime = {
   timers: [],
   opening: false,
   opened: false,
-  dateKey: null
+  dateKey: null,
+  lastWord: null,       // the word cracked most recently: its plaque flares first
+  socketObserver: null
 };
 
 function vaultEl(id) {
@@ -1108,6 +1111,30 @@ function vaultGameScreen() {
 function vaultIsActive() {
   const game = vaultGameScreen();
   return !!(game && game.classList && game.classList.contains('is-daily-vault'));
+}
+
+// The receiver sockets stay on the cabinet wall while the bolts ride the door,
+// so copy each bolt's layout height. offsetTop ignores the swing and pull-back.
+function vaultAlignSockets() {
+  const cabinet = vaultEl('vaultStage');
+  const sockets = vaultEl('vaultStrikes');
+  if (!vaultIsActive() || !cabinet || !sockets || !sockets.children) return;
+  document.querySelectorAll('.vault-deadbolt').forEach((bolt, i) => {
+    let y = bolt.offsetTop;
+    for (let el = bolt.offsetParent; el && el !== cabinet; el = el.offsetParent) {
+      y += el.offsetTop + el.clientTop;
+    }
+    if (sockets.children[i]) sockets.children[i].style.top = y + 'px';
+  });
+}
+
+// The bolts only move relative to the cabinet when the keypad area resizes.
+function vaultWatchSockets() {
+  if (vaultRuntime.socketObserver || typeof ResizeObserver !== 'function') return;
+  const stage = document.querySelector('#game-screen .board-stage');
+  if (!stage) return;
+  vaultRuntime.socketObserver = new ResizeObserver(vaultAlignSockets);
+  vaultRuntime.socketObserver.observe(stage);
 }
 
 function vaultClearTimers() {
@@ -1147,9 +1174,10 @@ function vaultReset() {
   vaultRuntime.opening = false;
   vaultRuntime.opened = false;
   vaultRuntime.dateKey = null;
+  vaultRuntime.lastWord = null;
   const game = vaultGameScreen();
   if (game && game.classList) {
-    game.classList.remove('is-daily-vault', 'is-vault-opening', 'is-vault-open');
+    game.classList.remove('is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open');
   }
   if (game && game.dataset) game.dataset.vaultUnlocked = '0';
   for (let i = 1; i <= 3; i++) {
@@ -1167,6 +1195,8 @@ function vaultActivate(foundCount, status) {
   const game = vaultGameScreen();
   if (!game || !game.classList) return;
   game.classList.add('is-daily-vault');
+  vaultWatchSockets();
+  vaultAlignSockets();
   const count = Math.max(0, Math.min(3, Math.floor(Number(foundCount) || 0)));
   vaultSetBoltState(count);
   if (status === 'won') {
@@ -1211,8 +1241,15 @@ function scheduleDailyVaultVictory() {
   vaultSetBoltState(3);
   const handle = vaultEl('vaultHandle');
   if (handle && handle.classList) handle.classList.add('is-unlatched');
+  const slots = vaultEl('hudGoalSlots');
+  if (slots && typeof slots.querySelectorAll === 'function') {
+    slots.querySelectorAll('.obj-word').forEach(group => {
+      group.classList.toggle('is-vault-final', group.dataset.word === vaultRuntime.lastWord);
+    });
+  }
+  if (game && game.classList) game.classList.add('is-vault-unlatching');
 
-  // 1) Let the 3rd word tiles finish shattering & bolt #3 retract (~250ms).
+  // 1) Unlatch beat: plaque flare, gems, lever and seam gleam (CSS, 0–350ms).
   vaultLater(() => {
     if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
     if (game && game.classList) game.classList.add('is-vault-opening');
@@ -1221,7 +1258,7 @@ function scheduleDailyVaultVictory() {
     }
     if (typeof triggerHaptic === 'function') triggerHaptic('heavy');
 
-    // 2) 850ms 3D door swing → 3) 650ms open-treasury dopamine beat → modal.
+    // 2) 3D door swing (CSS: 350–1150ms) → 3) admire the treasury → modal.
     vaultLater(() => {
       if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
       if (game && game.classList) game.classList.add('is-vault-open');
