@@ -853,6 +853,8 @@ function onDailyCascadeSettled() {
   if (newlyFound.length) {
     const dateKey = dailyRuntime.dateKey || royalTodayKey();
     royalDailyAwardDiamonds(dateKey, newlyFound);
+    // هر واژه‌ی هدف یک پیستون گاوصندوق را باز می‌کند (۱ → ۲ → ۳)
+    vaultUnlockTo(found.length, { animate: true });
   }
   if (found.length > before && dailyRuntime.moveLog.length) {
     dailyRuntime.moveLog[dailyRuntime.moveLog.length - 1] = 'hit';
@@ -866,6 +868,7 @@ function onDailyCascadeSettled() {
     dailyRuntime.status = 'lost';
     dailyRuntime.finished = true;
     state.inputLocked = true;
+    vaultTriggerLockout();
   }
 
   goldenPersist();
@@ -874,6 +877,7 @@ function onDailyCascadeSettled() {
 }
 
 function goldenScheduleResult(status, delay) {
+  if (status === 'lost') vaultTriggerLockout();
   const dateKey = dailyRuntime.dateKey;
   if (dailyRuntime.resultTimer) clearTimeout(dailyRuntime.resultTimer);
   dailyRuntime.resultTimer = setTimeout(() => {
@@ -1051,6 +1055,173 @@ function installRoyalDiamondReturnHook() {
 }
 
 /* ────────────────────────────────────────────────────────────────
+ *  ۶.۵) Royal Persian Vault Door — Daily-only 3D safe runtime
+ *  Every visual/class here activates only while Daily mode is active.
+ *  During gameplay the door wrapper stays transform-free so canvas
+ *  pointer math (getBoundingClientRect) remains pixel-exact.
+ * ──────────────────────────────────────────────────────────────── */
+const vaultRuntime = {
+  timers: [],
+  opening: false,
+  opened: false,
+  failed: false,
+  dateKey: null
+};
+
+function vaultEl(id) {
+  return (typeof document !== 'undefined' && document && typeof document.getElementById === 'function')
+    ? document.getElementById(id)
+    : null;
+}
+
+function vaultGameScreen() {
+  return vaultEl('game-screen');
+}
+
+function vaultIsActive() {
+  const game = vaultGameScreen();
+  return !!(game && game.classList && game.classList.contains('is-daily-vault'));
+}
+
+function vaultClearTimers() {
+  for (let i = 0; i < vaultRuntime.timers.length; i++) {
+    clearTimeout(vaultRuntime.timers[i]);
+  }
+  vaultRuntime.timers.length = 0;
+}
+
+function vaultLater(fn, ms) {
+  const id = setTimeout(() => {
+    const index = vaultRuntime.timers.indexOf(id);
+    if (index !== -1) vaultRuntime.timers.splice(index, 1);
+    fn();
+  }, ms);
+  vaultRuntime.timers.push(id);
+  return id;
+}
+
+function vaultSetBoltState(count) {
+  const unlocked = Math.max(0, Math.min(3, Math.floor(Number(count) || 0)));
+  const game = vaultGameScreen();
+  if (game && game.dataset) game.dataset.vaultUnlocked = String(unlocked);
+  for (let i = 1; i <= 3; i++) {
+    const bolt = vaultEl('vaultBolt' + i);
+    if (bolt && bolt.classList) bolt.classList.toggle('is-unlocked', i <= unlocked);
+  }
+  return unlocked;
+}
+
+function vaultReset() {
+  vaultClearTimers();
+  vaultRuntime.opening = false;
+  vaultRuntime.opened = false;
+  vaultRuntime.failed = false;
+  vaultRuntime.dateKey = null;
+  const game = vaultGameScreen();
+  if (game && game.classList) {
+    game.classList.remove('is-daily-vault', 'is-vault-opening', 'is-vault-open', 'is-vault-locked-fail');
+  }
+  if (game && game.dataset) game.dataset.vaultUnlocked = '0';
+  for (let i = 1; i <= 3; i++) {
+    const bolt = vaultEl('vaultBolt' + i);
+    if (bolt && bolt.classList) bolt.classList.remove('is-unlocked');
+  }
+  const dial = vaultEl('vaultDial');
+  if (dial && dial.classList) dial.classList.remove('is-spun');
+  // Force the closed state to paint instantly before the vault can re-open.
+  if (game && typeof game.offsetWidth === 'number') void game.offsetWidth;
+}
+
+function vaultActivate(foundCount, status) {
+  vaultReset();
+  const game = vaultGameScreen();
+  if (!game || !game.classList) return;
+  game.classList.add('is-daily-vault');
+  const count = Math.max(0, Math.min(3, Math.floor(Number(foundCount) || 0)));
+  vaultSetBoltState(count);
+  const dial = vaultEl('vaultDial');
+  if (status === 'won') {
+    vaultSetBoltState(3);
+    if (dial && dial.classList) dial.classList.add('is-spun');
+    game.classList.add('is-vault-open');
+    vaultRuntime.opened = true;
+  } else if (status === 'lost') {
+    game.classList.add('is-vault-locked-fail');
+    vaultRuntime.failed = true;
+  }
+  if (typeof game.offsetWidth === 'number') void game.offsetWidth;
+}
+
+function vaultUnlockTo(count, options) {
+  if (!vaultIsActive()) return 0;
+  const opts = options || {};
+  const game = vaultGameScreen();
+  const prev = Math.max(0, Math.min(3, Math.floor(Number(game && game.dataset && game.dataset.vaultUnlocked) || 0)));
+  const next = vaultSetBoltState(count);
+  if (opts.animate && next > prev) {
+    for (let n = prev + 1; n <= next; n++) {
+      const step = n - prev - 1;
+      const play = () => {
+        if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultBoltUnlock === 'function') {
+          SFX.playVaultBoltUnlock(n);
+        }
+      };
+      if (step === 0) play();
+      else vaultLater(play, step * 110);
+    }
+    if (typeof triggerHaptic === 'function') triggerHaptic(next >= 3 ? 'success' : 'medium');
+  }
+  return next;
+}
+
+function vaultTriggerLockout() {
+  if (!vaultIsActive() || vaultRuntime.failed) return false;
+  vaultRuntime.failed = true;
+  const game = vaultGameScreen();
+  if (game && game.classList) game.classList.add('is-vault-locked-fail');
+  if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultLockedFail === 'function') {
+    SFX.playVaultLockedFail();
+  }
+  if (typeof triggerHaptic === 'function') triggerHaptic('error');
+  return true;
+}
+
+function scheduleDailyVaultVictory() {
+  if (!dailyRuntime.active || !vaultIsActive()) return false;
+  if (vaultRuntime.opening || vaultRuntime.opened) return false;
+  const dateKey = dailyRuntime.dateKey;
+  const game = vaultGameScreen();
+  vaultRuntime.opening = true;
+  vaultRuntime.dateKey = dateKey;
+  vaultSetBoltState(3);
+  const dial = vaultEl('vaultDial');
+  if (dial && dial.classList) dial.classList.add('is-spun');
+
+  // 1) Let the 3rd word tiles finish shattering & bolt #3 retract (~250ms).
+  vaultLater(() => {
+    if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
+    if (game && game.classList) game.classList.add('is-vault-opening');
+    if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultDoorOpen === 'function') {
+      SFX.playVaultDoorOpen();
+    }
+    if (typeof triggerHaptic === 'function') triggerHaptic('heavy');
+
+    // 2) 850ms 3D door swing → 3) 650ms open-treasury dopamine beat → modal.
+    vaultLater(() => {
+      if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
+      if (game && game.classList) game.classList.add('is-vault-open');
+      vaultRuntime.opened = true;
+      vaultRuntime.opening = false;
+      vaultLater(() => {
+        if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
+        if (typeof openVictoryModal === 'function') openVictoryModal();
+      }, 650);
+    }, 850);
+  }, 250);
+  return true;
+}
+
+/* ────────────────────────────────────────────────────────────────
  *  ۷) Start / teardown (campaign-safe via practiceSnapshot)
  * ──────────────────────────────────────────────────────────────── */
 function royalStartDailyChallenge() {
@@ -1102,6 +1273,8 @@ function royalStartDailyChallenge() {
 
   const gameEl = document.getElementById('game-screen');
   if (gameEl && gameEl.classList) gameEl.classList.add('is-daily', 'daily-mode');
+  // گاوصندوق شاهانه: فقط در حالت چالش شبانه فعال می‌شود (۰ پیستون باز در شروع)
+  vaultActivate(dailyRuntime.foundTargets.length, dailyRuntime.status);
 
   goldenInstallBoard(dailyRuntime.board, dailyRuntime.foundTargets);
   if (dailyRuntime.status !== 'playing') {
@@ -1135,6 +1308,8 @@ function royalStartDailyChallenge() {
 }
 
 function royalTeardownDaily() {
+  // پاک‌سازی قطعی گاوصندوق (کلاس‌ها، پیستون‌ها، تایمرهای چرخش در) حتی اگر حالت شبانه فعال نباشد
+  vaultReset();
   if (!dailyRuntime.active) return;
   if (dailyRuntime.resultTimer) {
     clearTimeout(dailyRuntime.resultTimer);
@@ -1149,6 +1324,8 @@ function royalTeardownDaily() {
   dailyRuntime.finished = false;
   dailyRuntime.status = 'playing';
   goldenResetRefillRng();
+  // خروج زودهنگام هنگام چرخش در: هیچ مودال معلقی نباید بعداً باز شود
+  if (typeof pendingVictory !== 'undefined') pendingVictory = null;
 
   // بازگردانی حافظه‌ی مولد مرحله تا تخته‌ی کمپین دقیقاً مثل قبل بازسازی شود
   const saved = dailyRuntime.savedLastBuilt;

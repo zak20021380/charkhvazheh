@@ -201,6 +201,81 @@ const SFX = (() => {
     osc.stop(t0 + dur + 0.03);
   }
 
+  // صدای فلزی: نوسان‌ساز + فیلتر باندپس (برای کشیدن پیستون، کلیک قفل و زنگ برنجی)
+  function metallicVoice(freq, opts) {
+    const c = ensure();
+    if (!c) return;
+    if (!takeVoiceBudget()) return;
+    const o = opts || {};
+    const t0 = c.currentTime + (o.at || 0);
+    const dur = o.dur || 0.2;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+
+    osc.type = o.type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + dur);
+
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(o.gain || 0.15, t0 + (o.attack || 0.004));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    if (o.filter && typeof c.createBiquadFilter === 'function') {
+      const filter = c.createBiquadFilter();
+      filter.type = o.filterType || 'bandpass';
+      filter.frequency.setValueAtTime(o.filter, t0);
+      if (o.filterTo) filter.frequency.exponentialRampToValueAtTime(o.filterTo, t0 + dur);
+      filter.Q.value = o.q != null ? o.q : 1.2;
+      osc.connect(filter);
+      filter.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+    gain.connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+
+  // صدای نویز فیلترشده (برای خش خش درِ سنگین و برخورد آهنی) — یک بافر مشترک
+  let noiseBuffer = null;
+  function noiseVoice(opts) {
+    const c = ensure();
+    if (!c) return;
+    if (!takeVoiceBudget()) return;
+    if (typeof c.createBuffer !== 'function' || typeof c.createBufferSource !== 'function') return;
+    const o = opts || {};
+    const t0 = c.currentTime + (o.at || 0);
+    const dur = o.dur || 0.4;
+    try {
+      if (!noiseBuffer) {
+        const len = Math.max(1, Math.floor(c.sampleRate * 1.2));
+        noiseBuffer = c.createBuffer(1, len, c.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer;
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(o.gain || 0.12, t0 + (o.attack || 0.02));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      if (typeof c.createBiquadFilter === 'function') {
+        const filter = c.createBiquadFilter();
+        filter.type = o.filterType || 'bandpass';
+        filter.frequency.setValueAtTime(o.filter || 800, t0);
+        if (o.filterTo) filter.frequency.exponentialRampToValueAtTime(o.filterTo, t0 + dur);
+        filter.Q.value = o.q != null ? o.q : 0.8;
+        src.connect(filter);
+        filter.connect(gain);
+      } else {
+        src.connect(gain);
+      }
+      gain.connect(master);
+      src.start(t0);
+      src.stop(t0 + dur + 0.03);
+    } catch (e) { /* بافر نویز در برخی WebViewها در دسترس نیست */ }
+  }
+
   // ۱) تیک چوبی نرم برای هر قدم لغزش کاشی‌ها در حین کشیدن
   //    (حداکثر هر ۶۰ms: کشیدنِ سریع روی تخته‌ی ۵×۵ ده‌ها تیک پشت‌سرهم می‌ساخت)
   function tick() {
@@ -314,6 +389,79 @@ const SFX = (() => {
     });
   }
 
+  // ۱۱) گاوصندوق شاهانه — عقب‌نشینی پیستون فلزی + کلیک چفت (روشن‌تر از ۱ تا ۳)
+  function playVaultBoltUnlock(boltNum = 1) {
+    if (!isOn()) return;
+    const n = Math.min(3, Math.max(1, Math.floor(Number(boltNum) || 1)));
+    const mult = [1, 1.122, 1.26][n - 1];   // ۰، +۲، +۴ نیم‌پرده
+    // کشیدن سنگین پیستون فلزی
+    metallicVoice(150 * mult, {
+      type: 'sawtooth', to: 240 * mult, dur: 0.16, gain: 0.12,
+      filter: 520 * mult, filterTo: 1100 * mult, q: 2.2, attack: 0.006
+    });
+    // کلیک تیز چفت مکانیکی
+    metallicVoice(1900 * mult, {
+      type: 'square', to: 1200 * mult, dur: 0.035, gain: 0.07,
+      filter: 2400 * mult, q: 3, attack: 0.001, at: 0.11
+    });
+    // زنگ نشستن پیستون
+    metallicVoice(880 * mult, {
+      type: 'triangle', dur: 0.22, gain: 0.09, filter: 1400 * mult, q: 4, at: 0.12
+    });
+    metallicVoice(1320 * mult, { type: 'sine', dur: 0.18, gain: 0.05, at: 0.12 });
+    if (n >= 2) {
+      metallicVoice(1760 * mult, { type: 'sine', dur: 0.2, gain: 0.045, at: 0.16 });
+    }
+    if (n === 3) {
+      [1318.51, 1661.22, 1975.53].forEach((freq, i) => {
+        metallicVoice(freq, { type: 'sine', dur: 0.26, gain: 0.055, at: 0.18 + i * 0.05 });
+      });
+    }
+  }
+
+  // ۱۲) باز شدن درِ سنگین گاوصندوق: رهاسازی چفت برنجی + خش خش در + زنگ الماس
+  function playVaultDoorOpen() {
+    if (!isOn()) return;
+    // رهاسازی رزونانسی چفت برنجی
+    metallicVoice(110, { type: 'triangle', to: 58, dur: 0.55, gain: 0.24, attack: 0.004 });
+    metallicVoice(220, {
+      type: 'sawtooth', to: 130, dur: 0.32, gain: 0.08,
+      filter: 420, filterTo: 180, q: 2.5
+    });
+    metallicVoice(1480, {
+      type: 'square', to: 900, dur: 0.045, gain: 0.06,
+      filter: 2200, q: 3, attack: 0.001, at: 0.02
+    });
+    // خش خش و ووش درِ سنگین
+    noiseVoice({ filter: 260, filterTo: 720, q: 1.1, dur: 0.85, gain: 0.085, attack: 0.12, at: 0.08 });
+    metallicVoice(92, {
+      type: 'sawtooth', to: 128, dur: 0.8, gain: 0.055,
+      filter: 300, filterTo: 520, q: 3.2, attack: 0.1, at: 0.08
+    });
+    // زنگ کریستالی الماس هنگام باز شدن گنجینه
+    [1046.5, 1318.51, 1567.98, 2093, 2637.02].forEach((freq, i) => {
+      const at = 0.42 + i * 0.075;
+      metallicVoice(freq, { type: 'sine', dur: 0.55, gain: 0.11, at });
+      metallicVoice(freq * 2, { type: 'triangle', dur: 0.24, gain: 0.035, at });
+    });
+    metallicVoice(3951.07, { type: 'sine', dur: 0.3, gain: 0.035, at: 0.82 });
+  }
+
+  // ۱۳) قفل شدن آهنی سنگین هنگام تمام شدن حرکت‌ها (دو ضربه‌ی بم)
+  function playVaultLockedFail() {
+    if (!isOn()) return;
+    metallicVoice(72, { type: 'sine', to: 38, dur: 0.34, gain: 0.32, attack: 0.003 });
+    metallicVoice(118, { type: 'triangle', to: 54, dur: 0.22, gain: 0.18, attack: 0.003 });
+    metallicVoice(64, { type: 'sine', to: 34, dur: 0.3, gain: 0.26, attack: 0.003, at: 0.17 });
+    metallicVoice(104, {
+      type: 'square', to: 52, dur: 0.12, gain: 0.08, filter: 240, q: 1.5, at: 0.17
+    });
+    noiseVoice({ filter: 180, filterTo: 90, q: 0.7, dur: 0.22, gain: 0.07, attack: 0.004, at: 0.02 });
+    metallicVoice(420, {
+      type: 'square', to: 180, dur: 0.06, gain: 0.04, filter: 600, q: 2, at: 0.01
+    });
+  }
+
   // باز کردن ایمن بافت صوتی در نخستین تعامل کاربر (و بازگردانی پس از تعلیق مرورگر)
   UNLOCK_EVENTS.forEach(type => {
     window.addEventListener(type, unlockAudio, { passive: true, capture: true });
@@ -347,6 +495,9 @@ const SFX = (() => {
     finaleBurstChord,
     finaleSalvo,
     finaleVortex,
+    playVaultBoltUnlock,
+    playVaultDoorOpen,
+    playVaultLockedFail,
     boardFinaleTick: (step = 0, at = 0) => {
       if (!isOn()) return;
       voice(440 * Math.pow(2, Math.max(0, step) / 24), { type: 'sine', dur: 0.09, gain: 0.055, at });

@@ -2205,3 +2205,445 @@ canvas#boardCanvas.canvas-shuffle-pop {
   #game-screen .hint-banner .hb-glyphs { animation: none; }
   #game-screen .hint-banner { transition-duration: 60ms; }
 }
+
+
+/* ============================================================================
+   ROYAL PERSIAN VAULT DOOR — Daily Challenge only ("گاوصندوق شاهانه")
+   ----------------------------------------------------------------------------
+   Layout wrappers (.vault-stage / .vault-mouth / .vault-door) are transparent
+   and transform-free in Campaign mode, so the standard board, fitBoardFrame()
+   and touch/drag math stay 100% untouched. Every visual below is scoped to
+   #game-screen.is-daily-vault and only activates in Daily Challenge mode.
+   ========================================================================== */
+
+/* ── 1. Layout-neutral 3D-ready wrappers ─────────────────────────────────── */
+.vault-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-mouth {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-door {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: none;
+}
+/* Vault visuals stay completely dormant (zero paint / zero GPU cost) in Campaign */
+.vault-chamber,
+.vault-outer,
+.vault-bezel,
+.vault-door-edge {
+  display: none;
+}
+
+/* ── 2. Daily vault activation ───────────────────────────────────────────── */
+#game-screen.is-daily-vault .vault-mouth {
+  /* 3D perspective stage: the door is a direct child, so rotateY() gets depth */
+  perspective: 1100px;
+  perspective-origin: 50% 50%;
+}
+#game-screen.is-daily-vault .vault-door {
+  transform: none;
+  transform-origin: right center;
+  transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#game-screen.is-daily-vault .vault-chamber { display: block; }
+#game-screen.is-daily-vault .vault-outer {
+  position: absolute;
+  inset: -5px -12px;
+  z-index: 1;
+  border-radius: 22px;
+  pointer-events: none;
+  background: transparent;
+  box-shadow:
+    0 0 0 1px rgba(10, 14, 21, 0.9),
+    0 0 22px rgba(245, 180, 39, 0.22),
+    0 12px 26px rgba(0, 0, 0, 0.55);
+}
+#game-screen.is-daily-vault .vault-outer-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#game-screen.is-daily-vault .vault-outer-glow {
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 21px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 420ms ease;
+  box-shadow: 0 0 26px 4px rgba(255, 200, 70, 0.55);
+}
+#game-screen.is-daily-vault[data-vault-unlocked="2"] .vault-outer-glow,
+#game-screen.is-daily-vault[data-vault-unlocked="3"] .vault-outer-glow {
+  opacity: 1;
+}
+/* three recessed sockets on the left rail — filled by the bolts when locked */
+#game-screen.is-daily-vault .vault-socket {
+  position: absolute;
+  left: -1.5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, #05080d 0%, #101722 55%, #1c2536 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 rgba(255, 220, 150, 0.18),
+    0 0 0 1px rgba(201, 154, 78, 0.35);
+}
+#game-screen.is-daily-vault .vault-socket--1 { top: calc(24% + 1.8px); }
+#game-screen.is-daily-vault .vault-socket--2 { top: 50%; }
+#game-screen.is-daily-vault .vault-socket--3 { top: calc(76% - 1.8px); }
+/* static hinge mounts on the right rail */
+#game-screen.is-daily-vault .vault-outer-hinge {
+  position: absolute;
+  right: -1.5px;
+  width: 8px;
+  height: 38px;
+  border-radius: 3px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, #0A0E15 0%, #3E4E68 45%, #6B7C96 70%, #101722 100%);
+  box-shadow: inset 0 0 0 1px rgba(201, 154, 78, 0.35), 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+#game-screen.is-daily-vault .vault-outer-hinge--top { top: calc(24% + 1.8px); }
+#game-screen.is-daily-vault .vault-outer-hinge--bottom { top: calc(76% - 1.8px); }
+
+/* ── 4. Hidden royal treasury chamber (behind the door) ──────────────────── */
+#game-screen.is-daily-vault .vault-chamber {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 214, 102, 0.42) 0%, rgba(245, 158, 11, 0.18) 28%, rgba(88, 28, 60, 0.38) 56%, rgba(16, 6, 20, 0.98) 100%),
+    linear-gradient(160deg, #2A0F1F 0%, #140A1C 45%, #08040E 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(245, 194, 73, 0.55),
+    inset 0 0 34px rgba(0, 0, 0, 0.75);
+}
+#game-screen.is-daily-vault.is-vault-opening .vault-chamber,
+#game-screen.is-daily-vault.is-vault-open .vault-chamber {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 520ms ease 100ms;
+}
+#game-screen.is-daily-vault .vault-chamber-velvet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+    radial-gradient(ellipse at 50% 100%, rgba(255, 190, 80, 0.18) 0%, transparent 60%);
+}
+#game-screen.is-daily-vault .vault-rays-wrap {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 150%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.85;
+}
+#game-screen.is-daily-vault .vault-rays {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-origin: 50% 50%;
+}
+#game-screen.is-daily-vault.is-vault-opening .vault-rays,
+#game-screen.is-daily-vault.is-vault-open .vault-rays {
+  animation: vaultRaysSpin 24s linear infinite;
+  will-change: transform;
+}
+@keyframes vaultRaysSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+#game-screen.is-daily-vault .vault-treasury-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 78%;
+  height: 78%;
+  transform: translate(-50%, -50%);
+  display: block;
+  pointer-events: none;
+}
+#game-screen.is-daily-vault .vault-chamber-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #FFF6D0;
+  box-shadow: 0 0 8px 2px rgba(255, 220, 120, 0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+#game-screen.is-daily-vault.is-vault-opening .vault-chamber-spark,
+#game-screen.is-daily-vault.is-vault-open .vault-chamber-spark {
+  animation: vaultSparkTwinkle 1.8s ease-in-out infinite alternate;
+}
+#game-screen.is-daily-vault .vault-chamber-spark--1 { left: 18%; top: 24%; animation-delay: 0s; }
+#game-screen.is-daily-vault .vault-chamber-spark--2 { right: 16%; top: 32%; animation-delay: .5s; }
+#game-screen.is-daily-vault .vault-chamber-spark--3 { left: 26%; bottom: 18%; animation-delay: 1s; }
+@keyframes vaultSparkTwinkle {
+  from { opacity: 0.15; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1.25); }
+}
+
+/* ── 5. Armored vault door bezel, rivets, dial, hinges, bolts ────────────── */
+#game-screen.is-daily-vault .vault-bezel {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#game-screen.is-daily-vault .vault-bezel-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#game-screen.is-daily-vault .vault-seam-leak {
+  position: absolute;
+  left: -1px;
+  top: 12%;
+  width: 4px;
+  height: 76%;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 210, 76, 0) 0%, rgba(255, 210, 76, 0.85) 18%, rgba(255, 248, 214, 1) 50%, rgba(255, 210, 76, 0.85) 82%, rgba(255, 210, 76, 0) 100%);
+  box-shadow: 0 0 14px 3px rgba(255, 196, 60, 0.75), 0 0 28px 6px rgba(255, 160, 30, 0.35);
+  transition: opacity 420ms ease;
+}
+#game-screen.is-daily-vault[data-vault-unlocked="2"] .vault-seam-leak,
+#game-screen.is-daily-vault[data-vault-unlocked="3"] .vault-seam-leak {
+  opacity: 1;
+  animation: vaultSeamPulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes vaultSeamPulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+#game-screen.is-daily-vault .vault-rivet {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+}
+#game-screen.is-daily-vault .vault-rivet--tl { left: 1px; top: 1px; }
+#game-screen.is-daily-vault .vault-rivet--tr { right: 1px; top: 1px; }
+#game-screen.is-daily-vault .vault-rivet--bl { left: 1px; bottom: 1px; }
+#game-screen.is-daily-vault .vault-rivet--br { right: 1px; bottom: 1px; }
+#game-screen.is-daily-vault .vault-dial {
+  position: absolute;
+  left: 18px;
+  top: -6px;
+  width: 16px;
+  height: 16px;
+  display: block;
+  pointer-events: none;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+}
+#game-screen.is-daily-vault .vault-dial svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#game-screen.is-daily-vault .vault-dial.is-spun {
+  transform: rotate(180deg);
+}
+#game-screen.is-daily-vault .vault-hinge {
+  position: absolute;
+  right: -10px;
+  width: 15px;
+  height: 34px;
+  display: block;
+  pointer-events: none;
+  transform: translateY(-50%);
+  filter: drop-shadow(-1px 2px 2px rgba(0, 0, 0, 0.55));
+}
+#game-screen.is-daily-vault .vault-hinge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#game-screen.is-daily-vault .vault-hinge--top { top: 24%; }
+#game-screen.is-daily-vault .vault-hinge--bottom { top: 76%; }
+#game-screen.is-daily-vault .vault-bolt {
+  position: absolute;
+  left: -12px;
+  width: 12px;
+  height: 12px;
+  display: block;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+#game-screen.is-daily-vault .vault-bolt--1 { top: 24%; }
+#game-screen.is-daily-vault .vault-bolt--2 { top: 50%; }
+#game-screen.is-daily-vault .vault-bolt--3 { top: 76%; }
+#game-screen.is-daily-vault .vault-bolt-piston {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 12px;
+  height: 8px;
+  display: block;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #FFF6D5 0%, #F0C45C 26%, #B5761A 58%, #6B3F08 82%, #3A2003 100%);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(40, 20, 0, 0.7);
+  transform: translateX(0);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#game-screen.is-daily-vault .vault-bolt.is-unlocked .vault-bolt-piston {
+  transform: translateX(10px);
+}
+#game-screen.is-daily-vault .vault-bolt-gem {
+  position: absolute;
+  left: 16px;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #A9C2FF 0%, #3B5BD6 48%, #14235E 100%);
+  box-shadow:
+    0 0 0 1px rgba(245, 210, 122, 0.75),
+    0 0 5px rgba(80, 120, 255, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+  transform: scale(1);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#game-screen.is-daily-vault .vault-bolt-gem::before,
+#game-screen.is-daily-vault .vault-bolt-gem::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+#game-screen.is-daily-vault .vault-bolt-gem::before {
+  background: radial-gradient(circle at 35% 30%, #FBFFE6 0%, #7DF2B4 34%, #10B981 64%, #B8860B 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 170, 0.95),
+    0 0 8px 2px rgba(52, 211, 153, 0.85),
+    0 0 14px 4px rgba(245, 194, 73, 0.55);
+}
+#game-screen.is-daily-vault .vault-bolt-gem::after {
+  background: radial-gradient(circle at 35% 30%, #FFE4E4 0%, #EF4444 48%, #7F1D1D 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 200, 0.9),
+    0 0 9px 2px rgba(239, 68, 68, 0.9);
+}
+#game-screen.is-daily-vault .vault-bolt.is-unlocked .vault-bolt-gem {
+  transform: scale(1.18);
+}
+#game-screen.is-daily-vault .vault-bolt.is-unlocked .vault-bolt-gem::before {
+  opacity: 1;
+}
+
+/* ── 6. Heavy armored lockout (out of moves) ─────────────────────────────── */
+#game-screen.is-daily-vault.is-vault-locked-fail .vault-bolt:not(.is-unlocked) .vault-bolt-gem::after {
+  opacity: 1;
+  animation: vaultGemCrimsonFlash 180ms ease-in-out 2;
+}
+@keyframes vaultGemCrimsonFlash {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+#game-screen.is-daily-vault.is-vault-locked-fail .vault-mouth {
+  animation: vaultIronShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes vaultIronShake {
+  0%, 100% { transform: translateX(0); }
+  12% { transform: translateX(-6px); }
+  26% { transform: translateX(5px); }
+  40% { transform: translateX(-4px); }
+  54% { transform: translateX(4px); }
+  68% { transform: translateX(-3px); }
+  82% { transform: translateX(2px); }
+}
+
+/* ── 7. Grand 3D door swing + metallic side-thickness edge ───────────────── */
+#game-screen.is-daily-vault .vault-door-edge {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 100%;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  pointer-events: none;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #0A0E15 0%, #2C384C 24%, #6B7C96 46%, #1A2230 72%, #080B11 100%);
+  box-shadow: inset 0 0 0 1px rgba(245, 210, 122, 0.35);
+}
+#game-screen.is-daily-vault.is-vault-opening .vault-door,
+#game-screen.is-daily-vault.is-vault-open .vault-door {
+  transform: rotateY(104deg);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+#game-screen.is-daily-vault.is-vault-opening .vault-door-edge,
+#game-screen.is-daily-vault.is-vault-open .vault-door-edge {
+  display: block;
+}
+#game-screen.is-daily-vault.is-vault-open .vault-door-edge {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+#game-screen.is-daily-vault.is-vault-opening .board-frame,
+#game-screen.is-daily-vault.is-vault-open .board-frame,
+#game-screen.is-daily-vault.is-vault-opening .vault-bezel,
+#game-screen.is-daily-vault.is-vault-open .vault-bezel {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* ── 8. Reduced motion ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  #game-screen.is-daily-vault .vault-door,
+  #game-screen.is-daily-vault .vault-bolt-piston,
+  #game-screen.is-daily-vault .vault-dial { transition-duration: 1ms; }
+  #game-screen.is-daily-vault.is-vault-locked-fail .vault-mouth { animation: none; }
+  #game-screen.is-daily-vault.is-vault-opening .vault-rays,
+  #game-screen.is-daily-vault.is-vault-open .vault-rays,
+  #game-screen.is-daily-vault.is-vault-opening .vault-chamber-spark,
+  #game-screen.is-daily-vault.is-vault-open .vault-chamber-spark,
+  #game-screen.is-daily-vault[data-vault-unlocked="2"] .vault-seam-leak,
+  #game-screen.is-daily-vault[data-vault-unlocked="3"] .vault-seam-leak { animation: none !important; }
+}

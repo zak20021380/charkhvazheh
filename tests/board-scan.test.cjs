@@ -1562,3 +1562,353 @@ test('free off-path auto-recomputes are capped at 2 per paid hint and then the h
   assert.equal(g.run('state.coins'), 80, 'no extra coins ever deducted');
   assert.equal(g.run('state.mode'), 'IDLE');
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ROYAL PERSIAN VAULT DOOR — Daily Challenge 3D vault state machine
+// ─────────────────────────────────────────────────────────────────────────────
+
+function vaultGame() {
+  let now = 100000, frames = [], nextTimerId = 1;
+  const timers = new Map();
+  const elements = new Map();
+  const paint = new Proxy({}, { get: () => () => {} });
+
+  function makeClassList() {
+    const set = new Set();
+    return {
+      add(...names) { names.forEach(name => set.add(name)); },
+      remove(...names) { names.forEach(name => set.delete(name)); },
+      toggle(name, force) {
+        if (force === undefined) {
+          if (set.has(name)) { set.delete(name); return false; }
+          set.add(name); return true;
+        }
+        if (force) { set.add(name); return true; }
+        set.delete(name); return false;
+      },
+      contains(name) { return set.has(name); },
+      _set: set
+    };
+  }
+
+  function makeElement(id) {
+    return {
+      id: id || '',
+      style: {},
+      dataset: {},
+      classList: makeClassList(),
+      children: [],
+      textContent: '',
+      innerHTML: '',
+      attributes: {},
+      getContext: () => paint,
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      appendChild(child) { this.children.push(child); return child; },
+      insertBefore(child) { this.children.unshift(child); return child; },
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      getAttribute(name) { return this.attributes[name] ?? null; },
+      removeAttribute(name) { delete this.attributes[name]; },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400 }),
+      clientWidth: 400, clientHeight: 400,
+      offsetWidth: 400, offsetHeight: 400,
+      focus() {},
+      closest() { return null; }
+    };
+  }
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, makeElement(id));
+    return elements.get(id);
+  }
+  function schedule(fn, delay, repeat) {
+    const id = nextTimerId++;
+    const ms = Math.max(0, Number(delay) || 0);
+    timers.set(id, { fn, at: now + ms, delay: ms, repeat: repeat ? Math.max(1, ms) : 0 });
+    return id;
+  }
+  function clearTimer(id) { timers.delete(id); }
+  const store = new Map();
+  const sandbox = {
+    console, innerWidth: 360, innerHeight: 640, devicePixelRatio: 2,
+    document: {
+      getElementById: element,
+      querySelector: selector => element(String(selector)),
+      querySelectorAll: () => [],
+      createElement: tag => makeElement(tag),
+      createDocumentFragment: () => makeElement('fragment'),
+      addEventListener() {},
+      body: makeElement('body'),
+      hidden: false
+    },
+    performance: { now: () => now },
+    addEventListener() {},
+    setTimeout: (fn, delay) => schedule(fn, delay, false),
+    clearTimeout: clearTimer,
+    setInterval: (fn, delay) => schedule(fn, delay, true),
+    clearInterval: clearTimer,
+    requestAnimationFrame: callback => frames.push(callback),
+    cancelAnimationFrame() {},
+    localStorage: {
+      getItem: key => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: key => store.delete(key)
+    },
+    navigator: { vibrate() { return true; } },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    URLSearchParams,
+    location: { search: '', hash: '', origin: 'http://localhost', pathname: '/' },
+    history: { replaceState() {} }
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  const run = code => vm.runInContext(code, context);
+  run(words);
+  run(script);
+  run(`
+    state.soundOn = false;
+    activeScreen = 'game';
+    globalThis.__vaultSfx = [];
+    globalThis.__vaultHaptics = [];
+    celebrateWord = () => {};
+    addDiscoveredWordPill = () => {};
+    updateHUD = () => {};
+    saveProgress = () => {};
+    fxShards = () => {}; fxSparks = () => {}; fxRing = () => {}; fxGlow = () => {};
+    fxConfetti = () => {}; fxOrb = () => {}; fxTilePopWave = () => {};
+    announceCascade = () => {};
+    SFX.landTick = () => {};
+    SFX.targetChime = () => {};
+    SFX.victoryFanfare = () => {};
+    SFX.playVaultBoltUnlock = n => { __vaultSfx.push(['bolt', n]); };
+    SFX.playVaultDoorOpen = () => { __vaultSfx.push(['door']); };
+    SFX.playVaultLockedFail = () => { __vaultSfx.push(['fail']); };
+    triggerHaptic = kind => { __vaultHaptics.push(kind); };
+    buildObjectiveSlots = () => {};
+    resizeCanvas = () => {};
+    positionFeedbackZones = () => {};
+    positionToastLayer = () => {};
+    wakeBoardLoop = () => {};
+    showToast = () => {};
+    pulseStageClearCard = () => {};
+    flushProgress = () => {};
+    rememberTargetWords = () => {};
+    syncMenuHUD = () => {};
+    royalRefreshMedallion = () => {};
+    planSolvableRefill = cells => cells.map(row => row.map(cell => ({ ...cell, letter: cell.letter || 'ژ' })));
+    globalThis.__originals = { checkLevelCompletion, planSolvableRefill };
+  `);
+
+  function runTimersUntil(target) {
+    let guard = 0;
+    while (guard++ < 4000) {
+      let nextId = null, nextAt = Infinity;
+      for (const [id, timer] of timers) {
+        if (timer.at <= target && timer.at < nextAt) { nextAt = timer.at; nextId = id; }
+      }
+      if (nextId === null) break;
+      const timer = timers.get(nextId);
+      now = Math.max(now, timer.at);
+      if (timer.repeat) timer.at = now + timer.repeat;
+      else timers.delete(nextId);
+      timer.fn();
+    }
+    if (target > now) now = target;
+    return guard;
+  }
+
+  return {
+    run, sandbox, elements,
+    json: code => JSON.parse(JSON.stringify(run(code))),
+    frame(ms) {
+      const target = now + ms;
+      now = target;
+      const pending = frames;
+      frames = [];
+      pending.forEach(callback => callback(now));
+      runTimersUntil(target);
+    },
+    tick(ms) {
+      return runTimersUntil(now + ms);
+    },
+    get pendingFrames() { return frames.length; },
+    hasClass(id, name) { return element(id).classList.contains(name); },
+    unlocked() { return element('game-screen').dataset.vaultUnlocked; },
+    boltUnlocked(n) { return element('vaultBolt' + n).classList.contains('is-unlocked'); },
+    sfx() { return JSON.parse(JSON.stringify(run('__vaultSfx'))); },
+    haptics() { return JSON.parse(JSON.stringify(run('__vaultHaptics'))); },
+    placeDailyWord(word, row) {
+      run(`(() => {
+        const N = gridSize;
+        const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
+        const word = ${JSON.stringify(word)};
+        [...word].forEach((ch, k) => { matrix[${row}][N - 1 - k] = ch; });
+        state.grid = matrix.map((r, ri) => r.map((letter, ci) => createTile(letter, ri, ci)));
+        state.mode = 'IDLE';
+        state.inputLocked = false;
+      })()`);
+    },
+    settleWord(word, row, expectedFound, stopOnVaultTimer) {
+      this.placeDailyWord(word, row);
+      run('resolveBoardScan()');
+      for (let i = 0; i < 400; i++) {
+        this.frame(16);
+        const found = run('dailyRuntime.foundTargets.length');
+        const idle = run('state.mode') === 'IDLE';
+        const pendingVault = run('vaultRuntime.timers.length');
+        if (found >= expectedFound && idle && (stopOnVaultTimer ? pendingVault > 0 : pendingVault === 0)) return i + 1;
+      }
+      throw new Error('daily cascade did not settle');
+    }
+  };
+}
+
+test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 → 3 with the grand door swing before the result modal', () => {
+  const g = vaultGame();
+  g.run('royalStartDailyChallenge()');
+
+  assert.equal(g.run('dailyRuntime.active'), true);
+  assert.equal(g.hasClass('game-screen', 'is-daily-vault'), true, 'Daily mode activates the vault');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false);
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  assert.equal(g.hasClass('game-screen', 'is-vault-locked-fail'), false);
+  assert.equal(g.unlocked(), '0', 'vault starts with 0 bolts unlocked');
+  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [false, false, false]);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
+
+  const targets = g.json('dailyRuntime.targetWords');
+  assert.equal(targets.length, 3);
+
+  // Word 1 → bolt #1 retracts, emerald-gold gem lights up.
+  g.settleWord(targets[0], 0, 1, false);
+  assert.equal(g.unlocked(), '1');
+  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, false, false]);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door stays transform-free during play');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
+
+  // Word 2 → bolt #2 retracts, seam leak state (data-vault-unlocked="2").
+  g.settleWord(targets[1], 1, 2, false);
+  assert.equal(g.unlocked(), '2');
+  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, true, false]);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false);
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
+
+  // Word 3 → bolt #3 retracts + dial spins; door swing waits ~250ms.
+  g.settleWord(targets[2], 2, 3, true);
+  assert.equal(g.unlocked(), '3');
+  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, true, true]);
+  assert.equal(g.hasClass('vaultDial', 'is-spun'), true, 'combination dial spins on unlock');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 250ms bolt beat');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'victory modal waits for the vault sequence');
+
+  // 250ms → 3D door swing begins.
+  g.tick(250);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true, 'door swing starts after 250ms');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
+
+  // 850ms swing → open-vault treasury reveal, still holding before the modal.
+  g.tick(850);
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), true, 'vault is fully open after the 850ms swing');
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'modal waits for the 650ms treasury beat');
+
+  // 650ms hold → Daily Victory / Diamond summary modal opens.
+  g.tick(649);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'modal still holds at 649ms');
+  g.tick(1);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true, 'modal opens after the 650ms hold');
+  assert.equal(g.run('state.mode'), 'VICTORY');
+
+  const sfx = g.sfx();
+  assert.deepEqual(sfx.filter(item => item[0] === 'bolt').map(item => item[1]), [1, 2, 3], 'rising bolt SFX 1 → 2 → 3');
+  assert.equal(sfx.filter(item => item[0] === 'door').length, 1, 'door-open SFX fires once');
+  assert.equal(sfx.some(item => item[0] === 'fail'), false, 'no failure SFX on victory');
+  assert.ok(g.haptics().includes('success'), 'victory haptic fires');
+  assert.ok(g.haptics().includes('heavy'), 'door swing haptic fires');
+});
+
+test('leaving Daily for Campaign clears every vault class, bolt, dial and pending door timer', () => {
+  const g = vaultGame();
+  g.run('royalStartDailyChallenge()');
+  const targets = g.json('dailyRuntime.targetWords');
+  g.settleWord(targets[0], 0, 1, false);
+  g.settleWord(targets[1], 1, 2, false);
+  g.settleWord(targets[2], 2, 3, true);
+
+  // Start the 3D swing, then exit mid-sequence (before the modal opens).
+  g.tick(250);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true);
+  assert.ok(g.run('vaultRuntime.timers.length') > 0, 'door timers are pending');
+
+  g.run('exitPracticeMode()');
+
+  assert.equal(g.run('dailyRuntime.active'), false, 'daily runtime is torn down');
+  assert.equal(g.run('state.practiceLevel'), null, 'campaign practice snapshot is restored');
+  for (const cls of ['is-daily-vault', 'is-vault-opening', 'is-vault-open', 'is-vault-locked-fail']) {
+    assert.equal(g.hasClass('game-screen', cls), false, `${cls} is cleared`);
+  }
+  assert.equal(g.unlocked(), '0', 'data-vault-unlocked resets to 0');
+  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [false, false, false], 'all bolts lock again');
+  assert.equal(g.hasClass('vaultDial', 'is-spun'), false, 'dial resets');
+  assert.equal(g.run('vaultRuntime.timers.length'), 0, 'pending vault timers are cancelled');
+
+  // Advancing time after exit must never open the Daily result modal.
+  g.tick(3000);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'cancelled door sequence never opens the modal');
+  assert.equal(g.hasClass('game-screen', 'is-daily-vault'), false, 'Campaign stays vault-free');
+});
+
+test('running out of moves with fewer than 3 words triggers the crimson armored lockout before the failure modal', () => {
+  const g = vaultGame();
+  g.run('royalStartDailyChallenge()');
+  const targets = g.json('dailyRuntime.targetWords');
+  g.settleWord(targets[0], 0, 1, false);
+  assert.equal(g.unlocked(), '1');
+
+  // 12th move resolves without finding another target word.
+  g.run('dailyRuntime.movesUsed = 12; onDailyCascadeSettled();');
+
+  assert.equal(g.run('dailyRuntime.status'), 'lost');
+  assert.equal(g.hasClass('game-screen', 'is-vault-locked-fail'), true, 'lockout state activates');
+  assert.equal(g.unlocked(), '1', 'only the found word keeps its bolt unlocked');
+  assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, false, false]);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'a failed vault never swings open');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'failure modal waits for the iron shake');
+
+  const sfx = g.sfx();
+  assert.equal(sfx.filter(item => item[0] === 'fail').length, 1, 'iron lock thud SFX fires once');
+  assert.ok(g.haptics().includes('error'), 'error haptic fires');
+
+  g.tick(899);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'failure modal still waits at 899ms');
+  g.tick(1);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true, 'failure modal opens cleanly after the shake');
+});
+
+test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mode', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'game.css'), 'utf8');
+
+  for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultDial', 'vaultBolt1', 'vaultBolt2', 'vaultBolt3']) {
+    assert.match(html, new RegExp(`id="${id}"`), `${id} exists in index.html`);
+  }
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-mouth\s*\{[^}]*perspective:\s*1100px/s);
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transition:\s*transform 850ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/s);
+  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(104deg\)[^}]*transform-style:\s*preserve-3d/s);
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-bolt\.is-unlocked \.vault-bolt-piston\s*\{[^}]*transform:\s*translateX\(10px\)/s);
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-chamber\s*\{[^}]*pointer-events:\s*none;[^}]*visibility:\s*hidden;[^}]*opacity:\s*0;/s);
+  assert.match(css, /#game-screen\.is-daily-vault\[data-vault-unlocked="2"\] \.vault-seam-leak/);
+  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-locked-fail \.vault-mouth\s*\{[^}]*animation:\s*vaultIronShake 360ms/s);
+  assert.match(css, /@keyframes vaultIronShake\s*\{[\s\S]*?translateX\(-6px\)/);
+  assert.match(css, /@keyframes vaultRaysSpin\s*\{[\s\S]*?rotate\(360deg\)/);
+  assert.match(css, /ef4444/i, 'crimson lockout gem color is present');
+  assert.match(css, /backface-visibility:\s*hidden/);
+  assert.match(css, /transform-origin:\s*right center/);
+});

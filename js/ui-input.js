@@ -481,6 +481,13 @@ function checkLevelCompletion() {
     }
   }
 
+  // چالش شبانه: گاوصندوق شاهانه جشن پیروزی را اجرا می‌کند؛ پس از چرخش
+  // سه‌بعدی در و مکث گنجینه، مودال نتیجه‌ی شبانه باز می‌شود.
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive() &&
+      typeof scheduleDailyVaultVictory === 'function' && scheduleDailyVaultVictory()) {
+    return;
+  }
+
   // ۲) ضرب‌آهنگ جشن: درخشش طلایی کارت هدف، کاغذرنگی و فنفار پیروزی
   try {
     pulseStageClearCard(VICTORY_PAUSE_MS);
