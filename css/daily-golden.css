@@ -6,10 +6,10 @@
  *  components, so the normal campaign screen is never touched.
  *  Contents:
  *   ۱) Starlit royal night sky (#game-screen.daily-mode)
- *   ۲) Board stage + plinth night styling
+ *   ۲) Armored safe shell (cabinet · door · hardware · keypad well)
  *   ۳) Top header bar — home + ONE centered brushed-gold pill + coins
- *   ۴) Objective card — familiar slots + compact moves/medal meta strip
- *   ۵) Bottom 12-Move Jewel Track (replaces the 3 power-ups)
+ *   ۴) LCD code screen — LEDs, moves/medal badges, 3 code wells
+ *   ۵) Lower steel deck — 12-move dots (replaces the 3 power-ups)
  *   ۶) Starlit invitation & status modal (#dailyModal)
  *   ۷) Jewel-toned result overlay (#dailyRecordModal)
  *   ۸) Compact viewports + reduced motion
@@ -54,31 +54,164 @@
 }
 
 /* ================================================================
-   2. BOARD STAGE + PLINTH — night glass slab, familiar royal tiles
+   2. ARMORED SAFE SHELL — cabinet, door, keypad well
+   Scoped to #game-screen.daily-mode (on only while the daily
+   challenge is active). Door stays transform-free during play.
    ================================================================ */
-#game-screen.daily-mode .board-stage::before {
+#game-screen.daily-mode { padding-bottom: 14px; }   /* room for the steel feet */
+#game-screen.daily-mode .board-plinth { display: none; }
+
+#game-screen.daily-mode .vault-cabinet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: calc(100% - 12px);
+  margin: auto 0;
+  padding: 11.5px;
+  border: 1.5px solid #c5a059;
+  border-radius: 15px;
   background:
-    radial-gradient(ellipse at center, rgba(86, 132, 255, 0.26) 0%, rgba(56, 96, 214, 0.10) 46%, rgba(20, 40, 120, 0) 74%);
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #2c384e 0%, #182132 48%, #0d1320 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px #03050a,
+    0 12px 28px rgba(0, 0, 0, 0.62);
 }
+/* 3px recessed door seam */
+#game-screen.daily-mode .vault-mouth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 3px;
+  border-radius: 9px;
+  background: #05080f;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12), 0 -1px 0 rgba(0, 0, 0, 0.7);
+}
+/* the heavy brushed slate-navy door slab */
+#game-screen.daily-mode .vault-door {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px;
+  border-radius: 7px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px, rgba(0, 0, 0, 0.05) 3px 4px),
+    linear-gradient(100deg, #1c2638 0%, #2a364d 30%, #202a3f 46%, #29344a 68%, #171f30 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.17),
+    inset 1px 0 0 rgba(255, 255, 255, 0.09),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    inset -1px 0 0 rgba(0, 0, 0, 0.45);
+}
+
+/* — static hardware (bolts · hinges · feet) — never takes pointer events — */
+#game-screen.daily-mode .vault-outer {
+  display: block;
+  position: absolute;
+  inset: -1.5px;
+  z-index: 6;
+  pointer-events: none;
+}
+.vault-hex {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #070b13;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.vault-hex::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  background: linear-gradient(150deg, #e3ebf7 0%, #8494b0 42%, #3a475f 100%);
+}
+.vault-hex--tl { top: 3px; left: 3px; }
+.vault-hex--tr { top: 3px; right: 3px; }
+.vault-hex--bl { bottom: 3px; left: 3px; }
+.vault-hex--br { bottom: 3px; right: 3px; }
+
+/* barrel hinges straddling the right-hand door seam */
+.vault-barrel {
+  position: absolute;
+  right: 8px;
+  width: 12px;
+  height: 54px;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, transparent 31%, #05080f 31% 34%, rgba(255, 255, 255, 0.35) 34% 36%, transparent 36% 64%, #05080f 64% 67%, rgba(255, 255, 255, 0.35) 67% 69%, transparent 69%),
+    linear-gradient(90deg, #0a0f18 0%, #46546e 22%, #c3d0e6 42%, #6b7a96 58%, #2a354b 80%, #080c14 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6),
+    0 0 0 1px #05080f,
+    -2px 3px 5px rgba(0, 0, 0, 0.55);
+}
+.vault-barrel--top { top: 19%; }
+.vault-barrel--bottom { bottom: 17%; }
+
+/* solid trapezoidal feet under the cabinet */
+.vault-foot {
+  position: absolute;
+  top: 100%;
+  width: 54px;
+  height: 11px;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.75));
+}
+.vault-foot i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(0 0, 100% 0, 83% 100%, 17% 100%);
+  background:
+    linear-gradient(180deg, rgba(215, 228, 250, 0.55) 0 1.5px, transparent 1.5px),
+    linear-gradient(180deg, #42506a 0%, #232e43 45%, #0e1421 100%);
+}
+.vault-foot--l { left: 22px; }
+.vault-foot--r { right: 22px; }
+
+/* — middle zone: recessed keypad well around the 4×4 grid — */
+#game-screen.daily-mode .board-stage {
+  flex: 0 1 auto;
+  width: calc(100% - 12px);
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  margin: 6px auto;
+}
+#game-screen.daily-mode .board-stage::before { content: none; }
+#game-screen.daily-mode .board-frame {
+  border-radius: 9px;
+  background: #090e18;
+  box-shadow: 0 0 0 6px #090e18;
+}
+#game-screen.daily-mode .board-frame:not(.combo-fever)::after { content: none; }
 #game-screen.daily-mode .board-inner {
-  border-radius: 26px;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(64, 112, 224, 0.30) 0%, rgba(18, 38, 96, 0.22) 46%, rgba(6, 12, 34, 0.46) 100%);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(245, 194, 73, 0.34),
-    inset 0 0 42px rgba(4, 10, 30, 0.55),
-    0 18px 40px rgba(2, 6, 20, 0.5);
+  border-radius: 9px;
 }
-#game-screen.daily-mode .board-frame::after {
-  box-shadow: 0 0 26px 2px rgba(86, 132, 255, 0.34);
-}
-#game-screen.daily-mode .board-plinth {
-  background: linear-gradient(180deg, #24408C 0%, #172C68 55%, #0C1A42 100%);
-  border-color: rgba(245, 194, 73, 0.6);
+#game-screen.daily-mode .vault-bezel {
+  display: block;
+  position: absolute;
+  inset: -6px;
+  z-index: 5;
+  border-radius: 13px;
+  pointer-events: none;
   box-shadow:
-    0 4px 0 #060d26,
-    0 8px 14px rgba(2, 6, 20, 0.5),
-    inset 0 1px 0 rgba(255, 240, 198, 0.32);
+    inset 0 4px 8px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1.5px #46546f,
+    0 -1px 0 1.5px #05080f,
+    0 1.5px 0 1.5px rgba(214, 228, 250, 0.3);
 }
 
 /* ================================================================
@@ -143,125 +276,102 @@
 }
 
 /* ================================================================
-   4. OBJECTIVE CARD — familiar 3 slot groups + compact meta strip
+   4. LCD CODE SCREEN — dark smoked glass with the 3 code wells
    ================================================================ */
 .daily-obj-meta { display: none; }
 
 #game-screen.daily-mode .objective-card {
-  padding: 7px 11px 9px;
-  border: 2px solid #F5C249;
-  border-radius: 18px;
-  gap: 5px;
-  /* هم‌خانواده با لوح هدفِ معمولی: لاجوردیِ شفاف (۰٫۲۴–۰٫۳۸) + blur پنج‌پیکسلی؛
-     برقِ مورب از ::beforeِ game.css می‌آید */
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 8px 9px;
+  gap: 8px;
+  border: 2px solid #0a0f19;
+  border-radius: 10px;
   background:
-    linear-gradient(168deg,
-      rgba(14, 26, 58, 0.24) 0%,
-      rgba(12, 22, 50, 0.30) 26%,
-      rgba(10, 18, 44, 0.38) 55%,
-      rgba(11, 20, 48, 0.34) 78%,
-      rgba(14, 26, 58, 0.28) 100%);
+    repeating-linear-gradient(180deg, rgba(120, 190, 220, 0.028) 0 1px, transparent 1px 3px),
+    #060d18;
   box-shadow:
-    0 5px 0 #3E2A06,
-    0 12px 26px rgba(2, 6, 20, 0.62),
-    0 0 0 1px rgba(255, 240, 175, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 0 18px rgba(255, 245, 220, 0.08),
-    inset 0 -1px 0 rgba(255, 215, 130, 0.22);
-  -webkit-backdrop-filter: blur(5px) saturate(125%);
-  backdrop-filter: blur(5px) saturate(125%);
+    inset 0 4px 12px rgba(0, 0, 0, 0.85),
+    0 0 0 1.5px #46546f,
+    0 1.5px 0 1.5px rgba(214, 228, 250, 0.3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-#game-screen.daily-mode .objective-card::after { display: none; }
-#game-screen.daily-mode .objective-card > .obj-topline { display: none; }
+/* top-left glass reflection */
+#game-screen.daily-mode .objective-card::before {
+  background: linear-gradient(142deg, rgba(196, 222, 255, 0.15) 0%, rgba(196, 222, 255, 0.05) 27%, transparent 27.5%);
+}
+#game-screen.daily-mode .objective-card::after,
+#game-screen.daily-mode .objective-card > :is(.obj-topline, .obj-filigree, .obj-corner, .obj-clasp, .obj-spark) { display: none; }
+
+/* status row: LEDs · moves · diamond goal */
 #game-screen.daily-mode #dailyObjectiveMeta {
+  order: -1;
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  min-height: 26px;
-  direction: ltr;   /* physical left = moves pill, physical right = medal + found */
+  min-height: 24px;
+  padding: 0 2px 7px;
+  border-bottom: 1px solid rgba(94, 164, 176, 0.22);
+  direction: ltr;
+}
+.vault-leds {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 3px;
 }
 
-/* Bold, high-contrast Moves Left Pill */
-.dom-moves-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 3px 12px 4px;
-  border-radius: 999px;
-  direction: rtl;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1.2;
-  color: #0B1C48;
-  white-space: nowrap;
-  background: linear-gradient(180deg, #FFE678 0%, #F5B019 55%, #C97306 100%);
-  border: 1.5px solid #FFF4B8;
-  box-shadow: 0 2px 0 #663502, inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-}
-.dom-moves-pill b {
-  font-size: 16px;
-  font-weight: 900;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.dom-moves-pill.is-amber {
-  color: #2A1503;
-  background: linear-gradient(180deg, #FFD27A 0%, #F59E0B 55%, #B45309 100%);
-  border-color: #FFF1C4;
-  box-shadow: 0 2px 0 #6B3204, 0 0 12px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-.dom-moves-pill.is-ruby {
-  color: #FFF5F7;
-  background: linear-gradient(180deg, #FF9AA8 0%, #E11D48 55%, #881337 100%);
-  border-color: #FFE1E7;
-  box-shadow: 0 2px 0 #5C0A1F, 0 0 14px rgba(244, 63, 94, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  text-shadow: 0 1px 1px rgba(60, 6, 20, 0.7);
-}
-
-/* Live Target Medal Pill + found count */
+.dom-moves-pill,
 .dom-pace-pill {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 5px;
   direction: rtl;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1.2;
-  color: #FFF6D8;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  background: linear-gradient(180deg, rgba(7, 16, 44, 0.9) 0%, rgba(14, 30, 74, 0.84) 100%);
-  border: 1.5px solid rgba(245, 194, 73, 0.62);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 240, 175, 0.2);
+  background: rgba(94, 164, 176, 0.08);
+  border: 1px solid rgba(94, 164, 176, 0.32);
 }
+.dom-moves-pill {
+  color: #FFD978;
+  text-shadow: 0 0 7px rgba(255, 196, 60, 0.55);
+}
+.dom-moves-pill b { font-size: 13px; font-weight: 900; line-height: 1.2; }
+#game-screen.daily-mode .dom-moves-pill { margin: 0 0 0 auto; }
+.dom-moves-pill.is-amber { color: #FBBF24; border-color: rgba(245, 158, 11, 0.75); background: rgba(245, 158, 11, 0.16); }
+.dom-moves-pill.is-ruby {
+  color: #FF8A9B;
+  border-color: rgba(244, 63, 94, 0.8);
+  background: rgba(244, 63, 94, 0.16);
+  text-shadow: 0 0 8px rgba(244, 63, 94, 0.75);
+}
+
+.dom-pace-pill { color: #D7E6F5; }
 .dom-pace-icon {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
 }
-.dom-pace-icon svg { width: 16px; height: 16px; display: block; }
+.dom-pace-icon svg { width: 13px; height: 13px; display: block; }
 .dom-pace-text { color: #FFE49A; }
-.dom-pace-pill[data-medal="diamond"] {
-  border-color: rgba(127, 234, 255, 0.8);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(80, 220, 240, 0.35);
-}
+.dom-pace-pill[data-medal="diamond"] { border-color: rgba(127, 234, 255, 0.55); }
 .dom-pace-pill[data-medal="diamond"] .dom-pace-text { color: #BFF7FF; }
 .dom-pace-pill[data-medal="silver"] .dom-pace-text { color: #E8EFFC; }
-.dom-pace-sep { color: rgba(255, 226, 138, 0.55); font-style: normal; }
-.dom-found-count {
-  font-variant-numeric: tabular-nums;
-  color: #FFFDF2;
-  padding-inline-start: 1px;
-}
+.dom-pace-sep { color: rgba(148, 190, 210, 0.6); font-style: normal; }
+.dom-found-count { color: #FFFDF2; }
 
 /* شناور «+۱ الماس» کنار نوار چالش شبانه — کاملاً خارج از جریان چیدمان */
 .diamond-jewel-pop {
@@ -302,93 +412,89 @@
   100% { opacity: 0; transform: translateY(-18px) scale(0.94); }
 }
 
-/* Night harmony for the familiar word slot groups (gleaming gold when filled) */
-#game-screen.daily-mode .obj-slots { gap: 6px 7px; }
+/* Recessed digital code wells (glowing gold / emerald when solved) */
+#game-screen.daily-mode .obj-slots { gap: 6px 8px; }
 #game-screen.daily-mode .obj-word {
-  background: rgba(6, 14, 44, 0.62);
-  border-color: rgba(245, 194, 73, 0.42);
-  box-shadow: inset 0 1px 3px rgba(2, 6, 20, 0.55);
+  padding: 2px;
+  gap: 3px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 #game-screen.daily-mode .obj-slot {
-  background: linear-gradient(180deg, rgba(255, 248, 225, 0.14) 0%, rgba(255, 232, 175, 0.06) 100%);
-  border-color: rgba(245, 194, 73, 0.5);
-  /* سایه‌ی بیرونیِ ظریف: خانه‌ی شفاف روی شیشه‌ی روشن‌تر خوانا می‌ماند */
-  box-shadow: 0 2px 6px rgba(2, 6, 20, 0.28), inset 0 2px 5px rgba(2, 6, 20, 0.55);
+  width: clamp(22px, 6.6vw, 28px);
+  height: clamp(25px, 7.4vw, 31px);
+  border-radius: 4px;
+  background: #020710;
+  border: 1px solid rgba(94, 164, 176, 0.45);
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(140, 200, 220, 0.12);
 }
 #game-screen.daily-mode .obj-slot.is-filled {
   color: #2A1503;
   background: linear-gradient(180deg, #FFF0A8 0%, #F2B43B 55%, #C9800F 100%);
-  border: 1.5px solid #FFF6D0;
-  box-shadow: 0 3px 0 #7E4B08, 0 0 10px rgba(255, 214, 102, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  border: 1px solid #FFF6D0;
+  box-shadow: 0 0 10px rgba(255, 206, 84, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 #game-screen.daily-mode .obj-word.is-done {
-  background: linear-gradient(180deg, rgba(47, 224, 158, 0.24) 0%, rgba(245, 194, 73, 0.2) 100%);
-  border-color: rgba(110, 231, 183, 0.75);
-  box-shadow: 0 0 14px rgba(47, 224, 158, 0.32);
+  border-color: rgba(16, 185, 129, 0.75);
+  background: rgba(16, 185, 129, 0.14);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
 }
 
 /* ================================================================
-   5. BOTTOM 12-MOVE JEWEL TRACK — replaces the power-up dock
+   5. LOWER STEEL DECK — move dots + micro-label on the right;
+      left/center stay clear for the Phase 3 handle
    ================================================================ */
 #dailyMoveTrack { display: none; }
 #game-screen.daily-mode .power-dock {
-  grid-template-columns: 1fr;
-  gap: 0;
-  padding: 0 10px calc(8px + env(safe-area-inset-bottom));
+  display: block;
+  padding: 0;
 }
 #game-screen.daily-mode .power-dock .power-btn { display: none; }
 #game-screen.daily-mode #dailyMoveTrack {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;   /* rtl: physical right */
   justify-content: center;
-  gap: 5px;
-  width: 100%;
-  min-width: 0;
-  padding: 8px 12px 7px;
-  border-radius: 16px;
+  gap: 7px;
+  height: 56px;
+  padding: 0 14px;
+  border-radius: 7px;
   direction: rtl;
   background:
-    radial-gradient(110% 100% at 50% 0%, rgba(245, 194, 73, 0.08) 0%, rgba(245, 194, 73, 0) 55%),
-    linear-gradient(180deg, rgba(5, 11, 34, 0.92) 0%, rgba(9, 20, 54, 0.86) 100%);
-  border: 1.5px solid rgba(245, 194, 73, 0.46);
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #35425c 0%, #222d43 45%, #182133 100%);
   box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.62),
-    0 3px 0 rgba(3, 7, 22, 0.55),
-    inset 0 -1px 0 rgba(255, 240, 168, 0.12);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 1px #080d17;
 }
 .dmj-jewels {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  width: 100%;
+  gap: 3px;
   direction: ltr;
 }
 .dmj-pip {
-  flex: 1 1 0;
-  height: 16px;
-  max-width: 20px;
-  min-width: 0;
-  border-radius: 6px;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   box-sizing: border-box;
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 .dmj-pip.is-empty {
-  background: rgba(4, 9, 26, 0.72);
-  border: 1px solid rgba(120, 145, 210, 0.22);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  background: #070c16;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .dmj-pip.is-step {
   background: linear-gradient(180deg, #A9C7FF 0%, #4B78D8 52%, #244AA2 100%);
-  border: 1px solid #D4E6FF;
-  box-shadow: 0 1px 0 #0A1A48, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px #0A1A48;
 }
 .dmj-pip.is-hit {
-  background: linear-gradient(180deg, #7BFAD0 0%, #22C98D 52%, #0A7E57 100%);
-  border: 1px solid #C4FFEA;
-  box-shadow: 0 1px 0 #05402C, 0 0 10px rgba(47, 224, 158, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: linear-gradient(180deg, #7BFAD0 0%, #10b981 52%, #0A7E57 100%);
+  box-shadow: 0 0 7px rgba(16, 185, 129, 0.85);
 }
 .dmj-pip.is-latest.is-hit { animation: dmjEmeraldPop 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 .dmj-pip.is-latest.is-step { animation: dmjStepPop 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -403,11 +509,12 @@
   100% { transform: scale(1); }
 }
 .dmj-micro-label {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.2px;
-  color: rgba(255, 232, 168, 0.82);
-  text-shadow: 0 1px 2px rgba(2, 6, 20, 0.8);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #AEBDD6;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.1);   /* etched */
 }
 
 /* ================================================================
@@ -1259,14 +1366,6 @@
 @media (max-height: 640px) {
   #game-screen.daily-mode .hud-top { min-height: 48px; padding: 5px 10px; }
   #game-screen.daily-mode #dailyHeaderPill { height: 32px; font-size: 12px; }
-  #game-screen.daily-mode .objective-card { padding: 6px 10px 7px; gap: 4px; }
-  #game-screen.daily-mode #dailyObjectiveMeta { min-height: 24px; }
-  .dom-moves-pill { padding: 2px 10px 3px; font-size: 10px; }
-  .dom-moves-pill b { font-size: 14.5px; }
-  .dom-pace-pill { padding: 2px 9px; font-size: 10px; }
-  #game-screen.daily-mode .power-dock { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
-  #game-screen.daily-mode #dailyMoveTrack { padding: 6px 10px 6px; gap: 4px; }
-  .dmj-pip { height: 14px; }
   #dailyModal .daily-card { gap: 8px; padding: 12px 14px 14px; }
   #dailyModal .dmn-head { gap: 4px; padding-top: 1px; }
   #dailyModal .dmn-crest { width: 52px; height: 52px; }
@@ -1293,16 +1392,16 @@
 }
 @media (max-width: 380px) {
   #game-screen.daily-mode #dailyHeaderPill { padding: 0 11px; font-size: 12px; gap: 5px; }
-  .dom-moves-pill { padding: 2px 9px 3px; }
-  .dom-pace-pill { gap: 4px; padding: 2px 8px; }
-  .dom-pace-icon svg { width: 14px; height: 14px; }
-  .dmj-jewels { gap: 3px; }
-  .dmj-pip { height: 14px; border-radius: 5px; }
+  .dom-moves-pill, .dom-pace-pill { padding: 2px 6px; }
 }
 @media (max-width: 350px) {
   #game-screen.daily-mode #dailyHeaderPill { font-size: 11px; padding: 0 9px; }
-  .dom-moves-pill b { font-size: 13.5px; }
-  .dom-pace-pill { font-size: 9.5px; }
+  .dom-moves-pill b { font-size: 12px; }
+  .dom-moves-pill, .dom-pace-pill { font-size: 9.5px; }
+  .vault-leds { gap: 6px; padding-inline: 2px; }
+  #game-screen.daily-mode #dailyObjectiveMeta { gap: 3px; padding-inline: 0; }
+  .vault-foot { width: 46px; }
+  #game-screen.daily-mode .dmj-micro-label { font-size: 8.5px; }
   #dailyModal .daily-card { padding-inline: 12px; }
   #dailyModal .dmn-head { padding-inline: 38px; }
   #dailyModal .dmn-metric-label { font-size: 8.5px; }
