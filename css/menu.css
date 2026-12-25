@@ -8,7 +8,7 @@
  *  (portrait + era medallion + LTR forged-gold progress bar + LTR pagination
  *  row with flanking arrows) · action dock (stage-picker pill +
  *  minimalist single-row tactile 24K-gold CTA) · carved lapis-obsidian
- *  pedestal dock with pop-out turquoise hero tab · Persian royal mosaic
+ *  pedestal dock with flush turquoise hero tab · Persian royal mosaic
  *  stage modal (5×4 lapis/gold/turquoise tile grid, single-chapter, slim
  *  gold progress bar, chest milestone tiles) · hall of kings modal.
  *  The active chapter's 20 stages live in the single-screen mosaic grid
@@ -1129,10 +1129,11 @@
 .play-cta [hidden] { display: none; }
 
 /* ================================================================
-   MENU — SCULPTED TEMPLE PEDESTAL DOCK (carved lapis & forged gold)
-   سکوی معبد لاجورد-آبید و زر چکش‌خورده: قرنیز طلایی ضخیم، نوار خط میخی حکاکی‌شده
-   روی لبه‌ی بالایی، جداکننده‌های عمودی زرین میان تب‌ها و تب مرکزیِ برجسته‌ی
-   فیروزه‌ای (تالار پادشاهان) که از لبه‌ی بالایی داک بیرون می‌زند.
+   MENU — ROYAL SAPPHIRE & GOLD NAVIGATION DOCK (فروشگاه | تالار پادشاهان | تنظیمات)
+   قاب یاقوت‌-لاجوردی نیمه‌شب با حاشیه‌ی زر عتیقه‌ی ۲px؛ شبکه‌ی متقارن
+   1fr/1.28fr/1fr با پدینگ یکنواخت ۶px تا تب مرکزی دقیقاً هم‌خلوص بالا و
+   پایین داشته باشد (بدون پاپ-آوت و بدون نوار نقطه‌ای لبه‌ی بالا).
+   فقط transform روی GPU متحرک است: بدون blur/filter/سایه‌ی متحرک.
    ================================================================ */
 .menu-dock {
   position: relative;
@@ -1144,100 +1145,79 @@
   flex-shrink: 0;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: start;
-  gap: 4px;
-  padding: 8px 6px 6px;
-  border-radius: 20px 20px 14px 14px;
-  background: linear-gradient(180deg, #162B63 0%, #0A1536 65%, #060D24 100%);
-  border: 2.5px solid #F5C249;
+  grid-template-columns: 1fr 1.28fr 1fr;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #132554 0%, #09132e 100%);
+  border: 2px solid #C9A44C;
   box-shadow:
-    0 -4px 18px rgba(4, 9, 26, 0.45),
-    0 4px 0 #5C3808,
-    inset 0 1px 0 #FFF0A6,
-    inset 0 0 0 1px rgba(245, 194, 73, 0.22);
-}
-/* نوار خط میخی حکاکی‌شده روی قرنیز بالایی سکوی معبد */
-.menu-dock::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 16px;
-  right: 16px;
-  height: 4px;
-  z-index: 0;
-  pointer-events: none;
-  border-radius: 999px;
-  opacity: 0.45;
-  background: repeating-linear-gradient(90deg, rgba(255, 226, 138, 0.9) 0 3px, transparent 3px 10px);
+    0 10px 24px rgba(3, 6, 18, 0.45),
+    0 3px 0 rgba(38, 24, 4, 0.55),
+    inset 0 1px 0 rgba(255, 224, 150, 0.22);
 }
 .dock-tab {
   position: relative;
   z-index: 1;
-  height: 52px;
-  border-radius: 14px;
-  border: 2px solid transparent;
+  min-width: 0;
+  min-height: 66px;
+  box-sizing: border-box;
+  padding: 8px 6px 9px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(214, 226, 245, 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: rgba(255, 246, 220, 0.92);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 55%);
-  text-shadow: 0 1px 2px rgba(5, 10, 28, 0.7);
-  transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease;
+  justify-content: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #D6E2F5;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(3, 8, 24, 0.20) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
 }
-/* جداکننده‌ی عمودی طلاییِ خوشه‌کاری‌شده میان تب‌ها */
-.dock-tab:not(:first-child)::before {
-  content: '';
-  position: absolute;
-  top: 20%;
-  bottom: 20%;
-  inset-inline-start: -2px;
-  width: 1px;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, rgba(245, 194, 73, 0.65) 50%, transparent 100%);
-}
+/* سکوی یکسانِ نشان‌ها: هر سه svg دقیقاً ۲۹px و از یک خط افقی آغاز می‌شوند */
 .dock-tab svg {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  display: block;
 }
-.dock-tab:active { transform: scale(0.94); }
+.dock-tab span {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.dock-tab:active { transform: translateY(1px) scale(0.97); }
 .dock-tab:focus-visible {
   outline: 2px solid #F7C952;
   outline-offset: 2px;
 }
-/* تب قهرمان (تالار پادشاهان): طاقچه‌ی سلطنتی فیروزه و زر که از لبه‌ی بالایی
-   سکو بیرون زده است — پاپ-آوت واقعی با translateY(-7px) */
+/* تب قهرمان (تالار پادشاهان): هم‌تراز و هم‌خلوص با کناره‌ها، فیروزه‌ی شاهی
+   عمیق با هاله‌ی نور زرین نرم پشت تاج (گرادیان شعاعی خالص، بدون فیلتر) */
 .dock-tab--hero,
 .dock-tab.is-active {
   z-index: 3;
-  height: 56px;
-  transform: translateY(-7px);
-  color: #FFFBEA;
-  background: linear-gradient(180deg, #1ED4C8 0%, #0C8A82 60%, #075955 100%);
-  border: 2px solid #FFE28A;
-  border-radius: 16px;
-  box-shadow:
-    0 4px 0 #043B38,
-    0 6px 14px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.3);
-  text-shadow: 0 1px 0 #043B38, 0 2px 4px rgba(0, 0, 0, 0.35);
-}
-.dock-tab--hero svg,
-.dock-tab.is-active svg {
-  width: 30px;
-  height: 30px;
+  border-radius: 17px;
+  border: 1.5px solid #DCB15E;
+  color: #FFF8E8;
+  font-size: 13px;
+  font-weight: 800;
+  background:
+    radial-gradient(circle at 50% 33%, rgba(255, 214, 120, 0.38) 0%, rgba(255, 214, 120, 0.12) 38%, rgba(255, 214, 120, 0) 68%),
+    linear-gradient(180deg, #148D8F 0%, #0A6069 58%, #06414D 100%);
+  box-shadow: 0 3px 0 #042B35, inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  text-shadow: 0 1px 2px rgba(2, 32, 38, 0.65);
 }
 .dock-tab--hero:active,
 .dock-tab.is-active:active {
-  transform: translateY(-7px) scale(0.94);
+  transform: translateY(1px) scale(0.97);
 }
 
 /* ================================================================
@@ -2078,10 +2058,13 @@
   .stage-pill { margin-top: 2px; padding: 4px 13px; }
   .era-nav-row { margin-top: 3px; margin-bottom: 8px; }
   .menu-actions { gap: 6px; min-height: 54px; padding-bottom: 2px; margin-bottom: 0; }
-  .menu-dock { gap: 3px; padding: 6px 5px 3px; }
-  .dock-tab { height: 44px; gap: 1px; }
+  /* داک در نماهای کوتاه قد می‌کشد اما به سمت بالا رشد می‌کند (margin-top منفی
+     فقط فضای خالی زیر CTA را مصرف می‌کند) تا لبه‌ی پایینی روی صفحه بماند */
+  .menu-dock { gap: 5px; padding: 5px; margin-top: -12px; }
+  .dock-tab { min-height: 62px; padding: 7px 5px 8px; gap: 3px; font-size: 11.5px; }
+  .dock-tab svg { width: 27px; height: 27px; flex-basis: 27px; }
   .dock-tab--hero,
-  .dock-tab.is-active { height: 48px; }
+  .dock-tab.is-active { font-size: 12.5px; }
 }
 @media (max-height: 680px) {
   #menu-screen {
@@ -2128,13 +2111,11 @@
   .stage-pill { margin-top: 0; padding: 3px 12px; }
   .era-nav-row { margin-top: 2px; margin-bottom: 7px; }
   .menu-actions { gap: 5px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
-  .menu-dock { gap: 2px; padding: 5px 5px 3px; }
-  .dock-tab { height: 42px; gap: 1px; font-size: 10px; }
-  .dock-tab svg { width: 24px; height: 24px; }
+  .menu-dock { gap: 5px; padding: 5px; margin-top: -18px; }
+  .dock-tab { min-height: 60px; padding: 7px 4px 8px; gap: 3px; font-size: 11px; }
+  .dock-tab svg { width: 26px; height: 26px; flex-basis: 26px; }
   .dock-tab--hero,
-  .dock-tab.is-active { height: 46px; }
-  .dock-tab--hero svg,
-  .dock-tab.is-active svg { width: 28px; height: 28px; }
+  .dock-tab.is-active { font-size: 12px; }
 }
 @media (max-height: 600px) {
   #menu-screen {
@@ -2186,13 +2167,11 @@
   .era-nav-row { margin-top: 2px; margin-bottom: 4px; }
   .era-nav { width: 28px; height: 28px; flex-basis: 28px; }
   .menu-actions { gap: 4px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
-  .menu-dock { gap: 2px; padding: 4px 4px 2px; }
-  .dock-tab { height: 40px; gap: 1px; font-size: 10px; }
-  .dock-tab svg { width: 22px; height: 22px; }
+  .menu-dock { gap: 4px; padding: 5px; margin-top: -18px; }
+  .dock-tab { min-height: 58px; padding: 6px 4px 7px; gap: 3px; font-size: 11px; }
+  .dock-tab svg { width: 24px; height: 24px; flex-basis: 24px; }
   .dock-tab--hero,
-  .dock-tab.is-active { height: 44px; }
-  .dock-tab--hero svg,
-  .dock-tab.is-active svg { width: 26px; height: 26px; }
+  .dock-tab.is-active { font-size: 11.5px; }
 }
 @media (max-width: 370px) {
   .menu-top { padding-left: 10px; padding-right: 10px; gap: 6px; }
@@ -2208,13 +2187,15 @@
   .era-nav-row { gap: 8px; }
   .era-dots { gap: 5px; }
   .stage-pill { padding-inline: 11px; font-size: 10.5px; }
-  .menu-dock { gap: 2px; padding-left: 3px; padding-right: 3px; }
+  .menu-dock { gap: 4px; padding-left: 5px; padding-right: 5px; }
   .dock-tab {
     min-width: 0;
-    padding-left: 2px;
-    padding-right: 2px;
-    font-size: 9.5px;
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 10.5px;
   }
+  .dock-tab--hero,
+  .dock-tab.is-active { font-size: 11.5px; }
   .dock-tab span { display: block; max-width: 100%; white-space: nowrap; }
 }
 @media (max-height: 520px) {
