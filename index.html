@@ -1724,11 +1724,16 @@
     <!-- STAGE TABLET MODAL — موزاییک سلطنتی ۵×۴: ۲۰ مرحله‌ی فصل انتخاب‌شده روی #menu-screen -->
     <div id="stageModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="stageModalTitle">
       <div class="q-card stage-card">
-        <!-- سربرگ فشرده: عنوان فصل در مرکز، زیرعنوان دوران، دکمه‌ی گرد بستن در چپ بالا -->
+        <!-- سربرگ: نشان خط–گوهر–خط، عنوان فصل در مرکز، زیرعنوان دوران در قرص فصل، دکمه‌ی گرد بستن در چپ بالا -->
         <header class="q-head stage-head">
           <button class="q-close stage-close" type="button" data-close aria-label="بستن">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
           </button>
+          <div class="stage-crest" aria-hidden="true">
+            <span class="stage-crest-line"></span>
+            <span class="stage-crest-gem"></span>
+            <span class="stage-crest-line"></span>
+          </div>
           <div class="stage-head-titles">
             <h3 id="stageModalTitle" class="q-title">سفرنامه و مراحل</h3>
             <span id="stageModalSub" class="stage-era-sub">فصل اول</span>
@@ -1741,6 +1746,13 @@
           <div id="stageProgressBar" class="stage-progress-track" role="progressbar" aria-label="پیشرفت فصل" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
             <i id="stageProgressFill"></i>
           </div>
+        </div>
+
+        <!-- راهنمای حالت کاشی‌ها: تکمیل‌شده / مرحلهٔ جاری / صندوقچهٔ جایزه -->
+        <div class="stage-legend" role="group" aria-label="راهنمای کاشی‌ها">
+          <span class="stage-legend-item is-done"><i aria-hidden="true"></i>تکمیل‌شده</span>
+          <span class="stage-legend-item is-current"><i aria-hidden="true"></i>مرحلهٔ جاری</span>
+          <span class="stage-legend-item is-chest"><i aria-hidden="true"></i>صندوقچهٔ جایزه</span>
         </div>
 
         <!-- شبکه‌ی موزاییک ۵×۴ مراحل فصل فعال (راست‌به‌چپ) -->
