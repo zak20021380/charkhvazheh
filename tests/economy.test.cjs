@@ -879,9 +879,83 @@ test('recentTargetWords is a persisted 45-word FIFO cooldown used by buildLevelB
 });
 
 test('post-refill scramble scales by campaign level, avoids pre-formed targets, and keeps daily 1-shift', () => {
-  const refillAt = (level, nonce) => game().json(`(() => {
+  const campaign = game();
+  const refillAt = (level, nonce, quiet = false, clearedRows = 2, found = 0) => campaign.json(`(() => {
     buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
     loadLevel(${level}, ${nonce});
+    Math.random = createRng('refill:${level}:${nonce}:${quiet}:${clearedRows}:${found}');
+    state.foundTargets = new Set(state.targetWords.slice(0, ${found}));
+    state.claimedWords = new Set(state.foundTargets);
+    const N = gridSize;
+    const base = emptyCellMatrix(N), newSlots = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const letter = state.grid[r][c].letter;
+      if (r < ${clearedRows}) newSlots.push({ r, c });
+      else base[r][c] = { letter, isTarget: false };
+    }
+    const baseBefore = JSON.stringify(base);
+    let planned;
+    try { planned = planSolvableRefill(base, newSlots, ${quiet}); }
+    catch (err) { throw new Error('level ${level}, nonce ${nonce}, quiet ${quiet}: ' + state.targetWords.join(',') + ': ' + err.message); }
+    const moves = lastRefillScrambleMoves;
+    const solved = cloneCells(planned);
+    for (let i = moves.length - 1; i >= 0; i--) {
+      const m = moves[i];
+      shiftCells(solved, m.axis, m.index, (N - (m.steps % N)) % N);
+    }
+    const remaining = state.targetWords.filter(w => !state.foundTargets.has(w));
+    const planted = remaining.filter(word => solved.some(row => rowHasDetectableWord(row, word)));
+    const needs = targetWordLetterNeeds(state.targetWords);
+    const counts = {};
+    planned.forEach(row => row.forEach(cell => { counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
+    return {
+      N, desired: refillScrambleShiftCount(), moves,
+      axes: moves.map(m => m.axis[0]).join(''),
+      planted: planted.length, unchangedBase: baseBefore === JSON.stringify(base),
+      full: planned.every(row => row.length === N && row.every(cell => !!cell.letter)),
+      preformed: Array.from(preformedWords(planned, N, new Set(state.targetWords))),
+      automatic: scanLetterMatrix(cellsToLetterMatrix(planned)).map(match => match.word),
+      capBad: N === 4 || N === 5
+        ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs)) : [],
+      solvable: solved.every((row, r) => row.every((cell, c) => !cell.isTarget ||
+        scanLetterMatrix(cellsToLetterMatrix(solved)).some(match => remaining.includes(match.word) &&
+          match.cells.some(pos => pos.r === r && pos.c === c))))
+    };
+  })()`);
+
+  for (let level = 1; level <= 120; level++) {
+    const expected = level <= 21 || (level >= 41 && level <= 42) ? 1
+      : level >= 65 && level % 5 === 0 ? 3 : 2;
+    for (const [nonce, quiet, rows, found] of [[3, false, 2, 0], [7, true, 1, 0], [11, false, 4, 1]]) {
+      const r = refillAt(level, nonce, quiet, rows, found);
+      const label = `level ${level}, nonce ${nonce}, quiet ${quiet}`;
+      assert.equal(r.desired, expected, `${label} shift count`);
+      assert.equal(r.moves.length, expected, `${label} total campaign budget`);
+      assert.ok(r.planted > 0, `${label} plants remaining words`);
+      assert.equal(r.full && r.unchangedBase, true, `${label} fills board without mutating input`);
+      assert.deepEqual(r.preformed, [], `${label} zero pre-formed targets`);
+      assert.deepEqual(r.automatic, [], `${label} zero automatic dictionary matches`);
+      assert.deepEqual(r.capBad, [], `${label} preserves letter cap`);
+      assert.equal(r.solvable, true, `${label} inverse solves all planted words`);
+      assert.equal(r.axes, expected === 1 ? 'C' : expected === 2 ? 'CR' : 'CRC',
+        `${label} shared-column alternating scramble`);
+      assert.ok(r.moves.every(move => move.steps > 0 && move.steps < r.N &&
+        move.index >= 0 && move.index < r.N), `${label} valid cyclic moves`);
+    }
+  }
+
+  for (const level of [21, 22, 40, 41, 42, 43, 60, 65, 120]) {
+    const dailyCount = game();
+    dailyCount.run(`dailyRuntime.active = true; state.level = ${level};`);
+    assert.equal(dailyCount.run('refillScrambleShiftCount()'), 1, `daily level ${level} short circuit`);
+  }
+
+  const dailyGame = game();
+  dailyGame.run('dailyRuntime.active = true; state.level = 35;');
+  const daily = dailyGame.json(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    loadLevel(35, 3);
+    Math.random = createRng('daily-refill-regression');
     const N = gridSize;
     const base = emptyCellMatrix(N), newSlots = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -890,62 +964,56 @@ test('post-refill scramble scales by campaign level, avoids pre-formed targets, 
       else base[r][c] = { letter, isTarget: false };
     }
     const planned = planSolvableRefill(base, newSlots, false);
-    const moves = lastRefillScrambleMoves;
+    const moves = lastRefillScrambleMoves.slice();
+    Math.random = createRng('daily-refill-regression');
+    const repeated = planSolvableRefill(base, newSlots, false);
+    const planted = Math.min(state.targetWords.length, N);
     const solved = cloneCells(planned);
     for (let i = moves.length - 1; i >= 0; i--) {
       const m = moves[i];
-      shiftCells(solved, m.axis, m.index, (N - (m.steps % N)) % N);
+      shiftCells(solved, m.axis, m.index, N - m.steps);
     }
-    const remaining = state.targetWords.filter(w => !state.foundTargets.has(w));
-    const planted = remaining.slice(0, Math.min(remaining.length, N));
-    const needs = targetWordLetterNeeds(state.targetWords);
-    const counts = {};
-    planned.forEach(row => row.forEach(cell => { counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
-    return {
-      N, desired: refillScrambleShiftCount(), moves,
+    return { perTarget: moves.length / planted,
       axes: moves.map(m => m.axis[0]).join(''),
-      perTarget: moves.length / Math.max(1, planted.length),
-      preformed: Array.from(preformedWords(planned, N, new Set(state.targetWords))),
-      capBad: N === 4
-        ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs)) : [],
-      solvable: planted.every(w => solved.some(row => rowHasDetectableWord(row, w)))
-    };
-  })()`);
-
-  for (const [level, expected] of [[10, 1], [20, 2], [41, 2], [45, 3]]) {
-    const r = refillAt(level, 3);
-    assert.equal(r.desired, expected, `level ${level} shift count`);
-    assert.equal(r.perTarget, expected, `level ${level} shifts per replanted target`);
-    assert.deepEqual(r.preformed, [], `level ${level} settled board has zero pre-formed targets`);
-    assert.deepEqual(r.capBad, [], `level ${level} preserves the 4×4 letter cap`);
-    assert.equal(r.solvable, true, `level ${level} planted words stay solvable`);
-    if (expected >= 2) {
-      assert.equal(r.axes.includes('R') && r.axes.includes('C') && !/(.)\1/.test(r.axes),
-        true, `level ${level} uses alternating axes`);
-    } else {
-      assert.equal(r.axes, 'R'.repeat(r.moves.length), `level ${level} keeps 1 cyclic row shift`);
-    }
-  }
-
-  const dailyGame = game();
-  dailyGame.run('dailyRuntime.active = true; state.level = 35;');
-  const daily = dailyGame.json(`(() => {
-    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
-    loadLevel(35, 3);
-    const N = gridSize;
-    const base = emptyCellMatrix(N), newSlots = [];
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      const letter = state.grid[r][c].letter;
-      if (r < 2) newSlots.push({ r, c });
-      else base[r][c] = { letter, isTarget: false };
-    }
-    planSolvableRefill(base, newSlots, false);
-    const planted = Math.min(state.targetWords.length, N);
-    return { perTarget: lastRefillScrambleMoves.length / planted,
-      axes: lastRefillScrambleMoves.map(m => m.axis[0]).join('') };
+      deterministic: JSON.stringify(planned) === JSON.stringify(repeated) &&
+        JSON.stringify(moves) === JSON.stringify(lastRefillScrambleMoves),
+      solvable: state.targetWords.slice(0, planted).every(word =>
+        solved.some(row => rowHasDetectableWord(row, word))) };
   })()`);
   assert.equal(daily.perTarget, 1, 'daily challenge keeps the original single row shift');
   assert.equal(daily.axes, 'R'.repeat(daily.axes.length));
+  assert.equal(daily.deterministic, true, 'daily refill retains deterministic replay');
+  assert.equal(daily.solvable, true, 'daily inverse solves all planted words');
+});
+
+test('completed-target refills stay full, quiet and capped across campaign levels 1-120', () => {
+  const g = game();
+  for (let level = 1; level <= 120; level++) {
+    const result = g.json(`(() => {
+      buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+      loadLevel(${level}, 5);
+      Math.random = createRng('completed-refill:${level}');
+      state.foundTargets = new Set(state.targetWords);
+      state.claimedWords = new Set(state.targetWords);
+      const N = gridSize, base = emptyCellMatrix(N), slots = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        if (r === 0) slots.push({ r, c });
+        else base[r][c] = { letter: state.grid[r][c].letter, isTarget: false };
+      }
+      const planned = planSolvableRefill(base, slots, ${level % 2 === 0});
+      const needs = targetWordLetterNeeds(state.targetWords), counts = {};
+      planned.forEach(row => row.forEach(cell => { counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
+      return { full: planned.every(row => row.every(cell => !!cell.letter)),
+        moves: lastRefillScrambleMoves,
+        automatic: scanLetterMatrix(cellsToLetterMatrix(planned)).map(match => match.word),
+        capBad: N === 4 || N === 5
+          ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs)) : [] };
+    })()`);
+    assert.equal(result.full, true, `level ${level} final refill is full`);
+    assert.deepEqual(result.moves, [], `level ${level} final refill needs no scramble`);
+    assert.deepEqual(result.automatic, [], `level ${level} final refill has no automatic matches`);
+    assert.deepEqual(result.capBad, [], `level ${level} final refill preserves letter cap`);
+  }
 });
 
 test('objective tray switches to compact mode for 5–6 word and >16-slot stages', () => {

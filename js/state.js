@@ -89,7 +89,7 @@ const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 // ۴.۱ — طرح مرحله: شبکه، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
 //   منحنی سختی «موج اره‌ای» ۵ مرحله‌ای: قله در %۵==۰، نفس‌گیری در %۵==۱
 //   و افزایش تدریجی شمار واژه‌ها از ۲ تا ۶ در هر فصل.
-//   فصل ۱ (۱–۲۰)   ماد: ۳×۳ تا ۱۱ (قله‌ی ۴ واژه‌ای در ۱۰)، آغاز ۴×۴ از ۱۲
+//   فصل ۱ (۱–۲۰)   ماد: ۳×۳ تا ۱۰ (قله‌ی ۴ واژه‌ای)، آغاز نرم ۴×۴ از ۱۱
 //   فصل ۲ (۲۱–۴۰)  هخامنشی: ۴×۴، از ۳ واژه تا نخستین ۵ واژه‌ای در ۳۵
 //   فصل ۳ (۴۱–۶۰)  ساسانی: آغاز ۵×۵ از ۴۱، نخستین واژه‌ی ۵ حرفی در ۴۳
 //   فصل ۴ (۶۱–۸۰)  افشاری: ۵×۵، از ۴ واژه تا نخستین ۶ واژه‌ای در ۷۵
@@ -98,123 +98,74 @@ const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 function getLevelPlan(levelNum) {
   const lv = Math.max(1, Math.floor(levelNum));
 
-  // فصل ۱ — ماد: ۳×۳ تا ۱۱، سپس ۴×۴
-  if (lv <= 11) {
-    if (lv <= 3) return { gridSize: 3, lengths: [3, 3], minShifts: 2, maxShifts: 2 };
-    if (lv === 4) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 2, maxShifts: 2 };
-    if (lv === 5) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 2, maxShifts: 3 };
-    if (lv === 6) return { gridSize: 3, lengths: [3, 3], minShifts: 2, maxShifts: 2 };
-    if (lv <= 9) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 2, maxShifts: 3 };
-    if (lv === 10) return { gridSize: 3, lengths: [3, 3, 3, 3], minShifts: 3, maxShifts: 3 };
-    return { gridSize: 3, lengths: [3, 3, 3], minShifts: 2, maxShifts: 2 };
+  // Dopamine hook, 3×3 graduation, then a velvet bridge to 4×4.
+  if (lv <= 10) {
+    if (lv <= 2) return { gridSize: 3, lengths: [3, 3], minShifts: 1, maxShifts: 1 };
+    if (lv === 3 || lv === 6) return { gridSize: 3, lengths: [3, 3], minShifts: 1, maxShifts: 2 };
+    if (lv === 4) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 1, maxShifts: 2 };
+    if (lv <= 9) return { gridSize: 3, lengths: [3, 3, 3], minShifts: 2, maxShifts: 2 };
+    return { gridSize: 3, lengths: [3, 3, 3, 3], minShifts: 2, maxShifts: 3 };
   }
   if (lv <= 20) {
-    if (lv === 12) return { gridSize: 4, lengths: [3, 4], minShifts: 2, maxShifts: 2 };
-    if (lv === 13) return { gridSize: 4, lengths: [3, 3, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 14) return { gridSize: 4, lengths: [3, 4, 3], minShifts: 2, maxShifts: 3 };
-    if (lv === 15) return { gridSize: 4, lengths: [3, 3, 4, 3], minShifts: 3, maxShifts: 3 };
+    if (lv === 11) return { gridSize: 4, lengths: [3, 3], minShifts: 1, maxShifts: 1 };
+    if (lv === 12) return { gridSize: 4, lengths: [3, 4], minShifts: 1, maxShifts: 1 };
+    if (lv === 13) return { gridSize: 4, lengths: [3, 3, 4], minShifts: 1, maxShifts: 2 };
+    if (lv === 14) return { gridSize: 4, lengths: [3, 4, 3], minShifts: 2, maxShifts: 2 };
+    if (lv === 15) return { gridSize: 4, lengths: [3, 3, 4, 3], minShifts: 2, maxShifts: 2 };
     if (lv === 16) return { gridSize: 4, lengths: [3, 4, 3], minShifts: 2, maxShifts: 2 };
-    if (lv === 17) return { gridSize: 4, lengths: [3, 4, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 18) return { gridSize: 4, lengths: [4, 3, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 19) return { gridSize: 4, lengths: [3, 4, 3, 4], minShifts: 2, maxShifts: 3 };
-    return { gridSize: 4, lengths: [3, 4, 4, 3], minShifts: 3, maxShifts: 3 };
+    if (lv === 17) return { gridSize: 4, lengths: [3, 4, 4], minShifts: 2, maxShifts: 2 };
+    if (lv === 18) return { gridSize: 4, lengths: [4, 3, 4], minShifts: 2, maxShifts: 2 };
+    if (lv === 19) return { gridSize: 4, lengths: [3, 4, 3, 4], minShifts: 2, maxShifts: 2 };
+    return { gridSize: 4, lengths: [3, 4, 4, 3], minShifts: 2, maxShifts: 3 };
   }
 
-  // فصل ۲ — هخامنشی: ۴×۴ طلایی، از ۳ واژه به ۵ واژه
+  // Flow Channel: only the active lever rises within each five-level heartbeat.
   if (lv <= 40) {
-    if (lv === 21) return { gridSize: 4, lengths: [3, 4, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 22) return { gridSize: 4, lengths: [3, 4, 4, 3], minShifts: 3, maxShifts: 4 };
-    if (lv === 23) return { gridSize: 4, lengths: [4, 4, 3, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 24) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 25) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 26) return { gridSize: 4, lengths: [3, 4, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 27) return { gridSize: 4, lengths: [4, 4, 3, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 28) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 29) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 30) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 4, maxShifts: 4 };
-    if (lv === 31) return { gridSize: 4, lengths: [4, 3, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 32) return { gridSize: 4, lengths: [4, 4, 3, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 33) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 34) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 35) return { gridSize: 4, lengths: [3, 4, 4, 3, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 36) return { gridSize: 4, lengths: [4, 4, 4], minShifts: 2, maxShifts: 3 };
-    if (lv === 37) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 38) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 39) return { gridSize: 4, lengths: [4, 4, 4, 4], minShifts: 3, maxShifts: 4 };
-    return { gridSize: 4, lengths: [4, 4, 3, 4, 4], minShifts: 4, maxShifts: 4 };
+    const lengths = lv % 5 === 1
+      ? (lv >= 36 ? [4, 4, 4] : lv >= 31 ? [4, 3, 4] : [3, 4, 4])
+      : lv === 35 ? [3, 4, 4, 3, 4]
+      : lv === 40 ? [4, 4, 3, 4, 4]
+      : lv === 22 ? [3, 4, 4, 3]
+      : lv === 23 ? [4, 4, 3, 4]
+      : [4, 4, 4, 4];
+    const peak = lv === 30 || lv === 40;
+    return { gridSize: 4, lengths, minShifts: peak ? 3 : 2, maxShifts: lv % 5 === 1 ? 2 : 3 };
   }
-
-  // فصل ۳ — ساسانی: آغاز ۵×۵ و پلکان ۵ حرفی‌ها
   if (lv <= 60) {
-    if (lv === 41) return { gridSize: 5, lengths: [4, 4, 4], minShifts: 3, maxShifts: 3 };
-    if (lv === 42) return { gridSize: 5, lengths: [4, 4, 4], minShifts: 3, maxShifts: 3 };
-    if (lv === 43) return { gridSize: 5, lengths: [4, 4, 5], minShifts: 3, maxShifts: 3 };
-    if (lv === 44) return { gridSize: 5, lengths: [3, 4, 4, 5], minShifts: 3, maxShifts: 4 };
-    if (lv === 45) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 46) return { gridSize: 5, lengths: [4, 5, 4], minShifts: 3, maxShifts: 3 };
-    if (lv === 47) return { gridSize: 5, lengths: [4, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 48) return { gridSize: 5, lengths: [4, 5, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 49) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 3, maxShifts: 4 };
-    if (lv === 50) return { gridSize: 5, lengths: [3, 4, 5, 4, 4], minShifts: 4, maxShifts: 5 };
-    if (lv === 51) return { gridSize: 5, lengths: [5, 4, 5], minShifts: 3, maxShifts: 3 };
-    if (lv === 52) return { gridSize: 5, lengths: [4, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 53) return { gridSize: 5, lengths: [4, 5, 4, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 54) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 3, maxShifts: 4 };
-    if (lv === 55) return { gridSize: 5, lengths: [4, 4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 56) return { gridSize: 5, lengths: [4, 5, 4], minShifts: 3, maxShifts: 3 };
-    if (lv === 57) return { gridSize: 5, lengths: [4, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 58) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 3, maxShifts: 4 };
-    if (lv === 59) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 3, maxShifts: 4 };
-    return { gridSize: 5, lengths: [4, 5, 4, 5, 4], minShifts: 4, maxShifts: 5 };
+    const lengths = lv === 41 ? [3, 4, 4]
+      : lv === 42 ? [4, 4, 4]
+      : lv === 43 ? [4, 4, 5]
+      : lv === 44 ? [3, 4, 4, 5]
+      : lv === 45 ? [4, 5, 4, 5]
+      : lv % 5 === 1 ? (lv === 51 ? [5, 4, 5] : [4, 5, 4])
+      : lv === 50 ? [3, 4, 5, 4, 4]
+      : lv === 55 ? [4, 4, 5, 4, 5]
+      : lv === 60 ? [4, 5, 4, 5, 4]
+      : lv % 5 === 2 ? [4, 4, 5, 4]
+      : lv % 5 === 3 && lv < 58 ? [4, 5, 4, 4]
+      : [4, 5, 4, 5];
+    const peak = lv >= 50 && lv % 5 === 0;
+    return { gridSize: 5, lengths, minShifts: lv === 41 ? 1 : peak ? 3 : 2,
+      maxShifts: peak || lv === 45 || (lv >= 46 && lv % 5 !== 1) ? 3 : 2 };
   }
-
-  // فصل ۴ — افشاری: تسلط ۴/۵ حرفی و آغاز ۶ واژه‌ای از ۷۵
   if (lv <= 80) {
-    if (lv === 61) return { gridSize: 5, lengths: [3, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 62) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 63) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 64) return { gridSize: 5, lengths: [4, 4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 65) return { gridSize: 5, lengths: [4, 5, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 66) return { gridSize: 5, lengths: [4, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 67) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 68) return { gridSize: 5, lengths: [4, 4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 69) return { gridSize: 5, lengths: [4, 5, 4, 5, 4], minShifts: 4, maxShifts: 5 };
-    if (lv === 70) return { gridSize: 5, lengths: [5, 4, 5, 4, 5], minShifts: 5, maxShifts: 5 };
-    if (lv === 71) return { gridSize: 5, lengths: [3, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 72) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 73) return { gridSize: 5, lengths: [4, 4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 74) return { gridSize: 5, lengths: [4, 5, 4, 5, 4], minShifts: 4, maxShifts: 5 };
-    if (lv === 75) return { gridSize: 5, lengths: [3, 4, 5, 4, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 76) return { gridSize: 5, lengths: [4, 4, 5, 4], minShifts: 3, maxShifts: 4 };
-    if (lv === 77) return { gridSize: 5, lengths: [4, 4, 5, 4, 5], minShifts: 4, maxShifts: 5 };
-    if (lv === 78) return { gridSize: 5, lengths: [4, 5, 4, 5, 4], minShifts: 4, maxShifts: 5 };
-    if (lv === 79) return { gridSize: 5, lengths: [4, 5, 4, 5, 4], minShifts: 4, maxShifts: 5 };
-    return { gridSize: 5, lengths: [4, 4, 5, 4, 5, 4], minShifts: 5, maxShifts: 5 };
+    const breather = lv % 5 === 1;
+    const peak = lv % 5 === 0;
+    const lengths = breather
+      ? (lv === 61 || lv === 71 ? [3, 4, 5, 4] : [4, 4, 5, 4])
+      : lv === 75 ? [3, 4, 5, 4, 4, 5]
+      : lv === 80 ? [4, 4, 5, 4, 5, 4]
+      : lv === 65 ? [4, 5, 5, 4, 5]
+      : lv === 70 ? [5, 4, 5, 4, 5]
+      : [4, 5, 4, 5, 4];
+    return { gridSize: 5, lengths, minShifts: breather ? 2 : 3, maxShifts: peak ? 4 : 3 };
   }
-
-  // فصل ۵ — زند: فینال ۱۰۰، قله‌های ۶ واژه‌ای و نفس‌گیری ۴ واژه‌ای
-  if (lv === 100) return { gridSize: 5, lengths: [4, 5, 5, 4, 5, 5], minShifts: 5, maxShifts: 5 };
-  if (lv <= 100) {
-    if (lv % 5 === 1) return { gridSize: 5, lengths: [4, 5, 5, 4], minShifts: 4, maxShifts: 4 };
-    if (lv % 5 === 0) {
-      const peak = lv === 90
-        ? [4, 5, 5, 4, 5, 4]
-        : [4, 5, 4, 5, 4, 5];
-      return { gridSize: 5, lengths: peak, minShifts: 5, maxShifts: 5 };
-    }
-    const standard = lv % 2 === 0
-      ? [4, 5, 4, 5, 5]
-      : [5, 4, 5, 4, 5];
-    return { gridSize: 5, lengths: standard, minShifts: 4, maxShifts: 5 };
-  }
-
-  // حلقه‌ی بی‌پایان (۱۰۱+): موج اره‌ای تمیز ۴ → ۶ واژه‌ای
   const mod = lv % 5;
-  if (mod === 1) return { gridSize: 5, lengths: [4, 5, 4, 5], minShifts: 3, maxShifts: 4 };
-  if (mod === 2) return { gridSize: 5, lengths: [4, 4, 5, 4, 5], minShifts: 4, maxShifts: 4 };
-  if (mod === 3) return { gridSize: 5, lengths: [4, 5, 4, 5, 5], minShifts: 4, maxShifts: 5 };
-  if (mod === 4) return { gridSize: 5, lengths: [5, 4, 5, 5, 4], minShifts: 4, maxShifts: 5 };
-  return { gridSize: 5, lengths: [4, 5, 5, 4, 5, 5], minShifts: 5, maxShifts: 5 };
+  const lengths = mod === 1 ? [4, 5, 4, 5]
+    : mod === 0 ? [4, 5, 5, 4, 5, 5]
+    : mod === 2 ? [4, 4, 5, 4, 5]
+    : mod === 3 ? [4, 5, 4, 5, 5] : [5, 4, 5, 5, 4];
+  return { gridSize: 5, lengths, minShifts: mod === 0 ? 4 : 3, maxShifts: mod === 1 ? 3 : 4 };
 }
 
 // ۴.۲ — پیکربندی نمایشی مرحله (واژه‌های هدف از تخته‌ی جاری خوانده می‌شوند)
@@ -647,16 +598,20 @@ function pickLetterWithinRepeatCap(rand, counts, needs, avoid) {
   RARE_FILLER_LETTERS.forEach(ch => {
     if (needs && needs[ch]) pool.push(ch);
   });
-  const eligible = pool.filter(ch =>
-    ch !== avoid && (counts[ch] || 0) < letterRepeatCap(ch, needs)
-  );
+  let eligible = pool.filter(ch => ch !== avoid && (counts[ch] || 0) < BOARD_LETTER_REPEAT_CAP);
+  // Only relax to three when every available replacement is already at two.
+  if (!eligible.length) {
+    eligible = pool.filter(ch =>
+      ch !== avoid && (counts[ch] || 0) < 3
+    );
+  }
   if (!eligible.length) return null;
   const index = Math.floor(random() * eligible.length);
   return eligible[Math.max(0, Math.min(eligible.length - 1, index))];
 }
 
 function enforceBoardLetterCap(cells, N, rand, goalWords, protectedKeys, preferredKeys) {
-  if (N !== LETTER_CAP_GRID_SIZE) return cells;
+  if (N !== LETTER_CAP_GRID_SIZE && N !== 5) return cells;
   const random = typeof rand === 'function' ? rand : Math.random;
   const needs = targetWordLetterNeeds(goalWords || state.targetWords);
   const protectedSet = protectedKeys instanceof Set ? protectedKeys : null;
@@ -736,8 +691,8 @@ function createTile(letter, r, c) {
  * ۵.۴ — مولد تضمین‌شده‌ی مرحله
  *   ۱) واژه‌های هدف تمیز در ردیف/ستون‌های جداگانه چیده می‌شوند
  *   ۲) خانه‌های خالی با حروف طبیعی فارسی پر می‌شوند
- *   ۳) برهم‌زدن حلقوی: مرحله‌های ۱–۲ بین ۲ تا ۷ جابجایی نزدیک به حل،
- *      مرحله‌های ۳ به بعد لغزش‌های دو‌محوره‌ی درهم‌تنیده‌ی ردیف/ستون
+ *   ۳) برهم‌زدن حلقوی در بازه‌ی دقیق طرح مرحله (۱ حرکت برای مرحله‌های ۱–۲)،
+ *      هر تلاش از نسخه‌ی تمیز تخته آغاز می‌شود؛ لغزش‌ها روی هم انباشته نمی‌شوند
  *   چون هر جابجایی حلقوی وارون‌پذیر است، بازیکن همیشه می‌تواند با
  *   اعمال وارونِ همان حرکت‌ها (به ترتیب معکوس) تخته را حل کند.
  ********************************************************************/
@@ -1050,8 +1005,6 @@ function buildLevelBoard(levelNum, nonce) {
   }
 
   const rng = createRng(`${seed}:scramble`);
-  lastBuiltLevelNum = levelNum;
-  lastBuiltTargetWords = targets.slice();
   fillEmptyCells(cells, N, rng, targets);
 
   // مسیر حل: وارونِ این حرکت‌ها (به ترتیب معکوس) تخته را حل می‌کند
@@ -1061,95 +1014,50 @@ function buildLevelBoard(levelNum, nonce) {
     moves.push({ axis, index, steps });
   };
 
-  if (levelNum <= 2) {
-    // آغازین (مرحله‌های ۱–۲): ۲ تا ۷ جابجایی حلقوی قانونی، خوشامد و نزدیک به حل
-    const shiftCount = 2 + rng.int(6);
-    for (let i = 0; i < shiftCount; i++) {
-      const axis = rng() < 0.5 ? 'ROW' : 'COL';
-      applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+  let best = null;
+  let valid = false;
+  // Every attempt starts before any shifts; filler is never edited afterwards.
+  for (let layout = 0; layout < 32 && !valid; layout++) {
+    if (layout > 0) {
+      const layoutRng = createRng(`${seed}:alternate:${layout}`);
+      targets = pickTargetWords(plan.lengths, layoutRng, cooldownExclude);
+      cells = emptyCellMatrix(N);
+      const rows = shuffleInPlace(Array.from({ length: N }, (_, i) => i), layoutRng);
+      targets.slice(0, N).forEach((word, i) => {
+        const start = layoutRng.int(N - word.length + 1);
+        wordPositions('ROW', rows[i], start, word.length).forEach((pos, k) => {
+          cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
+        });
+      });
+      fillEmptyCells(cells, N, layoutRng, targets);
     }
-  } else {
-    // مرحله‌ی ۳ به بعد: برهم‌زدن دو‌محوره‌ی درهم‌تنیده‌ی ردیف/ستون
-    applyTwoAxisScramble(N, rng, applyMove, plan.minShifts, plan.maxShifts);
-  }
-
-  // هیچ واژه‌ی هدفی نباید از ابتدا آماده باشد
-  const targetSet = new Set(targets);
-
-  // واژه‌های ناخواسته روی حروف پرکننده را بشکن (حروف هدف دست‌نخورده می‌مانند)
-  let guard = 0;
-  while (guard < 32) {
-    const incidental = incidentalMatches(cells, N, targetSet);
-    if (!incidental.length) break;
-
-    let changed = false;
-    for (const match of incidental) {
-      const free = match.cells.filter(pos => !cells[pos.r][pos.c].isTarget);
-      if (!free.length) continue;
-      const spot = free[rng.int(free.length)];
-      const boardLetters = [];
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (r === spot.r && c === spot.c) continue;
-          if (cells[r][c].letter) boardLetters.push(cells[r][c].letter);
-        }
+    const cleanSnapshot = snapshotCells(cells);
+    for (let attempt = 0; attempt < 80 && !valid; attempt++) {
+      restoreCells(cells, cleanSnapshot);
+      moves.length = 0;
+      applyTwoAxisScramble(N, rng, (axis, index, steps) => {
+        // The one-move onboarding boards must be solvable with a unit slide.
+        applyMove(axis, index, plan.maxShifts === 1 && N === 4
+          ? (steps % 2 ? 1 : N - 1) : steps);
+      }, plan.minShifts, plan.maxShifts);
+      const matches = scanLetterMatrix(cellsToLetterMatrix(cells)).length;
+      const productive = hasProductiveMove(cells, N);
+      const score = matches * 2 + (productive ? 0 : 1);
+      if (!best || score < best.score) {
+        best = { score, cells: snapshotCells(cells), targets: targets.slice(),
+          moves: moves.map(move => ({ ...move })) };
       }
-      const currentLetter = cells[spot.r][spot.c].letter;
-      let freshLetter = pickCleanFillerLetter(rng, boardLetters, targets);
-      for (let retry = 0; freshLetter === currentLetter && retry < 6; retry++) {
-        freshLetter = pickCleanFillerLetter(rng, boardLetters, targets);
-      }
-      cells[spot.r][spot.c] = { letter: freshLetter, isTarget: false };
-      changed = true;
-    }
-    if (!changed) break;
-    guard++;
-  }
-
-  if (levelNum <= 2) {
-    // تضمین تجربه‌ی شروع: نه واژه‌ی هدفِ آماده، نه تخته‌ی بی‌حرکت.
-    // هر جابجایی اضافه هم به مسیر حل اضافه می‌شود، پس تضمین حل‌پذیری حفظ می‌شود.
-    guard = 0;
-    while (guard < 60) {
-      const preformed = preformedWords(cells, N, targetSet).size > 0;
-      if (!preformed && hasProductiveMove(cells, N)) break;
-      const axis = rng() < 0.5 ? 'ROW' : 'COL';
-      applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
-      guard++;
-    }
-  } else {
-    // اعتبارسنجی کران‌دار شروع (حداکثر ۲۰ تلاش): نه واژه‌ی هدفِ ازپیش‌آماده و
-    // نه حلِ شانسی با یک لغزش تک‌محوره‌ی ±۱. هر تلاش یک برهم‌زدن دو‌محوره‌ی
-    // تازه از همان پایه است؛ اگر هیچ تلاشی کاملاً معتبر نشد (روی ۳×۳ تنگ است)
-    // بهترین نامزدِ دیده‌شده — نخست کمترین واژه‌ی آماده، بعد کمترین حل تک‌گامی —
-    // نگه داشته می‌شود. همه‌ی تلاش‌ها لغزش حلقوی‌اند و مسیر حل حفظ می‌شود.
-    const baseSnapshot = snapshotCells(cells);
-    const baseMovesLength = moves.length;
-    let bestScore = spawnBoardScore(cells, N, targetSet);
-    let bestSnapshot = snapshotCells(cells);
-    let bestMovesLength = moves.length;
-    let valid = bestScore.preformed === 0 && bestScore.oneStepSolves === 0;
-
-    for (let attempt = 0; attempt < 20 && !valid; attempt++) {
-      restoreCells(cells, baseSnapshot);
-      moves.length = baseMovesLength;
-      applyTwoAxisScramble(N, rng, applyMove, plan.minShifts, plan.maxShifts);
-      const score = spawnBoardScore(cells, N, targetSet);
-
-      if (score.preformed < bestScore.preformed ||
-          (score.preformed === bestScore.preformed && score.oneStepSolves < bestScore.oneStepSolves)) {
-        bestScore = score;
-        bestSnapshot = snapshotCells(cells);
-        bestMovesLength = moves.length;
-      }
-      valid = score.preformed === 0 && score.oneStepSolves === 0;
-    }
-
-    if (!valid) {
-      restoreCells(cells, bestSnapshot);
-      moves.length = bestMovesLength;
+      valid = matches === 0 && productive;
     }
   }
+  if (!valid) {
+    cells = snapshotCells(best.cells);
+    targets = best.targets.slice();
+    moves.length = 0;
+    moves.push(...best.moves);
+  }
+  lastBuiltLevelNum = levelNum;
+  lastBuiltTargetWords = targets.slice();
 
   return { cells, targets, gridSize: N, moves };
 }

@@ -876,16 +876,16 @@ function rowHasDetectableWord(rowCells, word) {
 }
 
 // تعداد لغزش‌های برهم‌زدنِ وارون‌پذیر هنگام بازکاشت واژه‌های هدف (فقط کمپین):
-//   مراحل ۱–۱۵  ← ۱ لغزش (آغاز نرم)
-//   مراحل ۱۶–۴۰ ← ۲ لغزش متناوب و غیر خنثی‌کننده (۴×۴)
-//   مراحل ۴۱+   ← ۲ لغزش، و ۳ لغزش در قله‌های %۵==۰ (۵×۵)
+// Campaign total budget: 1 through L21, 2 at L22-40, 1 at L41-42,
+// then 2, except milestones divisible by 5 from L65 onward get 3.
 // چالش روزانه همیشه مسیر تک‌لغزشی قطعی خودش را حفظ می‌کند.
 function refillScrambleShiftCount() {
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return 1;
   const lv = state.level;
-  if (lv <= 15) return 1;
+  if (lv <= 21) return 1;
   if (lv <= 40) return 2;
-  return lv % 5 === 0 ? 3 : 2;
+  if (lv <= 42) return 1;
+  return lv >= 65 && lv % 5 === 0 ? 3 : 2;
 }
 
 let lastRefillScrambleMoves = [];
@@ -894,11 +894,13 @@ let lastRefillScrambleMoves = [];
 // نتیجه: هر واژه‌ی حل‌نشده با دنباله‌ی وارونِ همان لغزش‌ها ساخته می‌شود،
 // روی تخته‌ی نشست‌شده هیچ واژه‌ی هدفی از پیش آماده نیست و بازیکن هرگز به بن‌بست
 // نمی‌رسد.
-function planSolvableRefill(baseCells, newSlots, quiet) {
+function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   // Daily Challenge: deterministic refill stream seeded by date + move count,
   // so every player gets the exact same board after the same slides.
   const refillRand = (typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
   const N = gridSize;
+  const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
+  const capped = N === 4 || N === 5;
   const cells = cloneCells(baseCells);
   const newKeys = new Set(newSlots.map(slot => `${slot.r}.${slot.c}`));
   const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
@@ -936,7 +938,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       cells[slot.r][slot.c] = { letter: ch, isTarget: false };
     });
     fillEmptyPlannedCells(cells, N, refillRand, remaining);
-    if (N === 4) {
+    if (capped) {
       enforceBoardLetterCap(cells, N, refillRand, state.targetWords, new Set(), newKeys);
     }
 
@@ -946,9 +948,9 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     // سقف تکرار ۴×۴ را نشکند؛ این کار از باقی ماندن تصادفی واژه‌ی خزانه
     // (مثل «لبه»/«کار») پس از پر شدن جلوگیری می‌کند.
     const fillerPool = CLEAN_FILLER_POOL.slice();
-    const capNeeds = N === 4 ? targetWordLetterNeeds(state.targetWords) : null;
+    const capNeeds = capped ? targetWordLetterNeeds(state.targetWords) : null;
     const withinLetterCap = (r, c, letter) => {
-      if (N !== 4) return true;
+      if (!capped) return true;
       const cap = letterRepeatCap(letter, capNeeds);
       let count = 0;
       for (let rr = 0; rr < N; rr++) {
@@ -960,13 +962,13 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       return count < cap;
     };
     const countUnclaimedMatches = () => scanLetterMatrix(cellsToLetterMatrix(cells))
-      .filter(match => !(state.claimedWords && state.claimedWords.has(normalizeWord(match.word))))
+      .filter(match => !(daily && state.claimedWords && state.claimedWords.has(normalizeWord(match.word))))
       .length;
 
     for (let attempt = 0; attempt < 32; attempt++) {
       const spots = new Map();
       scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
-        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
+        if (daily && state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
         match.cells.forEach(pos => spots.set(`${pos.r}.${pos.c}`, pos));
       });
       if (!spots.size) break;
@@ -1009,7 +1011,10 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   // ۱) کاشت: ترجیحاً در ردیفِ آزاد و روی خانه‌های تازه (کمترین دستکاری کاشی‌های بازمانده)
   // چندموجی: هر بار حداکثر به تعداد ردیف‌های تخته واژه می‌کاریم تا هر واژه
   // ردیف مستقل خودش را داشته باشد؛ باقی واژه‌ها در پر شدن‌های بعدی می‌آیند.
-  const plantList = remaining.slice(0, Math.min(remaining.length, N));
+  // A full board of target letters can have no quiet one-shift permutation.
+  // After layout retries, reserve a filler row and defer targets to later waves.
+  const plantList = remaining.slice(0, Math.min(remaining.length,
+    daily ? N : Math.max(1, N - Math.floor(layoutAttempt / 25))));
   plantList.forEach(word => {
     let best = null;
 
@@ -1017,7 +1022,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       const rowFree = !rowWords.has(r);
       for (let start = 0; start + word.length <= N; start++) {
         const positions = wordPositions('ROW', r, start, word.length);
-        let score = rowFree ? 1000 : 0;
+        let score = (rowFree ? 1000 : 0) + (layoutAttempt ? refillRand() * 100 : 0);
         let conflict = false;
 
         positions.forEach((pos, k) => {
@@ -1071,7 +1076,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   //      حرفی بیش از ۲ بار (مگر نیاز صریح واژه‌های هدف مرحله) روی ۱۶ خانه
   //      نمی‌نشیند. حروف کاشته‌شده‌ی همین برنامه محافظت می‌شوند و اولویت
   //      جایگزینی با خانه‌های تازه‌ی همین پرکردن است.
-  if (N === 4) {
+  if (capped) {
     enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeys, newKeys);
   }
 
@@ -1106,7 +1111,6 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   //    همیشه می‌تواند تخته را حل کند.
   const solvedSnapshot = snapshotCells(cells);
   const plantSet = new Set(plantList);
-  const allTargetSet = new Set(state.targetWords);
   const scrambleCount = refillScrambleShiftCount();
 
   // نگاشت مختصات یک خانه پس از اعمال دنباله‌ی لغزش‌ها
@@ -1151,44 +1155,33 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     return Object.keys(needed).every(ch => (present[ch] || 0) >= needed[ch]);
   });
 
-  // دنباله‌ی لغزش‌های متناوب و غیر خنثی‌کننده: برای هر واژه‌ی کاشته‌شده `count`
-  // لغزش (ردیف/ستون یکی‌درمیان) اعمال می‌شود تا هر واژه واقعاً چند حرکت از حل
-  // فاصله بگیرد. ستون‌ها ترجیحاً از میان ستون‌هایی برگزیده می‌شوند که حروف
-  // کاشته‌شده در آنجا نشسته‌اند؛ مجموع خالص لغزش‌های یک خط هرگز صفر نمی‌شود.
+  // One shared column can break every planted row; count is a board-wide budget.
   const buildScrambleMoves = (count, rng) => {
     const moves = [];
     const plantedRows = Array.from(rowWords.keys());
     if (!plantedRows.length) return moves;
-    const rounds = Math.max(1, plantedRows.length);
-    let axis = rng() < 0.5 ? 'ROW' : 'COL';
-    for (let round = 0; round < rounds; round++) {
-      for (let i = 0; i < count; i++) {
-        let index;
-        if (axis === 'ROW') {
-          index = plantedRows[(round + i) % plantedRows.length];
-        } else {
-          const cols = new Set();
-          plantedKeys.forEach(key => {
-            const parts = key.split('.');
-            cols.add(mapCoordThrough(Number(parts[0]), Number(parts[1]), moves).c);
-          });
-          const colList = Array.from(cols);
-          index = colList.length && rng() < 0.85
-            ? colList[Math.floor(rng() * colList.length)]
-            : Math.floor(rng() * N);
-        }
-        let steps = 1 + Math.floor(rng() * (N - 1));
-        for (let guard = 0; guard < 8; guard++) {
-          const net = moves.reduce((sum, m) =>
-            (m.axis === axis && m.index === index) ? sum + m.steps : sum, 0) % N;
-          const last = moves[moves.length - 1];
-          const immediateRepeat = last && last.axis === axis && last.index === index;
-          if (!immediateRepeat && (net + steps) % N !== 0) break;
-          steps = 1 + Math.floor(rng() * (N - 1));
-        }
-        moves.push({ axis, index, steps });
-        axis = axis === 'ROW' ? 'COL' : 'ROW';
+    for (let i = 0; i < count; i++) {
+      const axis = i % 2 === 0 ? 'COL' : 'ROW';
+      let index;
+      if (axis === 'ROW') {
+        index = plantedRows[Math.floor(rng() * plantedRows.length)];
+      } else {
+        const coverage = Array.from({ length: N }, () => new Set());
+        plantedKeys.forEach(key => {
+          const [r, c] = key.split('.').map(Number);
+          const pos = mapCoordThrough(r, c, moves);
+          coverage[pos.c].add(r);
+        });
+        const best = Math.max(...coverage.map(rows => rows.size));
+        const columns = coverage.map((rows, c) => rows.size === best ? c : -1)
+          .filter(c => c >= 0);
+        index = columns[Math.floor(rng() * columns.length)];
       }
+      const net = moves.reduce((sum, m) =>
+        m.axis === axis && m.index === index ? sum + m.steps : sum, 0) % N;
+      const steps = Array.from({ length: N - 1 }, (_, k) => k + 1)
+        .filter(k => (net + k) % N !== 0);
+      moves.push({ axis, index, steps: steps[Math.floor(rng() * steps.length)] });
     }
     return moves;
   };
@@ -1224,7 +1217,7 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       }
     }
 
-    if (N === 4) {
+    if (capped) {
       enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeysNow, newKeysNow);
     }
 
@@ -1233,11 +1226,11 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
       scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
         // هر واژه‌ی معتبر (هدف یا خزانه، ۳ تا ۵ حرفی) که با دخالت خانه‌های
         // تازه از پیش آماده شده باشد، نباید بدون حرکت بازیکن روی تخته بماند.
-        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
-        if (!match.cells.some(pos => newKeysNow.has(`${pos.r}.${pos.c}`))) return;
+        if (daily && state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
+        if (daily && !match.cells.some(pos => newKeysNow.has(`${pos.r}.${pos.c}`))) return;
         match.cells.forEach(pos => {
           const key = `${pos.r}.${pos.c}`;
-          if (newKeysNow.has(key) && !plantedKeysNow.has(key)) spots.set(key, pos);
+          if ((!daily || newKeysNow.has(key)) && !plantedKeysNow.has(key)) spots.set(key, pos);
         });
       });
       return Array.from(spots.values());
@@ -1246,10 +1239,10 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     const countAutoSolved = () => {
       let count = 0;
       scanLetterMatrix(cellsToLetterMatrix(cells)).forEach(match => {
-        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
+        if (daily && state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return;
         if (match.cells.some(pos => {
           const key = `${pos.r}.${pos.c}`;
-          return newKeysNow.has(key) && !plantedKeysNow.has(key);
+          return (!daily || newKeysNow.has(key)) && !plantedKeysNow.has(key);
         })) count += 1;
       });
       return count;
@@ -1261,9 +1254,9 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     RARE_FILLER_LETTERS.forEach(ch => {
       if (remainingLetters.has(ch)) fillerPool.push(ch);
     });
-    const capNeeds = N === 4 ? targetWordLetterNeeds(state.targetWords) : null;
+    const capNeeds = capped ? targetWordLetterNeeds(state.targetWords) : null;
     const withinLetterCap = (r, c, letter) => {
-      if (N !== 4) return true;
+      if (!capped) return true;
       const cap = letterRepeatCap(letter, capNeeds);
       let count = 0;
       for (let rr = 0; rr < N; rr++) {
@@ -1317,27 +1310,35 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
   let scrambleMoves = [];
   let settled = false;
 
-  // مراحل ۱۶ به بعد: حداکثر ۱۲ نامزدِ ۲/۳ لغزشی؛ هر نامزد تنها وقتی پذیرفته
-  // می‌شود که هیچ واژه‌ی هدفی از پیش ساخته نباشد و واژه‌های کاشته‌شده هنوز
-  // با وارون لغزش‌ها قابل حل باشند.
-  if (scrambleCount >= 2 && plantedKeys.size > 0) {
-    for (let attempt = 0; attempt < 12; attempt++) {
+  // Retry each campaign candidate from the solved board, never adding row moves
+  // beyond the total budget. Exhaustive candidates follow the shared-column trials.
+  if (!daily && plantedKeys.size > 0) {
+    const choices = N * (N - 1);
+    const exhaustiveCount = Math.pow(choices, scrambleCount);
+    for (let attempt = 0; attempt < 64 + exhaustiveCount; attempt++) {
       restoreCells(cells, solvedSnapshot);
-      const moves = buildScrambleMoves(scrambleCount, refillRand);
+      let moves;
+      if (attempt < 64) {
+        moves = buildScrambleMoves(scrambleCount, refillRand);
+      } else {
+        let code = attempt - 64;
+        moves = [];
+        for (let i = 0; i < scrambleCount; i++) {
+          const choice = code % choices;
+          code = Math.floor(code / choices);
+          moves.push({ axis: i % 2 === 0 ? 'COL' : 'ROW',
+            index: Math.floor(choice / (N - 1)), steps: 1 + choice % (N - 1) });
+        }
+        if (moves.some((m, i) => moves.slice(0, i).some(previous =>
+          previous.axis === m.axis && previous.index === m.index &&
+          (previous.steps + m.steps) % N === 0))) continue;
+      }
       moves.forEach(m => shiftCells(cells, m.axis, m.index, m.steps));
       const plantedKeysNow = mapKeysThrough(plantedKeys, moves);
       const newKeysNow = mapKeysThrough(newKeys, moves);
       settleQuietBoard(plantedKeysNow, newKeysNow, () => keepsAllPlantedWords(moves));
 
-      const hasAutoSolvedNewCells = scanLetterMatrix(cellsToLetterMatrix(cells)).some(match => {
-        if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return false;
-        return match.cells.some(pos => {
-          const key = `${pos.r}.${pos.c}`;
-          return newKeysNow.has(key) && !plantedKeysNow.has(key);
-        });
-      });
-      const valid = preformedWords(cells, N, allTargetSet).size === 0 &&
-        !hasAutoSolvedNewCells &&
+      const valid = scanLetterMatrix(cellsToLetterMatrix(cells)).length === 0 &&
         keepsAllPlantedWords(moves) && remainingLettersPresent();
       if (valid) {
         scrambleMoves = moves;
@@ -1347,9 +1348,13 @@ function planSolvableRefill(baseCells, newSlots, quiet) {
     }
   }
 
-  // پشتیبان تمیز (همچنین مسیر مراحل ۱–۱۵ و چالش روزانه): همان تک‌لغزشیِ
-  // آزموده‌شده تا پرشدن مجدد هرگز معلق نماند یا تخته‌ی ازپیش‌حل‌شده نسازد.
-  if (!settled) {
+  if (!daily && !settled) {
+    if (layoutAttempt < N * 25 - 1) return planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt + 1);
+    throw new Error('No quiet refill within campaign scramble budget');
+  }
+
+  // Daily retains its original deterministic per-row shifts only.
+  if (daily) {
     restoreCells(cells, solvedSnapshot);
     const rowShift = new Map();
     const legacyMoves = [];
