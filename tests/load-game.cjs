@@ -11,6 +11,12 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
+// The author-editable riddle template is collected from index.html in order,
+// right before js/daily-leaderboard.js, so the test sandbox sees it too.
+if (!/<script\b[^>]*\bsrc\s*=\s*["']js\/daily-riddles\.js["']/.test(html)) {
+  throw new Error('index.html must load js/daily-riddles.js before js/daily-leaderboard.js');
+}
+
 function collect() {
   const words = [];
   const game = [];

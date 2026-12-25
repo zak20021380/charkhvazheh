@@ -4,9 +4,11 @@
  *  چرخ‌واژه — additive classic script loaded right after js/ui-input.js.
  *  Contents:
  *   ۱) "Midnight Rubik Challenge" (چالش شبانه • حرکت نامحدود):
- *      · deterministic date-seeded 3 everyday Persian target words
- *        (two 4-letter + one 3-letter from TARGET_WORDS) and a deterministic
- *        4×4 board built with the EXACT campaign placement / refill helpers
+ *      · deterministic date-seeded 3 Persian target words picked strictly from
+ *        the author's riddle book (js/daily-riddles.js: two 4-letter + one
+ *        3-letter), with the old TARGET_WORDS picker as a safe fallback when
+ *        the riddle pool is empty/too small; a deterministic 4×4 board built
+ *        with the EXACT campaign placement / refill helpers
  *      · the exact familiar Rubik word-finding loop (`resolveBoardScan`) —
  *        zero new rules, zero power-ups, unlimited moves (no fail state)
  *      · medal tiers (Diamond ≤6 · Gold ≤9 · Silver 10+) + daily streak
@@ -428,8 +430,126 @@ function goldenDateBefore(dateKey) {
   return royalDateKeyOf(d);
 }
 
-// ۳ واژه‌ی روزمره و قطعی برای امروز (دو ۴حرفی + یک ۳حرفی، بدون تکرار دیروز)
+/* ── Riddle book (js/daily-riddles.js) ─────────────────────────────────────
+ * window.CharkhDailyRiddles is the single source of truth for Daily words:
+ * a plain { "کلمه": "متن چیستان" } map written by the author. Every key is
+ * normalized with the board rules (آ→ا، ي→ی، ك→ک، حذف فاصله/نیم‌فاصله) so
+ * natural spelling in the template always matches the board tiles.
+ * Only valid 3- and 4-letter keys with a non-empty riddle are kept. */
+function normalizeDailyRiddleKey(raw) {
+  if (typeof raw !== 'string') return '';
+  const compact = raw.replace(/[\s\u200c\u200e\u200f]+/g, '');
+  if (!compact) return '';
+  return typeof normalizeWord === 'function' ? normalizeWord(compact) : compact;
+}
+
+let dailyRiddleBookCache = {
+  source: null, count: -1,
+  byKey: new Map(), pools: { 3: [], 4: [] }, displayByKey: new Map()
+};
+
+function dailyRiddleBook() {
+  const source = (typeof window !== 'undefined') ? window.CharkhDailyRiddles : null;
+  const usable = !!source && typeof source === 'object' && !Array.isArray(source);
+  const rawKeys = usable ? Object.keys(source) : [];
+  if (dailyRiddleBookCache.source === source && dailyRiddleBookCache.count === rawKeys.length) {
+    return dailyRiddleBookCache;
+  }
+  const byKey = new Map();
+  const pools = { 3: [], 4: [] };
+  const displayByKey = new Map();
+  rawKeys.forEach(rawKey => {
+    const key = normalizeDailyRiddleKey(rawKey);
+    if (!key || (key.length !== 3 && key.length !== 4) || byKey.has(key)) return;
+    const rawText = source[rawKey];
+    const text = typeof rawText === 'string' ? rawText.trim() : '';
+    if (!text) return;
+    byKey.set(key, text);
+    pools[key.length].push(key);
+    displayByKey.set(key, String(rawKey).replace(/[\s\u200c\u200e\u200f]+/g, ''));
+  });
+  dailyRiddleBookCache = { source, count: rawKeys.length, byKey, pools, displayByKey };
+  return dailyRiddleBookCache;
+}
+
+// املای نمایشی نویسنده برای واژه‌های خاص چیستان (مثلاً «آرش» به‌جای «ارش»)
+function dailyRiddleDisplayWord(word) {
+  const key = typeof normalizeWord === 'function' ? normalizeWord(String(word || '')) : String(word || '');
+  return dailyRiddleBook().displayByKey.get(key) || '';
+}
+
+// آیا این واژه یکی از کلیدهای معتبر ۳/۴ حرفی چیستان‌های روزانه است؟
+// (مسیر داغ اسکنر: بدون بازسازی دفتر در هر فراخوانی)
+function dailyRiddleHasWord(word) {
+  const source = (typeof window !== 'undefined') ? window.CharkhDailyRiddles : null;
+  if (dailyRiddleBookCache.source !== source) dailyRiddleBook();
+  return dailyRiddleBookCache.byKey.has(word);
+}
+
+// واژه‌های چیستان فقط وقتی چالش شبانه فعال است (یا پازلش در حال ساخت است)
+// برای تشخیص معتبرند؛ کمپین و واژه‌نامه‌ی آن هرگز تغییر نمی‌کنند.
+let goldenPuzzleBuildDepth = 0;
+function isDailyRiddleDictionaryActive() {
+  return !!dailyRuntime.active || goldenPuzzleBuildDepth > 0;
+}
+
+// ترتیب ثابت و قطعی هر طول از روی کلیدهای چیستان (فیشر-یتس با seed ثابت)
+function goldenRiddleOrder(pool, len) {
+  const order = pool.slice();
+  const rng = createRng(`charkhvazheh:daily-riddles:order:${len}`);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    const tmp = order[i];
+    order[i] = order[j];
+    order[j] = tmp;
+  }
+  return order;
+}
+
+// انتخاب قطعی واژه‌های روز از روی چیستان‌ها (دو ۴حرفی + یک ۳حرفی).
+// اگر موجودی هر طول کمتر از نیاز باشد null برمی‌گرداند تا انتخاب‌گر به
+// واژه‌نامه‌ی پیش‌فرض برگردد. چرخش روزانه تضمین می‌کند تا وقتی موجودی
+// «به‌اندازه‌ی کافی بزرگ» است، هیچ واژه‌ای در روزهای اخیر تکرار نشود.
+function goldenRiddleTargetWordsFor(dateKey) {
+  const book = dailyRiddleBook();
+  const need = {};
+  GOLDEN_WORD_LENGTHS.forEach(len => { need[len] = (need[len] || 0) + 1; });
+  const lengths = Object.keys(need).map(Number);
+  for (const len of lengths) {
+    if ((book.pools[len] || []).length < need[len]) return null;
+  }
+
+  const dayNo = Math.max(0, royalDailyNumber(dateKey) - 1);
+  const dayRng = createRng(`charkhvazheh:daily-rubik:${dateKey}:riddles`);
+  const picksByLen = {};
+  lengths.forEach(len => {
+    const order = goldenRiddleOrder(book.pools[len], len);
+    const total = order.length;
+    const start = (dayNo * need[len]) % total;
+    const picks = [];
+    for (let k = 0; k < need[len]; k++) picks.push(order[(start + k) % total]);
+    // ترتیب واژه‌های هم‌طول هر روز با seed تاریخ جابه‌جا می‌شود
+    for (let i = picks.length - 1; i > 0; i--) {
+      const j = dayRng.int(i + 1);
+      const tmp = picks[i];
+      picks[i] = picks[j];
+      picks[j] = tmp;
+    }
+    picksByLen[len] = picks;
+  });
+
+  const chosen = [];
+  GOLDEN_WORD_LENGTHS.forEach(len => { chosen.push(picksByLen[len].shift()); });
+  return chosen;
+}
+
+// ۳ واژه‌ی روزمره و قطعی برای امروز (دو ۴حرفی + یک ۳حرفی، بدون تکرار)
 function goldenTargetWordsFor(dateKey) {
+  // اولویت: چیستان‌های نویسنده در js/daily-riddles.js
+  const riddleWords = goldenRiddleTargetWordsFor(dateKey);
+  if (riddleWords) return riddleWords;
+
+  // پشتیبان: همان انتخاب‌گر واژه‌نامه‌ی قبلی (وقتی فهرست چیستان‌ها خالی/ناقص است)
   const rng = createRng(`charkhvazheh:daily-rubik:${dateKey}:words`);
   const yesterday = goldenDateBefore(dateKey);
   const yRng = createRng(`charkhvazheh:daily-rubik:${yesterday}:words`);
@@ -486,7 +606,18 @@ function goldenFirstWordWithinDepth(cells, targetSet, depth) {
   return search(cells.map(row => row.map(cell => cell.letter)), depth);
 }
 
+// ساخت پازل روزانه؛ در طول ساخت، واژه‌های چیستان برای اسکنر معتبرند حتی اگر
+// این تابع خارج از اجرای زنده‌ی چالش (مثلاً در تست یا بازتولید تخته) صدا زده شود.
 function goldenBuildPuzzle(dateKey, targets) {
+  goldenPuzzleBuildDepth += 1;
+  try {
+    return goldenBuildPuzzleInner(dateKey, targets);
+  } finally {
+    goldenPuzzleBuildDepth -= 1;
+  }
+}
+
+function goldenBuildPuzzleInner(dateKey, targets) {
   const N = GOLDEN_SIZE;
   const targetSet = new Set(targets);
   let fallback = null;
@@ -1025,17 +1156,14 @@ function goldenPaceLabel(medal) {
 
 /* ────────────────────────────────────────────────────────────────
  *  ۶.۰.۱) Royal Riddle Terminal — lock N ↔ riddle N ↔ code well N
- *  Data hook: set window.CharkhDailyRiddles to a { word: riddle } map or to a
- *  function (word, { index, dateKey }) => riddle. The strip shows two lines and
- *  clips the rest, so keep each riddle to about 65 characters (≈70 fit at 320px).
+ *  Data source: window.CharkhDailyRiddles (js/daily-riddles.js) —
+ *  { word: riddle }. Keys are normalized with the board rules, so «آ»,
+ *  Arabic «ي»/«ك» and ZWNJ/whitespace match automatically. A function
+ *  (word, { index, dateKey }) => riddle is still accepted as a legacy hook.
+ *  The strip shows two lines and clips the rest, so keep each riddle to
+ *  about 65 characters (≈70 fit at 320px).
  * ──────────────────────────────────────────────────────────────── */
-// TEMPORARY layout placeholders, used only while no riddle is supplied.
-// They do NOT describe the day's words.
-const DAILY_SAMPLE_RIDDLES = [
-  'بنیان‌گذار هخامنشیان و صاحب منشور حقوق بشر',
-  'هرچه بیشتر از آن برداری، بزرگ‌تر می‌شود',
-  'بلندترین شب سال'
-];
+const DAILY_RIDDLE_FALLBACK = 'واژه‌ی پنهانِ خزانه را کشف کن';
 
 function dailyRiddleFor(word, index) {
   const source = typeof window !== 'undefined' ? window.CharkhDailyRiddles : null;
@@ -1043,12 +1171,13 @@ function dailyRiddleFor(word, index) {
   try {
     if (typeof source === 'function') {
       text = source(word, { index, dateKey: dailyRuntime.dateKey });
-    } else if (source && word) {
-      text = source[word] || source[displayWord(word)];
+    } else if (word) {
+      const key = normalizeDailyRiddleKey(String(word));
+      text = dailyRiddleBook().byKey.get(key) || '';
     }
   } catch (error) { /* a broken riddle source must never break the puzzle */ }
   text = typeof text === 'string' ? text.trim() : '';
-  return text || DAILY_SAMPLE_RIDDLES[index % DAILY_SAMPLE_RIDDLES.length];
+  return text || DAILY_RIDDLE_FALLBACK;
 }
 
 function goldenFirstUnsolvedIndex() {

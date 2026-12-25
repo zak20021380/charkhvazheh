@@ -2854,3 +2854,231 @@ test('rectangular renderer layout: uniform square tiles, centered margins, and p
     assert.equal(L.period, L.pitch * n, `square ${n}×${n} period unchanged`);
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DAILY RIDDLES TEMPLATE (js/daily-riddles.js) — normalized author keys,
+// custom proper-noun answers, riddle-driven Daily selection, Campaign untouched
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('CharkhDailyRiddles keys with آ, Arabic ي/ك, spaces and ZWNJ normalize to board spelling and resolve their exact riddle', () => {
+  const g = vaultGame();
+  g.run(`window.CharkhDailyRiddles = {
+    '  آینه  ': 'چیستان آینه',
+    'آرش': 'چیستان آرش',
+    'كريم': 'چیستان کریم',
+    'كتاب': 'چیستان کتاب',
+    'بازي': 'چیستان بازی',
+    'آوا\\u200c': 'چیستان آوا',
+    'کوتاه': 'این کلید پنج‌حرفی باید نادیده گرفته شود'
+  };`);
+
+  assert.equal(g.run(`dailyRiddleFor('اینه', 0)`), 'چیستان آینه');
+  assert.equal(g.run(`dailyRiddleFor('آینه', 0)`), 'چیستان آینه', 'unnormalized آ input resolves too');
+  assert.equal(g.run(`dailyRiddleFor('ارش', 0)`), 'چیستان آرش');
+  assert.equal(g.run(`dailyRiddleFor('کریم', 0)`), 'چیستان کریم', 'Arabic ك/ي key matches Persian board letters');
+  assert.equal(g.run(`dailyRiddleFor('کتاب', 0)`), 'چیستان کتاب', 'Arabic ك key matches Persian ک');
+  assert.equal(g.run(`dailyRiddleFor('بازی', 0)`), 'چیستان بازی', 'Arabic ي key matches Persian ی');
+  assert.equal(g.run(`dailyRiddleFor('اوا', 0)`), 'چیستان آوا', 'ZWNJ is stripped from the key');
+  assert.equal(g.run(`dailyRiddleFor('ناموجود', 0)`), 'واژه‌ی پنهانِ خزانه را کشف کن',
+    'missing riddle falls back to the single clean placeholder string');
+
+  assert.deepEqual(g.json('dailyRiddleBook().pools'), {
+    3: ['ارش', 'اوا'],
+    4: ['اینه', 'کریم', 'کتاب', 'بازی']
+  }, 'only valid 3/4-letter keys survive, in normalized spelling');
+  assert.equal(g.run(`dailyRiddleBook().byKey.has('کوتاه')`), false, '5-letter keys are ignored by Daily');
+  assert.equal(g.run(`dailyRiddleHasWord('اینه') && dailyRiddleHasWord('کریم') && !dailyRiddleHasWord('کوتاه')`), true);
+  assert.equal(g.run(`displayWord('ارش')`), 'آرش', 'author spelling is used for display cards');
+});
+
+test('Daily picks a custom proper-noun riddle, builds a clean solvable 4×4 board, unlocks its vault and shows its exact riddle', () => {
+  const g = vaultGame();
+  const riddles = {
+    'کاوه': 'چیستان کاوه آهنگر',
+    'رستم': 'چیستان رستم دستان',
+    'ضحاک': 'چیستان ضحاک ماردوش',
+    'خیام': 'چیستان خیام نیشابوری',
+    'آرش': 'چیستان آرش کمانگیر',
+    'آوا': 'چیستان آوا'
+  };
+  const expected = {
+    'کاوه': 'چیستان کاوه آهنگر',
+    'رستم': 'چیستان رستم دستان',
+    'ضحاک': 'چیستان ضحاک ماردوش',
+    'خیام': 'چیستان خیام نیشابوری',
+    'ارش': 'چیستان آرش کمانگیر',
+    'اوا': 'چیستان آوا'
+  };
+  g.sandbox.__riddles = riddles;
+  g.run('window.CharkhDailyRiddles = __riddles;');
+
+  // Proper nouns outside words.js: Campaign's dictionary must not know them.
+  for (const word of ['کاوه', 'رستم', 'ضحاک', 'خیام', 'ارش', 'اوا']) {
+    assert.equal(g.run(`DICT_SET.has('${word}')`), false, `${word} is not in the campaign dictionary`);
+  }
+
+  g.run('royalStartDailyChallenge()');
+  const targets = g.json('dailyRuntime.targetWords');
+  assert.equal(targets.length, 3);
+  assert.deepEqual(targets.map(word => word.length), [4, 4, 3], 'Daily uses two 4-letter and one 3-letter riddle');
+  assert.equal(new Set(targets).size, 3, 'no duplicate words on the same day');
+  targets.forEach(word => assert.ok(Object.prototype.hasOwnProperty.call(expected, word),
+    `${word} comes strictly from normalized CharkhDailyRiddles keys`));
+  assert.ok(targets.some(word => !g.run(`DICT_SET.has('${word}')`)),
+    'at least one target is a proper noun that exists only in the riddle template');
+
+  // Board: clean 4×4, no pre-formed word, first target reachable in ≤3 shifts.
+  const boardInfo = g.json(`(() => {
+    const board = dailyRuntime.board;
+    const cells = board.map(row => row.map(letter => ({ letter, isTarget: false })));
+    return {
+      rows: board.length,
+      colsOk: board.every(row => row.length === 4),
+      full: board.every(row => row.every(ch => typeof ch === 'string' && ch.length === 1)),
+      scan: scanLetterMatrix(board).map(match => match.word),
+      preformed: Array.from(preformedWords(cells, 4, new Set(dailyRuntime.targetWords))),
+      solvable: goldenFirstWordWithinDepth(cells, new Set(dailyRuntime.targetWords), 3)
+    };
+  })()`);
+  assert.equal(boardInfo.rows, 4);
+  assert.equal(boardInfo.colsOk, true);
+  assert.equal(boardInfo.full, true, 'every cell holds a real letter');
+  assert.deepEqual(boardInfo.preformed, [], 'no target is pre-formed on the fresh board');
+  assert.deepEqual(boardInfo.scan.filter(word => targets.includes(word) || Object.keys(expected).includes(word)), [],
+    'no target or riddle word is pre-formed on the fresh board');
+  assert.equal(boardInfo.solvable, true, 'a target is solvable within the 3-shift diamond depth');
+
+  // The terminal shows the exact riddle of the active target word.
+  const riddleText = () => g.run("document.getElementById('dailyRiddleText').textContent");
+  assert.equal(riddleText(), expected[targets[0]], 'first riddle matches the first target exactly');
+
+  // Forming the proper noun on the board scans, unlocks bolt #1, and advances the riddle.
+  g.settleWord(targets[0], 0, 1, false);
+  assert.equal(g.run(`dailyRuntime.foundTargets.includes(${JSON.stringify(targets[0])})`), true,
+    'the custom proper noun is recognized as a target match');
+  assert.equal(g.unlocked(), '1', 'the proper-noun word retracts the first vault bolt');
+  assert.equal(riddleText(), expected[targets[1]], 'the terminal advances to the next unsolved riddle');
+
+  // And the remaining custom words finish the day normally.
+  g.settleWord(targets[1], 1, 2, false);
+  assert.equal(g.unlocked(), '2');
+  assert.equal(riddleText(), expected[targets[2]]);
+  g.settleWord(targets[2], 2, 3, true);
+  assert.equal(g.unlocked(), '3');
+  assert.equal(g.run('dailyRuntime.foundTargets.length'), 3, 'all three custom targets unlock');
+  assert.equal(g.run('dailyRuntime.status'), 'won');
+});
+
+test('Daily riddle selection is deterministic per date, duplicate-free, avoids recent days, and falls back safely when the pool is too small', () => {
+  const g = vaultGame();
+  g.run(`window.CharkhDailyRiddles = {
+    'آینه': 'r1', 'آواز': 'r2', 'کاوه': 'r3', 'رستم': 'r4', 'ضحاک': 'r5', 'خیام': 'r6',
+    'آرش': 's1', 'آوا': 's2', 'هما': 's3'
+  };`);
+  const info = g.json(`(() => {
+    const days = [];
+    let key = royalTodayKey();
+    for (let i = 0; i < 4; i++) { days.push(key); key = goldenDateBefore(key); }
+    return {
+      days,
+      first: days.map(day => goldenTargetWordsFor(day)),
+      again: days.map(day => goldenTargetWordsFor(day))
+    };
+  })()`);
+
+  const poolKeys = new Set(['اینه', 'اواز', 'کاوه', 'رستم', 'ضحاک', 'خیام', 'ارش', 'اوا', 'هما']);
+  info.first.forEach((words, i) => {
+    assert.deepEqual(words, info.again[i], `day ${i}: selection is deterministic`);
+    assert.deepEqual(words.map(word => word.length), [4, 4, 3], `day ${i}: lengths`);
+    assert.equal(new Set(words).size, 3, `day ${i}: no duplicate words`);
+    words.forEach(word => assert.ok(poolKeys.has(word), `day ${i}: ${word} is a normalized riddle key`));
+  });
+  // 6 four-letter + 3 three-letter entries cover 3 consecutive days without repeats.
+  for (let i = 0; i < 3; i++) {
+    for (let j = i + 1; j < 3; j++) {
+      const overlap = info.first[i].filter(word => info.first[j].includes(word));
+      assert.deepEqual(overlap, [], `days ${i} and ${j} share no words while the pool is large enough`);
+    }
+  }
+  assert.deepEqual(info.first[3].slice().sort(), info.first[0].slice().sort(),
+    'the rotation wraps only after every riddle word has been used');
+
+  // Fallback: the legacy dictionary picker, untouched, whenever riddles are insufficient/empty.
+  const fallback = g.json(`(() => {
+    const dateKey = royalTodayKey();
+    window.CharkhDailyRiddles = { 'آینه': 'only one 4-letter', 'آرش': 'only one 3-letter' };
+    const small = goldenTargetWordsFor(dateKey);
+    window.CharkhDailyRiddles = {};
+    const empty = goldenTargetWordsFor(dateKey);
+    const rng = createRng('charkhvazheh:daily-rubik:' + dateKey + ':words');
+    const yesterday = goldenDateBefore(dateKey);
+    const yRng = createRng('charkhvazheh:daily-rubik:' + yesterday + ':words');
+    let legacy = pickTargetWords(GOLDEN_WORD_LENGTHS, rng, []);
+    const prevWords = pickTargetWords(GOLDEN_WORD_LENGTHS, yRng, []);
+    if (prevWords.length === legacy.length && legacy.every((w, i) => w === prevWords[i])) {
+      const pool = TARGET_BY_LEN[3].length ? TARGET_BY_LEN[3] : [];
+      if (pool.length) {
+        const pick = pool[rng.int(pool.length)];
+        if (legacy.indexOf(pick) === -1) legacy[2] = pick;
+        else legacy[2] = pool[(pool.indexOf(pick) + 1) % pool.length];
+      }
+    }
+    return { small, empty, legacy };
+  })()`);
+  assert.deepEqual(fallback.empty, fallback.legacy, 'empty riddle book falls back to the exact legacy picker');
+  assert.deepEqual(fallback.small, fallback.legacy, 'too-small riddle pool falls back to the exact legacy picker');
+  assert.ok(fallback.small.every(word => g.run(`DICT_SET.has(${JSON.stringify(word)})`)),
+    'fallback words come from the campaign dictionary');
+});
+
+test('Daily riddles never touch Campaign dictionary, target pools, or board scanning', () => {
+  // Expected campaign pools straight from words.js.
+  const raw = {};
+  raw.window = raw;
+  vm.runInNewContext(words, raw);
+  const norm = value => value.trim()
+    .replace(/آ/g, 'ا').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه').replace(/\u200c/g, '');
+  const expectedTargets = {};
+  const expectedBonus = {};
+  const expectedDict = new Set();
+  [3, 4, 5].forEach(len => {
+    expectedTargets[len] = [];
+    (raw.TARGET_WORDS[len] || []).forEach(word => {
+      const normalized = norm(word);
+      if (normalized.length < 3 || normalized.length > 5) return;
+      expectedDict.add(normalized);
+      if (expectedTargets[len].indexOf(normalized) === -1) expectedTargets[len].push(normalized);
+    });
+    expectedBonus[len] = [];
+    (raw.BONUS_WORDS[len] || []).forEach(word => {
+      const normalized = norm(word);
+      if (normalized.length < 3 || normalized.length > 5) return;
+      expectedDict.add(normalized);
+      if (expectedBonus[len].indexOf(normalized) === -1) expectedBonus[len].push(normalized);
+    });
+  });
+
+  const g = game();   // Campaign sandbox: Daily is never started.
+  assert.deepEqual(g.json('TARGET_BY_LEN'), expectedTargets, 'campaign target pool is identical to words.js');
+  assert.deepEqual(g.json('BONUS_BY_LEN'), expectedBonus, 'campaign bonus pool is identical to words.js');
+  assert.deepEqual(g.json('Array.from(DICT_SET).sort()'), Array.from(expectedDict).sort(),
+    'campaign dictionary holds only words.js entries');
+  for (const key of ['کاوه', 'رستم', 'ارش', 'اوا']) {
+    assert.equal(g.run(`DICT_SET.has('${key}')`), false, `${key} is never injected into DICT_SET`);
+  }
+
+  // A proper-noun riddle word is invisible to Campaign scanning...
+  const { matrix } = placement(4, 'ROW', 1, 0, 'کاوه');
+  assert.deepEqual(g.scan(matrix).map(match => match.word), [],
+    'Campaign scan ignores custom riddle words (and their substrings)');
+
+  // ...but the same scanner recognizes it while Daily is active.
+  const daily = vaultGame();
+  daily.sandbox.testMatrix = matrix;
+  daily.run('dailyRuntime.active = true;');
+  assert.deepEqual(daily.json('scanLetterMatrix(testMatrix).map(match => match.word)'), ['کاوه'],
+    'Daily scan recognizes the custom proper noun');
+  daily.run('dailyRuntime.active = false;');
+  assert.deepEqual(daily.json('scanLetterMatrix(testMatrix).map(match => match.word)'), [],
+    'leaving Daily restores the Campaign dictionary view');
+});

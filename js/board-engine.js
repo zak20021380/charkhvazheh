@@ -56,7 +56,14 @@ function ingestWord(raw, bucket) {
 
 // املای نمایشی واژه (با «آ»، «ی» و «ک» اصلی) برای رابط کاربری
 function displayWord(word) {
-  return DISPLAY_MAP.get(word) || word;
+  const mapped = DISPLAY_MAP.get(word);
+  if (mapped) return mapped;
+  // واژه‌های خاص چیستان‌های شبانه (خارج از واژه‌نامه) با املای نویسنده نمایش داده می‌شوند
+  if (typeof dailyRiddleDisplayWord === 'function') {
+    const pretty = dailyRiddleDisplayWord(word);
+    if (pretty) return pretty;
+  }
+  return word;
 }
 
 
@@ -67,6 +74,14 @@ function displayWord(word) {
  *    هرگز ساخته نمی‌شود؛ ممیزی نهایی `isStraightMatch` هم همین را
  *    به‌صورت سخت تضمین می‌کند.
  ********************************************************************/
+// واژه‌های چیستان شبانه فقط در حالت چالش شبانه (یا هنگام ساخت پازل آن) برای
+// تشخیص معتبرند و هرگز به DICT_SET اضافه نمی‌شوند؛ کمپین دست‌نخورده می‌ماند.
+function isDetectableWord(candidate) {
+  if (DICT_SET.has(candidate)) return true;
+  if (typeof isDailyRiddleDictionaryActive !== 'function' || !isDailyRiddleDictionaryActive()) return false;
+  return typeof dailyRiddleHasWord === 'function' && dailyRiddleHasWord(candidate);
+}
+
 function findWordsInLine(lineCells, axis) {
   const maxLen = Math.min(5, lineCells.length);
   const matches = [];
@@ -84,7 +99,7 @@ function findWordsInLine(lineCells, axis) {
         subset.push({ r: cell.r, c: cell.c });
       }
 
-      if (valid && DICT_SET.has(candidate)) {
+      if (valid && isDetectableWord(candidate)) {
         matches.push({ word: candidate, cells: subset, length: len, axis: axis || 'ROW' });
       }
     }
