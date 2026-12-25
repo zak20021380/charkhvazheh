@@ -24,6 +24,10 @@
  *    onDailyCascadeSettled() ·
  *    dailyRefillRand() · onDailyPuzzleSolved() · handleDailyVictory(summary) ·
  *    onExitDailyMode() · onModalClosed(modal) · initDailyLeaderboard()
+ *
+ *  Win flow: the third word opens the safe and the reward waits INSIDE it.
+ *  Coins and diamonds are credited only by claimDailyVaultReward() (the
+ *  «دریافت جایزه» button), once per dateKey.
  * ==========================================================================*/
 
 // آدرس مینی‌اپ تلگرام برای لینک مستقیم چالش شبانه؛
@@ -36,6 +40,8 @@ const GOLDEN_STORE_KEY = 'charkhvazheh_golden_daily_v1';
 const DIAMOND_STORE_KEY = 'charkhvazheh_daily_diamonds_v1';
 const DAILY_MODE_LEVEL = 35;          // snapshot marker only — the daily board is built locally
 const DAILY_REWARD_COINS = 50;
+// Vault claim diamonds per medal tier (on top of the +1 paid for each found word)
+const GOLDEN_CLAIM_DIAMONDS = { diamond: 3, gold: 2, silver: 1 };
 const DAILY_SCORE_STAGE = 100;
 const DAILY_SCORE_DAILY = 250;
 const DAILY_EPOCH_UTC = Date.UTC(2025, 2, 21);   // 1 Farvardin 1404 → challenge #1
@@ -109,6 +115,9 @@ const dailyRuntime = {
   medal: null,
   reward: 0,
   rewarded: false,
+  rewardClaimed: false,
+  claimedCoins: 0,
+  claimedDiamonds: 0,
   solvedAt: 0,
   firstMoveAt: 0,
   durationMs: 0,
@@ -292,6 +301,10 @@ function goldenTodayRecord() {
   return goldenLoadRecord(royalTodayKey());
 }
 
+function goldenRecordClaimed(rec) {
+  return !!rec && (rec.rewardClaimed === true || rec.rewarded === true);
+}
+
 function goldenSaveRecord(dateKey, patch) {
   const store = goldenLoadStore();
   const prev = store.records[dateKey] && typeof store.records[dateKey] === 'object' ? store.records[dateKey] : {};
@@ -311,6 +324,9 @@ function goldenSaveRecord(dateKey, patch) {
   const status = (src.status === 'playing' || src.status === 'won')
     ? src.status
     : (prev.status === 'won' ? 'won' : 'playing');
+  // One-way claim marker: once paid, no later write can re-arm the reward.
+  // `rewarded` covers days that were auto-paid before the vault claim existed.
+  const claimed = goldenRecordClaimed(prev) || !!src.rewardClaimed;
   const next = {
     date: dateKey,
     challengeNo: Math.max(1, Math.floor(Number(src.challengeNo != null ? src.challengeNo : prev.challengeNo) || royalDailyNumber(dateKey))),
@@ -323,7 +339,10 @@ function goldenSaveRecord(dateKey, patch) {
     streak: Math.max(0, Math.floor(Number(src.streak != null ? src.streak : prev.streak) || 0)),
     medal: src.medal !== undefined ? src.medal : (prev.medal || null),
     reward: Math.max(0, Math.floor(Number(src.reward != null ? src.reward : prev.reward) || 0)),
-    rewarded: src.rewarded != null ? !!src.rewarded : !!prev.rewarded,
+    rewarded: claimed || !!src.rewarded,
+    rewardClaimed: claimed || !!src.rewarded,
+    claimedCoins: Math.max(0, Math.floor(Number(prev.claimedCoins || src.claimedCoins) || 0)),
+    claimedDiamonds: Math.max(0, Math.floor(Number(prev.claimedDiamonds || src.claimedDiamonds) || 0)),
     refillSeq: Math.max(0, Math.floor(Number(src.refillSeq != null ? src.refillSeq : prev.refillSeq) || 0)),
     startedAt: Number(prev.startedAt) || Date.now(),
     firstMoveAt: Number(prev.firstMoveAt) || Number(src.firstMoveAt) || 0,
@@ -547,6 +566,53 @@ function goldenMedalForMoves(moves) {
   return 'silver';
 }
 
+function goldenClaimReward(medal) {
+  const key = GOLDEN_MEDALS[medal] ? medal : 'silver';
+  return {
+    coins: DAILY_REWARD_COINS + (key === 'diamond' ? GOLDEN_DIAMOND_BONUS : 0),
+    diamonds: GOLDEN_CLAIM_DIAMONDS[key]
+  };
+}
+
+// What the open vault is holding (or already paid out) for the running day.
+function dailyVaultRewardState() {
+  if (!dailyRuntime.active || dailyRuntime.status !== 'won') return null;
+  const medal = GOLDEN_MEDALS[dailyRuntime.medal] ? dailyRuntime.medal : goldenMedalForMoves(dailyRuntime.movesUsed);
+  const claimed = dailyRuntime.rewardClaimed || goldenRecordClaimed(goldenLoadRecord(dailyRuntime.dateKey));
+  const offer = goldenClaimReward(medal);
+  return {
+    dateKey: dailyRuntime.dateKey,
+    medal,
+    claimed,
+    coins: claimed ? (dailyRuntime.claimedCoins || dailyRuntime.reward) : offer.coins,
+    diamonds: claimed ? dailyRuntime.claimedDiamonds : offer.diamonds
+  };
+}
+
+// The only place a daily win pays. Returns null when there is nothing to pay.
+function claimDailyVaultReward() {
+  const pending = dailyVaultRewardState();
+  if (!pending || pending.claimed) return null;
+
+  dailyRuntime.rewarded = true;
+  dailyRuntime.rewardClaimed = true;
+  dailyRuntime.reward = pending.coins;
+  dailyRuntime.claimedCoins = pending.coins;
+  dailyRuntime.claimedDiamonds = pending.diamonds;
+  goldenPersist();   // the claim marker reaches disk BEFORE any balance moves
+
+  const coinsBefore = state.coins;
+  // mirrored into the snapshot so the save keeps it while campaign stays parked
+  if (state.practiceSnapshot) {
+    state.practiceSnapshot.coins = (Number(state.practiceSnapshot.coins) || 0) + pending.coins;
+  }
+  state.coins += pending.coins;
+  addDiamonds(pending.diamonds);   // flushes coins and diamonds together
+  pendingDiamondDelta += pending.diamonds;
+  royalSyncDiamondPill();
+  return { coins: pending.coins, diamonds: pending.diamonds, coinsBefore };
+}
+
 // بهترین مدالی که هنوز ممکن است («روی ریتم فعلی»)
 function goldenPaceMedal() {
   if (dailyRuntime.status === 'won') return dailyRuntime.medal || goldenMedalForMoves(dailyRuntime.movesUsed);
@@ -664,6 +730,9 @@ function goldenPersist(boardMatrix) {
     medal: dailyRuntime.medal,
     reward: dailyRuntime.reward,
     rewarded: dailyRuntime.rewarded,
+    rewardClaimed: dailyRuntime.rewardClaimed,
+    claimedCoins: dailyRuntime.claimedCoins,
+    claimedDiamonds: dailyRuntime.claimedDiamonds,
     refillSeq: dailyRuntime.refillSeq,
     firstMoveAt: dailyRuntime.firstMoveAt,
     durationMs: dailyRuntime.durationMs,
@@ -702,7 +771,10 @@ function goldenRestoreOrCreate(dateKey) {
       ? (GOLDEN_MEDALS[saved.medal] ? saved.medal : goldenMedalForMoves(movesUsed))
       : null;
     dailyRuntime.reward = Math.max(0, Math.floor(Number(saved.reward) || 0));
-    dailyRuntime.rewarded = !!saved.rewarded;
+    dailyRuntime.rewarded = goldenRecordClaimed(saved);
+    dailyRuntime.rewardClaimed = dailyRuntime.rewarded;
+    dailyRuntime.claimedCoins = Math.max(0, Math.floor(Number(saved.claimedCoins) || 0));
+    dailyRuntime.claimedDiamonds = Math.max(0, Math.floor(Number(saved.claimedDiamonds) || 0));
     dailyRuntime.refillSeq = Math.max(0, Math.floor(Number(saved.refillSeq) || 0));
     dailyRuntime.solvedAt = Math.max(0, Math.floor(Number(saved.solvedAt) || 0));
     // Older in-progress records use their persisted start, never a fresh timer.
@@ -723,6 +795,9 @@ function goldenRestoreOrCreate(dateKey) {
   dailyRuntime.medal = null;
   dailyRuntime.reward = 0;
   dailyRuntime.rewarded = false;
+  dailyRuntime.rewardClaimed = false;
+  dailyRuntime.claimedCoins = 0;
+  dailyRuntime.claimedDiamonds = 0;
   dailyRuntime.refillSeq = 0;
   dailyRuntime.solvedAt = 0;
   dailyRuntime.firstMoveAt = 0;
@@ -790,25 +865,8 @@ function goldenFinishDay() {
   dailyRuntime.durationMs = Math.max(1000, completedAt - dailyRuntime.firstMoveAt);
   dailyRuntime.solvedAt = completedAt;
 
-  if (!dailyRuntime.rewarded) {
-    dailyRuntime.rewarded = true;
-    const reward = DAILY_REWARD_COINS + (medal === 'diamond' ? GOLDEN_DIAMOND_BONUS : 0);
-    dailyRuntime.reward = reward;
-    // persist the claimed reward BEFORE crediting coins (never double-granted)
-    goldenPersist();
-    // mirror the reward into the snapshot so flushProgress (inside grantEconomyCoins)
-    // persists it while the campaign board/level remain untouched
-    if (state.practiceSnapshot) {
-      state.practiceSnapshot.coins = (Number(state.practiceSnapshot.coins) || 0) + reward;
-    }
-    const origin = {
-      x: (typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 360) / 2,
-      y: (typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 640) / 2
-    };
-    if (typeof grantEconomyCoins === 'function') {
-      grantEconomyCoins(reward, origin, `چالش شبانه فتح شد! +${toPersianNum(reward)} سکه`, false);
-    }
-  }
+  // The reward only waits inside the vault here; claimDailyVaultReward() pays it.
+  if (!dailyRuntime.rewardClaimed) dailyRuntime.reward = goldenClaimReward(medal).coins;
 
   // legacy solved-day record → leaderboard score + menu medallion
   royalSaveRecord(dateKey, { moves: dailyRuntime.movesUsed, seconds: 1, solvedAt: Date.now() });
@@ -1095,8 +1153,21 @@ const vaultRuntime = {
   opened: false,
   dateKey: null,
   lastWord: null,       // the word cracked most recently: its plaque flares first
-  socketObserver: null
+  socketObserver: null,
+  claiming: false,      // the collection burst is running
+  particles: []
 };
+
+// Win choreography (ms from the third word). The CSS in game.css follows these.
+const VAULT_DOOR_AT = 420;      // unlatch beat ends, the slab breaks away
+const VAULT_LOOT_AT = 1250;     // rewards rise inside the chamber
+const VAULT_OPEN_AT = 1300;     // the swing has settled
+const VAULT_COINS = 9;
+const VAULT_GEMS = 5;
+const VAULT_COIN_GAP = 55;
+const VAULT_COIN_FLIGHT = 640;
+const VAULT_BURST_MS = VAULT_COIN_GAP * (VAULT_COINS - 1) + VAULT_COIN_FLIGHT;
+const VAULT_RESULT_DELAY = 950; // after the last coin lands
 
 function vaultEl(id) {
   return (typeof document !== 'undefined' && document && typeof document.getElementById === 'function')
@@ -1175,10 +1246,17 @@ function vaultReset() {
   vaultRuntime.opened = false;
   vaultRuntime.dateKey = null;
   vaultRuntime.lastWord = null;
+  vaultRuntime.claiming = false;
+  vaultClearParticles();
   const game = vaultGameScreen();
   if (game && game.classList) {
-    game.classList.remove('is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open');
+    game.classList.remove('is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open',
+      'is-vault-reward', 'is-vault-instant');
   }
+  const coinBox = vaultEl('coinBox');
+  if (coinBox && coinBox.classList) coinBox.classList.remove('is-vault-receiving');
+  const gemToast = vaultEl('vaultGemToast');
+  if (gemToast && gemToast.classList) gemToast.classList.remove('is-show');
   if (game && game.dataset) game.dataset.vaultUnlocked = '0';
   for (let i = 1; i <= 3; i++) {
     const bolt = vaultEl('vaultBolt' + i);
@@ -1203,7 +1281,7 @@ function vaultActivate(foundCount, status) {
     vaultSetBoltState(3);
     const handle = vaultEl('vaultHandle');
     if (handle && handle.classList) handle.classList.add('is-unlatched');
-    game.classList.add('is-vault-open');
+    game.classList.add('is-vault-open', 'is-vault-instant');
     vaultRuntime.opened = true;
   }
   if (typeof game.offsetWidth === 'number') void game.offsetWidth;
@@ -1247,30 +1325,220 @@ function scheduleDailyVaultVictory() {
       group.classList.toggle('is-vault-final', group.dataset.word === vaultRuntime.lastWord);
     });
   }
-  if (game && game.classList) game.classList.add('is-vault-unlatching');
 
-  // 1) Unlatch beat: plaque flare, gems, lever and seam gleam (CSS, 0–350ms).
-  vaultLater(() => {
+  const beat = (ms, fn) => vaultLater(() => {
     if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
+    fn();
+  }, ms);
+  const swing = () => {
     if (game && game.classList) game.classList.add('is-vault-opening');
     if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultDoorOpen === 'function') {
       SFX.playVaultDoorOpen();
     }
     if (typeof triggerHaptic === 'function') triggerHaptic('heavy');
+  };
+  const settle = () => {
+    if (game && game.classList) game.classList.add('is-vault-open');
+    vaultRuntime.opened = true;
+    vaultRuntime.opening = false;
+  };
 
-    // 2) 3D door swing (CSS: 350–1150ms) → 3) admire the treasury → modal.
-    vaultLater(() => {
-      if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
-      if (game && game.classList) game.classList.add('is-vault-open');
-      vaultRuntime.opened = true;
-      vaultRuntime.opening = false;
-      vaultLater(() => {
-        if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
-        if (typeof openVictoryModal === 'function') openVictoryModal();
-      }, 650);
-    }, 850);
-  }, 250);
+  // 1) Unlatch beat: plaque flare, gem, bolt, lever, tremor and seam beam.
+  if (game && game.classList) game.classList.add('is-vault-unlatching');
+  if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultUnlatch === 'function') {
+    SFX.playVaultUnlatch();
+  }
+
+  if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) {
+    beat(VAULT_DOOR_AT, () => {
+      if (game && game.classList) game.classList.add('is-vault-instant');
+      swing();
+      settle();
+      vaultShowLoot();
+    });
+    return true;
+  }
+  // 2) Weighted 3D swing → 3) treasure showcase. No modal until the claim.
+  beat(VAULT_DOOR_AT, swing);
+  beat(VAULT_LOOT_AT, vaultShowLoot);
+  beat(VAULT_OPEN_AT, settle);
   return true;
+}
+
+// Fill the in-chamber showcase from the day's reward state.
+function vaultRenderLoot() {
+  const reward = dailyVaultRewardState();
+  const loot = vaultEl('vaultLoot');
+  if (!reward || !loot) return null;
+  loot.dataset.medal = reward.medal;
+  const set = (id, text) => {
+    const el = vaultEl(id);
+    if (el) el.textContent = text;
+  };
+  set('vaultLootMedal', `مدال ${GOLDEN_MEDALS[reward.medal].label}`);
+  set('vaultLootCoins', `+${toPersianNum(reward.coins)}`);
+  set('vaultLootDiamonds', `+${toPersianNum(reward.diamonds)}`);
+  const gemPlaque = vaultEl('vaultGemPlaque');
+  if (gemPlaque) gemPlaque.hidden = reward.diamonds <= 0;   // days paid before the claim flow
+  // while the coins are still flying the (disabled) claim button keeps its spot
+  const done = reward.claimed && !vaultRuntime.claiming;
+  const claimBtn = vaultEl('vaultClaimBtn');
+  if (claimBtn) {
+    claimBtn.hidden = done;
+    claimBtn.disabled = reward.claimed;
+  }
+  const badge = vaultEl('vaultLootBadge');
+  if (badge) badge.hidden = !done;
+  const resultBtn = vaultEl('vaultResultBtn');
+  if (resultBtn) resultBtn.hidden = !done;
+  return reward;
+}
+
+function vaultShowLoot() {
+  const game = vaultGameScreen();
+  const reward = vaultRenderLoot();
+  if (!reward || !game || !game.classList) return false;
+  game.classList.add('is-vault-reward');
+  const button = vaultEl(reward.claimed ? 'vaultResultBtn' : 'vaultClaimBtn');
+  if (button && typeof button.focus === 'function') button.focus({ preventScroll: true });
+  return true;
+}
+
+// The result card. A live win still goes through openVictoryModal() so the
+// campaign pipeline's VICTORY_WAIT state is closed out exactly as before.
+function vaultOpenResult() {
+  if (typeof pendingVictory !== 'undefined' && pendingVictory && typeof openVictoryModal === 'function') {
+    openVictoryModal();
+  } else {
+    goldenOpenResultModal();
+  }
+}
+
+function vaultClaimReward() {
+  if (!vaultIsActive() || !vaultRuntime.opened || vaultRuntime.claiming) return false;
+  vaultRuntime.claiming = true;
+  const paid = claimDailyVaultReward();
+  if (!paid) {
+    vaultRuntime.claiming = false;
+    vaultRenderLoot();
+    return false;
+  }
+  vaultRenderLoot();
+  if (typeof triggerHaptic === 'function') triggerHaptic('success');
+  if (typeof syncMenuHUD === 'function') syncMenuHUD();
+  const calm = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  vaultCollectCoins(paid, calm);
+  vaultCollectDiamonds(paid.diamonds, calm);
+
+  const burst = calm ? 0 : VAULT_BURST_MS;
+  vaultLater(() => {
+    vaultRuntime.claiming = false;
+    vaultRenderLoot();
+  }, burst);
+  vaultLater(vaultOpenResult, burst + VAULT_RESULT_DELAY);
+  return true;
+}
+
+function vaultClearParticles() {
+  vaultRuntime.particles.forEach(node => { if (node && typeof node.remove === 'function') node.remove(); });
+  vaultRuntime.particles.length = 0;
+}
+
+function vaultCenterOf(el) {
+  const rect = el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+  return rect && rect.width ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
+}
+
+// One compositor-only particle along a quadratic arc from → via → to.
+function vaultSpawnParticle(className, html, from, via, to, opts) {
+  if (!from || !to || !document.body || typeof document.createElement !== 'function') return;
+  const node = document.createElement('i');
+  node.className = className;
+  node.innerHTML = html;
+  node.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(node);
+  vaultRuntime.particles.push(node);
+  if (typeof node.animate === 'function') {
+    const frames = [];
+    const STEPS = 16;
+    for (let i = 0; i <= STEPS; i++) {
+      const t = i / STEPS;
+      const u = 1 - t;
+      const x = u * u * from.x + 2 * u * t * via.x + t * t * to.x;
+      const y = u * u * from.y + 2 * u * t * via.y + t * t * to.y;
+      const scale = 0.55 + Math.sin(Math.PI * t) * 0.6 + t * (opts.endScale - 0.55);
+      frames.push({
+        transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${Math.round(opts.spin * t)}deg)`,
+        opacity: i === 0 ? 0 : (opts.fade && t > 0.6 ? (1 - t) / 0.4 : 1)
+      });
+    }
+    node.animate(frames, { duration: opts.duration, delay: opts.delay, easing: 'cubic-bezier(0.45, 0.05, 0.4, 1)', fill: 'both' });
+  }
+  vaultLater(() => {
+    const index = vaultRuntime.particles.indexOf(node);
+    if (index !== -1) vaultRuntime.particles.splice(index, 1);
+    if (typeof node.remove === 'function') node.remove();
+  }, opts.delay + opts.duration);
+}
+
+// Coins arc into the HUD pill; its number climbs as each one lands.
+function vaultCollectCoins(paid, calm) {
+  const label = vaultEl('hudCoins');
+  const coinBox = vaultEl('coinBox');
+  const show = value => { if (label) label.textContent = toPersianNum(value); };
+  if (calm) {
+    show(paid.coinsBefore + paid.coins);
+    return;
+  }
+  show(paid.coinsBefore);
+  const from = vaultCenterOf(vaultEl('vaultCoinArt'));
+  const to = vaultCenterOf(coinBox && coinBox.querySelector('.coin-slot'));
+  for (let i = 0; i < VAULT_COINS; i++) {
+    const delay = i * VAULT_COIN_GAP;
+    if (from && to) {
+      const side = (i % 2 ? 1 : -1) * (24 + (i * 17) % 70);
+      vaultSpawnParticle('vault-fly vault-fly--coin', '', from,
+        { x: from.x + side, y: from.y - 90 - (i * 23) % 80 }, to,
+        { delay, duration: VAULT_COIN_FLIGHT, spin: 0, endScale: 0.8, fade: false });
+    }
+    vaultLater(() => {
+      show(paid.coinsBefore + Math.round(paid.coins * (i + 1) / VAULT_COINS));
+      if (coinBox && coinBox.classList) {
+        coinBox.classList.remove('is-vault-receiving');
+        void coinBox.offsetWidth;
+        coinBox.classList.add('is-vault-receiving');
+      }
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultCoinClink === 'function') {
+        SFX.playVaultCoinClink(i);
+      }
+    }, delay + VAULT_COIN_FLIGHT);
+  }
+  vaultLater(() => {
+    if (coinBox && coinBox.classList) coinBox.classList.remove('is-vault-receiving');
+  }, VAULT_BURST_MS + 420);
+}
+
+// Cyan diamonds spray up from their plaque and the «saved» pill floats in.
+function vaultCollectDiamonds(count, calm) {
+  if (count <= 0) return;
+  const text = vaultEl('vaultGemToastText');
+  if (text) text.textContent = `+${toPersianNum(count)} الماس ذخیره شد`;
+  const toast = vaultEl('vaultGemToast');
+  if (toast && toast.classList) toast.classList.add('is-show');
+  if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultDiamondChime === 'function') {
+    SFX.playVaultDiamondChime();
+  }
+  if (calm) return;
+  const from = vaultCenterOf(vaultEl('vaultGemArt'));
+  if (!from) return;
+  for (let i = 0; i < VAULT_GEMS; i++) {
+    const spread = (i - (VAULT_GEMS - 1) / 2) * 30;
+    vaultSpawnParticle('vault-fly vault-fly--gem',
+      '<svg viewBox="0 0 48 44"><use href="#icoVaultSapphire"/></svg>', from,
+      { x: from.x + spread * 0.8, y: from.y - 112 - (i % 2) * 26 },
+      { x: from.x + spread * 1.7, y: from.y - 66 - (i % 3) * 16 },
+      { delay: i * 60, duration: 760, spin: spread, endScale: 0.75, fade: true });
+  }
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -1293,7 +1561,9 @@ function royalStartDailyChallenge() {
       levelScore: state.levelScore,
       foundTargets: new Set(state.foundTargets),
       revealedClues: normalizeRevealedClues(state.revealedClues),
-      claimedWords: new Set(state.claimedWords)
+      claimedWords: new Set(state.claimedWords),
+      // required by flushProgress(): without it every save during Daily throws
+      recentTargetWords: state.recentTargetWords.slice()
     };
     dailyRuntime.savedLastBuilt = {
       level: typeof lastBuiltLevelNum !== 'undefined' ? lastBuiltLevelNum : null,
@@ -1345,10 +1615,7 @@ function royalStartDailyChallenge() {
   if (typeof wakeBoardLoop === 'function') wakeBoardLoop();
 
   if (dailyRuntime.status !== 'playing') {
-    setTimeout(() => {
-      if (!dailyRuntime.active || dailyRuntime.dateKey !== dateKey) return;
-      goldenOpenResultModal();
-    }, 460);
+    vaultShowLoot();
   } else {
     showToast(
       dailyRuntime.movesUsed > 0
@@ -1480,7 +1747,8 @@ function goldenRuntimeRecord() {
     streak: dailyRuntime.streak,
     medal: dailyRuntime.medal,
     reward: dailyRuntime.reward,
-    rewarded: dailyRuntime.rewarded
+    rewarded: dailyRuntime.rewarded,
+    claimedDiamonds: dailyRuntime.claimedDiamonds
   };
 }
 
@@ -1621,10 +1889,11 @@ function goldenOpenResultModal() {
   const rewardEl = document.getElementById('dailyRecordReward');
   if (rewardEl) rewardEl.textContent = `+${toPersianNum(reward)} سکه`;
   const diamondNote = document.getElementById('dailyRecordDiamondNote');
-  const earnedDiamonds = royalDiamondEarnedForDate(rec.date || royalTodayKey());
+  const earnedDiamonds = royalDiamondEarnedForDate(rec.date || royalTodayKey())
+    + Math.max(0, Math.floor(Number(rec.claimedDiamonds) || 0));
   if (diamondNote) {
     diamondNote.classList.toggle('hidden', earnedDiamonds <= 0);
-    diamondNote.textContent = earnedDiamonds > 0 ? `+${toPersianNum(earnedDiamonds)} الماس` : '';
+    diamondNote.textContent = earnedDiamonds > 0 ? `+${toPersianNum(earnedDiamonds)} الماس امشب` : '';
   }
 
   const gridEl = document.getElementById('dailyResultGrid');
@@ -2088,6 +2357,11 @@ function royalUpdateDailyCountdown() {
 function royalOpenDailyDetails() {
   const rec = goldenTodayRecord();
   if (!rec || rec.status !== 'won') return;
+  // still unclaimed: the reward is waiting in the vault, take the player there
+  if (!goldenRecordClaimed(rec)) {
+    royalStartDailyChallenge();
+    return;
+  }
   const dailyModal = document.getElementById('dailyModal');
   if (dailyModal) closeModal(dailyModal);
   goldenOpenResultModal();
@@ -2459,7 +2733,19 @@ function royalBindClick(id, handler) {
 }
 
 function royalBindEvents() {
-  royalBindClick('dailyMedallionBtn', () => royalOpenDailyModal());
+  royalBindClick('dailyMedallionBtn', () => {
+    // a finished day goes straight back into its open treasury
+    const rec = goldenTodayRecord();
+    if (rec && rec.status === 'won') royalStartDailyChallenge();
+    else royalOpenDailyModal();
+  });
+  royalBindClick('vaultClaimBtn', () => vaultClaimReward());
+  royalBindClick('vaultResultBtn', () => vaultOpenResult());
+  royalBindClick('dailyRecordBoardBtn', () => {
+    royalLeaveDailyToMenu();
+    royalOpenDailyModal();
+    selectDailyTab('leaderboard');
+  });
   royalBindClick('leaderboardMedallionBtn', () => royalOpenLeaderboard());
   royalBindClick('dailyStartBtn', () => royalStartDailyChallenge());
   royalBindClick('dailyContinueBtn', () => royalStartDailyChallenge());
@@ -2584,12 +2870,7 @@ function royalClearDailyDeepLink() {
 function royalHandleDailyDeepLink() {
   if (!royalDetectDailyDeepLink()) return false;
   royalClearDailyDeepLink();
-  const rec = goldenLoadRecord(royalTodayKey());
-  if (rec && rec.status === 'won') {
-    goldenOpenResultModal();
-  } else {
-    royalStartDailyChallenge();
-  }
+  royalStartDailyChallenge();   // a finished day lands in its open vault
   return true;
 }
 
@@ -2631,6 +2912,8 @@ if (typeof window !== 'undefined') {
     getDailySeed: royalDateSeed,
     getDailyChallengeNumber: royalDailyNumber,
     startDailyChallenge: royalStartDailyChallenge,
+    getVaultReward: dailyVaultRewardState,
+    claimVaultReward: vaultClaimReward,
     shareTodayRecord: () => goldenShareRecord(goldenTodayRecord()),
     // Midnight daily surface (QA / backend)
     getGoldenTodayState: goldenTodayRecord,

@@ -726,6 +726,18 @@
       </symbol>
 
       <!-- خزانه‌ی شاهنشاهی: خزانه‌ی لاجوردی با درب زرین، تاج و کوه سکه -->
+      <symbol id="icoVaultSapphire" viewBox="0 0 48 44">
+        <path d="M12 3h24l10 13-22 26L2 16z" fill="#0B4FB8" stroke="#BFF4FF" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M12 3h24l-6 13H18z" fill="#8DE9FF"/>
+        <path d="M12 3l6 13H2z" fill="#E4FCFF"/>
+        <path d="M36 3l10 13H30z" fill="#2C9BE6"/>
+        <path d="M2 16h16l6 26z" fill="#38C6F0"/>
+        <path d="M18 16h12l-6 26z" fill="#1673D8"/>
+        <path d="M30 16h16L24 42z" fill="#0A3A93"/>
+        <path d="M2 16h44M12 3l6 13 6 26 6-26 6-13" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/>
+        <path d="M15 6.5h9" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M11 9c.6 2.4 1.4 3.2 3.8 3.8-2.4.6-3.2 1.4-3.8 3.8-.6-2.4-1.4-3.2-3.8-3.8 2.4-.6 3.2-1.4 3.8-3.8z" fill="#FFFFFF"/>
+      </symbol>
       <symbol id="icoShopVault" viewBox="0 0 96 96">
         <circle cx="48" cy="50" r="38" fill="url(#shpHalo)" opacity=".65"/>
         <g fill="#FFD66B" opacity=".28">
@@ -1507,6 +1519,36 @@
               <i class="vault-mote" style="--x:43%;--y:29%;--d:2.3s;--t:3.6s;--s:2.9px"></i>
               <i class="vault-mote" style="--x:40%;--y:43%;--d:1.9s;--t:3.7s;--s:2.5px"></i>
               <i class="vault-mote" style="--x:83%;--y:41%;--d:1.9s;--t:3.2s;--s:3.4px"></i>
+            <span class="vault-bloom"><i class="vault-bloom-rays"></i><i class="vault-bloom-glow"></i></span>
+          </div>
+
+          <!-- ═══ DAILY REWARD — waits inside the open vault until it is claimed ═══ -->
+          <div class="vault-loot" id="vaultLoot" role="group" aria-label="جایزه‌ی خزانه">
+            <h3 class="vl-title" aria-live="polite">خزانه گشوده شد!</h3>
+            <span class="vl-medal" id="vaultLootMedal">مدال الماس</span>
+            <div class="vl-plaques">
+              <div class="vl-plaque vl-plaque--coin" id="vaultCoinPlaque">
+                <span class="vl-art vl-art--coin" id="vaultCoinArt" aria-hidden="true"><img src="assets/coin-cyrus.jpg" alt=""></span>
+                <b class="vl-amount" id="vaultLootCoins">+۷۵</b>
+                <span class="vl-label">سکه</span>
+              </div>
+              <div class="vl-plaque vl-plaque--gem" id="vaultGemPlaque">
+                <span class="vl-gem-toast" id="vaultGemToast" role="status">
+                  <svg viewBox="0 0 48 44" aria-hidden="true"><use href="#icoVaultSapphire"/></svg>
+                  <span id="vaultGemToastText"></span>
+                </span>
+                <span class="vl-art vl-art--gem" id="vaultGemArt" aria-hidden="true">
+                  <svg viewBox="0 0 48 44"><use href="#icoVaultSapphire"/></svg>
+                </span>
+                <b class="vl-amount" id="vaultLootDiamonds">+۳</b>
+                <span class="vl-label">الماس</span>
+              </div>
+            </div>
+            <div class="vl-actions">
+              <span class="vl-badge" id="vaultLootBadge" hidden>جایزه دریافت شد ✓</span>
+              <button type="button" class="vl-cta" id="vaultClaimBtn">دریافت جایزه</button>
+              <button type="button" class="vl-ghost" id="vaultResultBtn" hidden>مشاهده نتیجه و برترین‌ها</button>
+            </div>
           </div>
 
     <div class="vault-door" id="vaultDoor">
@@ -2698,7 +2740,10 @@
           </svg>
           <span id="dailyResultShareLabel">بفرست تو گروه که بسوزن!</span>
         </button>
-        <button id="dailyRecordMenuBtn" class="dres-menu-btn" type="button">بازگشت به منو</button>
+        <div class="dres-nav-row">
+          <button id="dailyRecordBoardBtn" class="dres-menu-btn" type="button">برترین‌های امشب</button>
+          <button id="dailyRecordMenuBtn" class="dres-menu-btn" type="button">بازگشت به منو</button>
+        </div>
       </div>
     </div>
 

@@ -440,11 +440,40 @@ const SFX = (() => {
     });
     // زنگ کریستالی الماس هنگام باز شدن گنجینه
     [1046.5, 1318.51, 1567.98, 2093, 2637.02].forEach((freq, i) => {
-      const at = 0.42 + i * 0.075;
+      const at = 0.31 + i * 0.075;
       metallicVoice(freq, { type: 'sine', dur: 0.55, gain: 0.11, at });
       metallicVoice(freq * 2, { type: 'triangle', dur: 0.24, gain: 0.035, at });
     });
     metallicVoice(3951.07, { type: 'sine', dur: 0.3, gain: 0.035, at: 0.82 });
+  }
+
+  // ۱۳) رهاسازی زبانه‌ها: «کلانک» سنگین فولادی + فسِ کوتاه هوای فشرده‌ی چفت
+  function playVaultUnlatch() {
+    if (!isOn()) return;
+    metallicVoice(82, { type: 'sine', to: 41, dur: 0.26, gain: 0.3, attack: 0.002 });
+    metallicVoice(196, { type: 'square', to: 88, dur: 0.09, gain: 0.09, filter: 640, q: 2, attack: 0.001 });
+    metallicVoice(2350, { type: 'square', to: 1500, dur: 0.028, gain: 0.05, filter: 2600, q: 3, attack: 0.001 });
+    metallicVoice(523, { type: 'triangle', dur: 0.2, gain: 0.05, filter: 900, q: 6, at: 0.012 });
+    noiseVoice({ filter: 3400, filterTo: 900, q: 0.9, dur: 0.3, gain: 0.07, attack: 0.012, at: 0.13 });
+  }
+
+  // ۱۴) جرینگِ سکه هنگام نشستن در کپسول؛ هر سکه نیم‌پله زیرتر
+  function playVaultCoinClink(step = 0) {
+    if (!isOn()) return;
+    const mult = Math.pow(2, Math.min(Math.max(step, 0), 11) / 24);
+    metallicVoice(2093 * mult, { type: 'triangle', dur: 0.11, gain: 0.085, attack: 0.001 });
+    metallicVoice(3135.96 * mult, { type: 'sine', dur: 0.16, gain: 0.055, attack: 0.001, at: 0.014 });
+    metallicVoice(5274 * mult, { type: 'sine', dur: 0.05, gain: 0.022, attack: 0.001 });
+  }
+
+  // ۱۵) زنگ بلورین الماس‌ها
+  function playVaultDiamondChime() {
+    if (!isOn()) return;
+    [1567.98, 2349.32, 3135.96, 3951.07].forEach((freq, i) => {
+      const at = 0.08 + i * 0.065;
+      metallicVoice(freq, { type: 'sine', dur: 0.5 - i * 0.06, gain: 0.085, at, attack: 0.002 });
+      metallicVoice(freq * 1.006, { type: 'sine', dur: 0.34, gain: 0.03, at, attack: 0.002 });
+    });
   }
 
   // باز کردن ایمن بافت صوتی در نخستین تعامل کاربر (و بازگردانی پس از تعلیق مرورگر)
@@ -482,6 +511,9 @@ const SFX = (() => {
     finaleVortex,
     playVaultBoltUnlock,
     playVaultDoorOpen,
+    playVaultUnlatch,
+    playVaultCoinClink,
+    playVaultDiamondChime,
     boardFinaleTick: (step = 0, at = 0) => {
       if (!isOn()) return;
       voice(440 * Math.pow(2, Math.max(0, step) / 24), { type: 'sine', dur: 0.09, gain: 0.055, at });

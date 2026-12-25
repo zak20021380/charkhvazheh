@@ -2244,16 +2244,18 @@ canvas#boardCanvas.canvas-shuffle-pop {
 .vault-door-back,
 .vault-strikes,
 .vault-deadbolts,
+.vault-loot,
 .vault-handle { display: none; }
 
 /* ── 2. Daily 3D stage: the door is a direct child of the mouth ────────────
    Nothing here is 3D or transformed until the winning sequence starts.
-   Beat timing from the win: unlatch 0–350ms · swing 350–1150ms. The runtime
-   adds .is-vault-opening at 250ms, so every swing transition waits 100ms. */
+   Beat timing from the win: unlatch 0–420ms · swing 420–1300ms · rewards
+   from 1250ms. The runtime adds .is-vault-opening at 420ms. */
 #game-screen.is-daily-vault .vault-door {
   transform: none;   /* must stay none during play: canvas drag math */
   transform-origin: right center -16px;   /* hinge line = the slab's inner face */
-  transition: transform 800ms cubic-bezier(0.22, 0.85, 0.32, 1) 100ms;
+  /* weighted: slow breakaway → heavy swing → cushioned stop */
+  transition: transform 880ms cubic-bezier(0.55, 0.05, 0.25, 1);
 }
 #game-screen.is-daily-vault.is-vault-opening .vault-mouth,
 #game-screen.is-daily-vault.is-vault-open .vault-mouth {
@@ -2264,15 +2266,15 @@ canvas#boardCanvas.canvas-shuffle-pop {
 /* camera pull-back, so the swung-out slab stays on a phone screen */
 #game-screen.is-daily-vault.is-vault-opening .vault-cabinet,
 #game-screen.is-daily-vault.is-vault-open .vault-cabinet {
-  transform: translateX(-8%) scale(0.86);
-  transition: transform 800ms cubic-bezier(0.22, 0.85, 0.32, 1) 100ms;
+  transform: translateX(-6%) scale(0.88);
+  transition: transform 880ms cubic-bezier(0.55, 0.05, 0.25, 1);
 }
 /* hinges stay proud of the slab; the rest of the trim sits behind it */
 #game-screen.is-daily-vault.is-vault-opening .vault-outer,
 #game-screen.is-daily-vault.is-vault-open .vault-outer { z-index: auto; }
 #game-screen.is-daily-vault:is(.is-vault-opening, .is-vault-open) .vault-barrel { z-index: 9; }
 /* a finished day re-opens already swung: no replay */
-#game-screen.is-daily-vault.is-vault-open:not(.is-vault-opening) :is(.vault-door, .vault-cabinet) { transition: none; }
+#game-screen.is-daily-vault.is-vault-instant :is(.vault-door, .vault-cabinet) { transition: none; }
 
 /* ── 3. Hidden royal treasury chamber (behind the door) ──────────────────── */
 #game-screen.is-daily-vault .vault-chamber {
@@ -2444,9 +2446,10 @@ canvas#boardCanvas.canvas-shuffle-pop {
 }
 #game-screen.is-daily-vault.is-vault-opening .vault-door,
 #game-screen.is-daily-vault.is-vault-open .vault-door {
-  transform: rotateY(104deg);
+  transform: rotateY(108deg);
   transform-style: preserve-3d;
   will-change: transform;
+  pointer-events: none;   /* the swung slab never blocks the treasury */
 }
 #game-screen.is-daily-vault.is-vault-opening :is(.vault-door-edge, .vault-door-back),
 #game-screen.is-daily-vault.is-vault-open :is(.vault-door-edge, .vault-door-back) { display: block; }
@@ -2470,9 +2473,9 @@ canvas#boardCanvas.canvas-shuffle-pop {
   -webkit-backface-visibility: hidden;
 }
 
-/* ── Beat 1: mechanical unlatch (0–350ms) ────────────────────────────────── */
+/* ── Beat 1: mechanical unlatch (0–420ms) ────────────────────────────────── */
 #game-screen.is-daily-vault.is-vault-unlatching .obj-word.is-vault-final {
-  animation: vaultPlaqueFlare 350ms ease-out both;
+  animation: vaultPlaqueFlare 420ms ease-out both;
 }
 @keyframes vaultPlaqueFlare {
   0% { transform: scale(1); filter: brightness(1); }
@@ -2490,7 +2493,45 @@ canvas#boardCanvas.canvas-shuffle-pop {
 }
 /* warm gleam running down the left door seam */
 #game-screen.is-daily-vault.is-vault-unlatching .vault-seam-leak {
-  animation: vaultSeamGleam 350ms ease-out both;
+  animation: vaultSeamGleam 420ms ease-out both;
+}
+/* the warm beam bleeding out around the seam */
+#game-screen.is-daily-vault.is-vault-unlatching .vault-seam-leak::after {
+  content: '';
+  position: absolute;
+  inset: -4% -11px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 224, 140, 0.85), rgba(255, 190, 60, 0.28) 55%, transparent);
+}
+/* damped micro-tremor: the mass of the locks letting go */
+#game-screen.is-daily-vault.is-vault-unlatching .vault-cabinet {
+  animation: vaultTremor 180ms linear 90ms;
+}
+@keyframes vaultTremor {
+  0%, 100% { transform: translate(0, 0); }
+  14% { transform: translate(-2px, 0.5px); }
+  30% { transform: translate(1.8px, -0.5px); }
+  48% { transform: translate(-1.3px, 0); }
+  66% { transform: translate(0.9px, 0); }
+  83% { transform: translate(-0.4px, 0); }
+}
+/* metallic highlight sweeping down the dropping lever */
+#game-screen.is-daily-vault.is-vault-unlatching .vault-handle::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent 38%, rgba(255, 252, 232, 0.95) 50%, transparent 62%);
+  opacity: 0;
+  animation: vaultHandleSweep 380ms ease-in-out 60ms;
+}
+@keyframes vaultHandleSweep {
+  0% { opacity: 0; transform: translateY(-45%); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(45%); }
 }
 @keyframes vaultSeamGleam {
   0% { opacity: 0; transform: scale(1, 0.2); }
@@ -2503,7 +2544,8 @@ canvas#boardCanvas.canvas-shuffle-pop {
   #game-screen.is-daily-vault .vault-door,
   #game-screen.is-daily-vault.is-vault-opening .vault-cabinet,
   #game-screen.is-daily-vault.is-vault-open .vault-cabinet { transition: none; }
-  #game-screen.is-daily-vault.is-vault-unlatching :is(.obj-word, .vault-bolt, .vault-seam-leak) { animation: none !important; }
+  #game-screen.is-daily-vault.is-vault-unlatching :is(.obj-word, .vault-bolt, .vault-seam-leak, .vault-cabinet) { animation: none !important; }
+  #game-screen.is-daily-vault.is-vault-unlatching .vault-handle::after { content: none; }
   #game-screen.is-daily-vault .vault-mote { display: none; }
   #game-screen.is-daily-vault.is-vault-opening .vault-rays,
   #game-screen.is-daily-vault.is-vault-open .vault-rays,

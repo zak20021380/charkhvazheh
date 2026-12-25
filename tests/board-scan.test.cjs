@@ -1755,12 +1755,13 @@ function vaultGame() {
     wakeBoardLoop = () => {};
     showToast = () => {};
     pulseStageClearCard = () => {};
+    const __realFlush = flushProgress;
     flushProgress = () => {};
     rememberTargetWords = () => {};
     syncMenuHUD = () => {};
     royalRefreshMedallion = () => {};
     planSolvableRefill = cells => cells.map(row => row.map(cell => ({ ...cell, letter: cell.letter || 'ژ' })));
-    globalThis.__originals = { checkLevelCompletion, planSolvableRefill };
+    globalThis.__originals = { checkLevelCompletion, planSolvableRefill, flushProgress: __realFlush };
   `);
 
   function runTimersUntil(target) {
@@ -1827,7 +1828,7 @@ function vaultGame() {
   };
 }
 
-test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 → 3 with the grand door swing before the result modal', () => {
+test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 → 3 with the grand door swing into the in-vault reward', () => {
   const g = vaultGame();
   g.run('royalStartDailyChallenge()');
 
@@ -1858,32 +1859,38 @@ test('Daily vault activates locked (0/3) and target words retract bolts 1 → 2 
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
 
-  // Word 3 → bolt #3 retracts + side lever unlatches; door swing waits ~250ms.
+  // Word 3 → bolt #3 retracts + side lever unlatches; door swing waits 420ms.
   g.settleWord(targets[2], 2, 3, true);
   assert.equal(g.unlocked(), '3');
   assert.deepEqual([1, 2, 3].map(n => g.boltUnlocked(n)), [true, true, true]);
   assert.equal(g.hasClass('vaultHandle', 'is-unlatched'), true, 'side lever unlatches on unlock');
-  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 250ms bolt beat');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'door swing waits for the 420ms unlatch beat');
   assert.equal(g.hasClass('game-screen', 'is-vault-unlatching'), true, 'unlatch beat starts at once');
   assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'victory modal waits for the vault sequence');
 
-  // 250ms → 3D door swing begins.
-  g.tick(250);
-  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true, 'door swing starts after 250ms');
-  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false);
-
-  // 850ms swing → open-vault treasury reveal, still holding before the modal.
-  g.tick(850);
-  assert.equal(g.hasClass('game-screen', 'is-vault-open'), true, 'vault is fully open after the 850ms swing');
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'modal waits for the 650ms treasury beat');
-
-  // 650ms hold → Daily Victory / Diamond summary modal opens.
-  g.tick(649);
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'modal still holds at 649ms');
+  // 420ms → 3D door swing begins.
+  g.tick(419);
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), false, 'unlatch beat lasts 420ms');
   g.tick(1);
-  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true, 'modal opens after the 650ms hold');
+  assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true, 'door swing starts after 420ms');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+
+  // 1250ms → rewards rise inside the chamber; 1300ms → the door has settled.
+  g.tick(830);
+  assert.equal(g.hasClass('game-screen', 'is-vault-reward'), true, 'reward showcase appears');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), false);
+  g.tick(50);
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), true, 'vault is fully open at 1300ms');
+
+  // The open vault stays center-stage: no modal until the player claims.
+  g.tick(10000);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'nothing covers the treasury unprompted');
+  assert.equal(g.run('vaultClaimReward()'), true);
+  g.tick(1080 + 949);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'modal follows 950ms after the last coin');
+  g.tick(1);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true, 'victory modal follows the collection');
   assert.equal(g.run('state.mode'), 'VICTORY');
 
   const sfx = g.sfx();
@@ -1901,8 +1908,8 @@ test('leaving Daily for Campaign clears every vault class, bolt, lever and pendi
   g.settleWord(targets[1], 1, 2, false);
   g.settleWord(targets[2], 2, 3, true);
 
-  // Start the 3D swing, then exit mid-sequence (before the modal opens).
-  g.tick(250);
+  // Start the 3D swing, then exit mid-sequence (before the rewards appear).
+  g.tick(420);
   assert.equal(g.hasClass('game-screen', 'is-vault-opening'), true);
   assert.ok(g.run('vaultRuntime.timers.length') > 0, 'door timers are pending');
 
@@ -1910,7 +1917,7 @@ test('leaving Daily for Campaign clears every vault class, bolt, lever and pendi
 
   assert.equal(g.run('dailyRuntime.active'), false, 'daily runtime is torn down');
   assert.equal(g.run('state.practiceLevel'), null, 'campaign practice snapshot is restored');
-  for (const cls of ['is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open']) {
+  for (const cls of ['is-daily-vault', 'is-vault-unlatching', 'is-vault-opening', 'is-vault-open', 'is-vault-reward']) {
     assert.equal(g.hasClass('game-screen', cls), false, `${cls} is cleared`);
   }
   assert.equal(g.unlocked(), '0', 'data-vault-unlocked resets to 0');
@@ -1945,6 +1952,9 @@ test('Daily has no move limit: play continues past 12 moves and a late solve sti
   g.tick(3000);
   assert.equal(g.run('dailyRuntime.status'), 'won');
   assert.equal(g.run('dailyRuntime.medal'), 'silver');
+  assert.equal(g.hasClass('game-screen', 'is-vault-reward'), true);
+  g.run('vaultClaimReward()');
+  g.tick(3000);
   assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true);
   const entries = g.json("JSON.parse(localStorage.getItem('charkhvazheh_daily_lb_' + royalTodayKey()))");
   assert.equal(entries[0].movesUsed, 41, 'leaderboard accepts long solves');
@@ -1984,8 +1994,8 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   }
   assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-mouth,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-mouth\s*\{[^}]*perspective:\s*1100px/s);
   assert.doesNotMatch(css, /#game-screen\.is-daily-vault \.vault-mouth\s*\{[^}]*perspective/s, 'no 3D during play');
-  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transition:\s*transform 800ms cubic-bezier\(0\.22, 0\.85, 0\.32, 1\) 100ms/s);
-  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(104deg\)[^}]*transform-style:\s*preserve-3d/s);
+  assert.match(css, /#game-screen\.is-daily-vault \.vault-door\s*\{[^}]*transform:\s*none;[^}]*transition:\s*transform 880ms cubic-bezier\(0\.55, 0\.05, 0\.25, 1\)/s);
+  assert.match(css, /#game-screen\.is-daily-vault\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(108deg\)[^}]*transform-style:\s*preserve-3d/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-bolt\.is-unlocked \.vault-bolt-piston\s*\{[^}]*transform:\s*translateX\(10px\)/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-chamber\s*\{[^}]*pointer-events:\s*none;[^}]*visibility:\s*hidden;[^}]*opacity:\s*0;/s);
   assert.match(css, /#game-screen\.is-daily-vault\[data-vault-unlocked="2"\] \.vault-seam-leak/);
@@ -1994,6 +2004,106 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   assert.doesNotMatch(html, /dailyMoveTrack|vaultDial|۱۲ حرکت/, 'no bottom wheel drawer or move-limit copy');
   assert.match(css, /backface-visibility:\s*hidden/);
   assert.match(css, /transform-origin:\s*right center/);
+  assert.match(css, /\.vault-loot,\s*\.vault-handle \{ display: none; \}/, 'Campaign never renders the reward showcase');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IN-VAULT REWARD CLAIM — coins + diamonds are paid once, on the button only
+// ─────────────────────────────────────────────────────────────────────────────
+
+function openDailyVault(moves) {
+  const g = vaultGame();
+  g.run('flushProgress = __originals.flushProgress; state.coins = 150;');
+  g.run('royalStartDailyChallenge()');
+  const targets = g.json('dailyRuntime.targetWords');
+  g.settleWord(targets[0], 0, 1, false);
+  g.settleWord(targets[1], 1, 2, false);
+  g.run(`dailyRuntime.movesUsed = ${moves}`);
+  g.settleWord(targets[2], 2, 3, true);
+  g.tick(1300);
+  return g;
+}
+
+const balances = g => g.json('({ coins: state.coins, diamonds: getDiamonds() })');
+const saved = g => g.json('(({ coins, diamonds }) => ({ coins, diamonds }))(JSON.parse(localStorage.getItem(CACHE_KEY)))');
+
+test('solving the third word opens an unclaimed vault with coin and diamond amounts by move tier', () => {
+  for (const [moves, medal, coins, diamonds] of [[6, 'diamond', 75, 3], [7, 'gold', 50, 2], [9, 'gold', 50, 2], [10, 'silver', 50, 1]]) {
+    const g = openDailyVault(moves);
+    const state = g.json('dailyVaultRewardState()');
+    assert.deepEqual([state.medal, state.claimed, state.coins, state.diamonds], [medal, false, coins, diamonds], `${moves} moves`);
+    assert.equal(g.hasClass('game-screen', 'is-vault-reward'), true);
+    assert.equal(g.run("document.getElementById('vaultLootCoins').textContent"), g.run(`'+' + toPersianNum(${coins})`));
+    assert.equal(g.run("document.getElementById('vaultLootDiamonds').textContent"), g.run(`'+' + toPersianNum(${diamonds})`));
+    assert.deepEqual(balances(g), { coins: 150, diamonds: 3 }, 'solving pays no coins (the 3 diamonds are the per-word ones)');
+    assert.equal(g.run('goldenTodayRecord().rewardClaimed'), false);
+  }
+});
+
+test('claiming credits coins and diamonds once, persists them during Daily and marks rewardClaimed', () => {
+  const g = openDailyVault(5);
+  assert.equal(g.run('vaultClaimReward()'), true);
+  assert.deepEqual(balances(g), { coins: 225, diamonds: 6 });
+  assert.deepEqual(saved(g), { coins: 225, diamonds: 6 }, 'on disk while still inside Daily mode');
+  const rec = g.json('goldenTodayRecord()');
+  assert.deepEqual([rec.rewardClaimed, rec.claimedCoins, rec.claimedDiamonds], [true, 75, 3]);
+
+  g.tick(3000);
+  g.run('exitPracticeMode()');
+  assert.deepEqual(balances(g), { coins: 225, diamonds: 6 }, 'campaign keeps the reward');
+  assert.equal(g.run('vaultRuntime.timers.length'), 0);
+});
+
+test('a second claim, a re-entry and a legacy auto-paid day never pay again', () => {
+  const g = openDailyVault(8);
+  g.run('vaultClaimReward()');
+  assert.equal(g.run('vaultClaimReward()'), false, 'double tap');
+  assert.equal(g.run('claimDailyVaultReward()'), null);
+  const paid = { coins: 200, diamonds: 5 };
+  assert.deepEqual(balances(g), paid);
+
+  g.run('exitPracticeMode()');
+  g.run('royalStartDailyChallenge()');
+  assert.equal(g.hasClass('game-screen', 'is-vault-open'), true, 'treasury is shown already open');
+  assert.equal(g.hasClass('game-screen', 'is-vault-reward'), true);
+  assert.equal(g.run("document.getElementById('vaultClaimBtn').hidden"), true);
+  assert.equal(g.run("document.getElementById('vaultLootBadge').hidden"), false);
+  assert.equal(g.run("document.getElementById('vaultResultBtn').hidden"), false);
+  assert.equal(g.run('vaultClaimReward()'), false);
+  assert.deepEqual(balances(g), paid);
+  g.tick(3000);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), false, 'result waits for its button');
+
+  // no later write may re-arm the claim
+  g.run('goldenSaveRecord(royalTodayKey(), { rewarded: false, rewardClaimed: false })');
+  assert.equal(g.run('goldenTodayRecord().rewardClaimed'), true);
+
+  // a day solved before this flow was already paid at solve time
+  g.run('exitPracticeMode()');
+  g.run(`(() => {
+    const raw = JSON.parse(localStorage.getItem(GOLDEN_STORE_KEY));
+    const rec = raw.records[royalTodayKey()];
+    delete rec.rewardClaimed; delete rec.claimedCoins; delete rec.claimedDiamonds;
+    rec.rewarded = true;
+    localStorage.setItem(GOLDEN_STORE_KEY, JSON.stringify(raw));
+  })()`);
+  g.run('royalStartDailyChallenge()');
+  assert.equal(g.run('dailyVaultRewardState().claimed'), true);
+  assert.equal(g.run('claimDailyVaultReward()'), null);
+  assert.deepEqual(balances(g), paid);
+});
+
+test('an unclaimed reward is still waiting after leaving and coming back', () => {
+  const g = openDailyVault(5);
+  g.run('exitPracticeMode()');
+  assert.deepEqual(balances(g), { coins: 150, diamonds: 3 });
+  g.run('royalStartDailyChallenge()');
+  assert.equal(g.run('dailyVaultRewardState().claimed'), false);
+  assert.equal(g.run("document.getElementById('vaultClaimBtn').hidden"), false);
+  assert.equal(g.run('vaultClaimReward()'), true);
+  assert.deepEqual(balances(g), { coins: 225, diamonds: 6 });
+  g.tick(3000);
+  assert.equal(g.hasClass('dailyRecordModal', 'is-open'), true, 're-entry claim also ends on the result card');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1729,3 +1729,314 @@
   #dailyRecordModal .dres-share-btn,
   #dailyRecordModal .dres-menu-btn { transition: none; }
 }
+
+/* ================================================================
+   9. THE TREASURY REWARD — bloom, showcase, claim and collection
+   Lives inside the open vault; `.is-vault-reward` reveals it.
+   ================================================================ */
+
+/* — volumetric light spilling out of the chamber — */
+.vault-bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+.vault-bloom i { position: absolute; display: block; border-radius: 50%; }
+.vault-bloom-rays {
+  left: 50%;
+  top: 40%;
+  width: 190%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 140, 0.34) 0 7deg, rgba(255, 214, 110, 0) 13deg 30deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, 0.55) 42%, transparent 82%);
+  mask-image: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, 0.55) 42%, transparent 82%);
+}
+.vault-bloom-glow {
+  left: -10%;
+  right: -10%;
+  top: 8%;
+  height: 64%;
+  background: radial-gradient(closest-side, rgba(255, 220, 130, 0.42), rgba(245, 166, 35, 0.14) 55%, transparent);
+}
+/* delay = the moment the slab passes ~35° */
+#game-screen.is-daily-vault.is-vault-opening .vault-bloom { animation: vaultBloomIn 620ms ease-out 300ms both; }
+#game-screen.is-daily-vault.is-vault-open .vault-bloom { opacity: 1; }
+#game-screen.is-daily-vault:is(.is-vault-opening, .is-vault-open) .vault-bloom-rays { animation: vaultBloomSpin 32s linear infinite; }
+#game-screen.is-daily-vault:is(.is-vault-opening, .is-vault-open) .vault-bloom-glow { animation: vaultBloomPulse 2.4s ease-in-out infinite alternate; }
+@keyframes vaultBloomIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vaultBloomSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes vaultBloomPulse { from { opacity: 0.6; } to { opacity: 1; } }
+
+/* — the showcase — */
+#game-screen.is-daily-vault.is-vault-reward .vault-loot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;              /* above the chamber, behind the slab */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px;
+  direction: rtl;
+  text-align: center;
+  border-radius: 9px;
+  background: radial-gradient(84% 52% at 50% 50%, rgba(14, 2, 7, 0.78), rgba(14, 2, 7, 0.36) 68%, transparent);
+}
+.vault-loot [hidden] { display: none !important; }
+.vault-loot > *, .vl-plaques > * { animation: vaultLootIn 440ms cubic-bezier(0.34, 1.5, 0.64, 1) both; }
+.vault-loot > .vl-medal { animation-delay: 80ms; }
+.vault-loot > .vl-plaques { animation: none; }
+.vl-plaques > :nth-child(1) { animation-delay: 160ms; }
+.vl-plaques > :nth-child(2) { animation-delay: 240ms; }
+.vault-loot > .vl-actions { animation-delay: 340ms; }
+#game-screen.is-daily-vault.is-vault-instant .vault-loot * { animation-delay: 0ms; }
+#game-screen.is-daily-vault.is-vault-instant .vault-loot > *,
+#game-screen.is-daily-vault.is-vault-instant .vl-plaques > * { animation: none; }
+@keyframes vaultLootIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.82); }
+  to { opacity: 1; transform: none; }
+}
+
+.vl-title {
+  margin: 0;
+  font-size: clamp(21px, 6.6vw, 27px);
+  font-weight: 900;
+  line-height: 1.4;
+  color: #ffe6a3;
+  text-shadow: 0 2px 0 #4a2c05, 0 0 16px rgba(255, 196, 60, 0.7), 0 3px 8px #000;
+}
+/* medal ribbon with swallow-tail ends */
+.vl-medal {
+  margin-top: -3px;
+  padding: 2px 20px 3px;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.6;
+  color: #2a1a04;
+  background: linear-gradient(180deg, #fff3c0, #e8b84a 55%, #b57d18);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%);
+}
+.vault-loot[data-medal="diamond"] .vl-medal { background: linear-gradient(180deg, #f2feff, #8ce9ff 55%, #2aa6d6); color: #04202e; }
+.vault-loot[data-medal="silver"] .vl-medal { background: linear-gradient(180deg, #ffffff, #d6e0f3 55%, #93a2c2); color: #131b2e; }
+
+.vl-plaques {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 19px;   /* headroom for the floating diamond pill */
+}
+.vl-plaque {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 9px 4px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, #3a1420 0%, #1c060d 100%) padding-box,
+    linear-gradient(165deg, #fdeeb4, #d4a94c 28%, #5f4514 58%, #e2b85c 82%, #4a3410) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 170, 0.22),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.45),
+    0 4px 0 #3a2506,
+    0 10px 18px rgba(0, 0, 0, 0.6);
+}
+.vl-plaque--gem {
+  background:
+    linear-gradient(180deg, #102c55 0%, #071226 100%) padding-box,
+    linear-gradient(165deg, #e4fcff, #62cbee 28%, #154a72 58%, #8de9ff 82%, #0c2f4c) border-box;
+}
+.vl-art { display: grid; place-items: center; width: 46px; height: 46px; }
+.vl-art--coin {
+  box-sizing: border-box;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #fff6c9, #e2ac3c 45%, #7a4a06);
+  box-shadow: 0 0 14px rgba(255, 196, 60, 0.6);
+}
+.vl-art--coin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.vl-art--gem svg { width: 46px; height: 42px; filter: drop-shadow(0 0 8px rgba(84, 214, 255, 0.75)); }
+.vl-amount {
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: #ffe9a8;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 3px #000;
+}
+.vl-plaque--gem .vl-amount { color: #c6f5ff; }
+.vl-label { font-size: 11px; font-weight: 800; line-height: 1.4; color: #d9c4a0; }
+.vl-plaque--gem .vl-label { color: #a9d2ea; }
+
+.vl-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 7px;
+}
+.vl-cta, .vl-ghost {
+  width: 100%;
+  max-width: 228px;
+  margin: 0;
+  font: inherit;
+  font-weight: 900;
+  line-height: 1.5;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+/* sculpted 3D royal gold, with a slow metallic sheen */
+.vl-cta {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 248, 214, 0.9);
+  border-radius: 15px;
+  font-size: 16.5px;
+  color: #1b1204;
+  background: linear-gradient(180deg, #fff3b8 0%, #ffe07c 30%, #eea923 64%, #ad6405 100%);
+  box-shadow:
+    0 5px 0 #6e3d04,
+    0 11px 20px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(255, 190, 50, 0.38),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 4px rgba(140, 70, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 247, 205, 0.6);
+}
+.vl-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(100deg, transparent 10%, rgba(255, 255, 255, 0.7) 50%, transparent 90%);
+  transform: translateX(-120%);
+  animation: vaultSheen 3.2s ease-in-out 900ms infinite;
+  pointer-events: none;
+}
+@keyframes vaultSheen {
+  0% { transform: translateX(-120%); }
+  40%, 100% { transform: translateX(260%); }
+}
+.vl-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 #6e3d04, 0 4px 10px rgba(0, 0, 0, 0.5); }
+.vl-cta:disabled { cursor: default; filter: saturate(0.55) brightness(0.82); }
+.vl-cta:disabled::after { content: none; }
+.vl-ghost {
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid rgba(246, 220, 147, 0.6);
+  border-radius: 13px;
+  font-size: 12.5px;
+  color: #fdf1cf;
+  background: linear-gradient(180deg, rgba(40, 56, 100, 0.95), rgba(12, 18, 40, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.vl-cta:focus-visible, .vl-ghost:focus-visible { outline: 2px solid #fff2c4; outline-offset: 3px; }
+.vl-badge {
+  padding: 3px 14px;
+  border: 1px solid rgba(94, 234, 170, 0.7);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.6;
+  color: #c9ffe6;
+  background: rgba(4, 68, 46, 0.88);
+  box-shadow: 0 0 12px rgba(47, 224, 158, 0.35);
+}
+
+/* — floating «diamonds saved» pill above the gem plaque — */
+.vl-gem-toast {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 1.5px solid #7feaff;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: #e8ffff;
+  background: linear-gradient(180deg, #144e8e, #071c48);
+  box-shadow: 0 0 12px rgba(56, 217, 255, 0.65);
+  opacity: 0;
+  transform: translate(-50%, 8px) scale(0.8);
+  transition: opacity 260ms ease, transform 420ms cubic-bezier(0.34, 1.6, 0.64, 1);
+  pointer-events: none;
+}
+.vl-gem-toast svg { width: 13px; height: 12px; }
+.vl-gem-toast.is-show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+/* — collection burst (appended to <body>, removed after landing) — */
+.vault-fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.vault-fly--coin {
+  box-sizing: border-box;
+  border: 2px solid #ffe08a;
+  border-radius: 50%;
+  background: #c4861a url("../assets/coin-cyrus.jpg") center / cover;
+  box-shadow: 0 0 10px rgba(255, 200, 70, 0.85);
+}
+.vault-fly--gem svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(84, 214, 255, 0.95)); }
+#game-screen.daily-mode .coin-pill.is-vault-receiving { animation: vaultCoinPulse 320ms ease-out; }
+@keyframes vaultCoinPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 208, 90, 0.95); }
+  40% { transform: scale(1.1); box-shadow: 0 0 18px 6px rgba(255, 208, 90, 0.85); }
+  100% { transform: scale(1); box-shadow: 0 0 6px 1px rgba(255, 208, 90, 0.35); }
+}
+
+/* — result card: two calm secondary buttons share one row — */
+#dailyRecordModal .dres-nav-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+/* — small phones — */
+@media (max-height: 600px) {
+  #game-screen.is-daily-vault.is-vault-reward .vault-loot { gap: 6px; padding: 8px; }
+  .vl-title { font-size: 20px; }
+  .vl-art { width: 38px; height: 38px; }
+  .vl-art--gem svg { width: 38px; height: 35px; }
+  .vl-amount { font-size: 21px; }
+  .vl-plaque { padding: 6px 4px; }
+  .vl-cta { min-height: 44px; font-size: 15px; }
+  .vl-ghost { min-height: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-loot > *, .vl-plaques > *, .vl-cta::after,
+  #game-screen.is-daily-vault .vault-bloom,
+  #game-screen.is-daily-vault .vault-bloom i,
+  #game-screen.daily-mode .coin-pill.is-vault-receiving { animation: none !important; }
+  #game-screen.is-daily-vault.is-vault-opening .vault-bloom { opacity: 1; }
+  .vl-gem-toast { transition: none; }
+}
