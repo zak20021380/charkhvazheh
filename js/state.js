@@ -168,11 +168,27 @@ function getLevelPlan(levelNum) {
   return { gridSize: 5, lengths, minShifts: mod === 0 ? 4 : 3, maxShifts: mod === 1 ? 3 : 4 };
 }
 
+// ۴.۱ب — نرمال‌سازی ابعاد تخته با سازگاری کامل با gridSize قدیمی:
+//   · اگر rows یا cols صریح داده شود: همان ابعاد ملاک است و gridSize = max(rows, cols)
+//   · در غیر این صورت: rows = cols = gridSize (پیش‌فرض ۳)
+function resolveBoardDimensions(source) {
+  const src = source || {};
+  const num = v => (Number.isFinite(Number(v)) && Number(v) >= 1 ? Math.floor(Number(v)) : 0);
+  const explicitR = num(src.rows);
+  const explicitC = num(src.cols);
+  const legacyN = num(src.gridSize) || 3;
+  const rows = explicitR || legacyN;
+  const cols = explicitC || legacyN;
+  return { rows, cols, gridSize: Math.max(rows, cols) };
+}
+
 // ۴.۲ — پیکربندی نمایشی مرحله (واژه‌های هدف از تخته‌ی جاری خوانده می‌شوند)
 function getLevelConfig(levelNum) {
   const total = state.targetWords.length;
   return {
     gridSize: gridSize,
+    rows: getBoardRows(),
+    cols: getBoardCols(),
     targetWords: state.targetWords,
     target: total,
     title: `مرحله ${toPersianNum(levelNum)}: ساخت ${toPersianNum(total)} واژه`,
@@ -182,9 +198,10 @@ function getLevelConfig(levelNum) {
 
 
 /********************************************************************
- * ۵. وضعیت بازی، بوم و شبکه‌ی پویا (۳×۳ → ۴×۴ → ۵×۵)
+ * ۵. وضعیت بازی، بوم و شبکه‌ی پویا (۳×۳ → ۴×۴ → ۵×۵ + مستطیلی rows×cols)
  ********************************************************************/
 let gridSize = 3;
+let lastSyncedGridSize = 3; // تشخیص تغییر مستقیم `gridSize = N` در کد/تست‌های قدیمی
 const canvas = document.getElementById('boardCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -218,7 +235,9 @@ let state = {
   // سرد شدن چرخان واژه‌های هدف (~۱۵ مرحله): جلوگیری از تکرار واژه در مراحل نزدیک
   recentTargetWords: [],
   // وضعیت تعاملی صفحه
-  grid: [], // آرایه‌ی gridSize × gridSize از آبجکت‌های کاشی
+  rows: 3,  // تعداد ردیف‌های تخته‌ی جاری
+  cols: 3,  // تعداد ستون‌های تخته‌ی جاری
+  grid: [], // آرایه‌ی rows × cols از آبجکت‌های کاشی
   mode: 'IDLE', // 'IDLE' | 'DRAGGING' | 'SNAPPING' | 'POPPING' | 'FALLING' | 'VICTORY_WAIT' | 'VICTORY'
   inputLocked: false, // قفل موقت ورودی فقط در حین شکستن/سقوط کاشی‌ها
   cascadeDepth: 0,    // پله‌ی فعلی آبشار زنجیره‌ای (۰ = حرکت خود بازیکن)
@@ -246,6 +265,49 @@ Object.defineProperty(state, 'activeHint', {
   enumerable: false,
   configurable: true
 });
+
+// هم‌گام‌سازی قطبیِ ابعاد با `gridSize` و `state.grid`:
+// تست‌ها/فراخوان‌های قدیمی گاهی فقط `gridSize = N` یا مستقیماً `state.grid` مربعی
+// می‌گذارند؛ در برابر هر دو ابعاد تخته همیشه درست خوانده می‌شود.
+function syncBoardDimensionsFromLiveState() {
+  if (gridSize !== lastSyncedGridSize) {
+    const n = Math.max(1, Math.floor(Number(gridSize) || 3));
+    state.rows = n;
+    state.cols = n;
+    lastSyncedGridSize = gridSize;
+    return;
+  }
+  const grid = state.grid;
+  if (Array.isArray(grid) && grid.length > 0 && Array.isArray(grid[0]) && grid[0].length > 0) {
+    const gr = grid.length;
+    const gc = grid[0].length;
+    if (gr !== state.rows || gc !== state.cols) {
+      state.rows = gr;
+      state.cols = gc;
+      gridSize = Math.max(gr, gc);
+      lastSyncedGridSize = gridSize;
+    }
+  }
+}
+
+function setBoardDimensions(rows, cols) {
+  const nRows = Math.max(1, Math.floor(Number(rows) || 3));
+  const nCols = Math.max(1, Math.floor(Number(cols) || nRows));
+  gridSize = Math.max(nRows, nCols);
+  lastSyncedGridSize = gridSize;
+  state.rows = nRows;
+  state.cols = nCols;
+}
+
+function getBoardRows() {
+  syncBoardDimensionsFromLiveState();
+  return Math.max(1, Math.floor(Number(state.rows) || gridSize || 3));
+}
+
+function getBoardCols() {
+  syncBoardDimensionsFromLiveState();
+  return Math.max(1, Math.floor(Number(state.cols) || gridSize || 3));
+}
 
 // ۵.۱ — تولید عدد شبه‌تصادفی قطعی (mulberry32) تا هر مرحله همیشه یکسان ساخته شود
 function hashSeed(str) {
@@ -576,6 +638,7 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords) {
 // زیر سقف جایگزین می‌شوند تا سقف حتی پس از کاشت واژه‌های هدف هم پابرجا بماند.
 const BOARD_LETTER_REPEAT_CAP = 2;
 const LETTER_CAP_GRID_SIZE = 4;
+const LETTER_CAP_MIN_CELLS = 12; // سقف حروف از تخته‌های ۱۲ خانه‌ای به بالا (۴×۴، ۳×۴، ۴×۳، ۵×۵، ۴×۵، ...)
 
 function targetWordLetterNeeds(words) {
   const needs = {};
@@ -611,7 +674,9 @@ function pickLetterWithinRepeatCap(rand, counts, needs, avoid) {
 }
 
 function enforceBoardLetterCap(cells, N, rand, goalWords, protectedKeys, preferredKeys) {
-  if (N !== LETTER_CAP_GRID_SIZE && N !== 5) return cells;
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : (Number(N) || 0);
+  if (!nRows || !nCols || nRows * nCols < LETTER_CAP_MIN_CELLS) return cells;
   const random = typeof rand === 'function' ? rand : Math.random;
   const needs = targetWordLetterNeeds(goalWords || state.targetWords);
   const protectedSet = protectedKeys instanceof Set ? protectedKeys : null;
@@ -627,9 +692,10 @@ function enforceBoardLetterCap(cells, N, rand, goalWords, protectedKeys, preferr
     if (excess <= 0) return;
 
     const candidates = [];
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        const cell = cells[r][c];
+    for (let r = 0; r < nRows; r++) {
+      const rowArr = cells[r] || [];
+      for (let c = 0; c < nCols; c++) {
+        const cell = rowArr[c];
         if (!cell || cell.letter !== ch) continue;
         const key = `${r}.${c}`;
         const locked = protectedSet ? protectedSet.has(key) : !!cell.isTarget;
@@ -696,9 +762,18 @@ function createTile(letter, r, c) {
  *   چون هر جابجایی حلقوی وارون‌پذیر است، بازیکن همیشه می‌تواند با
  *   اعمال وارونِ همان حرکت‌ها (به ترتیب معکوس) تخته را حل کند.
  ********************************************************************/
-function emptyCellMatrix(N) {
-  return Array.from({ length: N }, () =>
-    Array.from({ length: N }, () => ({ letter: '', isTarget: false }))
+function emptyCellMatrix(N, cols) {
+  let nRows, nCols;
+  if (N && typeof N === 'object') {
+    const dims = resolveBoardDimensions(N);
+    nRows = dims.rows;
+    nCols = dims.cols;
+  } else {
+    nRows = Math.max(1, Math.floor(Number(N) || 3));
+    nCols = Math.max(1, Math.floor(Number(cols) || nRows));
+  }
+  return Array.from({ length: nRows }, () =>
+    Array.from({ length: nCols }, () => ({ letter: '', isTarget: false }))
   );
 }
 
@@ -741,23 +816,28 @@ function wordPositions(axis, index, start, len) {
   return positions;
 }
 
-// واژه را در یک خط (ترجیحاً بدون تداخل حرفی) می‌نشاند
+// واژه را در یک خط (ترجیحاً بدون تداخل حرفی) می‌نشاند؛ افقی فقط اگر word.length <= cols
+// و عمودی فقط اگر word.length <= rows — بدون هیچ خروج از مرز روی تخته‌ی مستطیلی.
 function placeWord(cells, N, word, rng) {
+  const nRows = (Array.isArray(cells) && cells.length) || Number(N) || 0;
+  const nCols = (nRows && cells[0] && cells[0].length) || Number(N) || 0;
   const lines = [];
-  for (let r = 0; r < N; r++) lines.push({ axis: 'ROW', index: r });
-  for (let c = 0; c < N; c++) lines.push({ axis: 'COL', index: c });
+  for (let r = 0; r < nRows; r++) lines.push({ axis: 'ROW', index: r });
+  for (let c = 0; c < nCols; c++) lines.push({ axis: 'COL', index: c });
   shuffleInPlace(lines, rng);
 
   const len = word.length;
 
   for (const line of lines) {
-    for (let start = 0; start + len <= N; start++) {
+    const span = line.axis === 'ROW' ? nCols : nRows;
+    if (len > span) continue;
+    for (let start = 0; start + len <= span; start++) {
       const positions = wordPositions(line.axis, line.index, start, len);
 
       let fits = true;
       for (let k = 0; k < len; k++) {
         const cell = cells[positions[k].r][positions[k].c];
-        if (cell.letter && cell.letter !== word[k]) { fits = false; break; }
+        if (cell && cell.letter && cell.letter !== word[k]) { fits = false; break; }
       }
       if (!fits) continue;
 
@@ -771,36 +851,44 @@ function placeWord(cells, N, word, rng) {
   return false;
 }
 
-// جابجایی حلقوی روی ماتریس خام (همان عملیات applyCyclicShift)
+// جابجایی حلقوی روی ماتریس خام: ردیف‌ها modulo cols و ستون‌ها modulo rows
 function shiftCells(cells, axis, index, steps) {
-  const N = cells.length;
-  const k = ((steps % N) + N) % N;
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  if (!nRows) return;
+  const nCols = Array.isArray(cells[0]) ? cells[0].length : nRows;
+  const span = axis === 'ROW' ? nCols : nRows;
+  if (!span) return;
+  const k = ((steps % span) + span) % span;
   if (k === 0) return;
 
   if (axis === 'ROW') {
+    if (!Array.isArray(cells[index])) return;
     const old = cells[index].slice();
-    for (let c = 0; c < N; c++) cells[index][(c + k) % N] = old[c];
+    for (let c = 0; c < nCols; c++) cells[index][(c + k) % nCols] = old[c];
   } else {
+    if (index < 0 || index >= nCols) return;
     const old = [];
-    for (let r = 0; r < N; r++) old.push(cells[r][index]);
-    for (let r = 0; r < N; r++) cells[(r + k) % N][index] = old[r];
+    for (let r = 0; r < nRows; r++) old.push(cells[r][index]);
+    for (let r = 0; r < nRows; r++) cells[(r + k) % nRows][index] = old[r];
   }
 }
 
 function fillEmptyCells(cells, N, rng, goalWords) {
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : 0;
   const letters = [];
   const placedTargets = [];
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      if (cells[r][c].letter) letters.push(cells[r][c].letter);
-      if (cells[r][c].isTarget) placedTargets.push(cells[r][c].letter);
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (cells[r][c] && cells[r][c].letter) letters.push(cells[r][c].letter);
+      if (cells[r][c] && cells[r][c].isTarget) placedTargets.push(cells[r][c].letter);
     }
   }
   // واژه‌های هدف همین مرحله (از فراخواننده) وگرنه حروف خانه‌های هدفِ چیده‌شده
   const goals = Array.isArray(goalWords) ? goalWords : placedTargets;
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      if (cells[r][c].letter) continue;
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (cells[r][c] && cells[r][c].letter) continue;
       // شمارش `letters` شمارش کل تخته در حین پر کردن است: سقف تکرار پرکننده
       // و حوضچه‌ی تمیز هر دو در pickCleanFillerLetter اعمال می‌شوند
       const ch = pickCleanFillerLetter(rng, letters, goals);
@@ -808,8 +896,8 @@ function fillEmptyCells(cells, N, rng, goalWords) {
       cells[r][c] = { letter: ch, isTarget: false };
     }
   }
-  // سقف تکرار حروف روی تخته‌ی ۴×۴ (حروف هدف محافظت‌شده‌اند و دست نمی‌خورند)
-  enforceBoardLetterCap(cells, N, rng, goals, null, null);
+  // سقف تکرار حروف روی تخته‌های ۱۲ خانه‌ای به بالا (حروف هدف محافظت‌شده‌اند)
+  enforceBoardLetterCap(cells, nRows, rng, goals, null, null);
 }
 
 function matrixToTileGrid(cells) {
@@ -821,20 +909,22 @@ function matrixToTileGrid(cells) {
 }
 
 function cellsToLetterMatrix(cells) {
-  return cells.map(row => row.map(cell => cell.letter));
+  return cells.map(row => row.map(cell => (cell ? cell.letter : '')));
 }
 
 // آیا واژه‌های این مجموعه از قبل روی تخته ساخته شده‌اند؟
 function preformedWords(cells, N, wordSet) {
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : (Number(N) || 0);
   const lines = [];
-  for (let r = 0; r < N; r++) {
+  for (let r = 0; r < nRows; r++) {
     let line = '';
-    for (let c = N - 1; c >= 0; c--) line += cells[r][c].letter;
+    for (let c = nCols - 1; c >= 0; c--) line += (cells[r][c] ? cells[r][c].letter : '') || '';
     lines.push(line);
   }
-  for (let c = 0; c < N; c++) {
+  for (let c = 0; c < nCols; c++) {
     let line = '';
-    for (let r = 0; r < N; r++) line += cells[r][c].letter;
+    for (let r = 0; r < nRows; r++) line += (cells[r][c] ? cells[r][c].letter : '') || '';
     lines.push(line);
   }
 
@@ -853,17 +943,21 @@ function incidentalMatches(cells, N, targetSet) {
 
 // آیا دست‌کم یک لغزش تک‌حرکتی روی این تخته واژه می‌سازد؟
 function hasProductiveMove(cells, N) {
-  const base = cells.map(row => row.map(cell => cell.letter));
+  const base = cells.map(row => row.map(cell => (cell ? cell.letter : '')));
+  const nRows = base.length;
+  const nCols = nRows && Array.isArray(base[0]) ? base[0].length : 0;
 
   for (let pass = 0; pass < 2; pass++) {
     const axis = pass === 0 ? 'ROW' : 'COL';
-    for (let index = 0; index < N; index++) {
-      for (let steps = 1; steps < N; steps++) {
+    const lineCount = axis === 'ROW' ? nRows : nCols;
+    const span = axis === 'ROW' ? nCols : nRows;
+    for (let index = 0; index < lineCount; index++) {
+      for (let steps = 1; steps < span; steps++) {
         const test = base.map(row => row.slice());
         if (axis === 'ROW') {
-          for (let c = 0; c < N; c++) test[index][(c + steps) % N] = base[index][c];
+          for (let c = 0; c < nCols; c++) test[index][(c + steps) % nCols] = base[index][c];
         } else {
-          for (let r = 0; r < N; r++) test[(r + steps) % N][index] = base[r][index];
+          for (let r = 0; r < nRows; r++) test[(r + steps) % nRows][index] = base[r][index];
         }
         if (scanLetterMatrix(test).length) return true;
       }
@@ -873,10 +967,12 @@ function hasProductiveMove(cells, N) {
 }
 
 // برهم‌زدن دو‌محوره‌ی درهم‌تنیده: لغزش‌ها یکی‌درمیان ردیف/ستون‌اند —
-// بازه‌ی تعداد لغزش از طرح مرحله می‌آید (minShifts..maxShifts) و فقط اگر
-// داده نشود، پیش‌فرض مبتنی بر N اعمال می‌شود: ۲ روی ۳×۳، ۳–۴ روی ۴×۴ و
-// ۴–۵ روی ۵×۵ (محور آغاز تصادفی است)
-function applyTwoAxisScramble(N, rng, applyMove, minShifts, maxShifts) {
+// بازه‌ی تعداد لغزش از طرح مرحله می‌آید (minShifts..maxShifts). روی تخته‌ی
+// مستطیلی rows/cols اختیاری ابعاد واقعی را می‌دهند: شاخص ردیف < rows و
+// گام ردیف ۱..cols-1؛ شاخص ستون < cols و گام ستون ۱..rows-1.
+function applyTwoAxisScramble(N, rng, applyMove, minShifts, maxShifts, rows, cols) {
+  const nRows = Math.max(1, Math.floor(Number(rows) || N));
+  const nCols = Math.max(1, Math.floor(Number(cols) || N));
   if (minShifts == null || maxShifts == null) {
     minShifts = N <= 3 ? 2 : N === 4 ? 3 : 4;
     maxShifts = N <= 3 ? 2 : N === 4 ? 4 : 5;
@@ -884,7 +980,9 @@ function applyTwoAxisScramble(N, rng, applyMove, minShifts, maxShifts) {
   const shiftCount = minShifts + rng.int(maxShifts - minShifts + 1);
   let axis = rng() < 0.5 ? 'ROW' : 'COL';
   for (let i = 0; i < shiftCount; i++) {
-    applyMove(axis, rng.int(N), 1 + rng.int(N - 1));
+    const lineCount = axis === 'ROW' ? nRows : nCols;
+    const lineLen = axis === 'ROW' ? nCols : nRows;
+    applyMove(axis, rng.int(lineCount), lineLen > 1 ? 1 + rng.int(lineLen - 1) : 1);
     axis = axis === 'ROW' ? 'COL' : 'ROW';
   }
 }
@@ -904,17 +1002,21 @@ function restoreCells(cells, snapshot) {
 // چند لغزش تک‌محوره‌ی یک‌گامی (±۱) روی این تخته واژه‌ی هدفی را همان‌جا حل می‌کند؟
 function countOneStepTargetSolves(cells, N, targetSet) {
   const base = cellsToLetterMatrix(cells);
-  const amounts = N > 2 ? [1, N - 1] : [1];   // +۱ و −۱ (همان ۱- خانه در جهت مخالف)
+  const nRows = base.length;
+  const nCols = nRows && Array.isArray(base[0]) ? base[0].length : 0;
   let solves = 0;
 
   ['ROW', 'COL'].forEach(axis => {
-    for (let index = 0; index < N; index++) {
+    const span = axis === 'ROW' ? nCols : nRows;
+    const lineCount = axis === 'ROW' ? nRows : nCols;
+    const amounts = span > 2 ? [1, span - 1] : [1];   // +۱ و −۱ (همان ۱- خانه در جهت مخالف)
+    for (let index = 0; index < lineCount; index++) {
       amounts.forEach(amount => {
         const test = base.map(row => row.slice());
         if (axis === 'ROW') {
-          for (let c = 0; c < N; c++) test[index][(c + amount) % N] = base[index][c];
+          for (let c = 0; c < nCols; c++) test[index][(c + amount) % nCols] = base[index][c];
         } else {
-          for (let r = 0; r < N; r++) test[(r + amount) % N][index] = base[r][index];
+          for (let r = 0; r < nRows; r++) test[(r + amount) % nRows][index] = base[r][index];
         }
         if (scanLetterMatrix(test).some(match => targetSet.has(match.word))) solves++;
       });
@@ -932,9 +1034,32 @@ function spawnBoardScore(cells, N, targetSet) {
   };
 }
 
-function buildLevelBoard(levelNum, nonce) {
-  const plan = getLevelPlan(levelNum);
-  const N = plan.gridSize;
+function buildLevelBoard(levelNum, nonce, options) {
+  const opts = options || {};
+  const basePlan = getLevelPlan(levelNum);
+  const dims = resolveBoardDimensions({
+    rows: opts.rows != null ? opts.rows : basePlan.rows,
+    cols: opts.cols != null ? opts.cols : basePlan.cols,
+    gridSize: basePlan.gridSize
+  });
+  const nRows = dims.rows;
+  const nCols = dims.cols;
+  const N = dims.gridSize;
+
+  // طول هر واژه‌ی هدف باید در ستون‌های تخته بگنجد تا کاشت افقی و بازکاشت پس از شکستن ممکن باشد
+  const rawLengths = Array.isArray(opts.lengths) ? opts.lengths : basePlan.lengths;
+  const lengthsFit = Array.isArray(rawLengths) &&
+    !rawLengths.some(len => len < 3 || len > 5 || len > nCols);
+  const fittedLengths = lengthsFit ? rawLengths
+    : (rawLengths || []).filter(len => len >= 3 && len <= 5 && len <= nCols);
+  const lengths = fittedLengths.length ? fittedLengths : [Math.min(3, nCols)];
+  const minShifts = opts.minShifts != null ? opts.minShifts : basePlan.minShifts;
+  const maxShifts = opts.maxShifts != null ? opts.maxShifts : basePlan.maxShifts;
+  // روی تخته‌های مربعی بدون بازنویسی، شیء طرح و آرایه‌ی lengths دقیقاً همان مرجع قبلی می‌ماند
+  const isSquarePlan = lengths === basePlan.lengths && minShifts === basePlan.minShifts &&
+    maxShifts === basePlan.maxShifts;
+  const plan = isSquarePlan ? basePlan : { lengths, minShifts, maxShifts, gridSize: N };
+
   const seed = levelSeed(levelNum, nonce);
   // واژه‌های هدف مرحله‌ی بلافاصله‌ی قبلی تکرار نمی‌شوند (اگر مرحله‌ای رد شده
   // باشد یا بازسازی همان مرحله باشد، استثنایی اعمال نمی‌شود)
@@ -958,15 +1083,15 @@ function buildLevelBoard(levelNum, nonce) {
   for (const phase of phases) {
     for (let attempt = 1; attempt <= phase.attempts && !cells; attempt++) {
       const rng = createRng(`${seed}:layout:${attempt}`);
-      const trialCells = emptyCellMatrix(N);
+      const trialCells = emptyCellMatrix(nRows, nCols);
       const trialTargets = pickTargetWords(plan.lengths, rng, phase.exclude);
       let ok = trialTargets.length > 0;
 
       // چندموجی: روی تخته‌ی اولیه حداکثر به اندازه‌ی تعداد ردیف‌ها واژه می‌کاریم؛
       // باقی واژه‌های هدف در صف می‌مانند و هنگام پر شدن مجدد وارد تخته می‌شوند.
-      const plantTargets = trialTargets.slice(0, Math.min(trialTargets.length, N));
+      const plantTargets = trialTargets.slice(0, Math.min(trialTargets.length, nRows));
       for (const word of plantTargets) {
-        if (!placeWord(trialCells, N, word, rng)) { ok = false; break; }
+        if (!placeWord(trialCells, nCols, word, rng)) { ok = false; break; }
       }
 
       if (ok) { cells = trialCells; targets = trialTargets; }
@@ -976,7 +1101,7 @@ function buildLevelBoard(levelNum, nonce) {
 
   // پشتیبان: هر واژه در یک ردیف مستقل؛ واژه‌های بیش از ظرفیت در صف می‌مانند
   if (!cells) {
-    cells = emptyCellMatrix(N);
+    cells = emptyCellMatrix(nRows, nCols);
     targets = [];
     plan.lengths.forEach((len, i) => {
       const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
@@ -994,8 +1119,8 @@ function buildLevelBoard(levelNum, nonce) {
         return false;
       };
       if (!pickAllowed(cooldownExclude)) pickAllowed(adjacentExclude);
-      if (i < N) {
-        for (let k = 0; k < word.length && k < N; k++) {
+      if (i < nRows) {
+        for (let k = 0; k < word.length && k < nCols; k++) {
           // چیدمان راست‌به‌چپ: حرف اول در راست‌ترین خانه
           cells[i][word.length - 1 - k] = { letter: word[k], isTarget: true };
         }
@@ -1005,7 +1130,7 @@ function buildLevelBoard(levelNum, nonce) {
   }
 
   const rng = createRng(`${seed}:scramble`);
-  fillEmptyCells(cells, N, rng, targets);
+  fillEmptyCells(cells, nCols, rng, targets);
 
   // مسیر حل: وارونِ این حرکت‌ها (به ترتیب معکوس) تخته را حل می‌کند
   const moves = [];
@@ -1021,15 +1146,15 @@ function buildLevelBoard(levelNum, nonce) {
     if (layout > 0) {
       const layoutRng = createRng(`${seed}:alternate:${layout}`);
       targets = pickTargetWords(plan.lengths, layoutRng, cooldownExclude);
-      cells = emptyCellMatrix(N);
-      const rows = shuffleInPlace(Array.from({ length: N }, (_, i) => i), layoutRng);
-      targets.slice(0, N).forEach((word, i) => {
-        const start = layoutRng.int(N - word.length + 1);
-        wordPositions('ROW', rows[i], start, word.length).forEach((pos, k) => {
+      cells = emptyCellMatrix(nRows, nCols);
+      const rowOrder = shuffleInPlace(Array.from({ length: nRows }, (_, i) => i), layoutRng);
+      targets.slice(0, nRows).forEach((word, i) => {
+        const start = layoutRng.int(nCols - word.length + 1);
+        wordPositions('ROW', rowOrder[i], start, word.length).forEach((pos, k) => {
           cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
         });
       });
-      fillEmptyCells(cells, N, layoutRng, targets);
+      fillEmptyCells(cells, nCols, layoutRng, targets);
     }
     const cleanSnapshot = snapshotCells(cells);
     for (let attempt = 0; attempt < 80 && !valid; attempt++) {
@@ -1037,9 +1162,10 @@ function buildLevelBoard(levelNum, nonce) {
       moves.length = 0;
       applyTwoAxisScramble(N, rng, (axis, index, steps) => {
         // The one-move onboarding boards must be solvable with a unit slide.
-        applyMove(axis, index, plan.maxShifts === 1 && N === 4
-          ? (steps % 2 ? 1 : N - 1) : steps);
-      }, plan.minShifts, plan.maxShifts);
+        const unitSpan = axis === 'ROW' ? nCols : nRows;
+        applyMove(axis, index, plan.maxShifts === 1 && unitSpan === 4
+          ? (steps % 2 ? 1 : unitSpan - 1) : steps);
+      }, plan.minShifts, plan.maxShifts, nRows, nCols);
       const matches = scanLetterMatrix(cellsToLetterMatrix(cells)).length;
       const productive = hasProductiveMove(cells, N);
       const score = matches * 2 + (productive ? 0 : 1);
@@ -1059,13 +1185,13 @@ function buildLevelBoard(levelNum, nonce) {
   lastBuiltLevelNum = levelNum;
   lastBuiltTargetWords = targets.slice();
 
-  return { cells, targets, gridSize: N, moves };
+  return { cells, targets, gridSize: N, rows: nRows, cols: nCols, moves };
 }
 
 // ۵.۵ — بارگذاری یک مرحله روی تخته
 function loadLevel(levelNum, nonce, options) {
   const opts = options || {};
-  const built = buildLevelBoard(levelNum, nonce || 0);
+  const built = buildLevelBoard(levelNum, nonce || 0, opts);
   // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنما در عمق ۳ ثبت می‌شود
   if (typeof rememberBoardScramble === 'function') {
     rememberBoardScramble(levelNum, nonce || 0, built.moves);
@@ -1074,6 +1200,7 @@ function loadLevel(levelNum, nonce, options) {
   // پیشرفت واژه‌های هدف فقط وقتی معتبر است که به همین مرحله تعلق داشته باشد
   const sameStage = state.level === levelNum;
 
+  setBoardDimensions(built.rows, built.cols);
   gridSize = built.gridSize;
   state.level = levelNum;
   state.boardNonce = nonce || 0;
@@ -1145,31 +1272,34 @@ function loadLevel(levelNum, nonce, options) {
 
 // بازکاشت واژه‌های هدف باقی‌مانده پس از انفجار؛ هر واژه یک لغزش تا حل
 function replantRemainingTargets() {
-  const N = gridSize;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
   const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
 
   if (!remaining.length) return;
 
-  const plantList = remaining.slice(0, Math.min(remaining.length, N));
-  const rows = [];
-  for (let r = 0; r < N; r++) rows.push(r);
-  for (let i = rows.length - 1; i > 0; i--) {
+  const plantList = remaining.filter(word => word.length <= nCols)
+    .slice(0, Math.min(remaining.length, nRows));
+  const rowList = [];
+  for (let r = 0; r < nRows; r++) rowList.push(r);
+  for (let i = rowList.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    const tmp = rows[i];
-    rows[i] = rows[j];
-    rows[j] = tmp;
+    const tmp = rowList[i];
+    rowList[i] = rowList[j];
+    rowList[j] = tmp;
   }
+  if (!plantList.length || !rowList.length) return;
 
   const plantedByRow = new Map();   // شماره‌ی ردیف ← ستون‌های حروف کاشته‌شده
 
   plantList.forEach((word, i) => {
-    const row = rows[i % rows.length];
-    const maxStart = N - word.length;
+    const row = rowList[i % rowList.length];
+    const maxStart = nCols - word.length;
     const start = maxStart > 0 ? Math.floor(Math.random() * (maxStart + 1)) : 0;
 
     const positions = wordPositions('ROW', row, start, word.length);
     positions.forEach((pos, k) => {
-      const tile = state.grid[row][pos.c];
+      const tile = state.grid[row] && state.grid[row][pos.c];
       if (tile) { tile.letter = word[k]; tile.isTarget = true; }
     });
 
@@ -1177,10 +1307,10 @@ function replantRemainingTargets() {
     positions.forEach(pos => plantedByRow.get(row).push(pos.c));
   });
 
-  // یک جابه‌جایی تا واژه آماده نباشد؛ برگرداندنش یک حرکت است
+  // یک جابه‌جایی تا واژه آماده نباشد؛ برگرداندنش یک حرکت است (پیچش ردیف modulo cols)
   plantedByRow.forEach((cols, row) => {
-    const steps = 1 + Math.floor(Math.random() * (N - 1));
+    const steps = 1 + Math.floor(Math.random() * (nCols - 1));
     applyCyclicShift('ROW', row, steps);
-    cols.forEach((c, i) => { cols[i] = (c + steps) % N; });
+    cols.forEach((c, i) => { cols[i] = (c + steps) % nCols; });
   });
 }

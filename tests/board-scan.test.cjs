@@ -1929,3 +1929,691 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   assert.match(css, /backface-visibility:\s*hidden/);
   assert.match(css, /transform-origin:\s*right center/);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RECTANGULAR GRID SUPPORT (Step 1): rows × cols across generator, scanner,
+// solvable refill, cyclic shifts, hints, smart shuffle, square-tile layout & drag.
+// Shapes use [rows × cols]: 3×4, 4×3, and 4×5. Campaign curve & Daily stay square.
+// ─────────────────────────────────────────────────────────────────────────────
+
+function rectGame() {
+  let now = 100000, frames = [], nextTimerId = 1;
+  const timers = new Map();
+  const elements = new Map();
+  const paint = new Proxy({}, { get: () => () => {} });
+
+  function makeElement(id) {
+    return {
+      id: id || '',
+      style: { setProperty() {}, removeProperty() {} },
+      dataset: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      children: [],
+      textContent: '',
+      innerHTML: '',
+      width: 0,
+      height: 0,
+      getContext: () => paint,
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      appendChild(child) { return child; },
+      insertBefore(child) { return child; },
+      setAttribute() {},
+      getAttribute() { return null; },
+      removeAttribute() {},
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 313, height: 313, right: 313, bottom: 313 }),
+      clientWidth: 313, clientHeight: 313,
+      offsetWidth: 313, offsetHeight: 313,
+      focus() {},
+      closest() { return null; }
+    };
+  }
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, makeElement(id));
+    return elements.get(id);
+  }
+  function schedule(fn, delay, repeat) {
+    const id = nextTimerId++;
+    const ms = Math.max(0, Number(delay) || 0);
+    timers.set(id, { fn, at: now + ms, delay: Math.max(1, ms), repeat: !!repeat });
+    return id;
+  }
+  function runTimersUntil(target) {
+    for (let guard = 0; guard < 6000; guard++) {
+      let nextId = null, nextTimer = null;
+      for (const [id, timer] of timers) {
+        if (timer.at <= target && (!nextTimer || timer.at < nextTimer.at)) { nextTimer = timer; nextId = id; }
+      }
+      if (!nextTimer) break;
+      now = Math.max(now, nextTimer.at);
+      if (nextTimer.repeat) nextTimer.at += nextTimer.delay;
+      else timers.delete(nextId);
+      nextTimer.fn();
+    }
+    now = Math.max(now, target);
+  }
+
+  const sandbox = {
+    console, innerWidth: 360, innerHeight: 640, devicePixelRatio: 1,
+    document: {
+      getElementById: element,
+      querySelector: selector => element(String(selector)),
+      querySelectorAll: () => [],
+      createElement: tag => makeElement(tag),
+      createDocumentFragment: () => makeElement('fragment'),
+      addEventListener() {},
+      body: makeElement('body'),
+      hidden: false
+    },
+    performance: { now: () => now },
+    addEventListener() {},
+    setTimeout: (fn, delay) => schedule(fn, delay, false),
+    clearTimeout: id => timers.delete(id),
+    setInterval: (fn, delay) => schedule(fn, delay, true),
+    clearInterval: id => timers.delete(id),
+    requestAnimationFrame: cb => frames.push(cb),
+    cancelAnimationFrame() {},
+    localStorage: { getItem: () => null, setItem() {} },
+    navigator: { vibrate() { return true; } },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  const run = code => vm.runInContext(code, context);
+  run(words);
+  run(script);
+  run(`
+    state.soundOn = false;
+    sound.enabled = false;
+    celebrateWord = () => {}; addDiscoveredWordPill = () => {};
+    fxShards = () => {}; fxSparks = () => {}; fxRing = () => {}; fxGlow = () => {};
+    fxConfetti = () => {}; fxOrb = () => {}; fxBoardShake = () => {}; fxTilePopWave = () => {};
+    announceCascade = () => {}; SFX.landTick = () => {}; SFX.targetChime = () => {}; SFX.playCoin = () => {};
+    pulseBoardCanvas = () => {}; pulseBoardShuffle = () => {}; pulseElement = () => {};
+    positionFeedbackZones = () => {}; positionToastLayer = () => {};
+    triggerHaptic = () => {}; flushProgress = () => {};
+    showToast = () => {};
+    // Keep the REAL planSolvableRefill and real gravity/cascade loop live.
+    checkLevelCompletion = () => {};
+  `);
+
+  return {
+    run, sandbox,
+    json: code => JSON.parse(JSON.stringify(run(code))),
+    scan(matrix) { sandbox.testMatrix = matrix; return this.json('scanLetterMatrix(testMatrix)'); },
+    frame(ms) {
+      runTimersUntil(now + ms);
+      const pending = frames;
+      frames = [];
+      pending.forEach(cb => cb(now));
+    },
+    settle(maxFrames = 1200) {
+      let i = 0;
+      for (; i < maxFrames && frames.length; i++) this.frame(16);
+      return i;
+    }
+  };
+}
+
+// Shapes are written [rows, cols].
+const RECT_SHAPES = [
+  { rows: 3, cols: 4, cases: [
+    { lengths: [3, 3], minShifts: 1, maxShifts: 1 },
+    { lengths: [3, 4, 3], minShifts: 1, maxShifts: 2 },
+    { lengths: [3, 4, 3, 4], minShifts: 2, maxShifts: 2 },
+    { lengths: [4, 4, 4], minShifts: 2, maxShifts: 3 },
+    { lengths: [3, 4, 3, 4, 3], minShifts: 2, maxShifts: 3 }
+  ] },
+  { rows: 4, cols: 3, cases: [
+    { lengths: [3, 3], minShifts: 1, maxShifts: 1 },
+    { lengths: [3, 3, 3], minShifts: 1, maxShifts: 2 },
+    { lengths: [3, 3, 3, 3, 3], minShifts: 2, maxShifts: 2 },
+    { lengths: [3, 3, 3, 3], minShifts: 2, maxShifts: 3 }
+  ] },
+  { rows: 4, cols: 5, cases: [
+    { lengths: [4, 4], minShifts: 1, maxShifts: 1 },
+    { lengths: [4, 5, 4], minShifts: 2, maxShifts: 3 },
+    { lengths: [4, 5, 4, 5, 4], minShifts: 2, maxShifts: 3 },
+    { lengths: [4, 5, 4, 5, 5, 4], minShifts: 3, maxShifts: 4 },
+    { lengths: [3, 4, 5, 4], minShifts: 3, maxShifts: 3 }
+  ] }
+];
+
+function assertRectDimensions(cells, rows, cols, label) {
+  assert.equal(cells.length, rows, `${label}: row count`);
+  cells.forEach((row, r) => assert.equal(row.length, cols, `${label}: row ${r} column count`));
+}
+
+// Run pure checks inside a VM context via its own lexical functions.
+function assertRectLetterCapIn(g, cells, targetWords, label) {
+  g.sandbox.__capCells = cells;
+  g.sandbox.__capTargets = targetWords;
+  const res = g.json(`(() => {
+    const needs = targetWordLetterNeeds(__capTargets);
+    const counts = {};
+    __capCells.forEach(row => row.forEach(c => { counts[c.letter] = (counts[c.letter] || 0) + 1; }));
+    return { counts, over: Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs)) };
+  })()`);
+  assert.deepEqual(res.over, [], `${label}: letter-cap violations`);
+}
+
+function placementRect(rows, cols, axis, line, start, word) {
+  const matrix = Array.from({ length: rows }, () => Array(cols).fill('ژ'));
+  const cells = [...word].map((letter, k) => {
+    const r = axis === 'ROW' ? line : start + k;
+    const c = axis === 'ROW' ? cols - 1 - start - k : line;
+    matrix[r][c] = letter;
+    return { r, c };
+  });
+  return { matrix, cells };
+}
+
+test('rectangular model: resolveBoardDimensions, state rows/cols, gridSize alias and getLevelConfig stay compatible', () => {
+  const g = rectGame();
+  assert.deepEqual(g.json('resolveBoardDimensions({ gridSize: 4 })'), { rows: 4, cols: 4, gridSize: 4 });
+  assert.deepEqual(g.json('resolveBoardDimensions({ gridSize: 5 })'), { rows: 5, cols: 5, gridSize: 5 });
+  assert.deepEqual(g.json('resolveBoardDimensions({ rows: 3, cols: 4 })'), { rows: 3, cols: 4, gridSize: 4 });
+  assert.deepEqual(g.json('resolveBoardDimensions({ rows: 4, cols: 3 })'), { rows: 4, cols: 3, gridSize: 4 });
+  assert.deepEqual(g.json('resolveBoardDimensions({ rows: 4, cols: 5 })'), { rows: 4, cols: 5, gridSize: 5 });
+
+  g.run('loadLevel(11, 0);');
+  assert.equal(g.run('gridSize'), 4);
+  assert.equal(g.run('state.rows'), 4);
+  assert.equal(g.run('state.cols'), 4);
+  assert.equal(g.run('getBoardRows()'), 4);
+  assert.equal(g.run('getBoardCols()'), 4);
+  assert.equal(g.run('getLevelConfig(11).rows'), 4);
+  assert.equal(g.run('getLevelConfig(11).cols'), 4);
+
+  // Rectangular loadLevel via explicit options updates state, rows, cols, gridSize = max(rows, cols)
+  g.run('loadLevel(13, 0, { rows: 3, cols: 4 });');
+  assert.equal(g.run('gridSize'), 4);
+  assert.equal(g.run('state.rows'), 3);
+  assert.equal(g.run('state.cols'), 4);
+  assert.equal(g.run('getBoardRows()'), 3);
+  assert.equal(g.run('getBoardCols()'), 4);
+  assert.equal(g.run('state.grid.length'), 3);
+  assert.equal(g.run('state.grid.every(row => row.length === 4)'), true);
+  assert.equal(g.run('getLevelConfig(13).rows'), 3);
+  assert.equal(g.run('getLevelConfig(13).cols'), 4);
+
+  // Legacy direct `gridSize = N` assignment (and legacy square state.grid) still work
+  g.run(`gridSize = 5;
+    state.grid = Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c) => createTile('ا', r, c)));`);
+  assert.equal(g.run('getBoardRows()'), 5);
+  assert.equal(g.run('getBoardCols()'), 5);
+  assert.equal(g.run('state.rows'), 5);
+  assert.equal(g.run('state.cols'), 5);
+
+  // Loading a square Campaign level and Daily restore square rows/cols afterwards
+  g.run('loadLevel(30, 0);');
+  assert.equal(g.run('gridSize'), 4);
+  assert.equal(g.run('getBoardRows()'), 4);
+  assert.equal(g.run('getBoardCols()'), 4);
+  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(30), getLevelPlan(80)].map(p => p.gridSize)'), [3, 4, 5]);
+});
+
+test('emptyCellMatrix and placeWord honour rows×cols capacity and never write out of bounds', () => {
+  const g = rectGame();
+  for (const [rows, cols] of [[3, 4], [4, 3], [4, 5]]) {
+    const res = g.json(`(() => {
+      const matrix = emptyCellMatrix(${rows}, ${cols});
+      const dimsOk = matrix.length === ${rows} && matrix.every(r => r.length === ${cols});
+      const rng = createRng('place-${rows}-${cols}');
+      const horizWord = ${cols} >= 4 ? 'کتاب' : 'درخت';
+      const hOk = horizWord.length <= ${cols} ? placeWord(matrix, ${cols}, horizWord, rng) : true;
+      // A 5-letter word cannot fit on ${rows}×${cols} (rows=${rows}, cols=${cols})
+      const tooLongFit = placeWord(matrix, ${cols}, 'باران', createRng('too-long'));
+      const colMatrix = emptyCellMatrix(${rows}, ${cols});
+      const vWord = ${rows} >= 4 ? 'درخت' : 'کوه';
+      const vOk = placeWord(colMatrix, ${cols}, vWord, createRng('vert'));
+      const scan = scanLetterMatrix(cellsToLetterMatrix(matrix));
+      const foundHoriz = horizWord.length <= ${cols} ? scan.some(m => m.word === horizWord) : true;
+      const vScan = scanLetterMatrix(cellsToLetterMatrix(colMatrix));
+      const foundVert = vScan.some(m => m.word === vWord);
+      return { dimsOk, hOk, tooLongFit, vOk, foundHoriz, foundVert,
+        allInBounds: matrix.every((r, ri) => r.length === ${cols} && r.every((c, ci) => !!c)) };
+    })()`);
+    assert.equal(res.dimsOk, true, `${rows}×${cols} matrix shape`);
+    assert.equal(res.allInBounds, true, `${rows}×${cols} cells populated`);
+    assert.equal(res.tooLongFit, false, `5-letter word must not fit ${rows}×${cols}`);
+    if (cols >= 4) { assert.equal(res.hOk, true); assert.equal(res.foundHoriz, true); }
+    if (rows >= 4 || (rows === 3 && true)) { assert.equal(res.vOk, true); assert.equal(res.foundVert, true); }
+  }
+});
+
+for (const { rows: R, cols: C, cases } of RECT_SHAPES) {
+  test(`buildLevelBoard on ${R}×${C} (rows=${R}, cols=${C}): exact dimensions, no preformed words, inverse scramble & letter cap`, () => {
+    const g = rectGame();
+    for (const cfg of cases) {
+      for (const nonce of [0, 1, 2, 7, 13]) {
+        const label = `${R}×${C} lengths=[${cfg.lengths}] nonce=${nonce}`;
+        const res = g.json(`(() => {
+          lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+          const origPlan = getLevelPlan;
+          // Step-2 style plan: explicit rows/cols without even needing gridSize
+          getLevelPlan = () => Object.assign({ rows: ${R}, cols: ${C} }, ${JSON.stringify(cfg)});
+          const viaPlan = buildLevelBoard(25, ${nonce});
+          getLevelPlan = origPlan;
+          const viaOpts = buildLevelBoard(25, ${nonce}, {
+            rows: ${R}, cols: ${C}, lengths: ${JSON.stringify(cfg.lengths)},
+            minShifts: ${cfg.minShifts}, maxShifts: ${cfg.maxShifts}
+          });
+
+          const b = viaOpts;
+          const solved = cloneCells(b.cells);
+          for (let i = b.moves.length - 1; i >= 0; i--) {
+            const m = b.moves[i];
+            const span = m.axis === 'ROW' ? ${C} : ${R};
+            shiftCells(solved, m.axis, m.index, (span - (m.steps % span)) % span);
+          }
+          // Replaying forward from the unscrambled board must reproduce the exact board
+          const replay = cloneCells(solved);
+          for (const m of b.moves) shiftCells(replay, m.axis, m.index, m.steps);
+
+          const solvedWords = scanLetterMatrix(cellsToLetterMatrix(solved)).map(m => m.word);
+          const expectedPlanted = b.targets.slice(0, Math.min(b.targets.length, ${R}));
+          return {
+            same: JSON.stringify(viaPlan) === JSON.stringify(viaOpts),
+            rows: b.rows, cols: b.cols, gridSize: b.gridSize,
+            targets: b.targets, moves: b.moves,
+            matches: scanLetterMatrix(cellsToLetterMatrix(b.cells)).map(m => m.word),
+            preformedTargets: Array.from(preformedWords(b.cells, b.gridSize, new Set(b.targets))),
+            expectedPlantedOk: expectedPlanted.every(w => solvedWords.includes(w)),
+            replayExact: JSON.stringify(cellsToLetterMatrix(replay)) === JSON.stringify(cellsToLetterMatrix(b.cells)),
+            cells: b.cells
+          };
+        })()`);
+
+        assert.equal(res.same, true, `${label}: getLevelPlan rows/cols and options agree`);
+        assert.equal(res.rows, R, `${label}: built.rows`);
+        assert.equal(res.cols, C, `${label}: built.cols`);
+        assert.equal(res.gridSize, Math.max(R, C), `${label}: gridSize = max(rows, cols)`);
+        assertRectDimensions(res.cells, R, C, label);
+        assert.equal(res.targets.length, cfg.lengths.length, `${label}: target count`);
+        res.targets.forEach((word, i) => {
+          assert.equal(word.length, cfg.lengths[i], `${label}: target ${i} length`);
+          assert.ok(word.length <= C, `${label}: target fits cols`);
+        });
+        assert.equal(res.moves.length >= cfg.minShifts && res.moves.length <= cfg.maxShifts, true,
+          `${label}: scramble count ${res.moves.length} in budget ${cfg.minShifts}..${cfg.maxShifts}`);
+        res.moves.forEach(m => {
+          if (m.axis === 'ROW') {
+            assert.ok(m.index >= 0 && m.index < R && m.steps >= 1 && m.steps < C,
+              `${label}: ROW move in bounds (index < rows=${R}, steps < cols=${C})`);
+          } else {
+            assert.equal(m.axis, 'COL');
+            assert.ok(m.index >= 0 && m.index < C && m.steps >= 1 && m.steps < R,
+              `${label}: COL move in bounds (index < cols=${C}, steps < rows=${R})`);
+          }
+        });
+        assert.deepEqual(res.matches, [], `${label}: zero preformed dictionary matches`);
+        assert.deepEqual(res.preformedTargets, [], `${label}: zero preformed target words`);
+        assert.equal(res.expectedPlantedOk, true, `${label}: inverse moves restore all initially planted words`);
+        assert.equal(res.replayExact, true, `${label}: forward moves replay inverse-scrambled board`);
+        assertRectLetterCapIn(g, res.cells, res.targets, label);
+      }
+    }
+  });
+
+  test(`scanLetterMatrix on ${R}×${C} (rows=${R}, cols=${C}): horizontal up to cols, vertical up to rows, zero OOB`, () => {
+    const g = rectGame();
+
+    // Horizontal words up to cols (3, 4 and 5-letter on 4×5)
+    const hLengths = [...new Set([3, 4, 5].filter(len => len <= C))];
+    for (const len of hLengths) {
+      const sample = len === 3 ? ['ابر', 'باد', 'برف', 'دشت', 'کوه', 'رود']
+        : len === 4 ? ['درخت', 'جنگل', 'دریا', 'زمین', 'نسیم', 'بهار']
+        : ['باران', 'ستاره', 'ریحان', 'شقایق', 'سپیده'];
+      for (const word of sample) {
+        const expectedWord = word.replace(/آ/g, 'ا'); // scanner matches normalized letters
+        for (let row = 0; row < R; row++) {
+          for (let start = 0; start + word.length <= C; start++) {
+            const { matrix, cells } = placementRect(R, C, 'ROW', row, start, word);
+            const match = g.scan(matrix).find(m => m.word === expectedWord && JSON.stringify(m.cells) === JSON.stringify(cells));
+            assert.ok(match, `${R}×${C} horizontal «${word}» row=${row} start=${start}`);
+            assert.equal(match.axis, 'ROW');
+            assert.equal(match.length, word.length);
+            assert.ok(match.cells.every(p => p.r >= 0 && p.r < R && p.c >= 0 && p.c < C), 'all cells inside bounds');
+          }
+        }
+      }
+    }
+
+    // Vertical words up to rows (3-letter up to rows=3, 4-letter up to rows=4)
+    const vLengths = [...new Set([3, 4].filter(len => len <= R))];
+    for (const len of vLengths) {
+      const sample = len === 3 ? ['ابر', 'باد', 'برف', 'دشت', 'کوه', 'رود'] : ['درخت', 'جنگل', 'دریا', 'زمین', 'نسیم'];
+      for (const word of sample) {
+        for (let col = 0; col < C; col++) {
+          for (let start = 0; start + word.length <= R; start++) {
+            const { matrix, cells } = placementRect(R, C, 'COL', col, start, word);
+            const match = g.scan(matrix).find(m => m.word === word && JSON.stringify(m.cells) === JSON.stringify(cells));
+            assert.ok(match, `${R}×${C} vertical «${word}» col=${col} start=${start}`);
+            assert.equal(match.axis, 'COL');
+            assert.equal(match.length, word.length);
+            assert.ok(match.cells.every(p => p.r >= 0 && p.r < R && p.c >= 0 && p.c < C), 'all cells inside bounds');
+          }
+        }
+      }
+    }
+
+    // Boundary safety: a 4-letter word cannot run past cols or wrap to the next row,
+    // and cannot run vertically past rows on a 3-row board.
+    if (C >= 4) {
+      const { matrix } = placementRect(R, C, 'ROW', 0, C - 4, 'کتاب');
+      // Move last RTL letter ('ب') into the next row's rightmost slot: linear concatenation would form کتاب
+      matrix[1][C - 1] = matrix[0][0];
+      matrix[0][0] = 'ژ';
+      // Also remove potential partial overlaps by scanning for 4-cell matches
+      const found = g.scan(matrix).filter(m => m.word === 'کتاب');
+      assert.equal(found.length, 0, `${R}×${C}: word never wraps across row boundary`);
+    }
+    if (R < 4) {
+      const { matrix } = placementRect(R, C, 'COL', 0, 0, 'کتاب'.slice(0, R));
+      const wordsFound = g.scan(matrix).map(m => m.word);
+      assert.equal(wordsFound.includes('کتاب'), false, `${R}×${C}: 4-letter word never detected vertically on ${R} rows`);
+    }
+  });
+
+  test(`planSolvableRefill on ${R}×${C} (rows=${R}, cols=${C}): quiet boards, valid inverse moves, no OOB`, () => {
+    const g = rectGame();
+    for (const level of [5, 15, 25, 35, 45, 65, 70]) {
+      for (const [clearedRows, foundCount, quiet] of [[1, 0, false], [2, 1, false], [R - 1, 0, true]]) {
+        for (const nonce of [0, 3]) {
+          const label = `${R}×${C} L${level} nonce=${nonce} clearedRows=${clearedRows} found=${foundCount} quiet=${quiet}`;
+          const res = g.json(`(() => {
+            loadLevel(${level}, ${nonce}, { rows: ${R}, cols: ${C} });
+            Math.random = createRng('refill-test:${R}x${C}:${level}:${nonce}:${clearedRows}:${foundCount}:${quiet}');
+            state.foundTargets = new Set(state.targetWords.slice(0, ${foundCount}));
+            state.claimedWords = new Set(state.foundTargets);
+            const base = emptyCellMatrix(${R}, ${C});
+            const newSlots = [];
+            for (let r = 0; r < ${R}; r++) {
+              for (let c = 0; c < ${C}; c++) {
+                if (r < ${clearedRows}) newSlots.push({ r, c });
+                else base[r][c] = { letter: state.grid[r][c].letter, isTarget: false };
+              }
+            }
+            const baseBefore = JSON.stringify(base);
+            const planned = planSolvableRefill(base, newSlots, ${quiet});
+            const moves = lastRefillScrambleMoves.slice();
+            const solved = cloneCells(planned);
+            for (let i = moves.length - 1; i >= 0; i--) {
+              const m = moves[i];
+              const span = m.axis === 'ROW' ? ${C} : ${R};
+              shiftCells(solved, m.axis, m.index, (span - (m.steps % span)) % span);
+            }
+            const remaining = state.targetWords.filter(w => !state.foundTargets.has(w));
+            const solvedMatches = scanLetterMatrix(cellsToLetterMatrix(solved));
+            const solvable = solved.every((row, r) => row.every((cell, c) => !cell.isTarget ||
+              solvedMatches.some(match => remaining.includes(match.word) &&
+                match.cells.some(pos => pos.r === r && pos.c === c))));
+            return {
+              planned, moves, remainingCount: remaining.length,
+              rows: planned.length, cols: planned[0].length,
+              baseUnchanged: baseBefore === JSON.stringify(base),
+              automatic: scanLetterMatrix(cellsToLetterMatrix(planned)).map(m => m.word),
+              preformedTargets: Array.from(preformedWords(planned, Math.max(${R}, ${C}), new Set(state.targetWords))),
+              solvable, targets: state.targetWords
+            };
+          })()`);
+
+          assert.equal(res.rows, R, `${label}: planned rows`);
+          assert.equal(res.cols, C, `${label}: planned cols`);
+          assertRectDimensions(res.planned, R, C, label);
+          assert.equal(res.baseUnchanged, true, `${label}: baseCells not mutated`);
+          assert.deepEqual(res.automatic, [], `${label}: zero preformed words after refill`);
+          assert.deepEqual(res.preformedTargets, [], `${label}: zero preformed targets after refill`);
+          res.moves.forEach(m => {
+            if (m.axis === 'ROW') {
+              assert.ok(m.index >= 0 && m.index < R && m.steps >= 1 && m.steps < C, `${label}: legal ROW inverse move`);
+            } else {
+              assert.equal(m.axis, 'COL');
+              assert.ok(m.index >= 0 && m.index < C && m.steps >= 1 && m.steps < R, `${label}: legal COL inverse move`);
+            }
+          });
+          assert.equal(res.solvable, true, `${label}: inverse moves restore all planted targets cleanly`);
+          assertRectLetterCapIn(g, res.planned, res.targets, label);
+        }
+      }
+    }
+  });
+
+  test(`${R}×${C} (rows=${R}, cols=${C}): cyclic shifts, replant, smart shuffle, hints and full gravity lifecycle`, () => {
+    const g = rectGame();
+
+    // 1) applyCyclicShift on live state.grid wraps ROW by cols and COL by rows and updates tile coords
+    const shiftRes = g.json(`(() => {
+      loadLevel(12, 0, { rows: ${R}, cols: ${C} });
+      const rowBefore = state.grid[${R - 1}].map(t => t.letter);
+      applyCyclicShift('ROW', ${R - 1}, ${C + 1}); // wraps to +1 modulo cols
+      const rowOk = state.grid[${R - 1}].every((t, c) =>
+        t.letter === rowBefore[(c - 1 + ${C}) % ${C}] && t.r === ${R - 1} && t.c === c);
+      applyCyclicShift('ROW', ${R - 1}, -1); // back
+      const rowBack = state.grid[${R - 1}].every((t, c) => t.letter === rowBefore[c]);
+
+      const colBefore = state.grid.map(r => r[${C - 1}].letter);
+      applyCyclicShift('COL', ${C - 1}, ${R + 1}); // wraps to +1 modulo rows
+      const colOk = state.grid.every((r, ri) =>
+        r[${C - 1}].letter === colBefore[(ri - 1 + ${R}) % ${R}] && r[${C - 1}].r === ri && r[${C - 1}].c === ${C - 1});
+      return { rowOk, rowBack, colOk, dimsOk: state.grid.length === ${R} && state.grid.every(r => r.length === ${C}) };
+    })()`);
+    assert.deepEqual(shiftRes, { rowOk: true, rowBack: true, colOk: true, dimsOk: true });
+
+    // 2) replantRemainingTargets + smart shuffle preserve rectangular dimensions and letters
+    const mixRes = g.json(`(() => {
+      loadLevel(15, 3, { rows: ${R}, cols: ${C} });
+      replantRemainingTargets();
+      const replantFull = state.grid.length === ${R} && state.grid.every(r => r.length === ${C} && r.every(t => t && t.letter));
+
+      let shuffleChecked = 0;
+      for (let seed = 0; seed < 10; seed++) {
+        loadLevel(15 + seed, seed, { rows: ${R}, cols: ${C} });
+        const beforeLetters = state.grid.flat().map(t => t.letter).sort().join('');
+        const plan = planSmartShuffle();
+        if (plan && applyShuffleMatrix(plan.matrix)) {
+          assertRectDimCheck: {
+            if (state.grid.length !== ${R} || state.grid.some(r => r.length !== ${C})) throw new Error('shuffle broke dims');
+            if (beforeLetters !== state.grid.flat().map(t => t.letter).sort().join('')) throw new Error('shuffle changed letters');
+            if (!state.grid.flat().every((t, i) => t.r === Math.floor(i / ${C}) && t.c === i % ${C})) throw new Error('tile coords wrong');
+            shuffleChecked++;
+          }
+        }
+      }
+      return { replantFull, shuffleChecked };
+    })()`);
+    assert.equal(mixRes.replantFull, true);
+    assert.ok(mixRes.shuffleChecked > 0, 'smart shuffle found plans on rectangular boards');
+
+    // 3) Hint solver: line-state updates match matrix shifts and findBestHintMove/triggerHint stay in bounds
+    const hintRes = g.json(`(() => {
+      loadLevel(20, 1, { rows: ${R}, cols: ${C} });
+      const matrix = boardLetterMatrix();
+      const moves = hintCanonicalMoves(${R}, ${C});
+      let mismatch = 0, badBounds = 0;
+      for (const mv of moves) {
+        const lines = buildHintLines(matrix);
+        applyHintMoveToLines(lines, ${R}, mv);
+        const a = hintLinesToMatrix(lines);
+        const b = shiftLetterMatrix(matrix, mv.axis, mv.index, mv.dir, mv.steps);
+        if (JSON.stringify(a) !== JSON.stringify(b)) mismatch++;
+        if (mv.axis === 'ROW' && (mv.index >= ${R} || Math.abs(mv.delta) >= ${C})) badBounds++;
+        if (mv.axis === 'COL' && (mv.index >= ${C} || Math.abs(mv.delta) >= ${R})) badBounds++;
+      }
+
+      let plansTested = 0, badPlans = 0;
+      for (const lv of [11, 15, 22, 33, 43, 55]) {
+        for (const nonce of [0, 1, 2]) {
+          loadLevel(lv, nonce, { rows: ${R}, cols: ${C} });
+          const best = findBestHintMove();
+          if (!best) continue;
+          plansTested++;
+          const legal = best.plan.every(s => s.axis === 'ROW'
+            ? (s.index >= 0 && s.index < ${R} && s.delta !== 0 && Math.abs(s.delta) < ${C})
+            : (s.index >= 0 && s.index < ${C} && s.delta !== 0 && Math.abs(s.delta) < ${R}));
+          const after = applyHintPlan(boardLetterMatrix(), best.plan);
+          if (!legal || !scanLetterMatrix(after).some(m => m.word === best.word)) badPlans++;
+        }
+      }
+
+      // Full triggerHint flow on a solvable rectangular board
+      let activeHintOk = true;
+      for (let nonce = 0; nonce < 30; nonce++) {
+        loadLevel(15, nonce, { rows: ${R}, cols: ${C} });
+        state.coins = 100; state.hint = null;
+        triggerHint();
+        if (state.hint) {
+          const p = state.hint.plan[0];
+          const rowOk = p.axis !== 'ROW' || (p.index >= 0 && p.index < ${R});
+          const colOk = p.axis !== 'COL' || (p.index >= 0 && p.index < ${C});
+          activeHintOk = rowOk && colOk && state.hint.targetWord.length <= ${C};
+          break;
+        }
+      }
+      return { mismatch, badBounds, plansTested, badPlans, activeHintOk };
+    })()`);
+    assert.equal(hintRes.mismatch, 0, 'hint string-line state equals matrix shifts');
+    assert.equal(hintRes.badBounds, 0, 'canonical hint moves stay in bounds');
+    assert.ok(hintRes.plansTested > 0, 'hint solver found target plans');
+    assert.equal(hintRes.badPlans, 0, 'every hint plan solves its promised target legally');
+    assert.equal(hintRes.activeHintOk, true, 'triggerHint activates a valid rectangular hint');
+
+    // 4) Full live cascade: preformed target → shatter → gravity → real solvable refill → IDLE full board
+    g.run(`(() => {
+      loadLevel(12, 0, { rows: ${R}, cols: ${C} });
+      state.targetWords = ['کوه', 'باد', 'ابر'];
+      const m = Array.from({ length: ${R} }, () => Array(${C}).fill('ژ'));
+      [...'کوه'].forEach((ch, k) => { m[0][${C} - 1 - k] = ch; });
+      state.grid = m.map((row, r) => row.map((ch, c) => createTile(ch, r, c)));
+      state.foundTargets = new Set(); state.claimedWords = new Set();
+      state.mode = 'IDLE'; state.inputLocked = false;
+      resolveBoardScan(false);
+    })()`);
+    g.settle(1500);
+    const afterCascade = g.json('({ mode: state.mode, locked: state.inputLocked, found: Array.from(state.foundTargets), dims: [state.grid.length, state.grid[0].length], full: state.grid.every(r => r.length === ' + C + ' && r.every(t => t && !!t.letter)) })');
+    assert.equal(afterCascade.found.includes('کوه'), true, 'preformed target was found and cleared');
+    assert.equal(afterCascade.mode, 'IDLE', 'board settles back to IDLE after real refill');
+    assert.equal(afterCascade.locked, false, 'input unlocked after refill');
+    assert.deepEqual(afterCascade.dims, [R, C], 'refilled board keeps exact rows×cols');
+    assert.equal(afterCascade.full, true, 'every cell refilled with a real tile letter');
+  });
+}
+
+test('rectangular renderer layout: uniform square tiles, centered margins, and pixel-accurate hit-testing/dragging', () => {
+  for (const { rows: R, cols: C } of RECT_SHAPES) {
+    const g = rectGame();
+    const res = g.json(`(() => {
+      loadLevel(12, 0, { rows: ${R}, cols: ${C} });
+      invalidateBoardMetrics();
+      refreshBoardRect();
+      const L = getBoardLayout();
+
+      // Square tiles: single tile size constrained by both width (cols) and height (rows)
+      const widthLimit = (L.W - 2 * L.pad - (L.cols - 1) * L.gap) / L.cols;
+      const heightLimit = (L.H - 2 * L.pad - (L.rows - 1) * L.gap) / L.rows;
+      const squareOk = Math.abs(L.tile - Math.min(widthLimit, heightLimit)) < 1e-9;
+      const fitsWidth = L.spanX <= L.W - 2 * L.pad + 1e-9;
+      const fitsHeight = L.spanY <= L.H - 2 * L.pad + 1e-9;
+
+      // Balanced margins on all sides (grid centered inside board area)
+      const leftMargin = L.x, rightMargin = L.W - (L.x + L.spanX);
+      const topMargin = L.y, bottomMargin = L.H - (L.y + L.spanY);
+      const centeredOk = Math.abs(leftMargin - rightMargin) < 1e-9 && Math.abs(topMargin - bottomMargin) < 1e-9;
+
+      // Hit-testing maps every cell center to exact (r, c) and clamps margins to 0..rows-1 / 0..cols-1
+      let hitOk = true;
+      for (let r = 0; r < ${R}; r++) {
+        for (let c = 0; c < ${C}; c++) {
+          const pt = { x: L.x + c * L.pitch + L.tile / 2, y: L.y + r * L.pitch + L.tile / 2 };
+          const cell = getCellAtPoint(pt);
+          if (cell.r !== r || cell.c !== c) hitOk = false;
+        }
+      }
+      const bottomClamp = getCellAtPoint({ x: L.W / 2, y: L.H - 1 });
+      const topClamp = getCellAtPoint({ x: L.W / 2, y: 1 });
+      const clampOk = bottomClamp.r === ${R - 1} && bottomClamp.r < ${R} &&
+        topClamp.r === 0 && bottomClamp.c >= 0 && bottomClamp.c < ${C};
+
+      return { squareOk, fitsWidth, fitsHeight, centeredOk, hitOk, clampOk,
+        L: { rows: L.rows, cols: L.cols, tile: L.tile, pitch: L.pitch, x: L.x, y: L.y } };
+    })()`);
+
+    assert.equal(res.L.rows, R);
+    assert.equal(res.L.cols, C);
+    assert.equal(res.squareOk, true, `${R}×${C}: tiles are crisp squares bounded by width & height`);
+    assert.equal(res.fitsWidth, true, `${R}×${C}: fits available width`);
+    assert.equal(res.fitsHeight, true, `${R}×${C}: fits available height`);
+    assert.equal(res.centeredOk, true, `${R}×${C}: centered with balanced margins`);
+    assert.equal(res.hitOk, true, `${R}×${C}: every cell center hit-tests to exact (r, c)`);
+    assert.equal(res.clampOk, true, `${R}×${C}: pointer clamps within 0..rows-1 and 0..cols-1`);
+
+    // Touch drag a row horizontally by one pitch (+1 step modulo cols): applyCyclicShift runs
+    // at the end of the SNAPPING rAF animation, so advance frames before asserting.
+    g.run(`(() => {
+      state.targetWords = ['درخت'];
+      state.grid = Array.from({ length: ${R} }, (_, r) => Array.from({ length: ${C} }, (_, c) => {
+        const t = createTile('ژ', r, c); t.__id = r * ${C} + c; return t;
+      }));
+      const ry = L.y + ${R - 1} * L.pitch + L.tile / 2;
+      const rx = L.x + 1 * L.pitch + L.tile / 2;
+      onPointerDown({ touches: [{ clientX: rx, clientY: ry }], cancelable: true, preventDefault() {} });
+    })()`.replace(/\bL\./g, 'getBoardLayout().'));
+
+    const pickedRow = g.json('({ row: state.drag.row, col: state.drag.col })');
+    assert.deepEqual(pickedRow, { row: R - 1, col: 1 }, `${R}×${C}: touch down maps to exact cell`);
+
+    g.run(`(() => {
+      const L = getBoardLayout();
+      const ry = L.y + ${R - 1} * L.pitch + L.tile / 2;
+      const rx = L.x + 1 * L.pitch + L.tile / 2;
+      onPointerMove({ touches: [{ clientX: rx + L.pitch, clientY: ry }], type: 'touchmove', cancelable: true, preventDefault() {} });
+      onPointerUp();
+    })()`);
+    for (let i = 0; i < 15; i++) g.frame(16);
+
+    const afterRow = g.json(`({
+      axisOk: state.grid[${R - 1}].every((t, c) => t.__id === ${R - 1} * ${C} + ((c - 1 + ${C}) % ${C}) && t.r === ${R - 1} && t.c === c),
+      mode: state.mode, locked: state.inputLocked
+    })`);
+    assert.equal(afterRow.axisOk, true, `${R}×${C}: horizontal touch drag shifts exact row modulo cols=${C}`);
+    assert.equal(afterRow.mode, 'IDLE');
+    assert.equal(afterRow.locked, false);
+
+    // Touch drag a column vertically by one pitch (-1 step modulo rows)
+    g.sandbox.__colBeforeIds = g.run(`state.grid.map(r => r[${C - 2}].__id)`);
+    const colDrag = g.run(`(() => {
+      const L = getBoardLayout();
+      const cx = L.x + ${C - 2} * L.pitch + L.tile / 2;
+      const cy = L.y + L.pitch + L.tile / 2;
+      onPointerDown({ touches: [{ clientX: cx, clientY: cy }], cancelable: true, preventDefault() {} });
+      onPointerMove({ touches: [{ clientX: cx, clientY: cy - L.pitch }], type: 'touchmove', cancelable: true, preventDefault() {} });
+      onPointerUp();
+      return { axis: state.drag.axis, index: state.drag.index };
+    })()`);
+    for (let i = 0; i < 15; i++) g.frame(16);
+    assert.deepEqual({ axis: colDrag.axis, index: colDrag.index }, { axis: 'COL', index: C - 2 });
+    const afterCol = g.json(`({
+      ok: state.grid.every((r, ri) => r[${C - 2}].__id === window.__colBeforeIds[(ri + 1) % ${R}] && r[${C - 2}].r === ri && r[${C - 2}].c === ${C - 2}),
+      mode: state.mode, locked: state.inputLocked
+    })`);
+    assert.equal(afterCol.ok, true, `${R}×${C}: vertical touch drag shifts exact col modulo rows=${R}`);
+    assert.equal(afterCol.mode, 'IDLE');
+    assert.equal(afterCol.locked, false);
+  }
+
+  // Square layouts remain bit-identical to the original N×N formula
+  for (const n of [3, 4, 5]) {
+    const g = rectGame();
+    const L = g.json(`(() => { gridSize = ${n}; state.rows = ${n}; state.cols = ${n}; state.grid = Array.from({ length: ${n} }, () => Array(${n}).fill({ letter: 'ا' })); invalidateBoardMetrics(); return getBoardLayout(); })()`);
+    const S = L.W, pad = S * 0.03, gap = S * 0.021;
+    const tile = (S - pad * 2 - gap * (n - 1)) / n;
+    assert.equal(L.tile, tile, `square ${n}×${n} tile unchanged`);
+    assert.equal(L.x, pad, `square ${n}×${n} x unchanged`);
+    assert.equal(L.y, pad, `square ${n}×${n} y unchanged`);
+    assert.equal(L.span, tile * n + gap * (n - 1), `square ${n}×${n} span unchanged`);
+    assert.equal(L.period, L.pitch * n, `square ${n}×${n} period unchanged`);
+  }
+});

@@ -1346,11 +1346,14 @@ function spawnFloatingText(text, x, y, color = '#fde047') {
 /********************************************************************
  * ۱۲. رندرینگ گرافیکی ۶۰ فریم بر ثانیه با پشتیبانی از High-DPI و Wrap-Around
  ********************************************************************/
-// ── چیدمان متقارن تخته (مستقل از اندازه‌ی شبکه) ────────────────────
-// حاشیه‌ی داخلی (pad) از هر چهار طرف دقیقاً یکسان است و فاصله‌ی بین
-// کاشی‌ها (gap) برای همه‌ی ستون‌ها و سطرها از یک فرمول واحد می‌آید:
+// ── چیدمان متقارن تخته (مستقل از اندازه‌ی شبکه، پشتیبان rows × cols) ─────
+// حاشیه‌ی داخلی (pad) از هر چهار طرف یکسان است و فاصله‌ی بین کاشی‌ها (gap)
+// برای همه‌ی ستون‌ها و سطرها از یک فرمول واحد می‌آید. کاشی‌ها هرگز کشیده
+// نمی‌شوند: یک اندازه‌ی مربعِ واحد `tile` از محدودیت هم عرض (cols) و هم
+// ارتفاع (rows) به دست می‌آید و شبکه‌ی مستطیلی cols×rows در مرکز بوم با
+// حاشیه‌های متقارن می‌نشیند. روی تخته‌های مربعی (rows === cols و W === H)
+// همه‌ی مقادیر دقیقاً بیت‌به‌بیت همان فرمول قبلی N×N است:
 //   span = N*tile + (N-1)*gap = S - 2*pad
-// با تغییر gridSize (۳، ۴ یا ۵) همان چیدمان متقارن حفظ می‌شود.
 const BOARD_PAD_RATIO = 0.030;  // ۳٪ ضلع تخته، از هر چهار سمت
 const BOARD_GAP_RATIO = 0.021;  // ۲.۱٪ ضلع تخته، بین هر دو کاشی مجاور
 
@@ -1379,25 +1382,40 @@ function getBoardMetrics() {
 let boardLayoutCache = null;
 
 function getBoardLayout() {
-  const N = gridSize || 3;
+  const nRows = getBoardRows() || 3;
+  const nCols = getBoardCols() || 3;
+  const N = nRows === nCols ? nRows : Math.max(nRows, nCols);
   const { W, H } = getBoardMetrics();
   const cached = boardLayoutCache;
-  if (cached && cached.W === W && cached.H === H && cached.gridSize === N) return cached;
+  if (cached && cached.W === W && cached.H === H &&
+      cached.rows === nRows && cached.cols === nCols && cached.gridSize === N) return cached;
 
   const S = Math.min(W, H);
   const pad = S * BOARD_PAD_RATIO;
   const gap = S * BOARD_GAP_RATIO;
-  const tile = (S - pad * 2 - gap * (N - 1)) / N;
+  // یک اندازه‌ی مربعِ واحد برای همه‌ی کاشی‌ها: هم از پهنای موجود برای cols ستون
+  // و هم از ارتفاع موجود برای rows سطر محدود می‌شود — هرگز کشیدگی مستطیلی نیست.
+  const tileW = (W - pad * 2 - gap * (nCols - 1)) / nCols;
+  const tileH = (H - pad * 2 - gap * (nRows - 1)) / nRows;
+  const tile = Math.min(tileW, tileH);
   const pitch = tile + gap;
   const originX = (W - S) / 2;
   const originY = (H - S) / 2;
+  const spanX = tile * nCols + gap * (nCols - 1);
+  const spanY = tile * nRows + gap * (nRows - 1);
+  const squareCanvas = nRows === nCols && W === H;
   const layout = {
     W, H, S, pad, gap, tile, pitch, gridSize: N,
-    x: originX + pad,
-    y: originY + pad,
-    span: tile * N + gap * (N - 1),
+    rows: nRows, cols: nCols,
+    x: squareCanvas ? originX + pad : (W - spanX) / 2,
+    y: squareCanvas ? originY + pad : (H - spanY) / 2,
+    span: spanX,
+    spanX,
+    spanY,
     // دوره‌ی چرخه‌ی نوار نقاله شامل فاصله‌ی بعد از آخرین کاشی هم هست
-    period: pitch * N
+    period: pitch * nCols,
+    periodX: pitch * nCols,
+    periodY: pitch * nRows
   };
   boardLayoutCache = layout;
   return layout;
@@ -2388,8 +2406,8 @@ function drawKeySockets(L) {
   const px = Math.max(2, Math.round(L.tile * sx));
   const py = Math.max(2, Math.round(L.tile * sy));
   const sprite = getKeySocketSprite(tileSpriteKey(px, py), px, py, px / sx);
-  for (let r = 0; r < L.gridSize; r++) {
-    for (let c = 0; c < L.gridSize; c++) {
+  for (let r = 0; r < L.rows; r++) {
+    for (let c = 0; c < L.cols; c++) {
       stampSprite(sprite, L.x + c * L.pitch + L.tile / 2, L.y + r * L.pitch + L.tile / 2, 1);
     }
   }
@@ -2514,20 +2532,20 @@ function drawMatchConnectors(L) {
   const traceLinks = wantBonus => {
     let hasLinks = false;
     ctx.beginPath();
-    for (let r = 0; r < gridSize; r++) {
-      for (let c = 0; c < gridSize; c++) {
+    for (let r = 0; r < L.rows; r++) {
+      for (let c = 0; c < L.cols; c++) {
         if (!matched(r, c)) continue;
         const bonusHere = isBonus(r, c);
         const x1 = L.x + c * L.pitch + L.tile / 2;
         const y1 = L.y + r * L.pitch + L.tile / 2;
-        if (c + 1 < gridSize && matched(r, c + 1)) {
+        if (c + 1 < L.cols && matched(r, c + 1)) {
           if ((bonusHere && isBonus(r, c + 1)) === wantBonus) {
             ctx.moveTo(x1, y1);
             ctx.lineTo(x1 + L.pitch, y1);
             hasLinks = true;
           }
         }
-        if (r + 1 < gridSize && matched(r + 1, c)) {
+        if (r + 1 < L.rows && matched(r + 1, c)) {
           if ((bonusHere && isBonus(r + 1, c)) === wantBonus) {
             ctx.moveTo(x1, y1);
             ctx.lineTo(x1, y1 + L.pitch);
@@ -3049,7 +3067,9 @@ function paintBoardFinale(now, g, overlay = false) {
     const SPAN = SWIRL + FLIGHT;
     const LIFT = 40;                              // بالا آمدنِ درجا پیش از پرواز
     const SWIRL_R = 38;                           // شعاع مارپیچ: آشکارا دیده شود
-    const diagSpan = Math.max(1, 2 * (gridSize - 1));
+    const nRows = getBoardRows();
+    const nCols = getBoardCols();
+    const diagSpan = Math.max(1, nRows + nCols - 2);
     const medal = boardFinale.medal || finaleMedallionCenter();
     const tablet = boardFinale.tablet || finaleTabletCenter();
     const pxScale = boardToViewport(0, 0).s || 1;
@@ -3085,7 +3105,7 @@ function paintBoardFinale(now, g, overlay = false) {
         const from = boardToViewport(cell.x, cell.y - LIFT);
         return fxBezierPoint({
           x0: from.x, y0: from.y,
-          cx: from.x + (cell.c - gridSize / 2) * 34,
+          cx: from.x + (cell.c - nCols / 2) * 34,
           cy: from.y - 200,
           x1: dest.x, y1: dest.y
         }, easeInOutCubic(clamp01((m - SWIRL) / FLIGHT)));
@@ -3232,8 +3252,8 @@ function computeHintTrack(L) {
   const hint = state.hint;
   if (!hint) return null;
   const i = hint.index;
-  if (!(i >= 0 && i < gridSize)) return null;
   const isRow = hint.axis === 'ROW';
+  if (!(i >= 0 && i < (isRow ? L.rows : L.cols))) return null;
   const sign = hintLaneSign(hint);
   const grow = Math.max(4, L.tile * 0.045, L.gap * 0.6);
   hintTrackGeom.isRow = isRow;
@@ -3243,8 +3263,8 @@ function computeHintTrack(L) {
   hintTrackGeom.dirY = isRow ? 0 : sign;
   hintTrackGeom.x = (isRow ? L.x : L.x + i * L.pitch) - grow;
   hintTrackGeom.y = (isRow ? L.y + i * L.pitch : L.y) - grow;
-  hintTrackGeom.w = (isRow ? L.span : L.tile) + grow * 2;
-  hintTrackGeom.h = (isRow ? L.tile : L.span) + grow * 2;
+  hintTrackGeom.w = (isRow ? L.spanX : L.tile) + grow * 2;
+  hintTrackGeom.h = (isRow ? L.tile : L.spanY) + grow * 2;
   hintTrackGeom.r = Math.max(7, L.tile * 0.19) + grow;
   return hintTrackGeom;
 }
@@ -3301,8 +3321,8 @@ function drawHintVeil(g, L, geom) {
   const finaleOn = !!(boardFinale && boardFinale.active);
   g.save();
   g.fillStyle = HINT_VEIL_FILL;
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
+  for (let r = 0; r < L.rows; r++) {
+    for (let c = 0; c < L.cols; c++) {
       if (geom.isRow ? r === geom.index : c === geom.index) continue;
       if (finaleOn && finaleHiddenCells.has(r + '.' + c)) continue;
       const t = state.grid[r] && state.grid[r][c];
@@ -3537,13 +3557,14 @@ function renderBoard(now) {
   syncCanvasBackingStore();
 
   const L = getBoardLayout();
-  const { W, H, x: gridX, y: gridY, tile, pitch, span, period } = L;
+  const { W, H, x: gridX, y: gridY, tile, pitch, spanX, spanY, periodX, periodY, rows: nRows, cols: nCols } = L;
   if (!W || !H || !(tile > 0)) return;
 
   // بارگذاری مرحله‌ی تازه ⇒ اسپرایت‌های کاشیِ مرحله‌ی قبلی باطل می‌شوند
   // (the skin is part of the key: campaign and daily never share sprites)
   keypadSkin = isDailyKeypad();
-  const levelKey = `${state.level}|${state.boardNonce}|${gridSize}|${keypadSkin ? 'key' : 'tile'}`;
+  const dimTag = nRows === nCols ? nCols : `${nRows}x${nCols}`;
+  const levelKey = `${state.level}|${state.boardNonce}|${dimTag}|${keypadSkin ? 'key' : 'tile'}`;
   if (boardLoop.levelKey !== levelKey) {
     boardLoop.levelKey = levelKey;
     clearSpriteCaches();
@@ -3556,8 +3577,8 @@ function renderBoard(now) {
   const dt = boardLoop.lastNow ? Math.min(50, now - boardLoop.lastNow) : 16;
   boardLoop.lastNow = now;
   const pulseDecay = dt / 1700;
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       const t = state.grid[r] && state.grid[r][c];
       if (t && t.foundPulse > 0) {
         t.foundPulse = Math.max(0, t.foundPulse - pulseDecay);
@@ -3597,12 +3618,12 @@ function renderBoard(now) {
   // (پشت اسلب‌ها رسم می‌شود، پس در شکاف‌ها و پیرامون نوار دیده می‌شود)
   if ((state.mode === 'DRAGGING' || state.mode === 'SNAPPING') && state.drag.axis) {
     const i = state.drag.index;
-    if (i >= 0 && i < gridSize) {
+    if (i >= 0 && i < (state.drag.axis === 'ROW' ? nRows : nCols)) {
       const grow = Math.max(2, L.gap * 0.5);
       const ax = (state.drag.axis === 'ROW' ? gridX : gridX + i * pitch) - grow;
       const ay = (state.drag.axis === 'ROW' ? gridY + i * pitch : gridY) - grow;
-      const aw = (state.drag.axis === 'ROW' ? span : tile) + grow * 2;
-      const ah = (state.drag.axis === 'ROW' ? tile : span) + grow * 2;
+      const aw = (state.drag.axis === 'ROW' ? spanX : tile) + grow * 2;
+      const ah = (state.drag.axis === 'ROW' ? tile : spanY) + grow * 2;
       const ar = cellRadius + grow;
 
       ctx.save();
@@ -3631,8 +3652,9 @@ function renderBoard(now) {
   const hintLineIndex = state.hint ? state.hint.index : -1;
 
   // ۲. رسم کاشی‌ها (همراه با Wrap-Around دوطرفه هنگام کشیدن نوار نقاله)
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
+  //    ردیف‌ها با دوره‌ی periodX (cols ستون) و ستون‌ها با periodY (rows سطر) می‌چرخند
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       const tileObj = state.grid[r] && state.grid[r][c];
       if (!tileObj || finaleHiddenCells.has(`${r}.${c}`)) continue;
 
@@ -3650,35 +3672,35 @@ function renderBoard(now) {
         state.drag.row === r && state.drag.col === c;
 
       if (isDraggingRow) {
-        // نوار نقاله‌ی افقی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
+        // نوار نقاله‌ی افقی بی‌نهایت؛ موقعیت با دوره‌ی دقیق periodX جمع می‌شود
         if (Math.abs(state.drag.offsetPx) < 0.001) {
           drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
         } else {
-          const rel = (((baseX - gridX + state.drag.offsetPx) % period) + period) % period;
+          const rel = (((baseX - gridX + state.drag.offsetPx) % periodX) + periodX) % periodX;
           const wrappedX = gridX + rel;
           drawSingleTile(tileObj, wrappedX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
-          if (wrappedX + tile > gridX + period) {
-            drawSingleTile(tileObj, wrappedX - period, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
+          if (wrappedX + tile > gridX + periodX) {
+            drawSingleTile(tileObj, wrappedX - periodX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
           if (wrappedX < gridX + tile) {
-            drawSingleTile(tileObj, wrappedX + period, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
+            drawSingleTile(tileObj, wrappedX + periodX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
         }
       } else if (isDraggingCol) {
-        // نوار نقاله‌ی عمودی بی‌نهایت؛ موقعیت با دوره‌ی دقیق period جمع می‌شود
+        // نوار نقاله‌ی عمودی بی‌نهایت؛ موقعیت با دوره‌ی دقیق periodY جمع می‌شود
         if (Math.abs(state.drag.offsetPx) < 0.001) {
           drawSingleTile(tileObj, baseX, baseY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
         } else {
-          const rel = (((baseY - gridY + state.drag.offsetPx) % period) + period) % period;
+          const rel = (((baseY - gridY + state.drag.offsetPx) % periodY) + periodY) % periodY;
           const wrappedY = gridY + rel;
           drawSingleTile(tileObj, baseX, wrappedY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           // همزاد در لبه‌ی مقابل هنگام عبور از انتهای دوره
-          if (wrappedY + tile > gridY + period) {
-            drawSingleTile(tileObj, baseX, wrappedY - period, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
+          if (wrappedY + tile > gridY + periodY) {
+            drawSingleTile(tileObj, baseX, wrappedY - periodY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
           if (wrappedY < gridY + tile) {
-            drawSingleTile(tileObj, baseX, wrappedY + period, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
+            drawSingleTile(tileObj, baseX, wrappedY + periodY, tile, isHinted, isDraggingRow || isDraggingCol, hintLift);
           }
         }
       } else {

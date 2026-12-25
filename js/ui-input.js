@@ -17,8 +17,10 @@
 // تازه می‌کنند) تا pointermove و touchmove هیچ layout read نداشته باشند.
 function getPointerPos(e) {
   const r = getBoardRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const touch = e.touches && e.touches.length ? e.touches[0]
+    : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : null);
+  const clientX = touch ? touch.clientX : e.clientX;
+  const clientY = touch ? touch.clientY : e.clientY;
   // تبدیل مختصات بصری به مختصات چیدمان بوم (مستقل از transform والدین)
   return {
     x: (clientX - r.left) / r.sx,
@@ -26,14 +28,17 @@ function getPointerPos(e) {
   };
 }
 
-// نگاشت نقطه‌ی لمس به خانه‌ی شبکه با همان چیدمان متقارن رندر
+// نگاشت نقطه‌ی لمس به خانه‌ی شبکه با همان چیدمان مربع‌کاشی و متمرکز رندر:
+// مختصات (x, y) دقیقاً به (row در 0..rows-1، col در 0..cols-1) نگاشت می‌شود.
 function getCellAtPoint(pos) {
   const L = getBoardLayout();
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
   const c = Math.floor((pos.x - L.x) / L.pitch);
   const r = Math.floor((pos.y - L.y) / L.pitch);
   return {
-    c: Math.max(0, Math.min(gridSize - 1, c)),
-    r: Math.max(0, Math.min(gridSize - 1, r))
+    c: Math.max(0, Math.min(nCols - 1, c)),
+    r: Math.max(0, Math.min(nRows - 1, r))
   };
 }
 
@@ -212,8 +217,9 @@ function fillWordSlots(group, word, delay) {
 //   خانه‌های کارت هدف اکنون اندازه‌ی ثابت و لمسی دارند (clamp در CSS) و
 //   خودشان در یک یا دو ردیف می‌نشینند؛ پس تخته باید بر اساس ارتفاع
 //   باقی‌مانده‌ی ستون بازی اندازه بگیرد تا قاب چوبی و سه دکمه‌ی قدرت
-//   هرگز بریده نشوند. هندسه‌ی متقارن بوم دست‌نخورده می‌ماند چون قاب
-//   همیشه مربعِ دقیق است.
+//   هرگز بریده نشوند. ظرف بوم همیشه مربعِ دقیق می‌ماند (هندسه‌ی ۴×۴ چالش
+//   روزانه و مراحل مربعی دست‌نخورده) و روی تخته‌های مستطیلی، getBoardLayout
+//   شبکه‌ی rows×cols را با کاشی‌های مربعِ هم‌اندازه در مرکز همین ظرف می‌چیند.
 const BOARD_MAX_PX = 436;
 const BOARD_MIN_PX = 150;
 
@@ -1300,7 +1306,7 @@ let hintBannerEl = null;
 // برچسب خط: سطرها از بالا (۱) و ستون‌ها از راست (۱) — هم‌خوان با چیدمان RTL
 function hintLineLabel(hint) {
   if (hint.axis === 'ROW') return `سطر ${toPersianNum(hint.index + 1)}`;
-  return `ستون ${toPersianNum(Math.max(1, gridSize - hint.index))}`;
+  return `ستون ${toPersianNum(Math.max(1, getBoardCols() - hint.index))}`;
 }
 
 function hintDirectionSign(hint) {

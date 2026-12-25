@@ -733,7 +733,8 @@ function goldenRestoreOrCreate(dateKey) {
 
 // Install the daily board as the live 4×4 grid (campaign state stays in practiceSnapshot)
 function goldenInstallBoard(letters, foundTargets) {
-  gridSize = GOLDEN_SIZE;
+  if (typeof setBoardDimensions === 'function') setBoardDimensions(GOLDEN_SIZE, GOLDEN_SIZE);
+  else gridSize = GOLDEN_SIZE;
   state.level = DAILY_MODE_LEVEL;
   state.boardNonce = (Number(state.boardNonce) || 0) + 1;
   state.targetWords = dailyRuntime.targetWords.slice();

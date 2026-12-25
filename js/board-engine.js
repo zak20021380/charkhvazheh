@@ -126,15 +126,21 @@ function isStraightMatch(match) {
 // خانه‌های یک خط از ماتریس حروف، دقیقاً در جهت خوانش فارسی:
 // ردیف‌ها راست‌به‌چپ (ستون نزولی) و ستون‌ها بالا‌به‌پایین (سطر صعودی).
 function collectMatrixLineCells(letterMatrix, axis, index) {
-  const N = letterMatrix.length;
+  const nRows = Array.isArray(letterMatrix) ? letterMatrix.length : 0;
   const lineCells = [];
+  if (!nRows) return lineCells;
   if (axis === 'ROW') {
-    for (let c = N - 1; c >= 0; c--) {
-      const row = letterMatrix[index] || [];
+    if (index < 0 || index >= nRows || !Array.isArray(letterMatrix[index])) return lineCells;
+    const row = letterMatrix[index];
+    const nCols = row.length;
+    for (let c = nCols - 1; c >= 0; c--) {
       lineCells.push({ r: index, c, letter: row[c] });
     }
   } else {
-    for (let r = 0; r < N; r++) {
+    const firstRow = letterMatrix[0] || [];
+    const nCols = firstRow.length;
+    if (index < 0 || index >= nCols) return lineCells;
+    for (let r = 0; r < nRows; r++) {
       const row = letterMatrix[r] || [];
       lineCells.push({ r, c: index, letter: row[index] });
     }
@@ -142,18 +148,20 @@ function collectMatrixLineCells(letterMatrix, axis, index) {
   return lineCells;
 }
 
-// اسکن هر ردیف (راست→چپ) و هر ستون (بالا→پایین)
+// اسکن هر ردیف (راست→چپ، طول حداکثر min(5, cols)) و هر ستون (بالا→پایین، طول حداکثر min(5, rows))
 function scanLetterMatrix(letterMatrix) {
-  const N = letterMatrix.length;
+  const nRows = Array.isArray(letterMatrix) ? letterMatrix.length : 0;
+  const nCols = nRows && Array.isArray(letterMatrix[0]) ? letterMatrix[0].length : 0;
   const foundWords = [];
+  if (!nRows || !nCols) return foundWords;
 
   // ردیف‌ها: راست‌به‌چپ، فقط خانه‌های پیوسته‌ی همان ردیف
-  for (let r = 0; r < N; r++) {
+  for (let r = 0; r < nRows; r++) {
     foundWords.push(...findWordsInLine(collectMatrixLineCells(letterMatrix, 'ROW', r), 'ROW'));
   }
 
   // ستون‌ها: بالا‌به‌پایین، فقط خانه‌های پیوسته‌ی همان ستون
-  for (let c = 0; c < N; c++) {
+  for (let c = 0; c < nCols; c++) {
     foundWords.push(...findWordsInLine(collectMatrixLineCells(letterMatrix, 'COL', c), 'COL'));
   }
 
@@ -166,9 +174,11 @@ function findMatchesInGridMatrix(letterMatrix) {
 
 function findAllBoardMatches() {
   const matrix = [];
-  for (let r = 0; r < gridSize; r++) {
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  for (let r = 0; r < nRows; r++) {
     const row = [];
-    for (let c = 0; c < gridSize; c++) {
+    for (let c = 0; c < nCols; c++) {
       const tile = state.grid[r] && state.grid[r][c];
       row.push(tile ? tile.letter : '');
     }
@@ -725,10 +735,11 @@ function runCascadeCycle(depth) {
 // اطمینان قطعی: هیچ خانه‌ی خالی (null) روی تخته‌ی نشسته باقی نمی‌ماند
 function ensureBoardFilled() {
   if (!Array.isArray(state.grid) || !state.grid.length) return;
-  const N = gridSize;
-  for (let r = 0; r < N; r++) {
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  for (let r = 0; r < nRows; r++) {
     if (!Array.isArray(state.grid[r])) state.grid[r] = [];
-    for (let c = 0; c < N; c++) {
+    for (let c = 0; c < nCols; c++) {
       const tile = state.grid[r][c];
       if (tile && tile.letter) continue;
       const fresh = createTile(pickCleanFillerLetter(Math.random, [], []), r, c);
@@ -848,14 +859,16 @@ function cloneCells(cells) {
 
 // پر کردن قطعی هر خانه‌ی خالیِ ماتریس برنامه با حرف پرکننده‌ی تمیز
 function fillEmptyPlannedCells(cells, N, rand, goalWords) {
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : (Number(N) || 0);
   const context = [];
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      if (cells[r][c] && cells[r][c].letter) context.push(cells[r][c].letter);
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (cells[r] && cells[r][c] && cells[r][c].letter) context.push(cells[r][c].letter);
     }
   }
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       if (cells[r][c] && cells[r][c].letter) continue;
       const ch = pickCleanFillerLetter(rand, context, goalWords);
       context.push(ch);
@@ -890,6 +903,67 @@ function refillScrambleShiftCount() {
 
 let lastRefillScrambleMoves = [];
 
+// ساخت دنباله‌ای از لغزش‌های حلقوی متناوب (COL ← ROW ← COL ...) برای پنهان‌سازی
+// واژه‌های کاشته‌شده روی تخته‌ی rows×cols:
+//   · لغزش ردیف (ROW): شاخص در 0..rows-1 و گام در 1..cols-1 (پیچش modulo cols)
+//   · لغزش ستون (COL): شاخص در 0..cols-1 و گام در 1..rows-1 (پیچش modulo rows)
+// context اختیاری: { rowWords, plantedKeys, mapCoordThrough, rows, cols }.
+function buildScrambleMoves(count, rng, context) {
+  const ctx = context || {};
+  const nRows = Math.max(1, Math.floor(ctx.rows || ctx.nRows || getBoardRows()));
+  const nCols = Math.max(1, Math.floor(ctx.cols || ctx.nCols || getBoardCols()));
+  const random = typeof rng === 'function' ? rng : Math.random;
+  const plantedKeys = ctx.plantedKeys instanceof Set
+    ? ctx.plantedKeys
+    : new Set(Array.isArray(ctx.plantedKeys) ? ctx.plantedKeys : []);
+  const rowWords = ctx.rowWords instanceof Map ? ctx.rowWords : null;
+  const mapCoordThrough = typeof ctx.mapCoordThrough === 'function'
+    ? ctx.mapCoordThrough
+    : (r, c, moves) => {
+        for (const move of moves) {
+          if (move.axis === 'ROW' && r === move.index) c = (c + move.steps) % nCols;
+          else if (move.axis === 'COL' && c === move.index) r = (r + move.steps) % nRows;
+        }
+        return { r, c };
+      };
+
+  const moves = [];
+  const plantedRows = rowWords
+    ? Array.from(rowWords.keys())
+    : Array.from(new Set(Array.from(plantedKeys, key => Number(String(key).split('.')[0]))));
+  if (!plantedRows.length) return moves;
+
+  for (let i = 0; i < count; i++) {
+    const axis = i % 2 === 0 ? 'COL' : 'ROW';
+    let index;
+    if (axis === 'ROW') {
+      index = plantedRows[Math.floor(random() * plantedRows.length)];
+    } else {
+      const coverage = Array.from({ length: nCols }, () => new Set());
+      plantedKeys.forEach(key => {
+        const parts = String(key).split('.');
+        const r = Number(parts[0]);
+        const c = Number(parts[1]);
+        const pos = mapCoordThrough(r, c, moves);
+        if (pos.c >= 0 && pos.c < nCols) coverage[pos.c].add(r);
+      });
+      const best = Math.max(...coverage.map(rows => rows.size));
+      const columns = coverage.map((rows, c) => rows.size === best ? c : -1)
+        .filter(c => c >= 0);
+      index = columns[Math.floor(random() * columns.length)];
+    }
+    const lineLen = axis === 'ROW' ? nCols : nRows;
+    if (lineLen <= 1) continue;
+    const net = moves.reduce((sum, m) =>
+      m.axis === axis && m.index === index ? sum + m.steps : sum, 0) % lineLen;
+    const steps = Array.from({ length: lineLen - 1 }, (_, k) => k + 1)
+      .filter(k => (net + k) % lineLen !== 0);
+    if (!steps.length) continue;
+    moves.push({ axis, index, steps: steps[Math.floor(random() * steps.length)] });
+  }
+  return moves;
+}
+
 // کاشت واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه + وارون‌سازی لغزش‌های حل‌پذیر.
 // نتیجه: هر واژه‌ی حل‌نشده با دنباله‌ی وارونِ همان لغزش‌ها ساخته می‌شود،
 // روی تخته‌ی نشست‌شده هیچ واژه‌ی هدفی از پیش آماده نیست و بازیکن هرگز به بن‌بست
@@ -898,9 +972,10 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   // Daily Challenge: deterministic refill stream seeded by date + move count,
   // so every player gets the exact same board after the same slides.
   const refillRand = (typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
-  const N = gridSize;
+  const nRows = (Array.isArray(baseCells) && baseCells.length) || getBoardRows();
+  const nCols = (nRows && baseCells[0] && baseCells[0].length) || getBoardCols();
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-  const capped = N === 4 || N === 5;
+  const capped = nRows * nCols >= LETTER_CAP_MIN_CELLS;
   const cells = cloneCells(baseCells);
   const newKeys = new Set(newSlots.map(slot => `${slot.r}.${slot.c}`));
   const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
@@ -911,10 +986,10 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   // حروف کل تخته به‌جز یک خانه — زمینه‌ی شمارش برای سقف تکرار پرکننده‌ی تمیز
   const boardContextExcept = (excludeR, excludeC) => {
     const context = [];
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
+    for (let r = 0; r < nRows; r++) {
+      for (let c = 0; c < nCols; c++) {
         if (r === excludeR && c === excludeC) continue;
-        if (cells[r][c].letter) context.push(cells[r][c].letter);
+        if (cells[r] && cells[r][c] && cells[r][c].letter) context.push(cells[r][c].letter);
       }
     }
     return context;
@@ -926,8 +1001,8 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   //    می‌دهیم تا جریان پیروزی مرحله هرگز معلق نماند.
   if (!remaining.length) {
     const contextLetters = [];
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
+    for (let r = 0; r < nRows; r++) {
+      for (let c = 0; c < nCols; c++) {
         if (cells[r][c].letter) contextLetters.push(cells[r][c].letter);
       }
     }
@@ -937,15 +1012,15 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
       contextLetters.push(ch);
       cells[slot.r][slot.c] = { letter: ch, isTarget: false };
     });
-    fillEmptyPlannedCells(cells, N, refillRand, remaining);
+    fillEmptyPlannedCells(cells, nCols, refillRand, remaining);
     if (capped) {
-      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, new Set(), newKeys);
+      enforceBoardLetterCap(cells, nRows, refillRand, state.targetWords, new Set(), newKeys);
     }
 
     // هیچ واژه‌ی تازه‌ای (هدف یا خزانه) روی تخته‌ی پر شده از پیش آماده نماند.
     // جست‌وجوی کوچک روی حروف پرکننده: برای هر خانه‌ی دخیل در واژه‌ی
     // ازپیش‌آماده، حرفی انتخاب می‌شود که شمار واژه‌های خودکار را کم کند و
-    // سقف تکرار ۴×۴ را نشکند؛ این کار از باقی ماندن تصادفی واژه‌ی خزانه
+    // سقف تکرار حروف را نشکند؛ این کار از باقی ماندن تصادفی واژه‌ی خزانه
     // (مثل «لبه»/«کار») پس از پر شدن جلوگیری می‌کند.
     const fillerPool = CLEAN_FILLER_POOL.slice();
     const capNeeds = capped ? targetWordLetterNeeds(state.targetWords) : null;
@@ -953,8 +1028,8 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
       if (!capped) return true;
       const cap = letterRepeatCap(letter, capNeeds);
       let count = 0;
-      for (let rr = 0; rr < N; rr++) {
-        for (let cc = 0; cc < N; cc++) {
+      for (let rr = 0; rr < nRows; rr++) {
+        for (let cc = 0; cc < nCols; cc++) {
           if (rr === r && cc === c) continue;
           if (cells[rr][cc] && cells[rr][cc].letter === letter) count += 1;
         }
@@ -1009,18 +1084,19 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   }
 
   // ۱) کاشت: ترجیحاً در ردیفِ آزاد و روی خانه‌های تازه (کمترین دستکاری کاشی‌های بازمانده)
-  // چندموجی: هر بار حداکثر به تعداد ردیف‌های تخته واژه می‌کاریم تا هر واژه
-  // ردیف مستقل خودش را داشته باشد؛ باقی واژه‌ها در پر شدن‌های بعدی می‌آیند.
+  // چندموجی: هر بار حداکثر به تعداد ردیف‌های تخته (nRows) واژه که در cols بگنجند می‌کاریم؛
+  // باقی واژه‌ها در پر شدن‌های بعدی می‌آیند.
   // A full board of target letters can have no quiet one-shift permutation.
   // After layout retries, reserve a filler row and defer targets to later waves.
-  const plantList = remaining.slice(0, Math.min(remaining.length,
-    daily ? N : Math.max(1, N - Math.floor(layoutAttempt / 25))));
+  const waveCapacity = daily ? nRows : Math.max(1, nRows - Math.floor(layoutAttempt / 25));
+  const plantList = remaining.filter(word => word.length <= nCols)
+    .slice(0, Math.min(remaining.length, waveCapacity));
   plantList.forEach(word => {
     let best = null;
 
-    for (let r = 0; r < N; r++) {
+    for (let r = 0; r < nRows; r++) {
       const rowFree = !rowWords.has(r);
-      for (let start = 0; start + word.length <= N; start++) {
+      for (let start = 0; start + word.length <= nCols; start++) {
         const positions = wordPositions('ROW', r, start, word.length);
         let score = (rowFree ? 1000 : 0) + (layoutAttempt ? refillRand() * 100 : 0);
         let conflict = false;
@@ -1057,8 +1133,8 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   // ۲) پر کردن خانه‌های تازه‌ی باقی‌مانده با پرکننده‌ی تمیز (همان پالایش
   //    حرف‌های نادر و سقف تکرار ≥۲ مرحله‌ی ۱، با واژه‌های هدف باقی‌مانده)
   const contextLetters = [];
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       if (cells[r][c].letter) contextLetters.push(cells[r][c].letter);
     }
   }
@@ -1072,12 +1148,12 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     };
   });
 
-  // ۲.۵) سقف تکرار حروف روی تخته‌ی ۴×۴: حتی پس از کاشت واژه‌های هدف، هیچ
-  //      حرفی بیش از ۲ بار (مگر نیاز صریح واژه‌های هدف مرحله) روی ۱۶ خانه
+  // ۲.۵) سقف تکرار حروف روی تخته‌های ۱۲ خانه‌ای به بالا: حتی پس از کاشت واژه‌های
+  //      هدف، هیچ حرفی بیش از ۲ بار (مگر نیاز صریح واژه‌های هدف مرحله) روی خانه‌ها
   //      نمی‌نشیند. حروف کاشته‌شده‌ی همین برنامه محافظت می‌شوند و اولویت
   //      جایگزینی با خانه‌های تازه‌ی همین پرکردن است.
   if (capped) {
-    enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeys, newKeys);
+    enforceBoardLetterCap(cells, nRows, refillRand, state.targetWords, plantedKeys, newKeys);
   }
 
   // ۳) واژه‌ی کاشته‌شده باید با همان تشخیص‌دهنده‌ی بازی در ردیف خودش دیده شود
@@ -1089,7 +1165,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
 
       const fresh = [];
       const spare = [];
-      for (let c = 0; c < N; c++) {
+      for (let c = 0; c < nCols; c++) {
         if (plantedKeys.has(`${r}.${c}`)) continue;
         if (newKeys.has(`${r}.${c}`)) fresh.push(c);
         else spare.push(c);
@@ -1107,17 +1183,17 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
 
   // ۴) وارون‌سازی: واژه‌های کاشته‌شده با دنباله‌ای از لغزش‌های حلقوی متناوب
   //    (ردیف/ستون) پنهان می‌شوند و واژه‌ی هدفی از پیش آماده روی تخته نمی‌ماند.
-  //    چونทุก لغزش وارون‌پذیر است، بازیکن با اعمال وارون آن‌ها به ترتیب معکوس
+  //    چون هر لغزش وارون‌پذیر است، بازیکن با اعمال وارون آن‌ها به ترتیب معکوس
   //    همیشه می‌تواند تخته را حل کند.
   const solvedSnapshot = snapshotCells(cells);
   const plantSet = new Set(plantList);
   const scrambleCount = refillScrambleShiftCount();
 
-  // نگاشت مختصات یک خانه پس از اعمال دنباله‌ی لغزش‌ها
+  // نگاشت مختصات یک خانه پس از اعمال دنباله‌ی لغزش‌ها (ردیف modulo cols، ستون modulo rows)
   const mapCoordThrough = (r, c, moves) => {
     for (const move of moves) {
-      if (move.axis === 'ROW' && r === move.index) c = (c + move.steps) % N;
-      else if (move.axis === 'COL' && c === move.index) r = (r + move.steps) % N;
+      if (move.axis === 'ROW' && r === move.index) c = (c + move.steps) % nCols;
+      else if (move.axis === 'COL' && c === move.index) r = (r + move.steps) % nRows;
     }
     return { r, c };
   };
@@ -1135,7 +1211,8 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     const out = cloneCells(src);
     for (let i = moves.length - 1; i >= 0; i--) {
       const m = moves[i];
-      shiftCells(out, m.axis, m.index, (N - (m.steps % N)) % N);
+      const mod = m.axis === 'ROW' ? nCols : nRows;
+      shiftCells(out, m.axis, m.index, (mod - (m.steps % mod)) % mod);
     }
     return out;
   };
@@ -1154,37 +1231,6 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     }));
     return Object.keys(needed).every(ch => (present[ch] || 0) >= needed[ch]);
   });
-
-  // One shared column can break every planted row; count is a board-wide budget.
-  const buildScrambleMoves = (count, rng) => {
-    const moves = [];
-    const plantedRows = Array.from(rowWords.keys());
-    if (!plantedRows.length) return moves;
-    for (let i = 0; i < count; i++) {
-      const axis = i % 2 === 0 ? 'COL' : 'ROW';
-      let index;
-      if (axis === 'ROW') {
-        index = plantedRows[Math.floor(rng() * plantedRows.length)];
-      } else {
-        const coverage = Array.from({ length: N }, () => new Set());
-        plantedKeys.forEach(key => {
-          const [r, c] = key.split('.').map(Number);
-          const pos = mapCoordThrough(r, c, moves);
-          coverage[pos.c].add(r);
-        });
-        const best = Math.max(...coverage.map(rows => rows.size));
-        const columns = coverage.map((rows, c) => rows.size === best ? c : -1)
-          .filter(c => c >= 0);
-        index = columns[Math.floor(rng() * columns.length)];
-      }
-      const net = moves.reduce((sum, m) =>
-        m.axis === axis && m.index === index ? sum + m.steps : sum, 0) % N;
-      const steps = Array.from({ length: N - 1 }, (_, k) => k + 1)
-        .filter(k => (net + k) % N !== 0);
-      moves.push({ axis, index, steps: steps[Math.floor(rng() * steps.length)] });
-    }
-    return moves;
-  };
 
   // ۵ و ۶) حالت آرام (سقف ایمنی آبشار): شکستن واژه‌های تصادفی و ازپیش‌آماده
   //    روی خانه‌های تازه، با حفظ حروف کاشته‌شده و سقف تکرار حروف ۴×۴.
@@ -1218,7 +1264,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     }
 
     if (capped) {
-      enforceBoardLetterCap(cells, N, refillRand, state.targetWords, plantedKeysNow, newKeysNow);
+      enforceBoardLetterCap(cells, nRows, refillRand, state.targetWords, plantedKeysNow, newKeysNow);
     }
 
     const autoSolvedNewCells = () => {
@@ -1259,8 +1305,8 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
       if (!capped) return true;
       const cap = letterRepeatCap(letter, capNeeds);
       let count = 0;
-      for (let rr = 0; rr < N; rr++) {
-        for (let cc = 0; cc < N; cc++) {
+      for (let rr = 0; rr < nRows; rr++) {
+        for (let cc = 0; cc < nCols; cc++) {
           if (rr === r && cc === c) continue;
           if (cells[rr][cc] && cells[rr][cc].letter === letter) count += 1;
         }
@@ -1313,25 +1359,36 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   // Retry each campaign candidate from the solved board, never adding row moves
   // beyond the total budget. Exhaustive candidates follow the shared-column trials.
   if (!daily && plantedKeys.size > 0) {
-    const choices = N * (N - 1);
+    const maxSpan = Math.max(nRows, nCols);
+    const choices = maxSpan * (maxSpan - 1);
     const exhaustiveCount = Math.pow(choices, scrambleCount);
     for (let attempt = 0; attempt < 64 + exhaustiveCount; attempt++) {
       restoreCells(cells, solvedSnapshot);
       let moves;
       if (attempt < 64) {
-        moves = buildScrambleMoves(scrambleCount, refillRand);
+        moves = buildScrambleMoves(scrambleCount, refillRand, {
+          rowWords, plantedKeys, mapCoordThrough, rows: nRows, cols: nCols
+        });
       } else {
         let code = attempt - 64;
         moves = [];
+        let badMove = false;
         for (let i = 0; i < scrambleCount; i++) {
           const choice = code % choices;
           code = Math.floor(code / choices);
-          moves.push({ axis: i % 2 === 0 ? 'COL' : 'ROW',
-            index: Math.floor(choice / (N - 1)), steps: 1 + choice % (N - 1) });
+          const axis = i % 2 === 0 ? 'COL' : 'ROW';
+          const lineCount = axis === 'ROW' ? nRows : nCols;
+          const lineLen = axis === 'ROW' ? nCols : nRows;
+          const stepSpan = lineLen - 1;
+          const index = Math.floor(choice / stepSpan);
+          const steps = 1 + choice % stepSpan;
+          if (index < 0 || index >= lineCount) { badMove = true; break; }
+          moves.push({ axis, index, steps });
         }
+        if (badMove) continue;
         if (moves.some((m, i) => moves.slice(0, i).some(previous =>
           previous.axis === m.axis && previous.index === m.index &&
-          (previous.steps + m.steps) % N === 0))) continue;
+          (previous.steps + m.steps) % (m.axis === 'ROW' ? nCols : nRows) === 0))) continue;
       }
       moves.forEach(m => shiftCells(cells, m.axis, m.index, m.steps));
       const plantedKeysNow = mapKeysThrough(plantedKeys, moves);
@@ -1349,7 +1406,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   }
 
   if (!daily && !settled) {
-    if (layoutAttempt < N * 25 - 1) return planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt + 1);
+    if (layoutAttempt < nRows * 25 - 1) return planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt + 1);
     throw new Error('No quiet refill within campaign scramble budget');
   }
 
@@ -1361,17 +1418,17 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     rowWords.forEach((words, r) => {
       let chosen = 0;
 
-      for (let k = 1; k < N && !chosen; k++) {
+      for (let k = 1; k < nCols && !chosen; k++) {
         const test = cloneCells(cells);
         shiftCells(test, 'ROW', r, k);
-        if (preformedWords(test, N, plantSet).size) continue;
+        if (preformedWords(test, nCols, plantSet).size) continue;
         chosen = k;
       }
       if (!chosen) {
-        for (let k = 1; k < N && !chosen; k++) {
+        for (let k = 1; k < nCols && !chosen; k++) {
           const test = cloneCells(cells);
           shiftCells(test, 'ROW', r, k);
-          if (!preformedWords(test, N, new Set(words)).size) chosen = k;
+          if (!preformedWords(test, nCols, new Set(words)).size) chosen = k;
         }
       }
       if (!chosen) chosen = 1;
@@ -1384,14 +1441,14 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     const plantedKeysNow = new Set();
     plantedByRow.forEach((cols, r) => {
       const k = rowShift.get(r) || 0;
-      cols.forEach(c => plantedKeysNow.add(`${r}.${(c + k) % N}`));
+      cols.forEach(c => plantedKeysNow.add(`${r}.${(c + k) % nCols}`));
     });
     const newKeysNow = mapKeysThrough(newKeys, legacyMoves);
     settleQuietBoard(plantedKeysNow, newKeysNow, () => keepsAllPlantedWords(legacyMoves));
     scrambleMoves = legacyMoves;
   }
 
-  fillEmptyPlannedCells(cells, N, refillRand, remaining);
+  fillEmptyPlannedCells(cells, nCols, refillRand, remaining);
   lastRefillScrambleMoves = scrambleMoves;
   return cells;
 }
@@ -1400,7 +1457,8 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
 // و جهش میرای فرود — همه درون ضربه‌ی سومِ ۴۲۰ میلی‌ثانیه‌ای
 function applyGravityAndRefill(onSettled, options) {
   const opts = options || {};
-  const N = gridSize;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
   const pitch = getBoardLayout().pitch;
 
   state.mode = 'FALLING';
@@ -1410,14 +1468,14 @@ function applyGravityAndRefill(onSettled, options) {
   try {
     // ۱) فشرده‌سازی ستون‌ها: کاشی‌های بازمانده به خانه‌های خالی پایین می‌افتند و
     //    خانه‌های خالی بالای هر ستون «خانه‌های تازه» می‌شوند
-    const baseCells = emptyCellMatrix(N);
+    const baseCells = emptyCellMatrix(nRows, nCols);
     const newSlots = [];
     const survivors = [];
-    const colDelay = c => (N - 1 - c) * REFILL_STAGGER_MS;   // راست‌به‌چپ
+    const colDelay = c => (nCols - 1 - c) * REFILL_STAGGER_MS;   // راست‌به‌چپ
 
-    for (let c = 0; c < N; c++) {
-      let writeRow = N - 1;
-      for (let r = N - 1; r >= 0; r--) {
+    for (let c = 0; c < nCols; c++) {
+      let writeRow = nRows - 1;
+      for (let r = nRows - 1; r >= 0; r--) {
         const tile = state.grid[r] && state.grid[r][c];
         if (!tile) continue;
 
@@ -1432,7 +1490,7 @@ function applyGravityAndRefill(onSettled, options) {
           tile.yOffset = -dropRows * pitch;
           tile.dropFrom = tile.yOffset;
           tile.dropDelay = colDelay(c);
-          tile.dropDur = DROP_SURVIVOR_MS * (0.62 + 0.38 * (dropRows / N));
+          tile.dropDur = DROP_SURVIVOR_MS * (0.62 + 0.38 * (dropRows / nRows));
           tile.bounceAt = -1;
           tile.bounceAmp = 0;
           tile.scale = 1;
@@ -1468,10 +1526,10 @@ function applyGravityAndRefill(onSettled, options) {
       console.error('[چرخ‌واژه] برنامه‌ریزی پر شدن ناموفق بود؛ پر کردن ساده‌ی تخته:', err);
       planned = cloneCells(baseCells);
     }
-    if (!Array.isArray(planned) || planned.length !== N) {
+    if (!Array.isArray(planned) || planned.length !== nRows) {
       planned = cloneCells(baseCells);
     }
-    fillEmptyPlannedCells(planned, N, Math.random, []);
+    fillEmptyPlannedCells(planned, nCols, Math.random, []);
     const letters = cellsToLetterMatrix(planned);
 
     survivors.forEach(item => {
@@ -1500,9 +1558,9 @@ function applyGravityAndRefill(onSettled, options) {
     ensureBoardFilled();
 
     // ۴) فیزیک سقوط: زمان‌محور با شتاب ملایم جاذبه (p²) + جهش میرای فرود
-    const pending = new Array(N).fill(0);
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
+    const pending = new Array(nCols).fill(0);
+    for (let r = 0; r < nRows; r++) {
+      for (let c = 0; c < nCols; c++) {
         const tile = state.grid[r][c];
         if (tile && tile.dropFrom < 0) pending[c]++;
       }
@@ -1521,8 +1579,8 @@ function applyGravityAndRefill(onSettled, options) {
         const elapsed = now - t0;
         let moving = false;
 
-        for (let r = 0; r < N; r++) {
-          for (let c = 0; c < N; c++) {
+        for (let r = 0; r < nRows; r++) {
+          for (let c = 0; c < nCols; c++) {
             const tile = state.grid[r][c];
             if (!tile || !(tile.dropFrom < 0)) continue;
 
@@ -1556,7 +1614,7 @@ function applyGravityAndRefill(onSettled, options) {
               tile.bounceAmp = Math.min(DROP_BOUNCE_PX, 1.2 + tile.dropDur * 0.01);
               if (--pending[c] === 0 && landTicksPlayed < MAX_LAND_TICKS_PER_WAVE) {
                 landTicksPlayed++;
-                SFX.landTick(N - 1 - c);   // ستون نشست
+                SFX.landTick(nCols - 1 - c);   // ستون نشست
               }
             }
             moving = true;
@@ -1595,25 +1653,35 @@ let hintSlideCommitSeq = 0;
 let lastHintSlideCommit = null;
 
 function applyCyclicShift(axis, index, steps) {
-  const modSteps = ((steps % gridSize) + gridSize) % gridSize;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  const span = axis === 'ROW' ? nCols : nRows;
+  if (!span) return;
+  const modSteps = ((steps % span) + span) % span;
   if (modSteps === 0) return;
 
   if (axis === 'ROW') {
+    if (index < 0 || index >= nRows || !Array.isArray(state.grid[index])) return;
     const oldRow = state.grid[index].slice();
-    for (let c = 0; c < gridSize; c++) {
-      const newCol = (c + modSteps) % gridSize;
+    for (let c = 0; c < nCols; c++) {
+      const newCol = (c + modSteps) % nCols;
       state.grid[index][newCol] = oldRow[c];
-      state.grid[index][newCol].r = index;
-      state.grid[index][newCol].c = newCol;
+      if (state.grid[index][newCol]) {
+        state.grid[index][newCol].r = index;
+        state.grid[index][newCol].c = newCol;
+      }
     }
   } else {
+    if (index < 0 || index >= nCols) return;
     const oldCol = [];
-    for (let r = 0; r < gridSize; r++) oldCol.push(state.grid[r][index]);
-    for (let r = 0; r < gridSize; r++) {
-      const newRow = (r + modSteps) % gridSize;
+    for (let r = 0; r < nRows; r++) oldCol.push(state.grid[r][index]);
+    for (let r = 0; r < nRows; r++) {
+      const newRow = (r + modSteps) % nRows;
       state.grid[newRow][index] = oldCol[r];
-      state.grid[newRow][index].r = newRow;
-      state.grid[newRow][index].c = index;
+      if (state.grid[newRow][index]) {
+        state.grid[newRow][index].r = newRow;
+        state.grid[newRow][index].c = index;
+      }
     }
   }
 
@@ -1792,9 +1860,11 @@ function rememberBoardScramble(levelNum, nonce, moves) {
 // حروف تخته به‌صورت ماتریس خام (همان چیزی که اسکنر بازی می‌خواند)
 function boardLetterMatrix() {
   const matrix = [];
-  for (let r = 0; r < gridSize; r++) {
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  for (let r = 0; r < nRows; r++) {
     const row = [];
-    for (let c = 0; c < gridSize; c++) {
+    for (let c = 0; c < nCols; c++) {
       const tile = state.grid[r] && state.grid[r][c];
       row.push(tile ? tile.letter : '');
     }
@@ -1803,18 +1873,24 @@ function boardLetterMatrix() {
   return matrix;
 }
 
-// لغزش حلقویِ یک ردیف/ستون روی یک ماتریس موقت (بدون دست‌زدن به state.grid)
+// لغزش حلقویِ یک ردیف/ستون روی یک ماتریس موقت (بدون دست‌زدن به state.grid):
+// ردیف‌ها modulo cols و ستون‌ها modulo rows.
 function shiftLetterMatrix(base, axis, index, dir, steps) {
-  const N = base.length;
+  const nRows = Array.isArray(base) ? base.length : 0;
+  const nCols = nRows && Array.isArray(base[0]) ? base[0].length : nRows;
   const out = base.map(row => row.slice());
-  const k = (((dir * steps) % N) + N) % N;
+  const span = axis === 'ROW' ? nCols : nRows;
+  if (!span) return out;
+  const k = (((dir * steps) % span) + span) % span;
   if (!k) return out;
 
   if (axis === 'ROW') {
+    if (!base[index]) return out;
     const old = base[index].slice();
-    for (let c = 0; c < N; c++) out[index][(c + k) % N] = old[c];
+    for (let c = 0; c < nCols; c++) out[index][(c + k) % nCols] = old[c];
   } else {
-    for (let r = 0; r < N; r++) out[(r + k) % N][index] = base[r][index];
+    if (index < 0 || index >= nCols) return out;
+    for (let r = 0; r < nRows; r++) out[(r + k) % nRows][index] = base[r][index];
   }
   return out;
 }
@@ -1830,22 +1906,23 @@ function hintMatrixKey(matrix) {
 
 // آیا واژه دقیقاً به‌صورت پیوسته در یکی از ردیف‌ها/ستون‌ها دیده می‌شود؟
 function letterMatrixHasWord(matrix, word) {
-  const N = matrix.length;
+  const nRows = Array.isArray(matrix) ? matrix.length : 0;
+  const nCols = nRows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
   const L = word.length;
-  if (!N || !L || L > N) return false;
+  if (!nRows || !nCols || !L) return false;
 
-  for (let r = 0; r < N; r++) {
+  for (let r = 0; r < nRows; r++) {
     const row = matrix[r];
-    for (let s = 0; s + L <= N; s++) {
+    for (let s = 0; s + L <= nCols; s++) {
       let ok = true;
       for (let k = 0; k < L; k++) {
-        if (row[N - 1 - s - k] !== word[k]) { ok = false; break; }
+        if (row[nCols - 1 - s - k] !== word[k]) { ok = false; break; }
       }
       if (ok) return true;
     }
   }
-  for (let c = 0; c < N; c++) {
-    for (let s = 0; s + L <= N; s++) {
+  for (let c = 0; c < nCols; c++) {
+    for (let s = 0; s + L <= nRows; s++) {
       let ok = true;
       for (let k = 0; k < L; k++) {
         if (matrix[s + k][c] !== word[k]) { ok = false; break; }
@@ -1856,14 +1933,18 @@ function letterMatrixHasWord(matrix, word) {
   return false;
 }
 
-// همه‌ی حرکت‌های تک‌خطیِ کانونیک (کوتاه‌ترین گام علامت‌دار):
-// برای N زوج، چرخش N/۲ در هر دو جهت جداگانه می‌آید تا حالت میانیِ تمیزتر
-// بتواند انتخاب شود؛ برای بقیه فقط کوتاه‌ترین نمایش نگه داشته می‌شود.
-function hintCanonicalMoves(N) {
+// همه‌ی حرکت‌های تک‌خطیِ کانونیک (کوتاه‌ترین گام علامت‌دار) روی تخته‌ی nRows×nCols:
+// ردیف‌ها حلقه‌ی nColsتایی دارند (شاخص 0..nRows-1) و ستون‌ها حلقه‌ی nRowsتایی (شاخص 0..nCols-1).
+// فراخوانی تک‌آرگومانی hintCanonicalMoves(N) مثل قبل تخته‌ی N×N می‌سازد.
+function hintCanonicalMoves(nRows, nCols) {
+  const rCount = Math.max(1, Math.floor(nRows || gridSize || 3));
+  const cCount = Math.max(1, Math.floor(nCols || rCount));
   const moves = [];
-  const maxSteps = Math.max(1, Math.floor(N / 2));
   ['ROW', 'COL'].forEach(axis => {
-    for (let index = 0; index < N; index++) {
+    const lineCount = axis === 'ROW' ? rCount : cCount;
+    const ringLen = axis === 'ROW' ? cCount : rCount;
+    const maxSteps = Math.max(1, Math.floor(ringLen / 2));
+    for (let index = 0; index < lineCount; index++) {
       for (const dir of [1, -1]) {
         for (let steps = 1; steps <= maxSteps; steps++) {
           moves.push({ axis, index, dir, steps, delta: dir * steps });
@@ -1886,20 +1967,21 @@ function canonicalHintDelta(rawDelta, N) {
 
 // وضعیت رشته‌ای تخته برای پیمایش سریعِ عمق ۲ و ۳ (بدون کپی ماتریس در هر گره)
 function buildHintLines(matrix) {
-  const N = matrix.length;
-  const rows = new Array(N);
-  const cols = new Array(N);
-  const rowDbl = new Array(N);
-  const colDbl = new Array(N);
-  for (let r = 0; r < N; r++) {
+  const nRows = Array.isArray(matrix) ? matrix.length : 0;
+  const nCols = nRows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
+  const rows = new Array(nRows);
+  const cols = new Array(nCols);
+  const rowDbl = new Array(nRows);
+  const colDbl = new Array(nCols);
+  for (let r = 0; r < nRows; r++) {
     let s = '';
-    for (let c = N - 1; c >= 0; c--) s += matrix[r][c];
+    for (let c = nCols - 1; c >= 0; c--) s += matrix[r][c];
     rows[r] = s;
     rowDbl[r] = s + s;
   }
-  for (let c = 0; c < N; c++) {
+  for (let c = 0; c < nCols; c++) {
     let s = '';
-    for (let r = 0; r < N; r++) s += matrix[r][c];
+    for (let r = 0; r < nRows; r++) s += matrix[r][c];
     cols[c] = s;
     colDbl[c] = s + s;
   }
@@ -1915,18 +1997,21 @@ function cloneHintLines(lines) {
   };
 }
 
-// اعمال یک حرکت روی وضعیت رشته‌ای (ردیف‌ها راست‌به‌چپ، ستون‌ها بالا‌به‌پایین)
+// اعمال یک حرکت روی وضعیت رشته‌ای (ردیف‌ها راست‌به‌چپ با طول nCols، ستون‌ها بالا‌به‌پایین با طول nRows)
 function applyHintMoveToLines(lines, N, move) {
-  const k = ((move.delta % N) + N) % N;
-  if (!k) return;
+  const nRows = lines.rows.length;
+  const nCols = lines.cols.length;
   if (move.axis === 'ROW') {
     const r = move.index;
+    if (r < 0 || r >= nRows || !nCols) return;
+    const k = ((move.delta % nCols) + nCols) % nCols;
+    if (!k) return;
     const S = lines.rows[r];
     const S2 = S.slice(k) + S.slice(0, k);
     lines.rows[r] = S2;
     lines.rowDbl[r] = S2 + S2;
-    for (let c = 0; c < N; c++) {
-      const ch = S2[N - 1 - c];
+    for (let c = 0; c < nCols; c++) {
+      const ch = S2[nCols - 1 - c];
       const C = lines.cols[c];
       const C2 = C.slice(0, r) + ch + C.slice(r + 1);
       lines.cols[c] = C2;
@@ -1934,12 +2019,15 @@ function applyHintMoveToLines(lines, N, move) {
     }
   } else {
     const c = move.index;
+    if (c < 0 || c >= nCols || !nRows) return;
+    const k = ((move.delta % nRows) + nRows) % nRows;
+    if (!k) return;
     const S = lines.cols[c];
-    const S2 = S.slice(N - k) + S.slice(0, N - k);
+    const S2 = S.slice(nRows - k) + S.slice(0, nRows - k);
     lines.cols[c] = S2;
     lines.colDbl[c] = S2 + S2;
-    const idx = N - 1 - c;
-    for (let r = 0; r < N; r++) {
+    const idx = nCols - 1 - c;
+    for (let r = 0; r < nRows; r++) {
       const ch = S2[r];
       const R = lines.rows[r];
       const R2 = R.slice(0, idx) + ch + R.slice(idx + 1);
@@ -1950,30 +2038,36 @@ function applyHintMoveToLines(lines, N, move) {
 }
 
 function hintLinesContainWord(lines, N, word) {
-  for (let r = 0; r < N; r++) if (lines.rows[r].indexOf(word) !== -1) return true;
-  for (let c = 0; c < N; c++) if (lines.cols[c].indexOf(word) !== -1) return true;
+  for (let r = 0; r < lines.rows.length; r++) if (lines.rows[r].indexOf(word) !== -1) return true;
+  for (let c = 0; c < lines.cols.length; c++) if (lines.cols[c].indexOf(word) !== -1) return true;
   return false;
 }
 
 // آیا با یک حرکت تک‌خطی از این وضعیت می‌توان واژه را ساخت؟ (بررسی سریع و
 // بدون ساخت حرکت‌ها؛ برای هرس گره‌های بی‌فایده‌ی عمق ۲/۳)
 function hintLinesCanCompleteWord(lines, N, word) {
+  const nRows = lines.rows.length;
+  const nCols = lines.cols.length;
   const L = word.length;
-  if (!N || L > N) return false;
+  if (!nRows || !nCols || !L || (L > nCols && L > nRows)) return false;
 
   // ۱) همان خط: واژه در رشته‌ی حلقوی خط وجود دارد ⇒ چرخشی آن را می‌سازد
-  for (let r = 0; r < N; r++) {
-    if (lines.rowDbl[r].indexOf(word) !== -1) return true;
+  if (L <= nCols) {
+    for (let r = 0; r < nRows; r++) {
+      if (lines.rowDbl[r].indexOf(word) !== -1) return true;
+    }
   }
-  for (let c = 0; c < N; c++) {
-    if (lines.colDbl[c].indexOf(word) !== -1) return true;
+  if (L <= nRows) {
+    for (let c = 0; c < nCols; c++) {
+      if (lines.colDbl[c].indexOf(word) !== -1) return true;
+    }
   }
 
   // ۲) خط عمود: فقط یک خانه (تقاطع) عوض می‌شود؛ پس همه‌ی حروف جز یکی
   // باید همین حالا منطبق باشند و حرف لازم در خط عمود موجود باشد.
-  for (let r = 0; r < N; r++) {
+  for (let r = 0; r < nRows; r++) {
     const S = lines.rows[r];
-    for (let s = 0; s + L <= N; s++) {
+    for (let s = 0; s + L <= nCols; s++) {
       let mismatch = -1;
       let bad = false;
       for (let k = 0; k < L; k++) {
@@ -1983,17 +2077,17 @@ function hintLinesCanCompleteWord(lines, N, word) {
         }
       }
       if (bad || mismatch === -1) continue;
-      const c = N - 1 - (s + mismatch);
+      const c = nCols - 1 - (s + mismatch);
       const need = word[mismatch];
       const C = lines.cols[c];
-      for (let r2 = 0; r2 < N; r2++) {
+      for (let r2 = 0; r2 < nRows; r2++) {
         if (r2 !== r && C[r2] === need) return true;
       }
     }
   }
-  for (let c = 0; c < N; c++) {
+  for (let c = 0; c < nCols; c++) {
     const S = lines.cols[c];
-    for (let s = 0; s + L <= N; s++) {
+    for (let s = 0; s + L <= nRows; s++) {
       let mismatch = -1;
       let bad = false;
       for (let k = 0; k < L; k++) {
@@ -2006,8 +2100,8 @@ function hintLinesCanCompleteWord(lines, N, word) {
       const r = s + mismatch;
       const need = word[mismatch];
       const R = lines.rows[r];
-      for (let c2 = 0; c2 < N; c2++) {
-        if (c2 !== c && R[N - 1 - c2] === need) return true;
+      for (let c2 = 0; c2 < nCols; c2++) {
+        if (c2 !== c && R[nCols - 1 - c2] === need) return true;
       }
     }
   }
@@ -2015,11 +2109,13 @@ function hintLinesCanCompleteWord(lines, N, word) {
 }
 
 function hintLinesToMatrix(lines, N) {
-  const matrix = new Array(N);
-  for (let r = 0; r < N; r++) {
+  const nRows = lines.rows.length;
+  const nCols = lines.cols.length;
+  const matrix = new Array(nRows);
+  for (let r = 0; r < nRows; r++) {
     const S = lines.rows[r];
-    const row = new Array(N);
-    for (let k = 0; k < N; k++) row[N - 1 - k] = S[k];
+    const row = new Array(nCols);
+    for (let k = 0; k < nCols; k++) row[nCols - 1 - k] = S[k];
     matrix[r] = row;
   }
   return matrix;
@@ -2028,16 +2124,18 @@ function hintLinesToMatrix(lines, N) {
 // همه‌ی حرکت‌های تک‌خطی که واژه را روی ماتریس می‌سازند (روی هر خط، هر دو
 // حالت «همان خط» و «تقاطع با خط عمود»). خروجی کانونیک و یکتاست.
 function findTargetCompletingMoves(matrix, word) {
-  const N = matrix.length;
+  const nRows = Array.isArray(matrix) ? matrix.length : 0;
+  const nCols = nRows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
   const L = word.length;
   const moves = [];
-  if (!N || L > N) return moves;
+  if (!nRows || !nCols || !L || (L > nCols && L > nRows)) return moves;
   const seen = new Set();
 
   const addMove = (axis, index, rawDelta) => {
-    const d = ((rawDelta % N) + N) % N;
+    const ringLen = axis === 'ROW' ? nCols : nRows;
+    const d = ((rawDelta % ringLen) + ringLen) % ringLen;
     if (!d) return;
-    const neg = d - N;
+    const neg = d - ringLen;
     const reps = Math.abs(neg) < d ? [neg] : (Math.abs(neg) > d ? [d] : [d, neg]);
     for (const delta of reps) {
       const key = `${axis}|${index}|${delta}`;
@@ -2049,17 +2147,20 @@ function findTargetCompletingMoves(matrix, word) {
 
   // حالت الف — واژه روی همان خطِ لغزش ساخته می‌شود
   ['ROW', 'COL'].forEach(axis => {
-    for (let index = 0; index < N; index++) {
-      const S = new Array(N);
-      if (axis === 'ROW') for (let k = 0; k < N; k++) S[k] = matrix[index][N - 1 - k];
-      else for (let k = 0; k < N; k++) S[k] = matrix[k][index];
-      for (let p = 0; p < N; p++) {
+    const lineCount = axis === 'ROW' ? nRows : nCols;
+    const ringLen = axis === 'ROW' ? nCols : nRows;
+    if (L > ringLen) return;
+    for (let index = 0; index < lineCount; index++) {
+      const S = new Array(ringLen);
+      if (axis === 'ROW') for (let k = 0; k < ringLen; k++) S[k] = matrix[index][nCols - 1 - k];
+      else for (let k = 0; k < ringLen; k++) S[k] = matrix[k][index];
+      for (let p = 0; p < ringLen; p++) {
         let ok = true;
         for (let k = 0; k < L; k++) {
-          if (S[(p + k) % N] !== word[k]) { ok = false; break; }
+          if (S[(p + k) % ringLen] !== word[k]) { ok = false; break; }
         }
         if (!ok) continue;
-        for (let s = 0; s + L <= N; s++) {
+        for (let s = 0; s + L <= ringLen; s++) {
           addMove(axis, index, axis === 'ROW' ? p - s : s - p);
         }
       }
@@ -2067,26 +2168,26 @@ function findTargetCompletingMoves(matrix, word) {
   });
 
   // حالت ب — واژه روی خط عمود است و لغزش فقط خانه‌ی تقاطع را عوض می‌کند
-  for (let r = 0; r < N; r++) {
-    for (let s = 0; s + L <= N; s++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let s = 0; s + L <= nCols; s++) {
       for (let k = 0; k < L; k++) {
-        const c = N - 1 - s - k;
+        const c = nCols - 1 - s - k;
         let ok = true;
         for (let j = 0; j < L; j++) {
           if (j === k) continue;
-          if (matrix[r][N - 1 - s - j] !== word[j]) { ok = false; break; }
+          if (matrix[r][nCols - 1 - s - j] !== word[j]) { ok = false; break; }
         }
         if (!ok) continue;
         const need = word[k];
         if (matrix[r][c] === need) continue;
-        for (let rOld = 0; rOld < N; rOld++) {
+        for (let rOld = 0; rOld < nRows; rOld++) {
           if (rOld !== r && matrix[rOld][c] === need) addMove('COL', c, r - rOld);
         }
       }
     }
   }
-  for (let c = 0; c < N; c++) {
-    for (let s = 0; s + L <= N; s++) {
+  for (let c = 0; c < nCols; c++) {
+    for (let s = 0; s + L <= nRows; s++) {
       for (let k = 0; k < L; k++) {
         const r = s + k;
         let ok = true;
@@ -2097,7 +2198,7 @@ function findTargetCompletingMoves(matrix, word) {
         if (!ok) continue;
         const need = word[k];
         if (matrix[r][c] === need) continue;
-        for (let cOld = 0; cOld < N; cOld++) {
+        for (let cOld = 0; cOld < nCols; cOld++) {
           if (cOld !== c && matrix[r][cOld] === need) addMove('ROW', r, c - cOld);
         }
       }
@@ -2257,7 +2358,8 @@ function hintBonusCounter(baseWords) {
 // وارونِ تازه‌ترین دنباله‌ی برهم‌زدن (مرحله/پرشدن مجدد) اگر با ≤۳ حرکت به
 // یک واژه‌ی هدف برسد؛ سریع و بدون جست‌وجوی سنگین برای تخته‌های ۳لغزشی.
 function findTrackedInverseHintPlan(base, unsolved, bonusFor) {
-  const N = gridSize;
+  const nRows = Array.isArray(base) && base.length ? base.length : getBoardRows();
+  const nCols = nRows && base[0] && base[0].length ? base[0].length : getBoardCols();
   const sequences = [];
   if (Array.isArray(lastRefillScrambleMoves) && lastRefillScrambleMoves.length) {
     sequences.push(lastRefillScrambleMoves);
@@ -2274,7 +2376,7 @@ function findTrackedInverseHintPlan(base, unsolved, bonusFor) {
       const plan = [];
       for (let i = seq.length - 1; i >= seq.length - k; i--) {
         const m = seq[i];
-        const delta = canonicalHintDelta(-m.steps, N);
+        const delta = canonicalHintDelta(-m.steps, m.axis === 'ROW' ? nCols : nRows);
         if (!delta) continue;
         plan.push({ axis: m.axis, index: m.index, delta });
       }
@@ -2310,7 +2412,7 @@ function findTrackedInverseHintPlan(base, unsolved, bonusFor) {
 // بررسی می‌شوند که «یک حرکت» تا ساخت یک هدف فاصله دارند (تولید نامزد مستقیم).
 // بودجه‌ی گره قطعی است تا روی گوشی میان‌رده هرگز UI را قفل نکند.
 function findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, bonusFor) {
-  const N = gridSize;
+  const nRows = Array.isArray(base) && base.length ? base.length : getBoardRows();
   const results = [];
   let evaluations = 0;
   let statesChecked = 0;
@@ -2319,7 +2421,7 @@ function findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, 
   for (let i1 = 0; i1 < moves.length; i1++) {
     const m1 = moves[i1];
     const lines1 = cloneHintLines(baseLines);
-    applyHintMoveToLines(lines1, N, m1);
+    applyHintMoveToLines(lines1, nRows, m1);
     let mid1 = null;
     let bonus1 = 0;
 
@@ -2331,22 +2433,22 @@ function findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, 
       if (statesChecked > HINT_DEPTH3_STATE_BUDGET) break outer;
 
       const lines2 = cloneHintLines(lines1);
-      applyHintMoveToLines(lines2, N, m2);
+      applyHintMoveToLines(lines2, nRows, m2);
 
       let feasible = false;
       for (let w = 0; w < unsolved.length; w++) {
-        if (hintLinesCanCompleteWord(lines2, N, unsolved[w])) { feasible = true; break; }
+        if (hintLinesCanCompleteWord(lines2, nRows, unsolved[w])) { feasible = true; break; }
       }
       if (!feasible) continue;
 
-      const candMap = collectHintTargetMoves(lines2, N, unsolved);
+      const candMap = collectHintTargetMoves(lines2, nRows, unsolved);
       if (!candMap.size) continue;
 
       if (mid1 === null) {
-        mid1 = hintLinesToMatrix(lines1, N);
+        mid1 = hintLinesToMatrix(lines1, nRows);
         bonus1 = bonusFor(mid1);
       }
-      const mid2 = hintLinesToMatrix(lines2, N);
+      const mid2 = hintLinesToMatrix(lines2, nRows);
       const bonus2 = bonusFor(mid2);
       const dirty = (bonus1 > 0 || bonus2 > 0) ? 1 : 0;
 
@@ -2400,8 +2502,9 @@ function findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, 
 // اگر هیچ مسیر هدف‌محوری در عمق مجاز نباشد null برمی‌گردد (هرگز واژه‌ی جایزه
 // به‌عنوان راهنما پیشنهاد نمی‌شود).
 function findBestHintMove() {
-  const N = gridSize;
-  if (!N || !state.grid || !state.grid.length) return null;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  if (!nRows || !nCols || !state.grid || !state.grid.length) return null;
 
   const base = boardLetterMatrix();
   const unsolvedAll = (state.targetWords || []).filter(word => !state.foundTargets.has(word));
@@ -2415,13 +2518,13 @@ function findBestHintMove() {
 
   const baseWords = new Set(scanLetterMatrix(base).map(match => normalizeWord(match.word)));
   const bonusFor = hintBonusCounter(baseWords);
-  const moves = hintCanonicalMoves(N);
+  const moves = hintCanonicalMoves(nRows, nCols);
   const moveOrder = new Map();
   moves.forEach((move, i) => moveOrder.set(`${move.axis}|${move.index}|${move.delta}`, i));
   const baseLines = buildHintLines(base);
 
   // ── عمق ۱: یک لغزش تک‌خطی که مستقیماً یک هدف را کامل می‌کند ──
-  const d1Map = collectHintTargetMoves(baseLines, N, unsolved);
+  const d1Map = collectHintTargetMoves(baseLines, nRows, unsolved);
   if (d1Map.size) {
     const d1 = [];
     for (const mv of d1Map.values()) {
@@ -2463,10 +2566,10 @@ function findBestHintMove() {
     const lines1 = cloneHintLines(baseLines);
     for (let i1 = 0; i1 < moves.length; i1++) {
       const m1 = moves[i1];
-      applyHintMoveToLines(lines1, N, m1);
-      const candMap = collectHintTargetMoves(lines1, N, unsolved);
+      applyHintMoveToLines(lines1, nRows, m1);
+      const candMap = collectHintTargetMoves(lines1, nRows, unsolved);
       if (candMap.size) {
-        const mid1 = hintLinesToMatrix(lines1, N);
+        const mid1 = hintLinesToMatrix(lines1, nRows);
         let bonus1 = null;
         for (const m2 of candMap.values()) {
           if (m2.axis === m1.axis && m2.index === m1.index) continue;
@@ -2489,7 +2592,7 @@ function findBestHintMove() {
           ));
         }
       }
-      applyHintMoveToLines(lines1, N, { axis: m1.axis, index: m1.index, delta: -m1.delta });
+      applyHintMoveToLines(lines1, nRows, { axis: m1.axis, index: m1.index, delta: -m1.delta });
     }
     if (d2.length) {
       d2.sort((a, b) =>
@@ -2852,16 +2955,22 @@ function shuffleMatrixSignature(matrix) {
   return matrix.map(row => row.join('')).join('|');
 }
 
-function buildSmartShufflePlacements(word, N, movableSet) {
+function buildSmartShufflePlacements(word, N, movableSet, rows, cols) {
   const L = word.length;
+  const nRows = Math.max(1, Math.floor(rows || N));
+  const nCols = Math.max(1, Math.floor(cols || N));
   const placements = [];
   const axes = ['ROW', 'COL'];
   const shifts = [1, -1, 2, -2];
 
   for (let a = 0; a < axes.length; a++) {
     const axis = axes[a];
-    for (let line = 0; line < N; line++) {
-      for (let start = 0; start + L <= N; start++) {
+    const lineCount = axis === 'ROW' ? nRows : nCols;
+    const span = axis === 'ROW' ? nCols : nRows;
+    const perpSpan = axis === 'ROW' ? nRows : nCols;
+    if (L > span) continue;
+    for (let line = 0; line < lineCount; line++) {
+      for (let start = 0; start + L <= span; start++) {
         const positions = wordPositions(axis, line, start, L);
         let open = true;
         for (let k = 0; k < positions.length; k++) {
@@ -2873,10 +2982,11 @@ function buildSmartShufflePlacements(word, N, movableSet) {
         const last = positions[L - 1];
         for (let s = 0; s < shifts.length; s++) {
           const shift = shifts[s];
+          if (shift % perpSpan === 0) continue;
           const finalCell = axis === 'ROW'
             ? { r: last.r + shift, c: last.c }
             : { r: last.r, c: last.c + shift };
-          if (finalCell.r < 0 || finalCell.r >= N || finalCell.c < 0 || finalCell.c >= N) continue;
+          if (finalCell.r < 0 || finalCell.r >= nRows || finalCell.c < 0 || finalCell.c >= nCols) continue;
           if (!movableSet.has(`${finalCell.r}.${finalCell.c}`)) continue;
           if (positions.some(pos => pos.r === finalCell.r && pos.c === finalCell.c)) continue;
           placements.push({ word, axis, line, start, positions, finalCell });
@@ -2955,13 +3065,15 @@ function findSwapShuffleMatrix(movableCells, beforeMatrix) {
 }
 
 function planSmartShuffle() {
-  const N = gridSize;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  const maxSpan = Math.max(nRows, nCols);
   const beforeMatrix = boardLetterMatrix();
   const movableCells = [];
   const movableLetters = [];
 
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       const tile = state.grid[r] && state.grid[r][c];
       if (!isMovableShuffleTile(tile)) continue;
       movableCells.push({ r, c });
@@ -2983,7 +3095,7 @@ function planSmartShuffle() {
     seenWords.add(word);
     if (state.foundTargets && state.foundTargets.has(word)) return;
     if (state.claimedWords && state.claimedWords.has(word)) return;
-    if (word.length < 3 || word.length > N) return;
+    if (word.length < 3 || word.length > maxSpan) return;
     if (!canFormWordFromLetters(word, letterCounts)) return;
     unsolvedWords.push(word);
   });
@@ -2991,7 +3103,7 @@ function planSmartShuffle() {
 
   const candidateLists = [];
   unsolvedWords.forEach(word => {
-    const placements = buildSmartShufflePlacements(word, N, movableSet);
+    const placements = buildSmartShufflePlacements(word, maxSpan, movableSet, nRows, nCols);
     if (!placements.length) return;
     shuffleInPlace(placements, shuffleRandomRng);
     candidateLists.push(placements);
@@ -3038,13 +3150,14 @@ function planSmartShuffle() {
 }
 
 function applyShuffleMatrix(matrix) {
-  const N = gridSize;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
   const beforeGrid = state.grid;
   const movableCells = [];
   const tilesByLetter = new Map();
 
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       const tile = beforeGrid[r] && beforeGrid[r][c];
       if (!isMovableShuffleTile(tile)) continue;
       movableCells.push({ r, c });
@@ -3313,9 +3426,11 @@ function startBoardFinale(requestedStyle, slotTiles) {
   boardFinale.slotCracks = boardFinale.slotTiles.map((tile, i) =>
     buildFinaleCracks(tile.groupIndex || 0, i + 1));
   const cx = L.W / 2, cy = L.H / 2;
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
   const cells = [];
-  for (let r = 0; r < gridSize; r++) {
-    for (let c = 0; c < gridSize; c++) {
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
       if (!state.grid[r] || !state.grid[r][c]) continue;
       const x = L.x + c * L.pitch + L.tile / 2;
       const y = L.y + r * L.pitch + L.tile / 2;
@@ -3325,13 +3440,11 @@ function startBoardFinale(requestedStyle, slotTiles) {
   cells.sort((a, b) => a.r + a.c - b.r - b.c || b.c - a.c);
   const reach = Math.max(1, ...cells.map(cell => cell.distance));
 
-  // گام دومینوی قطری: هر قطر یک «گام» است، نه هر کاشی. برای ۳×۳ تا ۵×۵
-  // یعنی ۵ تا ۹ گام با فاصله‌ی ۱۶۵ تا ۱۹۵ms؛ زنجیره آشکارا روی شبکه راه
-  // می‌رود و هر کاشی ۱۲۰ms پیش از ترکیدن، تورم سفید-طلایی می‌گیرد.
-  // توالیِ ریزِ درون‌قطری در بودجه حساب می‌شود تا ۵×۵ هم در ۱۸۵۰ms بماند.
-  const diagonals = Math.max(1, gridSize * 2 - 1);
+  // گام دومینوی قطری: هر قطر یک «گام» است، نه هر کاشی. روی rows×cols تعداد
+  // قطرهای r+c برابر nRows + nCols − ۱ است (روی N×N همان 2N−1 قبلی).
+  const diagonals = Math.max(1, nRows + nCols - 1);
   const intraStep = 12;
-  const intraBudget = (gridSize - 1) * intraStep;
+  const intraBudget = (Math.max(nRows, nCols) - 1) * intraStep;
   const diagStep = Math.min(
     BOARD_DIAG_STEP_MAX_MS,
     Math.max(BOARD_DIAG_STEP_MIN_MS,
@@ -3342,7 +3455,7 @@ function startBoardFinale(requestedStyle, slotTiles) {
   const rowStep = Math.min(
     BOARD_ROW_STEP_MAX_MS,
     Math.max(BOARD_ROW_STEP_MIN_MS,
-      Math.floor((BOARD_WAVE_END_MS - BOARD_WAVE_START_MS) / Math.max(1, gridSize - 1)))
+      Math.floor((BOARD_WAVE_END_MS - BOARD_WAVE_START_MS) / Math.max(1, nRows - 1)))
   );
 
   const diagSeen = new Map();
@@ -3364,7 +3477,7 @@ function startBoardFinale(requestedStyle, slotTiles) {
     } else {
       // گرداب: هر کاشی با گامِ قطریِ خودش کنده می‌شود (پس از پیش‌درآمد)
       cell.delay = FINALE_ANTICIPATION_MS +
-        (cell.r + cell.c) / Math.max(1, 2 * (gridSize - 1)) * BOARD_SWIRL_STAGGER_MS;
+        (cell.r + cell.c) / Math.max(1, nRows + nCols - 2) * BOARD_SWIRL_STAGGER_MS;
     }
     cell.angle = cell.distance > 1 ? Math.atan2(cell.y - cy, cell.x - cx) : i * 2.4;
     cell.cracks = buildFinaleCracks(cell.r, cell.c);
@@ -3386,7 +3499,7 @@ function startBoardFinale(requestedStyle, slotTiles) {
     boardFinale.rings.push({ x: cx, y: cy, r0: 10, r1: span * 0.58, born: ringT0 + 150, dur: 820, width: 2.6, turq: false });
     finaleTimers.push(setTimeout(() => SFX.boardFinaleImpact(), BOARD_WAVE_START_MS - 40));
   } else if (style === 'row-salvo') {
-    for (let r = 0; r < gridSize; r++) {
+    for (let r = 0; r < nRows; r++) {
       finaleTimers.push(setTimeout(() => SFX.boardFinaleImpact(r), BOARD_WAVE_START_MS + r * rowStep + BOARD_ROW_LEAD_MS));
     }
   } else if (style === 'spiral-ascension') {
