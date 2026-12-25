@@ -637,12 +637,83 @@ function weightedLetter(rand, contextLetters) {
   return 'ا';
 }
 
+// حروف پرخطر برای «خوشه‌ی تصادفی»: همگی پرتکرار و مولد واژه‌های سه‌حرفی‌اند.
+// هنگام چیدن حرف پرکننده، اگر چند نامزد امتیاز واژه‌سازی برابر داشتند،
+// نامزدی که کنار حروف مشابه/پرخطر کمتر بنشیند ترجیح داده می‌شود.
+const FILLER_TRAP_LETTERS = new Set(['ا', 'ر', 'ن', 'ی', 'د', 'م', 'و', 'ه', 'ت', 'س', 'ب', 'ک', 'ل']);
+
+// ارزیابی یک نامزد پرکننده در یک خانه‌ی مشخص: چند واژه‌ی دیکشنری از عبور
+// همان خانه ساخته می‌شود و چقدر حروف پرخطر کنار هم جمع می‌شوند.
+function scoreFillerPlacement(cells, r, c, candidate) {
+  if (!Array.isArray(cells) || !cells[r]) return { words: 0, cluster: 0 };
+  const nRows = cells.length;
+  const nCols = Array.isArray(cells[0]) ? cells[0].length : 0;
+  if (c < 0 || c >= nCols) return { words: 0, cluster: 0 };
+  const previous = cells[r][c];
+  cells[r][c] = { letter: candidate, isTarget: false };
+  let words = 0;
+  try {
+    if (typeof scanLetterMatrix === 'function' && typeof cellsToLetterMatrix === 'function') {
+      const matches = scanLetterMatrix(cellsToLetterMatrix(cells));
+      for (let i = 0; i < matches.length; i++) {
+        const hit = matches[i].cells;
+        for (let k = 0; k < hit.length; k++) {
+          if (hit[k].r === r && hit[k].c === c) { words += 1; break; }
+        }
+      }
+    }
+  } catch (err) {
+    words = 0;
+  }
+  let cluster = 0;
+  const neighbours = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+  for (let i = 0; i < neighbours.length; i++) {
+    const nr = neighbours[i][0];
+    const nc = neighbours[i][1];
+    if (nr < 0 || nr >= nRows || nc < 0 || nc >= nCols) continue;
+    const cell = cells[nr] && cells[nr][nc];
+    const letter = cell && cell.letter;
+    if (!letter) continue;
+    if (letter === candidate) cluster += 2;
+    else if (FILLER_TRAP_LETTERS.has(letter) && FILLER_TRAP_LETTERS.has(candidate)) cluster += 0.25;
+  }
+  cells[r][c] = previous || null;
+  return { words, cluster };
+}
+
+// از میان نامزدهای مجاز، بهترین را از نظر کمترین واژه‌ی ناخواسته و کمترین
+// خوشه‌ی حروف پرخطر برمی‌دارد؛ گره با کمترین امتیاز به‌صورت تصادفی شکسته می‌شود.
+// مهم: دقیقاً یک بار (و فقط وقتی useRandom !== false) random() صدا زده می‌شود تا
+// جریان اعداد تصادفیِ مولد تخته/برهم‌زدن نسبت به قبل دست‌نخورده بماند.
+function pickPlacementAwareFiller(random, candidates, placement, useRandom) {
+  const roll = useRandom === false ? 0 : random();
+  let best = [];
+  let bestWords = Infinity;
+  let bestCluster = Infinity;
+  for (let k = 0; k < candidates.length; k++) {
+    const ch = candidates[k];
+    const score = scoreFillerPlacement(placement.cells, placement.r, placement.c, ch);
+    if (score.words < bestWords || (score.words === bestWords && score.cluster < bestCluster)) {
+      bestWords = score.words;
+      bestCluster = score.cluster;
+      best = [ch];
+    } else if (score.words === bestWords && score.cluster === bestCluster) {
+      best.push(ch);
+    }
+  }
+  if (useRandom === false) return best[0];
+  return best[Math.floor(roll * best.length) % best.length];
+}
+
 // انتخاب حرف پرکننده‌ی تمیز و قابل‌حدس برای پر کردن اولیه‌ی تخته:
 // فقط از حوضچه‌ی روزمره برمی‌دارد؛ حرف نادر فقط وقتی مجاز است که عین همان حرف
 // در یکی از واژه‌های هدف (`goalWords`) مرحله‌ی جاری باشد. حرفی که روی تخته
 // از پیش دست‌کم ۲ بار آمده هرگز به‌عنوان پرکننده اضافه نمی‌شود؛ اگر همه‌ی
 // حوضچه دست‌کم ۲ بار آمده باشند، کم‌شمارترین حرف حوضچه برمی‌گردد.
-function pickCleanFillerLetter(rand, contextLetters, goalWords) {
+// `placement` اختیاری ({ cells, r, c }) باعث می‌شود از میان نامزدهای مجاز،
+// حرفی انتخاب شود که کمترین واژه‌ی ناخواسته (به‌ویژه سه‌حرفی) و کمترین
+// هم‌نشینی حروف پرخطر را بسازد.
+function pickCleanFillerLetter(rand, contextLetters, goalWords, placement) {
   const random = typeof rand === 'function' ? rand : Math.random;
   const goals = Array.isArray(goalWords) ? goalWords : state.targetWords;
   const goalLetters = new Set();
@@ -660,8 +731,11 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords) {
     if (ch) counts[ch] = (counts[ch] || 0) + 1;
   });
 
+  const hasPlacement = !!(placement && Array.isArray(placement.cells) &&
+    typeof placement.r === 'number' && typeof placement.c === 'number');
   const eligible = pool.filter(ch => (counts[ch] || 0) < 2);
   if (eligible.length) {
+    if (hasPlacement) return pickPlacementAwareFiller(random, eligible, placement);
     const index = Math.floor(random() * eligible.length);
     return eligible[Math.max(0, Math.min(eligible.length - 1, index))];
   }
@@ -672,6 +746,11 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords) {
     const count = counts[ch] || 0;
     if (count < bestCount) { bestCount = count; best = ch; }
   });
+  if (hasPlacement) {
+    const tied = pool.filter(ch => (counts[ch] || 0) === bestCount);
+    // در حالت اتمام حوضچه، قدیمی‌ترها random() مصرف نمی‌کردند؛ اینجا هم مصرف نمی‌شود.
+    if (tied.length) return pickPlacementAwareFiller(random, tied, placement, false);
+  }
   return best;
 }
 
@@ -699,7 +778,7 @@ function letterRepeatCap(ch, needs) {
   return Math.max(BOARD_LETTER_REPEAT_CAP, (needs && needs[ch]) || 0);
 }
 
-function pickLetterWithinRepeatCap(rand, counts, needs, avoid) {
+function pickLetterWithinRepeatCap(rand, counts, needs, avoid, placement) {
   const random = typeof rand === 'function' ? rand : Math.random;
   const pool = CLEAN_FILLER_POOL.slice();
   RARE_FILLER_LETTERS.forEach(ch => {
@@ -713,6 +792,10 @@ function pickLetterWithinRepeatCap(rand, counts, needs, avoid) {
     );
   }
   if (!eligible.length) return null;
+  if (placement && Array.isArray(placement.cells) &&
+      typeof placement.r === 'number' && typeof placement.c === 'number') {
+    return pickPlacementAwareFiller(random, eligible, placement);
+  }
   const index = Math.floor(random() * eligible.length);
   return eligible[Math.max(0, Math.min(eligible.length - 1, index))];
 }
@@ -752,7 +835,7 @@ function enforceBoardLetterCap(cells, N, rand, goalWords, protectedKeys, preferr
 
     for (let i = 0; i < candidates.length && excess > 0; i++) {
       const pos = candidates[i];
-      const next = pickLetterWithinRepeatCap(random, counts, needs, ch);
+      const next = pickLetterWithinRepeatCap(random, counts, needs, ch, { cells, r: pos.r, c: pos.c });
       if (!next) break;
       counts[ch] -= 1;
       counts[next] = (counts[next] || 0) + 1;
@@ -935,7 +1018,7 @@ function fillEmptyCells(cells, N, rng, goalWords) {
       if (cells[r][c] && cells[r][c].letter) continue;
       // شمارش `letters` شمارش کل تخته در حین پر کردن است: سقف تکرار پرکننده
       // و حوضچه‌ی تمیز هر دو در pickCleanFillerLetter اعمال می‌شوند
-      const ch = pickCleanFillerLetter(rng, letters, goals);
+      const ch = pickCleanFillerLetter(rng, letters, goals, { cells, r, c });
       letters.push(ch);
       cells[r][c] = { letter: ch, isTarget: false };
     }
@@ -1235,6 +1318,9 @@ function buildLevelBoard(levelNum, nonce, options) {
 // ۵.۵ — بارگذاری یک مرحله روی تخته
 function loadLevel(levelNum, nonce, options) {
   const opts = options || {};
+  // هر بارگذاری مرحله، زمینه‌ی لغزش بازیکنِ قبلی را پاک می‌کند تا اسکن تازه
+  // هرگز به لغزش قدیمی متکی نباشد.
+  if (typeof resetSlideContext === 'function') resetSlideContext();
   const built = buildLevelBoard(levelNum, nonce || 0, opts);
   // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنما در عمق ۳ ثبت می‌شود
   if (typeof rememberBoardScramble === 'function') {
@@ -1354,7 +1440,7 @@ function replantRemainingTargets() {
   // یک جابه‌جایی تا واژه آماده نباشد؛ برگرداندنش یک حرکت است (پیچش ردیف modulo cols)
   plantedByRow.forEach((cols, row) => {
     const steps = 1 + Math.floor(Math.random() * (nCols - 1));
-    applyCyclicShift('ROW', row, steps);
+    applyCyclicShift('ROW', row, steps, { passive: true });
     cols.forEach((c, i) => { cols[i] = (c + steps) % nCols; });
   });
 }

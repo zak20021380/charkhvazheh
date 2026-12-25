@@ -233,10 +233,14 @@ for (const size of [4, 5]) {
 // قلک را پر می‌کند — حتی اگر واژه‌ی هدف همان مرحله نباشد.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the bonus bank is a global dictionary of 3,000+ everyday Persian words', () => {
+test('the bonus bank is a curated global dictionary of 2,000+ everyday Persian words with a capped 3-letter pool', () => {
   const g = game();
   const total = g.run('WORD_BANK_SIZE');
-  assert.ok(total >= 3000, `word bank must hold 3000+ words, got ${total}`);
+  assert.ok(total >= 2000 && total <= 2300,
+    `curated word bank should hold ~2000–2300 words, got ${total}`);
+  const threeLetter = g.run('BONUS_WORDS[3].length');
+  assert.ok(threeLetter >= 280 && threeLetter <= 380,
+    `3-letter dictionary must stay curated at 280–380 words, got ${threeLetter}`);
 
   const everyday = [
     'فندک', 'آچار', 'چکمه', 'گیره', 'سینی', 'کارت', 'دکمه', 'قفسه',
@@ -245,6 +249,42 @@ test('the bonus bank is a global dictionary of 3,000+ everyday Persian words', (
   ];
   for (const word of everyday) {
     assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true, `${word} must be in the dictionary`);
+  }
+
+  // Familiar anchor words called out by the Amirza-grade audit must survive.
+  for (const word of ['ماه', 'برف', 'کتاب', 'درخت', 'باران', 'سنگ', 'نان', 'شیر', 'خواب', 'براق', 'غلط', 'کاه']) {
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true, `${word} must remain in the dictionary`);
+  }
+});
+
+test('purged obscure, archaic and dialect words (لای and friends) are rejected by the dictionary', () => {
+  const g = game();
+  const purged = [
+    'لای', 'شفق', 'مور', 'ایل', 'باج', 'اذن', 'اجل', 'بدل', 'تهی', 'جرس', 'چکه', 'چله',
+    'سار', 'شرف', 'قیر', 'گرز', 'حجت', 'زجر', 'غرض', 'لگن', 'نیش', 'نود', 'شصت', 'قوا',
+    'مزد', 'ملی', 'خفتن', 'چریدن', 'گزیدن', 'مکیدن', 'رهیدن', 'تاختن', 'هیمه', 'گدار',
+    'لگام', 'نیام', 'خلسه', 'برزخ', 'بلغم', 'بلیغ', 'تجسس', 'جلوس', 'حمال', 'خازن',
+    'دیبا', 'رکوع', 'سریر', 'شکوک', 'ضمیر', 'طالع', 'عنبر', 'عیار', 'غلام', 'فهیم',
+    'قاصد', 'قبیل', 'مبین', 'متین', 'کلام', 'نغمه', 'ادعا', 'اساس', 'باعث', 'حدود',
+    'خطاب', 'سهام', 'صرفه', 'وعده', 'واحد', 'تفکر', 'ترحم', 'تکبر', 'توبه', 'تضاد',
+    'جدال', 'مکتب', 'واجب', 'حسرت', 'جناب', 'جمعی', 'حدیث', 'خنثی', 'علنی', 'فارغ',
+    'فلات', 'کروی', 'مسلح', 'ملاک', 'نهضت', 'وصیت', 'وقوع', 'آوازه', 'ارباب', 'اعماق',
+    'اقامت', 'بنیان', 'تظاهر', 'تحقیر', 'تشویش', 'حواله', 'احشام', 'احضار', 'اعجاز',
+    'لازمه', 'متمدن', 'منافق', 'مقتدر', 'بدرقه', 'بسنده', 'بشارت', 'تاختن', 'تفاهم',
+    'تواضع', 'توالی', 'جارچی', 'حضانت', 'خفقان', 'دزدکی', 'رهگذر', 'زراعت', 'ستایش',
+    'شفاعت', 'شیفته', 'صیانت', 'ضیافت', 'طریقت', 'عزیمت', 'غنیمت', 'فراست', 'قناعت',
+    'لبریز', 'لفافه', 'مصالح', 'مندرس', 'موعظه', 'نزاکت', 'هشیار', 'وجاهت', 'پیکره',
+    'چارقد', 'چنبره', 'کیمیا', 'گزافه', 'گشوده', 'یکدلی'
+  ];
+  for (const word of purged) {
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), false, `${word} must stay purged`);
+  }
+  // None of the purged words may sneak back through the build pipeline either.
+  const blocklist = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'tools', 'wordbank', 'blocklist.txt'), 'utf8');
+  const blocked = new Set(blocklist.replace(/#.*$/gm, '').split(/\s+/).filter(Boolean));
+  for (const word of ['لای', 'شفق', 'خفتن', 'چریدن', 'هیمه', 'کلام', 'اعماق', 'چارقد', 'یکدلی']) {
+    assert.equal(blocked.has(word), true, `${word} must stay in tools/wordbank/blocklist.txt`);
   }
 });
 
@@ -357,6 +397,155 @@ test('bonus words hold with a distinct emerald-gold glow before shattering and s
     'board refills cleanly after the bonus hold');
   assert.equal(g.run('state.grid.flat().every(tile => !tile.bonusMatch && !tile.bonusShimmer)'), true,
     'no bonus glow flags remain after settling');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ضدآبشار شانسی: واژه‌ی خزانه فقط روی خط(های) تحت تأثیر لغزش مستقیم بازیکن
+// ثبت می‌شود؛ خطوط دست‌نخورده و گام‌های غیرفعال (گرانش/پر شدن) هرگز
+// واژه‌ی خزانه را خودکار نمی‌سوزانند.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('a direct slide only credits bonus words on affected lines — an untouched preformed bonus word stays unclaimed', () => {
+  const g = game();
+  // ردیف ۱ با یک لغزش به راست، ستون ۰ را «ک و ه» می‌کند (واژه‌ی هدف «کوه»).
+  // ردیف ۳ از قبل «ابر» را دارد ولی لغزش به آن دست نمی‌زند.
+  const matrix = [
+    ['ک', 'ژ', 'ژ', 'ژ'],
+    ['ژ', 'ژ', 'ژ', 'و'],
+    ['ه', 'ژ', 'ژ', 'ژ'],
+    ['ژ', 'ر', 'ب', 'ا']
+  ];
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = []; state.piggyCount = 0;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));`);
+
+  assert.equal(g.scan(matrix).some(m => m.word === 'ابر'), true, 'bonus word «ابر» is really on the untouched row');
+  assert.deepEqual(g.json('collectNewMatches({ passive: true }).map(m => m.word)'), [],
+    'passive scan never accepts an unclaimed bonus word');
+
+  g.run('applyCyclicShift("ROW", 1, 1); resolveBoardScan(false);');
+  settleAllFrames(g);
+
+  assert.equal(g.run(`state.foundTargets.has('کوه')`), true, 'the target formed on the slid row is solved');
+  assert.equal(g.run(`state.claimedWords.has('کوه')`), true);
+  assert.equal(g.run(`state.claimedWords.has('ابر')`), false, 'the untouched bonus word is never claimed by this slide');
+  assert.equal(g.run('state.piggyCount'), 0, 'piggy bank stays untouched');
+  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word recorded');
+  assert.equal(g.run('state.mode'), 'IDLE');
+});
+
+test('a direct slide credits a bonus word on an orthogonal line through a changed intersection cell', () => {
+  const g = game();
+  // ردیف ۱ با یک لغزش به راست، خانه‌ی تقاطع (۱،۰) را «ا» می‌کند و ستون ۰
+  // را عمودی «ن ا ن» (واژه‌ی خزانه‌ی «نان») می‌سازد.
+  const matrix = [
+    ['ن', 'ژ', 'ژ', 'ژ'],
+    ['ژ', 'ژ', 'ژ', 'ا'],
+    ['ن', 'ژ', 'ژ', 'ژ'],
+    ['ژ', 'ژ', 'ژ', 'ژ']
+  ];
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));`);
+  g.run('applyCyclicShift("ROW", 1, 1); resolveBoardScan(false);');
+  settleAllFrames(g);
+  assert.equal(g.run(`state.claimedWords.has('نان')`), true, 'orthogonal bonus word through the changed cell is credited');
+  assert.deepEqual(g.json('state.stageBonusWords'), ['نان']);
+  assert.equal(g.run('state.piggyCount'), 1);
+  assert.equal(g.run('state.foundTargets.size'), 0);
+  assert.equal(g.run('state.mode'), 'IDLE');
+});
+
+test('passive gravity/refill never auto-pops a bonus word planted by the refill and the settled board is 100% quiet', () => {
+  const g = game();
+  // «کوه» به‌صورت افقی در ردیف آخر آماده است و با یک اسکن مستقیم (بدون لغزش) حل می‌شود.
+  // پر شدن مجدد عمداً «نان» را در ردیف تازه‌ی بالا می‌کارد تا ثابت شود گام غیرفعال
+  // آن را خودکار نمی‌سوزاند و تور ایمنی تخته را آرام تحویل می‌دهد.
+  const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
+  'کوه'.split('').forEach((ch, k) => { matrix[3][3 - k] = ch; });
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه'];
+    state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.scoredSignatures = new Set(); state.stageBonusWords = []; state.piggyCount = 0;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    globalThis.__scoredClaims = [];
+    const __origScore = scoreMatch;
+    scoreMatch = function (match, depth) {
+      const info = __origScore(match, depth);
+      if (info) globalThis.__scoredClaims.push({ word: match.word, target: !!info.isTargetWord, depth });
+      return info;
+    };
+    // شبیه‌سازی بدترین حالت: پر شدن، «نان» را در سه خانه‌ی تازه‌ی ردیف ۰ می‌کارد.
+    planSolvableRefill = (baseCells, newSlots) => {
+      const cells = cloneCells(baseCells);
+      const plant = { '0.1': 'ن', '0.2': 'ا', '0.3': 'ن' };
+      newSlots.forEach(slot => {
+        cells[slot.r][slot.c] = { letter: plant[slot.r + '.' + slot.c] || 'ژ', isTarget: false };
+      });
+      return cells;
+    };
+    // تأیید اینکه پرکردن واقعاً «نان» را می‌سازد
+    window.__plantedBoardHasNaan = true;`);
+
+  g.run('resolveBoardScan();');
+  settleAllFrames(g);
+
+  const claims = g.json('__scoredClaims');
+  assert.deepEqual(claims.map(c => c.word), ['کوه'], 'only the direct target claim is scored');
+  assert.equal(claims.every(c => c.depth === 0), true, 'no claim happens in a passive cascade step');
+  assert.equal(g.run('state.piggyCount'), 0, 'the refill-planted bonus word never fills the piggy bank');
+  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word is recorded from gravity/refill');
+  assert.equal(g.run(`state.claimedWords.has('نان')`), false, 'the refill-planted bonus word is never claimed');
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.deepEqual(g.json('scanLetterMatrix(boardLetterMatrix()).map(m => m.word)'), [],
+    'the settled board is 100% quiet: zero preformed targets or bonus words');
+  assert.equal(g.run('state.grid.every(row => row.every(tile => !!tile && !!tile.letter))'), true,
+    'board is fully refilled');
+});
+
+test('passive chain scan (resolveBoardScan(true)) never auto-claims bonus words', () => {
+  const g = game();
+  const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
+  'ابر'.split('').forEach((ch, k) => { matrix[2][3 - k] = ch; });
+  g.sandbox.testMatrix = matrix;
+  g.run(`gridSize = 4;
+    state.level = 12; state.mode = 'IDLE'; state.inputLocked = false;
+    state.targetWords = ['کوه']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));`);
+  g.run('resolveBoardScan(true);');
+  settleAllFrames(g);
+  assert.equal(g.run('state.piggyCount'), 0);
+  assert.deepEqual(g.json('state.stageBonusWords'), []);
+  assert.equal(g.run(`state.claimedWords.size`), 0);
+  assert.equal(g.run('state.mode'), 'IDLE');
+});
+
+test('anti-trap filler avoids completing a three-letter word next to existing letters', () => {
+  const g = game();
+  // ردیف راست‌به‌چپ: «ک» + خانه‌ی خالی + «ه» ⇒ حرف «ا» واژه‌ی «کاه» را می‌سازد.
+  const picked = g.run(`(() => {
+    const cells = [[{ letter: 'ه' }, null, { letter: 'ک' }]];
+    return pickCleanFillerLetter(() => 0, ['ه', 'ک'], [], { cells, r: 0, c: 1 });
+  })()`);
+  assert.notEqual(picked, 'ا', 'the trap letter that would form «کاه» is avoided');
+  assert.equal(typeof picked, 'string');
+  assert.equal(picked.length, 1);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1491,7 +1680,7 @@ test('Level 44 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move ta
     fxRing = () => {}; fxGlow = () => {}; fxConfetti = () => {}; fxBoardShake = () => {};
     sound.enabled = false;
     let hintNonce = 0;
-    for (; hintNonce < 100; hintNonce++) {
+    for (; hintNonce < 240; hintNonce++) {
       loadLevel(44, hintNonce);
       const candidate = findBestHintMove();
       if (candidate && candidate.plan.length === 2 && candidate.solvedCount === 1) break;

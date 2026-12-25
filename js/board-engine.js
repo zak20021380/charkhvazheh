@@ -292,25 +292,57 @@ function unlockBoardInput() {
   state.inputLocked = false;
 }
 
+// ── زمینه‌ی آخرین لغزش مستقیم بازیکن ─────────────────────────────────────
+// هنگام هر لغزش واقعی (applyCyclicShift غیر passive) محور/شماره‌ی خط و
+// مجموعه‌ی خانه‌هایی که حرفشان واقعاً عوض شده ثبت می‌شود. اسکن پس از لغزش
+// فقط واژه‌هایی را می‌پذیرد که دست‌کم یک خانه‌شان در همین مجموعه باشد:
+// یعنی واژه‌ی ساخته‌شده در خط لغزش‌خورده یا در خط عمودی/افقیِ متقاطع که
+// خانه‌ی تقاطعش واقعاً تغییر کرده است. واژه‌ی ازپیش‌آماده روی خطی که
+// بازیکن به آن دست نزده هرگز خودکار نمی‌سوزد.
+let lastSlideContext = null;
+let slideContextSeq = 0;
+
+function resetSlideContext() {
+  lastSlideContext = null;
+}
+
+function matchTouchesChangedCell(match, changed) {
+  if (!changed || !changed.size || !match || !Array.isArray(match.cells)) return false;
+  return match.cells.some(cell => changed.has(`${cell.r}.${cell.c}`));
+}
+
 // واژه‌های تازه‌ی روی تخته که هنوز پاداش نگرفته‌اند.
-// هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند: بازیکن ممکن است ردیفی را
-// لغزاند تا واژه‌ای عمودی در ستون بسازد و برعکس.
+// هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند، اما:
+//   • روی لغزش مستقیم بازیکن فقط واژه‌های متصل به خانه‌های واقعاً تغییریافته
+//     پذیرفته می‌شوند (خط لغزش‌خورده یا تقاطع آن با خطوط دیگر)؛
+//   • در گام‌های غیرفعال (گرانش/پر شدن/آبشار پس از آن) هیچ واژه‌ی خزانه‌ای
+//     هرگز خودکار پذیرفته یا ثبت نمی‌شود.
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
-function collectNewMatches() {
+function collectNewMatches(scanOptions) {
+  const opts = scanOptions || {};
+  const slide = opts.slide !== undefined ? opts.slide : lastSlideContext;
+  const passive = !!opts.passive;
   const protectIntermediate = isHintIntermediateProtectionActive();
+  const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
   return findAllBoardMatches().filter(match => {
+    const isTarget = isTargetStageWord(match.word);
+    // گام غیرفعال (پس از گرانش/پر شدن): واژه‌ی خزانه هرگز خودکار نمی‌سوزد
+    if (passive && !isTarget) return false;
     // گام میانیِ راهنمای چندمرحله‌ای: واژه‌ی خزانه‌ی غیرهدف جمع‌آوری/شکسته نمی‌شود
     // تا کاشی‌های تخته برای گام(های) بعدی دست‌نخورده باقی بمانند. اگر واژه‌ی هدف
     // زودتر ساخته شود، استثناً همان هدف طبیعی پاداش می‌گیرد.
-    if (protectIntermediate && !isTargetStageWord(match.word)) return false;
+    if (protectIntermediate && !isTarget) return false;
     // Daily Challenge: only the 3 target words count; bonus words never fire
     // cascades, piggy flights or combo rewards in the fair 12-move race.
-    if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) {
-      return isTargetStageWord(match.word) &&
-        !state.foundTargets.has(match.word);
+    if (daily) {
+      if (!isTarget || state.foundTargets.has(match.word)) return false;
+    } else {
+      if (state.claimedWords.has(normalizeWord(match.word))) return false;
+      if (state.scoredSignatures.has(matchSignature(match))) return false;
     }
-    if (state.claimedWords.has(normalizeWord(match.word))) return false;
-    return !state.scoredSignatures.has(matchSignature(match));
+    // روی لغزش مستقیم بازیکن: فقط خط(های) تحت تأثیر همان لغزش
+    if (slide && !matchTouchesChangedCell(match, slide.changed)) return false;
+    return true;
   });
 }
 
@@ -719,7 +751,9 @@ function playMatchSequence(matches, depth) {
 // یک چرخه‌ی اسکن: اسکن کامل تخته (همه‌ی ردیف‌ها و ستون‌ها)، و در صورت
 // وجود واژه‌ی تازه، ضربه‌های ۱ تا ۳. پس از پر شدن کاشی‌های تازه، اسکن
 // خودکار بعدی انجام نمی‌شود؛ لغزش آگاهانه‌ی بعدی بازیکن لازم است.
-function runCascadeCycle(depth) {
+// depth >= 1 فقط برای گام‌های غیرفعال (آبشار پس از گرانش/پر شدن) است و در آن
+// هیچ واژه‌ی خزانه‌ای پذیرفته نمی‌شود.
+function runCascadeCycle(depth, slideContext) {
   state.cascadeDepth = depth;
 
   // همه‌ی خانه‌های واژه‌های هدف پر شد ⇒ مرحله همان لحظه بسته می‌شود
@@ -728,7 +762,11 @@ function runCascadeCycle(depth) {
     return;
   }
 
-  const matches = collectNewMatches();
+  const passive = depth >= 1;
+  const matches = collectNewMatches({
+    passive,
+    slide: passive ? null : (slideContext || null)
+  });
   if (!matches.length) {
     finishCascade();
     return;
@@ -838,9 +876,17 @@ function finishCascade() {
 function resolveBoardScan(isChain = false) {
   // Daily Challenge reuses the exact same Rubik word-finding scan, shatter,
   // gravity and solvable refill loop as the normal campaign.
-  // هر لغزش کل تخته (همه‌ی ردیف‌ها و ستون‌ها) اسکن می‌شود.
+  // هر لغزش کل تخته (همه‌ی ردیف‌ها و ستون‌ها) اسکن می‌شود، اما فقط روی
+  // خانه‌هایی که همان لغزش واقعاً عوض کرده است.
   try {
-    runCascadeCycle(isChain ? 1 : 0);
+    if (isChain) {
+      lastSlideContext = null;
+      runCascadeCycle(1, null);
+    } else {
+      const slide = lastSlideContext;
+      lastSlideContext = null;
+      runCascadeCycle(0, slide);
+    }
   } catch (err) {
     console.error('[چرخ‌واژه] خطای اسکن تخته؛ بازگردانی جریان:', err);
     ensureBoardFilled();
@@ -885,7 +931,7 @@ function fillEmptyPlannedCells(cells, N, rand, goalWords) {
   for (let r = 0; r < nRows; r++) {
     for (let c = 0; c < nCols; c++) {
       if (cells[r][c] && cells[r][c].letter) continue;
-      const ch = pickCleanFillerLetter(rand, context, goalWords);
+      const ch = pickCleanFillerLetter(rand, context, goalWords, { cells, r, c });
       context.push(ch);
       cells[r][c] = { letter: ch, isTarget: false };
     }
@@ -1026,7 +1072,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
     }
     newSlots.forEach(slot => {
       if (cells[slot.r][slot.c].letter) return;
-      const ch = pickCleanFillerLetter(refillRand, contextLetters, remaining);
+      const ch = pickCleanFillerLetter(refillRand, contextLetters, remaining, { cells, r: slot.r, c: slot.c });
       contextLetters.push(ch);
       cells[slot.r][slot.c] = { letter: ch, isTarget: false };
     });
@@ -1158,7 +1204,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   }
   newSlots.forEach(slot => {
     if (cells[slot.r][slot.c].letter) return;
-    const ch = pickCleanFillerLetter(refillRand, contextLetters, remaining);
+    const ch = pickCleanFillerLetter(refillRand, contextLetters, remaining, { cells, r: slot.r, c: slot.c });
     contextLetters.push(ch);
     cells[slot.r][slot.c] = {
       letter: ch,
@@ -1193,7 +1239,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
 
       const c = pool[Math.floor(refillRand() * pool.length)];
       cells[r][c] = {
-        letter: pickCleanFillerLetter(refillRand, boardContextExcept(r, c), remaining),
+        letter: pickCleanFillerLetter(refillRand, boardContextExcept(r, c), remaining, { cells, r, c }),
         isTarget: false
       };
     }
@@ -1266,7 +1312,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
           for (const pos of candidates) {
             const previous = cells[pos.r][pos.c];
             cells[pos.r][pos.c] = {
-              letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining),
+              letter: pickCleanFillerLetter(refillRand, boardContextExcept(pos.r, pos.c), remaining, { cells, r: pos.r, c: pos.c }),
               isTarget: false
             };
             if (!keepPlanted()) {
@@ -1471,6 +1517,73 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   return cells;
 }
 
+// تضمین قطعی «تخته‌ی آرام» پس از پر شدن: هیچ واژه‌ی فعالِ ازپیش‌آماده‌ای
+// (هدفِ حل‌نشده یا خزانه‌ی ثبت‌نشده) نباید روی تخته‌ی نشست‌شده باقی بماند.
+// مسیر عادی planSolvableRefill خودش تخته‌ی صفر-واژه تحویل می‌دهد؛ این تور
+// ایمنی فقط مسیر پشتیبان/پرکردن ساده را پاک‌سازی می‌کند و حروف کاشته‌شده‌ی
+// واژه‌های هدف (isTarget) را دست نمی‌زند.
+function enforceQuietRefillBoard(cells, newSlots) {
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : 0;
+  if (!nRows || !nCols) return cells;
+  const newKeys = new Set((newSlots || []).map(slot => `${slot.r}.${slot.c}`));
+  const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
+  const activeMatches = () => scanLetterMatrix(cellsToLetterMatrix(cells)).filter(match => {
+    // در چالش شبانه واژه‌های خزانه هرگز فعال نمی‌شوند و هدف‌های یافته‌شده هم
+    // دوباره ثبت نمی‌شوند؛ پس تخته‌ی آن دست‌نخورده می‌ماند. در کمپین اما
+    // تخته‌ی نشست‌شده باید واقعاً صفر واژه‌ی ازپیش‌آماده داشته باشد.
+    if (!daily) return true;
+    if (state.targetWords.indexOf(match.word) === -1) return false;
+    return !state.foundTargets.has(match.word);
+  });
+  const fillerPool = CLEAN_FILLER_POOL.slice();
+  for (let pass = 0; pass < 48; pass++) {
+    const matches = activeMatches();
+    if (!matches.length) break;
+    let fixedAny = false;
+    for (const match of matches) {
+      const onBoard = match.cells.every((pos, k) =>
+        cells[pos.r] && cells[pos.r][pos.c] && cells[pos.r][pos.c].letter === match.word[k]);
+      if (!onBoard) continue;
+      const candidates = match.cells.slice().sort((a, b) => {
+        const an = newKeys.has(`${a.r}.${a.c}`) ? 0 : 1;
+        const bn = newKeys.has(`${b.r}.${b.c}`) ? 0 : 1;
+        return an - bn;
+      });
+      let fixed = false;
+      for (const pos of candidates) {
+        const cell = cells[pos.r][pos.c];
+        if (!cell || cell.isTarget) continue;
+        const previous = cell.letter;
+        const beforeCount = activeMatches().length;
+        let bestLetter = null;
+        let bestCount = beforeCount;
+        for (let k = 0; k < fillerPool.length; k++) {
+          const candidate = fillerPool[k];
+          if (candidate === previous) continue;
+          cells[pos.r][pos.c] = { letter: candidate, isTarget: false };
+          const afterCount = activeMatches().length;
+          if (afterCount < bestCount) {
+            bestCount = afterCount;
+            bestLetter = candidate;
+            if (afterCount === 0) break;
+          }
+        }
+        if (bestLetter) {
+          cells[pos.r][pos.c] = { letter: bestLetter, isTarget: false };
+          fixed = true;
+          fixedAny = true;
+          break;
+        }
+        cells[pos.r][pos.c] = cell;
+      }
+      if (fixed) break;
+    }
+    if (!fixedAny) break;
+  }
+  return cells;
+}
+
 // سقوط کاشی‌های بالایی به پایین، ورود کاشی‌های تازه از بالای لبه‌ی تخته
 // و جهش میرای فرود — همه درون ضربه‌ی سومِ ۴۲۰ میلی‌ثانیه‌ای
 function applyGravityAndRefill(onSettled, options) {
@@ -1548,6 +1661,9 @@ function applyGravityAndRefill(onSettled, options) {
       planned = cloneCells(baseCells);
     }
     fillEmptyPlannedCells(planned, nCols, Math.random, []);
+    // آخرین تور ایمنی: تخته‌ی نشست‌شده باید ۱۰۰٪ آرام باشد (صفر واژه‌ی
+    // ازپیش‌آماده) تا سقوط/پر شدن هرگز آبشار خودکار نسازد.
+    planned = enforceQuietRefillBoard(planned, newSlots);
     const letters = cellsToLetterMatrix(planned);
 
     survivors.forEach(item => {
@@ -1670,16 +1786,23 @@ function applyGravityAndRefill(onSettled, options) {
 let hintSlideCommitSeq = 0;
 let lastHintSlideCommit = null;
 
-function applyCyclicShift(axis, index, steps) {
+function applyCyclicShift(axis, index, steps, options) {
+  const opts = options || {};
   const nRows = getBoardRows();
   const nCols = getBoardCols();
   const span = axis === 'ROW' ? nCols : nRows;
   if (!span) return;
   const modSteps = ((steps % span) + span) % span;
+  if (!opts.passive) lastSlideContext = null;
   if (modSteps === 0) return;
 
+  const beforeLetters = [];
   if (axis === 'ROW') {
     if (index < 0 || index >= nRows || !Array.isArray(state.grid[index])) return;
+    for (let c = 0; c < nCols; c++) {
+      const tile = state.grid[index][c];
+      beforeLetters.push(tile && tile.letter ? tile.letter : '');
+    }
     const oldRow = state.grid[index].slice();
     for (let c = 0; c < nCols; c++) {
       const newCol = (c + modSteps) % nCols;
@@ -1691,6 +1814,10 @@ function applyCyclicShift(axis, index, steps) {
     }
   } else {
     if (index < 0 || index >= nCols) return;
+    for (let r = 0; r < nRows; r++) {
+      const tile = state.grid[r] && state.grid[r][index];
+      beforeLetters.push(tile && tile.letter ? tile.letter : '');
+    }
     const oldCol = [];
     for (let r = 0; r < nRows; r++) oldCol.push(state.grid[r][index]);
     for (let r = 0; r < nRows; r++) {
@@ -1701,6 +1828,34 @@ function applyCyclicShift(axis, index, steps) {
         state.grid[newRow][index].c = index;
       }
     }
+  }
+
+  // خانه‌هایی که حرفشان در همین لغزش واقعاً عوض شد: کل خط لغزش‌خورده به‌علاوه‌ی
+  // هر خانه‌ی تقاطع که حرفش با قبل فرق کرده است. اسکن بعدی فقط همین‌ها را
+  // «تحت تأثیر بازیکن» می‌داند.
+  const changed = new Set();
+  if (axis === 'ROW') {
+    for (let c = 0; c < nCols; c++) {
+      const tile = state.grid[index] && state.grid[index][c];
+      const after = tile && tile.letter ? tile.letter : '';
+      if (after !== beforeLetters[c]) changed.add(`${index}.${c}`);
+    }
+  } else {
+    for (let r = 0; r < nRows; r++) {
+      const tile = state.grid[r] && state.grid[r][index];
+      const after = tile && tile.letter ? tile.letter : '';
+      if (after !== beforeLetters[r]) changed.add(`${r}.${index}`);
+    }
+  }
+  if (!opts.passive) {
+    slideContextSeq += 1;
+    lastSlideContext = {
+      seq: slideContextSeq,
+      axis,
+      index,
+      steps: modSteps,
+      changed
+    };
   }
 
   // هر لغزش واقعی روی state.grid یک‌بار وارد منطق راهنما می‌شود؛ consumeHintSwipe
