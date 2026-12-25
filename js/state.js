@@ -280,10 +280,19 @@ let state = {
     offsetPx: 0,
     lastTickStep: 0
   },
-  hint: null, // { axis: 'ROW'|'COL', index, shift, word, cells }
+  hint: null, // { plan: [{axis,index,delta}], axis, index, dir, steps, remainingSteps, word, ... }
   particles: [],
   floatingTexts: []
 };
+
+// نام مستعار: state.activeHint همیشه همان شیء راهنمای فعال (state.hint) است؛
+// هر دو نام هم‌زمان به‌روز می‌شوند تا کد قدیمی و تست‌های تازه هر دو کار کنند.
+Object.defineProperty(state, 'activeHint', {
+  get() { return this.hint; },
+  set(value) { this.hint = value; },
+  enumerable: false,
+  configurable: true
+});
 
 // ۵.۱ — تولید عدد شبه‌تصادفی قطعی (mulberry32) تا هر مرحله همیشه یکسان ساخته شود
 function hashSeed(str) {
@@ -1137,6 +1146,10 @@ function buildLevelBoard(levelNum, nonce) {
 function loadLevel(levelNum, nonce, options) {
   const opts = options || {};
   const built = buildLevelBoard(levelNum, nonce || 0);
+  // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنما در عمق ۳ ثبت می‌شود
+  if (typeof rememberBoardScramble === 'function') {
+    rememberBoardScramble(levelNum, nonce || 0, built.moves);
+  }
 
   // پیشرفت واژه‌های هدف فقط وقتی معتبر است که به همین مرحله تعلق داشته باشد
   const sameStage = state.level === levelNum;

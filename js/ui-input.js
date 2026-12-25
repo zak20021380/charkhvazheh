@@ -1286,9 +1286,18 @@ function hintStepsLeft(hint) {
   return Math.max(1, Math.round(left || 1));
 }
 
+// پیشوند گام برای نقشه‌ی چندحرکتی: «قدم ۱ از ۲ • »؛ تک‌حرکتی همان بنر ساده را دارد
+function hintStepPrefix(hint) {
+  const plan = hint && Array.isArray(hint.plan) ? hint.plan : null;
+  if (!plan || plan.length <= 1) return '';
+  const idx = Math.max(0, Math.min(plan.length - 1, Math.round(hint.currentStepIndex || 0)));
+  return `قدم ${toPersianNum(idx + 1)} از ${toPersianNum(plan.length)} • `;
+}
+
 // «سطر ۲ را ۲ بار به راست بکشید» / «ستون ۱ را ۱ بار به پایین بکشید»
+// برای نقشه‌ی دو/سه‌حرکتی: «قدم ۱ از ۲ • سطر ۲ را ۱ بار به چپ بکشید»
 function hintActionText(hint) {
-  return `${hintLineLabel(hint)} را ${toPersianNum(hintStepsLeft(hint))} بار به ${hintDirectionLabel(hint)} بکشید`;
+  return `${hintStepPrefix(hint)}${hintLineLabel(hint)} را ${toPersianNum(hintStepsLeft(hint))} بار به ${hintDirectionLabel(hint)} بکشید`;
 }
 
 function hintGlyphText(hint) {

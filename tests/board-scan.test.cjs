@@ -854,13 +854,15 @@ const MULTI_STEP_HINT_MATRIX = [
   ['ژ', 'ژ', 'ژ', 'ژ']
 ];
 
-// ۴×۴: بهترین راهنمای اولیه روی سطر ۱ (index 0) است، اما لغزش سطر ۳ (index 2)
-// یک خانه به راست واژه‌ی خزانه‌ی «نان» را در ستون ۰ می‌سازد (بدون هیچ واژه‌ی هدف).
+// ۴×۴: واژه‌ی هدف «ساک» با یک لغزش ستون ۲ به بالا (index 2, dir -1) حل می‌شود؛
+// لغزش خارج از مسیرِ سطر ۳ (index 2) یک خانه به راست واژه‌ی خزانه‌ی «نان» را در
+// ستون ۰ می‌سازد (بدون هیچ واژه‌ی هدف). پس از ترکیدن «نان» و پر شدن ستون ۰،
+// ستون ۲ دست‌نخورده می‌ماند و «ساک» همچنان با یک لغزش قابل حل است.
 const OFF_PATH_BONUS_MATRIX = [
-  ['ک', 'ت', 'ا', 'ب'],
+  ['ژ', 'ژ', 'ک', 'ژ'],
   ['ن', 'ژ', 'ژ', 'ژ'],
-  ['ژ', 'ژ', 'ژ', 'ا'],
-  ['ن', 'ژ', 'ژ', 'ژ']
+  ['ژ', 'ژ', 'س', 'ا'],
+  ['ن', 'ژ', 'ا', 'ژ']
 ];
 
 // ۴×۴: «زمین» با +۲ یا −۲ روی سطر ۱ (index 0) ساخته می‌شود؛ مسیر +۱ گام اول واژه‌ی
@@ -912,6 +914,12 @@ function pointerSwipeCells(g, row, col, deltaCells, axis = 'ROW', onDragging) {
   })()`);
   if (onDragging) onDragging(g.json('({ mode: window.__dragModeAfterMove, hintAlive: window.__hintAliveDuringDrag })'));
   return settleAllFrames(g);
+}
+
+// یک گام از نقشه‌ی راهنما را مثل کشیدن واقعیِ بازیکن اجرا می‌کند
+function performHintStep(g, step) {
+  if (step.axis === 'ROW') return pointerSwipeCells(g, step.index, 0, step.delta, 'ROW');
+  return pointerSwipeCells(g, 0, step.index, step.delta, 'COL');
 }
 
 test('multi-step hint step 1 suppresses incidental bonus word, keeps board and hint 2→1, and step 2 completes target', () => {
@@ -1004,10 +1012,11 @@ test('an early target match on a protected intermediate step scores normally and
 });
 
 test('off-hint bonus shatter/refill never cancels the hint and recomputes it for free after settling', () => {
-  const g = hintBoardGame(OFF_PATH_BONUS_MATRIX, ['کتاب'], 100);
+  const g = hintBoardGame(OFF_PATH_BONUS_MATRIX, ['ساک'], 100);
   g.run(`triggerHint(); window.__paidHint = state.hint;`);
   assert.equal(g.run('state.coins'), 80, 'initial hint costs 20 coins');
-  assert.equal(g.run('state.hint.index'), 0, 'hint initially points at row index 0');
+  assert.deepEqual(g.json('({ axis: state.hint.axis, index: state.hint.index, dir: state.hint.dir })'),
+    { axis: 'COL', index: 2, dir: -1 }, 'hint initially points at column 3 (index 2) upward');
 
   // حرکت خارج از مسیر روی سطر دیگر (index 2) با کشیدن واقعی اشاره‌گر:
   // هم هنگام DRAGGING و هم در لغزش نادرست راهنما نباید پاک شود.
@@ -1029,7 +1038,7 @@ test('off-hint bonus shatter/refill never cancels the hint and recomputes it for
   assert.equal(g.run('state.hint.remainingSteps'), g.run('state.hint.steps'), 'fresh hint starts with full steps');
   assert.ok(g.run('state.hint.remainingSteps') >= 1, 'recomputed hint has a valid remaining step count');
   assert.equal(g.run('state.hint.needsRecompute'), false, 'recompute flag is consumed after recalculation');
-  assert.match(g.run('hintActionText(state.hint)'), /^سطر .+ را [۰-۹]+ بار به (راست|چپ) بکشید$|^ستون .+ را [۰-۹]+ بار به (بالا|پایین) بکشید$/,
+  assert.match(g.run('hintActionText(state.hint)'), /^(قدم [۰-۹]+ از [۰-۹]+ • )?(سطر .+ را [۰-۹]+ بار به (راست|چپ) بکشید|ستون .+ را [۰-۹]+ بار به (بالا|پایین) بکشید)$/,
     'banner reflects the recomputed hint');
   assert.equal(g.run('state.coins'), 80, 'recomputation after refill cost ZERO coins');
   assert.equal(g.run('state.mode'), 'IDLE');
@@ -1094,4 +1103,242 @@ test('2-step hint direction on 4×4 prefers the path with zero incidental bonus 
   assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['زمین']);
   assert.equal(g.run(`state.claimedWords.has('ماه')`), false, 'incidental «ماه» on the rejected path never scored');
   assert.equal(g.run('state.hint'), null, 'hint clears once «زمین» is solved');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// راهنمای چندحرکتیِ هدف‌محور: نقشه‌ی دوخطی با محافظت گام میانی، تخته‌ی واقعی
+// مرحله‌ی ۳۲ (برهم‌زدن دو محوره)، و حذف کامل حلقه‌ی بی‌پایان واژه‌ی خزانه.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ۴×۴: نقشه‌ی دوحرکتیِ «ستون ۳ یک خانه به بالا ← سطر ۱ یک خانه به چپ» که
+// گام اولش واژه‌ی خزانه‌ی «تاب» را می‌سازد؛ گام میانی باید ساکت بماند و
+// گام دوم «کتاب» را کامل کند.
+const CROSS_LINE_HINT_MATRIX = [
+  ['ک', 'ژ', 'ا', 'ت'],
+  ['ن', 'ب', 'ژ', 'ژ'],
+  ['ژ', 'ژ', 'ژ', 'ا'],
+  ['ن', 'ژ', 'ژ', 'ژ']
+];
+
+// ۴×۴: «کتاب» فقط با ۴ حرکت قابل ساخت است (عمق مجاز ۳ نیست)، ولی لغزش سطر ۳
+// به راست واژه‌ی خزانه‌ی «نان» را می‌سازد — طعمه‌ی حلقه‌ی قدیمی راهنما.
+const UNREACHABLE_TARGET_MATRIX = [
+  ['ک', 'ت', 'ا', 'ب'],
+  ['ن', 'ژ', 'ژ', 'ژ'],
+  ['ژ', 'ژ', 'ژ', 'ا'],
+  ['ن', 'ژ', 'ژ', 'ژ']
+];
+
+test('2-line hint plan shows step prefixes, suppresses intermediate bonus, advances highlight, and completes target on step 2', () => {
+  // کنترل بدون راهنما: همان لغزش ستون ۲ به بالا واقعاً «تاب» را می‌شکند
+  const control = hintBoardGame(CROSS_LINE_HINT_MATRIX, ['کتاب']);
+  control.run(`applyCyclicShift('COL', 1, -1); consumeHintSwipe('COL', 1, -1); resolveBoardScan(false);`);
+  settleAllFrames(control);
+  assert.equal(control.run(`state.claimedWords.has('تاب')`), true,
+    'control check: without an active hint, intermediate «تاب» would shatter');
+
+  const g = hintBoardGame(CROSS_LINE_HINT_MATRIX, ['کتاب'], 100);
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 80, '2-move hint costs 20 coins once');
+  assert.equal(g.run('state.activeHint === state.hint'), true, 'state.activeHint aliases state.hint');
+  assert.deepEqual(g.json(`({
+    totalSteps: state.activeHint.totalSteps,
+    currentStepIndex: state.activeHint.currentStepIndex,
+    targetWord: state.activeHint.targetWord,
+    plan: state.activeHint.plan
+  })`), {
+    totalSteps: 2,
+    currentStepIndex: 0,
+    targetWord: 'کتاب',
+    plan: [
+      { axis: 'COL', index: 1, delta: -1 },
+      { axis: 'ROW', index: 0, delta: -1 }
+    ]
+  });
+  assert.equal(g.run('hintActionText(state.activeHint)'), 'قدم ۱ از ۲ • ستون ۳ را ۱ بار به بالا بکشید');
+  assert.deepEqual(g.json(`({ axis: state.hint.axis, index: state.hint.index, dir: state.hint.dir, steps: state.hint.steps, remainingSteps: state.hint.remainingSteps })`),
+    { axis: 'COL', index: 1, dir: -1, steps: 1, remainingSteps: 1 });
+
+  g.run('window.__tilesBeforeStep1 = state.grid.map(row => row.map(tile => tile));');
+
+  // گام ۱: ستون ۳ یک خانه به بالا — «تاب» ساخته می‌شود اما باید ساکت بماند
+  performHintStep(g, { axis: 'COL', index: 1, delta: -1 });
+  assert.notEqual(g.run('state.hint'), null, 'hint stays alive after step 1');
+  assert.equal(g.run('state.hint.currentStepIndex'), 1, 'plan advances to move 2');
+  assert.deepEqual(g.json(`({ axis: state.hint.axis, index: state.hint.index, dir: state.hint.dir, steps: state.hint.steps, remainingSteps: state.hint.remainingSteps })`),
+    { axis: 'ROW', index: 0, dir: -1, steps: 1, remainingSteps: 1 }, 'highlight moves to move 2 line immediately');
+  assert.equal(g.run('hintActionText(state.hint)'), 'قدم ۲ از ۲ • سطر ۱ را ۱ بار به چپ بکشید');
+  assert.deepEqual(g.json('scanLetterMatrix(boardLetterMatrix()).map(m => m.word)'), ['تاب'],
+    'intermediate board really contains the incidental bonus word');
+  assert.equal(g.json('collectNewMatches().length'), 0, 'protected intermediate suppresses the bonus word');
+  assert.equal(g.run('state.claimedWords.size'), 0, 'no word claimed or shattered on step 1');
+  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus recorded on step 1');
+  assert.equal(g.run('state.piggyCount'), 0, 'vault stays untouched on step 1');
+  assert.equal(g.run('state.levelScore'), 0, 'no score awarded on step 1');
+  assert.equal(g.run('state.foundTargets.size'), 0, 'target not claimed early');
+  assert.equal(g.run('state.grid.flat().every(tile => !tile.matched && !tile.locked)'), true,
+    'no tile is marked for shatter/lock on step 1');
+  assert.equal(g.run(`(() => {
+    const beforeTiles = window.__tilesBeforeStep1.flat();
+    const nowTiles = state.grid.flat();
+    return nowTiles.length === 16 && beforeTiles.every(tile => nowTiles.includes(tile));
+  })()`), true, 'every original tile object stays on the board (only shifted, never refilled)');
+  assert.deepEqual(g.json('state.grid.map(row => row.map(t => t.letter))'), [
+    ['ک', 'ب', 'ا', 'ت'],
+    ['ن', 'ژ', 'ژ', 'ژ'],
+    ['ژ', 'ژ', 'ژ', 'ا'],
+    ['ن', 'ژ', 'ژ', 'ژ']
+  ], 'column 3 is shifted up by exactly one step and nothing refilled');
+  assert.equal(g.run('state.mode'), 'IDLE', 'board stays idle and ready for step 2');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run('state.coins'), 80, 'no extra coins spent');
+
+  // گام ۲: سطر ۱ یک خانه به چپ — اسکن کامل، «کتاب» ساخته و راهنما پاک می‌شود
+  performHintStep(g, { axis: 'ROW', index: 0, delta: -1 });
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کتاب'], 'promised target word is found on step 2');
+  assert.equal(g.run(`state.claimedWords.has('کتاب')`), true, 'target word scored normally');
+  assert.ok(g.run('state.levelScore') > 0, 'target word awarded score');
+  assert.equal(g.run('state.hint'), null, 'active hint clears once target is found');
+  assert.equal(g.run('state.activeHint'), null, 'activeHint alias is cleared too');
+  assert.equal(g.run('state.grid.flat().every(tile => !!tile && !!tile.letter)'), true, 'board is full after refill');
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+});
+
+test('Level 32 (2-shift ROW+COL scramble): Hint finds a real 2-move target plan and completes the promised target on step 2', () => {
+  const g = game();
+  g.run(`
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    fxRing = () => {}; fxGlow = () => {}; fxConfetti = () => {}; fxBoardShake = () => {};
+    sound.enabled = false;
+    loadLevel(32, 0);
+    state.coins = 100; state.hint = null;
+    state.foundTargets = new Set(); state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.levelScore = 0; state.stageBonusWords = []; state.piggyCount = 0;
+    window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
+  `);
+
+  const boardInfo = g.json('({ targets: state.targetWords, level: state.level, moves: buildLevelBoard(32, 0).moves })');
+  assert.equal(boardInfo.level, 32);
+  assert.ok(boardInfo.moves.some(m => m.axis === 'ROW') && boardInfo.moves.some(m => m.axis === 'COL'),
+    'Level 32 board is scrambled with alternating ROW and COL shifts');
+
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 80, 'hint costs 20 coins once');
+  assert.deepEqual(g.json('window.__toasts'), [], 'no failure toast on a solvable Level 32 board');
+
+  const hint = g.json(`({
+    plan: state.activeHint.plan,
+    totalSteps: state.activeHint.totalSteps,
+    currentStepIndex: state.activeHint.currentStepIndex,
+    targetWord: state.activeHint.targetWord,
+    word: state.activeHint.word,
+    depth: state.activeHint.depth
+  })`);
+  assert.equal(hint.plan.length, 2, 'Level 32 hint is a real 2-move plan (never a bonus-only word)');
+  assert.equal(hint.totalSteps, 2);
+  assert.equal(hint.currentStepIndex, 0);
+  assert.equal(hint.depth, 2);
+  assert.ok(boardInfo.targets.includes(hint.targetWord), 'promised word is one of the stage target words');
+  assert.equal(boardInfo.targets.includes(hint.word), true);
+  assert.equal(hint.plan[0].axis === hint.plan[1].axis && hint.plan[0].index === hint.plan[1].index, false,
+    'the two moves are on distinct lines');
+  assert.match(g.run('hintActionText(state.activeHint)'),
+    /^قدم ۱ از ۲ • (سطر|ستون) [۰-۹]+ را [۰-۹]+ بار به (راست|چپ|بالا|پایین) بکشید$/);
+
+  const firstStep = hint.plan[0];
+  const secondStep = hint.plan[1];
+
+  performHintStep(g, firstStep);
+  assert.notEqual(g.run('state.activeHint'), null, 'hint survives step 1');
+  assert.equal(g.run('state.activeHint.currentStepIndex'), 1, 'plan advances cleanly to step 2');
+  assert.equal(g.run('state.activeHint.axis'), secondStep.axis, 'highlight follows move 2 line axis');
+  assert.equal(g.run('state.activeHint.index'), secondStep.index, 'highlight follows move 2 line index');
+  assert.equal(g.run('hintActionText(state.activeHint)').startsWith('قدم ۲ از ۲ • '), true,
+    'banner updates to step 2 of 2');
+  assert.equal(g.run('state.foundTargets.size'), 0, 'no target word solved on step 1');
+  assert.equal(g.json('state.stageBonusWords.length'), 0, 'no incidental bonus banked on step 1');
+  assert.equal(g.run('state.claimedWords.size'), 0, 'no incidental bonus shattered on step 1');
+  assert.equal(g.run('state.piggyCount'), 0, 'vault stays untouched on step 1');
+  assert.equal(g.run('state.levelScore'), 0, 'no score awarded on step 1');
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+
+  performHintStep(g, secondStep);
+  assert.equal(g.run('state.foundTargets.size'), 1, 'found.size increases by exactly 1');
+  assert.equal(g.run(`state.foundTargets.has(${JSON.stringify(hint.targetWord)})`), true,
+    'promised target word is completed on step 2');
+  assert.equal(g.run(`state.claimedWords.has(${JSON.stringify(hint.targetWord)})`), true,
+    'target word scored normally');
+  assert.ok(g.run('state.levelScore') > 0, 'target word awarded score');
+  assert.equal(g.run('state.activeHint'), null, 'activeHint clears once the target word is found');
+  assert.equal(g.run('state.hint'), null);
+  assert.equal(g.run('state.grid.flat().every(tile => !!tile && !!tile.letter)'), true, 'board is full after refill');
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run('state.coins'), 80, 'no extra coins spent');
+});
+
+test('Hint never suggests bonus-only moves and never charges when no target path exists within the solver depth limit', () => {
+  const g = hintBoardGame(UNREACHABLE_TARGET_MATRIX, ['کتاب'], 100);
+
+  // پیش‌شرط: یک حرکت خزانه‌ی «نان» را می‌سازد، ولی «کتاب» در عمق مجاز (≤۳) ساختنی نیست
+  assert.deepEqual(g.json(`scanLetterMatrix(shiftLetterMatrix(boardLetterMatrix(), 'ROW', 2, 1, 1)).map(m => m.word)`), ['نان']);
+  assert.equal(g.run('findBestHintMove()'), null, 'no target path exists within depth 3');
+
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 100, 'no 20-coin deduction when no target path exists');
+  assert.equal(g.run('state.hint'), null, 'no hint starts (bonus-only move is never recommended)');
+  assert.equal(g.run('state.activeHint'), null);
+  const toasts = g.json('window.__toasts');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].msg, 'مسیر مستقیم پیدا نشد؛ از چینش مجدد استفاده کنید');
+  assert.deepEqual(g.json('state.grid.map(row => row.map(t => t.letter))'), UNREACHABLE_TARGET_MATRIX,
+    'board is left untouched');
+
+  // تپ‌های بعدی هم همین رفتار را دارند؛ هرگز حلقه‌ی راهنمای خزانه شکل نمی‌گیرد
+  g.run('triggerHint(); triggerHint();');
+  assert.equal(g.run('state.coins'), 100, 'still zero coins charged');
+  assert.equal(g.run('state.hint'), null, 'still no hint');
+  assert.equal(g.json('window.__toasts').length, 3, 'each tap shows the helpful toast once');
+  assert.equal(g.json('window.__toasts').every(t => t.msg === 'مسیر مستقیم پیدا نشد؛ از چینش مجدد استفاده کنید'), true);
+});
+
+test('free auto-recompute clears the hint cleanly when the board has no reachable target path', () => {
+  const g = hintBoardGame(OFF_PATH_BONUS_MATRIX, ['ساک'], 100);
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 80, 'initial hint costs 20 coins');
+  assert.notEqual(g.run('state.hint'), null);
+
+  // تخته را دستی به چیدمانی ببر که هدف در عمق مجاز ساختنی نیست ولی واژه‌ی خزانه هست
+  g.sandbox.unreachableMatrix = UNREACHABLE_TARGET_MATRIX;
+  g.run(`state.targetWords = ['کتاب']; state.foundTargets = new Set();
+    state.grid = unreachableMatrix.map((row, r) => row.map((ch, c) => createTile(ch, r, c)));
+    state.hint.needsRecompute = true;
+    finishCascade();`);
+
+  assert.equal(g.run('state.hint'), null, 'hint is cleared instead of looping on bonus words');
+  assert.equal(g.run('state.activeHint'), null);
+  assert.equal(g.run('state.coins'), 80, 'clearing a recomputed hint never charges or refunds');
+  assert.deepEqual(g.json('window.__toasts'), [], 'no misleading toast during free auto-recompute');
+});
+
+test('free off-path auto-recomputes are capped at 2 per paid hint and then the hint clears', () => {
+  const g = hintBoardGame(MULTI_STEP_HINT_MATRIX, ['کتاب'], 100);
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 80);
+  assert.equal(g.run('state.hint.freeRecomputes'), 0);
+
+  for (const expected of [1, 2]) {
+    g.run('state.hint.needsRecompute = true; finishCascade();');
+    assert.notEqual(g.run('state.hint'), null, `free recompute ${expected} keeps the hint alive`);
+    assert.equal(g.run('state.hint.freeRecomputes'), expected, 'free recompute counter increments');
+    assert.equal(g.run('state.coins'), 80, 'free recomputes never cost coins');
+    assert.equal(g.run('state.hint.needsRecompute'), false, 'recompute flag is consumed');
+  }
+
+  g.run('state.hint.needsRecompute = true; finishCascade();');
+  assert.equal(g.run('state.hint'), null, 'third off-path settle hits the hard cap and clears the hint');
+  assert.equal(g.run('state.coins'), 80, 'no extra coins ever deducted');
+  assert.equal(g.run('state.mode'), 'IDLE');
 });

@@ -1720,25 +1720,36 @@ function triggerRevealWord() {
 }
 
 /* ── ۲. راهنمای هوشمند (۲۰ سکه) ────────────────────────────────────────
- *  جست‌وجوی کاملِ «یک محور، یک خط»: هر ردیف/ستون (index: ۰..N-۱) در هر دو
- *  جهت (dir: +۱ راست/پایین، −۱ چپ/بالا) و برای ۱ تا ⌊N/۲⌋ خانه.
- *  ⌊N/۲⌋ کافی است چون لغزش k خانه در جهت مثبت با لغزش N−k در جهت منفی
- *  دقیقاً همان تخته را می‌سازد؛ پس هیچ حالتِ ممکنی از قلم نمی‌افتد.
- *
- *  رتبه‌بندی سخت‌گیرانه بر اساس ارزش بازی (نه ترتیب پیمایش):
- *    ۱) کامل‌شدن یک واژه‌ی هدفِ باقی‌مانده در همان یک حرکت
- *    ۲) بیشترشدن هم‌نشینی حروف یک واژه‌ی هدف نسبت به تخته‌ی فعلی
- *    ۳) ساختن یک واژه‌ی جایزه‌ی تازه (فقط اگر هیچ حرکتِ هدف‌محوری نباشد)
- *    ۴) بن‌بست: هیچ حرکتی سود ندارد ⇒ هزینه بازگردانده و بازچینی رایگان
- *  در تساویِ اولویت، حرکتی که عیناً پشت‌سرهم تکرار نمی‌شود مقدم است و پس از
- *  آن حرکتِ کم‌گام‌تر. (چون ⌊N/۲⌋ گام کافی است، «کم‌گام‌تر» همیشه یعنی
- *  «ساده‌تر برای بازیکن».)
+ *  جست‌وجوی چندحرکتیِ هدف‌محور (نه تک‌خطیِ صرف):
+ *    ۱) عمق ۱ — یک لغزش تک‌خطی که مستقیماً یک واژه‌ی هدفِ حل‌نشده را کامل کند.
+ *    ۲) عمق ۲ — دنباله‌ی «حرکت روی خط A ← حرکت روی خط B متمایز» که در حرکت
+ *       دوم هدف را کامل کند؛ حالت میانیِ بدون واژه‌ی جایزه و کوتاه‌ترین گام‌ها
+ *       ترجیح شدید دارند.
+ *    ۳) عمق ۳ / وارونِ دنباله‌ی برهم‌زدن — برای تخته‌های ۳لغزشی (قله‌های ۴۱+).
+ *  اگر هیچ مسیر هدف‌محوری در عمق مجاز نباشد، null برمی‌گردد؛ هرگز واژه‌ی
+ *  جایزه یا حرکتِ بی‌هدف به‌عنوان راهنما پیشنهاد نمی‌شود (حلقه‌ی بی‌پایان
+ *  خزانه از ریشه غیرممکن است). جست‌وجو قطعی و کران‌دار است تا UI قفل نکند.
  * ────────────────────────────────────────────────────────────────────── */
 const HINT_COST = 20;
+const HINT_MAX_FREE_RECOMPUTES = 2;       // سقف بازمحاسبه‌ی رایگان به‌ازای هر راهنمای پولی
+const HINT_DEPTH3_NODE_BUDGET = 4000;     // سقف ارزیابی نامزدها در عمق ۳ (قطعی)
+const HINT_DEPTH3_STATE_BUDGET = 1600;    // سقف وضعیت‌های دوحرکتیِ بررسی‌شده در عمق ۳
 
 // آخرین حرکتِ راهنما: تکرارِ عین همان حرکت پشت‌سرهم کم‌ارزش می‌شود
 // (level/nonce هم ثبت می‌شوند تا حافظه به مرحله‌ی بعد سرایت نکند)
 let lastHintMove = null;
+// تازه‌ترین دنباله‌ی برهم‌زدنِ تخته‌ی مرحله (برای وارون‌سازی سریع در عمق ۳)
+let lastBoardScramble = null;
+
+function rememberBoardScramble(levelNum, nonce, moves) {
+  lastBoardScramble = {
+    level: levelNum,
+    nonce: nonce || 0,
+    moves: Array.isArray(moves)
+      ? moves.map(m => ({ axis: m.axis, index: m.index, steps: m.steps }))
+      : []
+  };
+}
 
 // حروف تخته به‌صورت ماتریس خام (همان چیزی که اسکنر بازی می‌خواند)
 function boardLetterMatrix() {
@@ -1770,102 +1781,330 @@ function shiftLetterMatrix(base, axis, index, dir, steps) {
   return out;
 }
 
-// هم‌نشینی حروف یک واژه‌ی هدف در بهترین جای‌گیریِ پیوسته‌ی تخته:
-// hits = تعداد حروفِ منطبق، run = بلندترین زنجیره‌ی پیوسته.
-// ردیف‌ها راست‌به‌چپ خوانده می‌شوند و ستون‌ها بالا‌به‌پایین — دقیقاً مثل اسکنر.
-function bestTargetAlignment(matrix, word) {
-  const N = matrix.length;
-  const len = word.length;
-  const result = { hits: 0, run: 0 };
-  if (!N || len > N) return result;
+// ── کمکی‌های جست‌وجوی چندحرکتیِ راهنما ──────────────────────────────────
+// ماتریس حروف را به رشته‌های خطی (ردیف راست‌به‌چپ، ستون بالا‌به‌پایین) تبدیل
+// می‌کند؛ همان جهتی که اسکنر بازی می‌خواند.
+function hintMatrixKey(matrix) {
+  let key = '';
+  for (let r = 0; r < matrix.length; r++) key += matrix[r].join('') + '|';
+  return key;
+}
 
-  const consider = line => {
-    for (let start = 0; start + len <= line.length; start++) {
-      let hits = 0;
-      let run = 0;
-      let best = 0;
-      for (let k = 0; k < len; k++) {
-        if (line[start + k] === word[k]) {
-          hits++;
-          run++;
-          if (run > best) best = run;
-        } else {
-          run = 0;
+// آیا واژه دقیقاً به‌صورت پیوسته در یکی از ردیف‌ها/ستون‌ها دیده می‌شود؟
+function letterMatrixHasWord(matrix, word) {
+  const N = matrix.length;
+  const L = word.length;
+  if (!N || !L || L > N) return false;
+
+  for (let r = 0; r < N; r++) {
+    const row = matrix[r];
+    for (let s = 0; s + L <= N; s++) {
+      let ok = true;
+      for (let k = 0; k < L; k++) {
+        if (row[N - 1 - s - k] !== word[k]) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+  }
+  for (let c = 0; c < N; c++) {
+    for (let s = 0; s + L <= N; s++) {
+      let ok = true;
+      for (let k = 0; k < L; k++) {
+        if (matrix[s + k][c] !== word[k]) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+
+// همه‌ی حرکت‌های تک‌خطیِ کانونیک (کوتاه‌ترین گام علامت‌دار):
+// برای N زوج، چرخش N/۲ در هر دو جهت جداگانه می‌آید تا حالت میانیِ تمیزتر
+// بتواند انتخاب شود؛ برای بقیه فقط کوتاه‌ترین نمایش نگه داشته می‌شود.
+function hintCanonicalMoves(N) {
+  const moves = [];
+  const maxSteps = Math.max(1, Math.floor(N / 2));
+  ['ROW', 'COL'].forEach(axis => {
+    for (let index = 0; index < N; index++) {
+      for (const dir of [1, -1]) {
+        for (let steps = 1; steps <= maxSteps; steps++) {
+          moves.push({ axis, index, dir, steps, delta: dir * steps });
         }
       }
-      if (hits > result.hits) result.hits = hits;
-      if (best > result.run) result.run = best;
+    }
+  });
+  return moves;
+}
+
+// کوتاه‌ترین دلتای علامت‌دار معادل یک جابجایی خام روی حلقه‌ی Nتایی
+function canonicalHintDelta(rawDelta, N) {
+  const d = ((rawDelta % N) + N) % N;
+  if (!d) return 0;
+  const neg = d - N;
+  if (Math.abs(neg) < d) return neg;
+  if (Math.abs(neg) > d) return d;
+  return rawDelta < 0 ? neg : d;   // نیم‌دور روی N زوج: علامت خام حفظ می‌شود
+}
+
+// وضعیت رشته‌ای تخته برای پیمایش سریعِ عمق ۲ و ۳ (بدون کپی ماتریس در هر گره)
+function buildHintLines(matrix) {
+  const N = matrix.length;
+  const rows = new Array(N);
+  const cols = new Array(N);
+  const rowDbl = new Array(N);
+  const colDbl = new Array(N);
+  for (let r = 0; r < N; r++) {
+    let s = '';
+    for (let c = N - 1; c >= 0; c--) s += matrix[r][c];
+    rows[r] = s;
+    rowDbl[r] = s + s;
+  }
+  for (let c = 0; c < N; c++) {
+    let s = '';
+    for (let r = 0; r < N; r++) s += matrix[r][c];
+    cols[c] = s;
+    colDbl[c] = s + s;
+  }
+  return { rows, cols, rowDbl, colDbl };
+}
+
+function cloneHintLines(lines) {
+  return {
+    rows: lines.rows.slice(),
+    cols: lines.cols.slice(),
+    rowDbl: lines.rowDbl.slice(),
+    colDbl: lines.colDbl.slice()
+  };
+}
+
+// اعمال یک حرکت روی وضعیت رشته‌ای (ردیف‌ها راست‌به‌چپ، ستون‌ها بالا‌به‌پایین)
+function applyHintMoveToLines(lines, N, move) {
+  const k = ((move.delta % N) + N) % N;
+  if (!k) return;
+  if (move.axis === 'ROW') {
+    const r = move.index;
+    const S = lines.rows[r];
+    const S2 = S.slice(k) + S.slice(0, k);
+    lines.rows[r] = S2;
+    lines.rowDbl[r] = S2 + S2;
+    for (let c = 0; c < N; c++) {
+      const ch = S2[N - 1 - c];
+      const C = lines.cols[c];
+      const C2 = C.slice(0, r) + ch + C.slice(r + 1);
+      lines.cols[c] = C2;
+      lines.colDbl[c] = C2 + C2;
+    }
+  } else {
+    const c = move.index;
+    const S = lines.cols[c];
+    const S2 = S.slice(N - k) + S.slice(0, N - k);
+    lines.cols[c] = S2;
+    lines.colDbl[c] = S2 + S2;
+    const idx = N - 1 - c;
+    for (let r = 0; r < N; r++) {
+      const ch = S2[r];
+      const R = lines.rows[r];
+      const R2 = R.slice(0, idx) + ch + R.slice(idx + 1);
+      lines.rows[r] = R2;
+      lines.rowDbl[r] = R2 + R2;
+    }
+  }
+}
+
+function hintLinesContainWord(lines, N, word) {
+  for (let r = 0; r < N; r++) if (lines.rows[r].indexOf(word) !== -1) return true;
+  for (let c = 0; c < N; c++) if (lines.cols[c].indexOf(word) !== -1) return true;
+  return false;
+}
+
+// آیا با یک حرکت تک‌خطی از این وضعیت می‌توان واژه را ساخت؟ (بررسی سریع و
+// بدون ساخت حرکت‌ها؛ برای هرس گره‌های بی‌فایده‌ی عمق ۲/۳)
+function hintLinesCanCompleteWord(lines, N, word) {
+  const L = word.length;
+  if (!N || L > N) return false;
+
+  // ۱) همان خط: واژه در رشته‌ی حلقوی خط وجود دارد ⇒ چرخشی آن را می‌سازد
+  for (let r = 0; r < N; r++) {
+    if (lines.rowDbl[r].indexOf(word) !== -1) return true;
+  }
+  for (let c = 0; c < N; c++) {
+    if (lines.colDbl[c].indexOf(word) !== -1) return true;
+  }
+
+  // ۲) خط عمود: فقط یک خانه (تقاطع) عوض می‌شود؛ پس همه‌ی حروف جز یکی
+  // باید همین حالا منطبق باشند و حرف لازم در خط عمود موجود باشد.
+  for (let r = 0; r < N; r++) {
+    const S = lines.rows[r];
+    for (let s = 0; s + L <= N; s++) {
+      let mismatch = -1;
+      let bad = false;
+      for (let k = 0; k < L; k++) {
+        if (S[s + k] !== word[k]) {
+          if (mismatch !== -1) { bad = true; break; }
+          mismatch = k;
+        }
+      }
+      if (bad || mismatch === -1) continue;
+      const c = N - 1 - (s + mismatch);
+      const need = word[mismatch];
+      const C = lines.cols[c];
+      for (let r2 = 0; r2 < N; r2++) {
+        if (r2 !== r && C[r2] === need) return true;
+      }
+    }
+  }
+  for (let c = 0; c < N; c++) {
+    const S = lines.cols[c];
+    for (let s = 0; s + L <= N; s++) {
+      let mismatch = -1;
+      let bad = false;
+      for (let k = 0; k < L; k++) {
+        if (S[s + k] !== word[k]) {
+          if (mismatch !== -1) { bad = true; break; }
+          mismatch = k;
+        }
+      }
+      if (bad || mismatch === -1) continue;
+      const r = s + mismatch;
+      const need = word[mismatch];
+      const R = lines.rows[r];
+      for (let c2 = 0; c2 < N; c2++) {
+        if (c2 !== c && R[N - 1 - c2] === need) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function hintLinesToMatrix(lines, N) {
+  const matrix = new Array(N);
+  for (let r = 0; r < N; r++) {
+    const S = lines.rows[r];
+    const row = new Array(N);
+    for (let k = 0; k < N; k++) row[N - 1 - k] = S[k];
+    matrix[r] = row;
+  }
+  return matrix;
+}
+
+// همه‌ی حرکت‌های تک‌خطی که واژه را روی ماتریس می‌سازند (روی هر خط، هر دو
+// حالت «همان خط» و «تقاطع با خط عمود»). خروجی کانونیک و یکتاست.
+function findTargetCompletingMoves(matrix, word) {
+  const N = matrix.length;
+  const L = word.length;
+  const moves = [];
+  if (!N || L > N) return moves;
+  const seen = new Set();
+
+  const addMove = (axis, index, rawDelta) => {
+    const d = ((rawDelta % N) + N) % N;
+    if (!d) return;
+    const neg = d - N;
+    const reps = Math.abs(neg) < d ? [neg] : (Math.abs(neg) > d ? [d] : [d, neg]);
+    for (const delta of reps) {
+      const key = `${axis}|${index}|${delta}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      moves.push({ axis, index, delta, dir: delta > 0 ? 1 : -1, steps: Math.abs(delta) });
     }
   };
 
-  for (let r = 0; r < N; r++) consider(matrix[r].slice().reverse());
-  for (let c = 0; c < N; c++) {
-    const line = [];
-    for (let r = 0; r < N; r++) line.push(matrix[r][c]);
-    consider(line);
-  }
-  return result;
-}
-
-// ارزش یک لغزشِ نامزد: نخست واژه‌ی هدف، بعد پیشرفتِ هدف، بعد واژه‌ی جایزه
-function rateHintShift(baseWords, unsolved, baseAlign, matrix) {
-  const matches = scanLetterMatrix(matrix);
-  const fresh = matches.filter(match => !baseWords.has(normalizeWord(match.word)));
-
-  // اولویت ۱ — همان یک حرکت، یک واژه‌ی هدفِ باقی‌مانده را کامل می‌کند
-  const solved = fresh.filter(match => unsolved.indexOf(match.word) !== -1);
-  if (solved.length) {
-    const best = solved.reduce((a, b) => (b.length > a.length ? b : a), solved[0]);
-    return { tier: 3, value: solved.length * 100 + best.length, word: best.word, cells: best.cells };
-  }
-
-  // اولویت ۲ — هم‌نشینی واژه‌ی هدف بیشتر می‌شود: هم تعداد حروفِ جور‌شده و هم
-  // طول زنجیره‌ی پیوسته‌ی درست پیشرفت‌اند (حتی اگر فقط زنجیره بلندتر شده باشد)
-  let gainedHits = 0;
-  let gainedRun = 0;
-  let improved = 0;
-  let beforeHitsTotal = 0;
-  let beforeRunTotal = 0;
-  let afterHitsTotal = 0;
-  let afterRunTotal = 0;
-  unsolved.forEach(word => {
-    const before = baseAlign.get(word) || { hits: 0, run: 0 };
-    const after = bestTargetAlignment(matrix, word);
-    beforeHitsTotal += before.hits;
-    beforeRunTotal += before.run;
-    afterHitsTotal += after.hits;
-    afterRunTotal += after.run;
-    const dHits = after.hits - before.hits;
-    const dRun = after.run - before.run;
-    if (dHits > 0 || dRun > 0) {
-      improved++;
-      gainedHits += Math.max(0, dHits);
-      gainedRun += Math.max(0, dRun);
+  // حالت الف — واژه روی همان خطِ لغزش ساخته می‌شود
+  ['ROW', 'COL'].forEach(axis => {
+    for (let index = 0; index < N; index++) {
+      const S = new Array(N);
+      if (axis === 'ROW') for (let k = 0; k < N; k++) S[k] = matrix[index][N - 1 - k];
+      else for (let k = 0; k < N; k++) S[k] = matrix[k][index];
+      for (let p = 0; p < N; p++) {
+        let ok = true;
+        for (let k = 0; k < L; k++) {
+          if (S[(p + k) % N] !== word[k]) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (let s = 0; s + L <= N; s++) {
+          addMove(axis, index, axis === 'ROW' ? p - s : s - p);
+        }
+      }
     }
   });
-  if (gainedHits > 0 || gainedRun > 0) {
-    return { tier: 2, value: gainedHits * 100 + gainedRun * 10 + improved, word: '', cells: [] };
+
+  // حالت ب — واژه روی خط عمود است و لغزش فقط خانه‌ی تقاطع را عوض می‌کند
+  for (let r = 0; r < N; r++) {
+    for (let s = 0; s + L <= N; s++) {
+      for (let k = 0; k < L; k++) {
+        const c = N - 1 - s - k;
+        let ok = true;
+        for (let j = 0; j < L; j++) {
+          if (j === k) continue;
+          if (matrix[r][N - 1 - s - j] !== word[j]) { ok = false; break; }
+        }
+        if (!ok) continue;
+        const need = word[k];
+        if (matrix[r][c] === need) continue;
+        for (let rOld = 0; rOld < N; rOld++) {
+          if (rOld !== r && matrix[rOld][c] === need) addMove('COL', c, r - rOld);
+        }
+      }
+    }
+  }
+  for (let c = 0; c < N; c++) {
+    for (let s = 0; s + L <= N; s++) {
+      for (let k = 0; k < L; k++) {
+        const r = s + k;
+        let ok = true;
+        for (let j = 0; j < L; j++) {
+          if (j === k) continue;
+          if (matrix[s + j][c] !== word[j]) { ok = false; break; }
+        }
+        if (!ok) continue;
+        const need = word[k];
+        if (matrix[r][c] === need) continue;
+        for (let cOld = 0; cOld < N; cOld++) {
+          if (cOld !== c && matrix[r][cOld] === need) addMove('ROW', r, c - cOld);
+        }
+      }
+    }
   }
 
-  // اولویت ۳ — واژه‌ی جایزه‌ی تازه (تنها وقتی هیچ حرکتِ هدف‌محوری نیست)
-  const bonus = fresh.filter(match =>
-    !isTargetStageWord(match.word) &&
-    !state.claimedWords.has(normalizeWord(match.word)));
-  if (bonus.length) {
-    const best = bonus.reduce((a, b) => (b.length > a.length ? b : a), bonus[0]);
-    return { tier: 1, value: bonus.length * 100 + best.length, word: best.word, cells: best.cells };
-  }
+  return moves;
+}
 
-  // آخرین چاره — هیچ حل تک‌حرکتی و هیچ پیشرفت هم‌نشینیِ آشکاری نیست، ولی
-  // واژه‌ی هدفِ حل‌نشده هست: به‌جای اعلام بن‌بستِ کاذب، لغزشی برگردد که
-  // هم‌نشینی هدف را بیشترین (کمترین افت) تغییر می‌دهد
-  if (unsolved.length) {
-    const netHits = afterHitsTotal - beforeHitsTotal;
-    const netRun = afterRunTotal - beforeRunTotal;
-    return { tier: 1, value: -1000 + netHits * 100 + netRun * 10, word: '', cells: [] };
+// حرکت‌های کامل‌کننده‌ی همه‌ی هدف‌های حل‌نشده از یک وضعیت رشته‌ای
+function collectHintTargetMoves(lines, N, unsolved) {
+  const out = new Map();
+  for (let i = 0; i < unsolved.length; i++) {
+    const word = unsolved[i];
+    if (hintLinesContainWord(lines, N, word)) continue;
+    if (!hintLinesCanCompleteWord(lines, N, word)) continue;
+    const matrix = hintLinesToMatrix(lines, N);
+    const moves = findTargetCompletingMoves(matrix, word);
+    for (let j = 0; j < moves.length; j++) {
+      const mv = moves[j];
+      const key = `${mv.axis}|${mv.index}|${mv.delta}`;
+      let entry = out.get(key);
+      if (!entry) {
+        entry = { axis: mv.axis, index: mv.index, delta: mv.delta, dir: mv.dir, steps: mv.steps, words: [] };
+        out.set(key, entry);
+      }
+      if (entry.words.indexOf(word) === -1) entry.words.push(word);
+    }
   }
+  return out;
+}
 
-  return { tier: 0, value: 0, word: '', cells: [] };
+// اعمال یک حرکت/یک نقشه‌ی کامل روی ماتریس خام
+function applyHintMoveToMatrix(matrix, move) {
+  return shiftLetterMatrix(matrix, move.axis, move.index, move.delta > 0 ? 1 : -1, Math.abs(move.delta));
+}
+
+function applyHintPlan(base, plan) {
+  let matrix = base;
+  for (let i = 0; i < plan.length; i++) matrix = applyHintMoveToMatrix(matrix, plan[i]);
+  return matrix;
+}
+
+function hintPlanKey(plan) {
+  return plan.map(step => `${step.axis}${step.index}:${step.delta}`).join('>');
 }
 
 // حافظه‌ی ضدتکرار فقط تا وقتی همان مرحله/همان چیدمان روی تخته است معتبر می‌ماند
@@ -1875,88 +2114,365 @@ function hintMemoryIsLive() {
     lastHintMove.nonce === state.boardNonce;
 }
 
-// بهترین لغزش یک‌محوری روی تخته‌ی فعلی (null ⇒ بن‌بست کامل)
+function hintPlanRepeatsLast(plan) {
+  if (!hintMemoryIsLive() || !lastHintMove) return false;
+  if (lastHintMove.planKey) return lastHintMove.planKey === hintPlanKey(plan);
+  const first = plan[0];
+  return lastHintMove.axis === first.axis &&
+    lastHintMove.index === first.index &&
+    lastHintMove.dir === (first.delta > 0 ? 1 : -1);
+}
+
+// فقط هدف‌هایی که حروفشان (با شمارش) روی تخته موجود است؛ جابجایی حلقوی
+// مجموعه‌ی حروف را عوض نمی‌کند، پس هدفِ ناموجود در هیچ عمقی ساختنی نیست.
+function filterReachableHintTargets(base, unsolved) {
+  const have = {};
+  for (let r = 0; r < base.length; r++) {
+    for (let c = 0; c < base[r].length; c++) {
+      const ch = base[r][c];
+      have[ch] = (have[ch] || 0) + 1;
+    }
+  }
+  return unsolved.filter(word => {
+    const need = {};
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i];
+      need[ch] = (need[ch] || 0) + 1;
+    }
+    return Object.keys(need).every(ch => (have[ch] || 0) >= need[ch]);
+  });
+}
+
+function makeHintPlanCandidate(plan, words, opts) {
+  let bestWord = words[0] || '';
+  for (let i = 1; i < words.length; i++) {
+    if (words[i].length > bestWord.length) bestWord = words[i];
+  }
+  const first = plan[0];
+  const totalSteps = plan.reduce((sum, step) => sum + Math.abs(step.delta), 0);
+  return {
+    plan: plan.map(step => ({ axis: step.axis, index: step.index, delta: step.delta })),
+    axis: first.axis,
+    index: first.index,
+    dir: first.delta > 0 ? 1 : -1,
+    steps: Math.abs(first.delta),
+    shift: first.delta,
+    word: bestWord,
+    targetWord: bestWord,
+    cells: [],
+    words: words.slice(),
+    solvedCount: words.length,
+    targetLength: bestWord.length,
+    totalSteps,
+    intermediateBonus: opts.intermediateBonus || 0,
+    dirty: opts.dirty != null ? opts.dirty : ((opts.intermediateBonus || 0) > 0 ? 1 : 0),
+    repeated: hintPlanRepeatsLast(plan) ? 1 : 0,
+    depth: opts.depth,
+    order: opts.order || 0,
+    tier: 3
+  };
+}
+
+// خانه‌های واژه‌ی هدفِ برنده را روی تخته‌ی نهاییِ نقشه پر می‌کند
+function finalizeHintCandidate(candidate, base) {
+  const finalMatrix = applyHintPlan(base, candidate.plan);
+  const matches = scanLetterMatrix(finalMatrix);
+  let match = matches.find(m => m.word === candidate.targetWord);
+  if (!match) {
+    for (const word of candidate.words || []) {
+      match = matches.find(m => m.word === word);
+      if (match) {
+        candidate.targetWord = word;
+        candidate.word = word;
+        break;
+      }
+    }
+  }
+  candidate.cells = match ? match.cells : [];
+  return candidate;
+}
+
+// شمارش واژه‌های خزانه‌ی تازه‌ی قابل پاداش در یک ماتریس (بدون واژه‌های هدف/Claim‌شده
+// و بدون واژه‌هایی که از قبل روی تخته‌ی مبنا بوده‌اند)
+function countHintIntermediateBonuses(matrix, baseWords) {
+  return scanLetterMatrix(matrix).reduce((count, match) => {
+    const norm = normalizeWord(match.word);
+    if (baseWords && baseWords.has(norm)) return count;
+    if (isTargetStageWord(match.word)) return count;
+    if (state.claimedWords && state.claimedWords.has(norm)) return count;
+    if (state.scoredSignatures && state.scoredSignatures.has(matchSignature(match))) return count;
+    return count + 1;
+  }, 0);
+}
+
+function hintBonusCounter(baseWords) {
+  const cache = new Map();
+  return matrix => {
+    const key = hintMatrixKey(matrix);
+    if (cache.has(key)) return cache.get(key);
+    const count = countHintIntermediateBonuses(matrix, baseWords);
+    cache.set(key, count);
+    return count;
+  };
+}
+
+// وارونِ تازه‌ترین دنباله‌ی برهم‌زدن (مرحله/پرشدن مجدد) اگر با ≤۳ حرکت به
+// یک واژه‌ی هدف برسد؛ سریع و بدون جست‌وجوی سنگین برای تخته‌های ۳لغزشی.
+function findTrackedInverseHintPlan(base, unsolved, bonusFor) {
+  const N = gridSize;
+  const sequences = [];
+  if (Array.isArray(lastRefillScrambleMoves) && lastRefillScrambleMoves.length) {
+    sequences.push(lastRefillScrambleMoves);
+  }
+  if (lastBoardScramble && Array.isArray(lastBoardScramble.moves) && lastBoardScramble.moves.length) {
+    sequences.push(lastBoardScramble.moves);
+  }
+  if (!sequences.length) return null;
+
+  let best = null;
+  for (const seq of sequences) {
+    const maxK = Math.min(3, seq.length);
+    for (let k = 1; k <= maxK; k++) {
+      const plan = [];
+      for (let i = seq.length - 1; i >= seq.length - k; i--) {
+        const m = seq[i];
+        const delta = canonicalHintDelta(-m.steps, N);
+        if (!delta) continue;
+        plan.push({ axis: m.axis, index: m.index, delta });
+      }
+      if (!plan.length) continue;
+
+      let prefix = base;
+      let intermediateBonus = 0;
+      for (let s = 0; s < plan.length; s++) {
+        prefix = applyHintMoveToMatrix(prefix, plan[s]);
+        if (s < plan.length - 1) intermediateBonus += bonusFor(prefix);
+      }
+      const words = unsolved.filter(word => letterMatrixHasWord(prefix, word));
+      if (!words.length) continue;
+
+      const candidate = makeHintPlanCandidate(plan, words, {
+        depth: plan.length,
+        intermediateBonus,
+        dirty: intermediateBonus > 0 ? 1 : 0,
+        order: k
+      });
+      if (!best ||
+          candidate.dirty < best.dirty ||
+          (candidate.dirty === best.dirty && candidate.totalSteps < best.totalSteps) ||
+          (candidate.dirty === best.dirty && candidate.totalSteps === best.totalSteps && candidate.order < best.order)) {
+        best = candidate;
+      }
+    }
+  }
+  return best;
+}
+
+// جست‌وجوی کران‌دار عمق ۳: برای هر جفت حرکت روی خطوط متمایز، فقط وضعیت‌هایی
+// بررسی می‌شوند که «یک حرکت» تا ساخت یک هدف فاصله دارند (تولید نامزد مستقیم).
+// بودجه‌ی گره قطعی است تا روی گوشی میان‌رده هرگز UI را قفل نکند.
+function findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, bonusFor) {
+  const N = gridSize;
+  const results = [];
+  let evaluations = 0;
+  let statesChecked = 0;
+
+  outer:
+  for (let i1 = 0; i1 < moves.length; i1++) {
+    const m1 = moves[i1];
+    const lines1 = cloneHintLines(baseLines);
+    applyHintMoveToLines(lines1, N, m1);
+    let mid1 = null;
+    let bonus1 = 0;
+
+    for (let i2 = 0; i2 < moves.length; i2++) {
+      const m2 = moves[i2];
+      if (m2.axis === m1.axis && m2.index === m1.index) continue;
+
+      statesChecked++;
+      if (statesChecked > HINT_DEPTH3_STATE_BUDGET) break outer;
+
+      const lines2 = cloneHintLines(lines1);
+      applyHintMoveToLines(lines2, N, m2);
+
+      let feasible = false;
+      for (let w = 0; w < unsolved.length; w++) {
+        if (hintLinesCanCompleteWord(lines2, N, unsolved[w])) { feasible = true; break; }
+      }
+      if (!feasible) continue;
+
+      const candMap = collectHintTargetMoves(lines2, N, unsolved);
+      if (!candMap.size) continue;
+
+      if (mid1 === null) {
+        mid1 = hintLinesToMatrix(lines1, N);
+        bonus1 = bonusFor(mid1);
+      }
+      const mid2 = hintLinesToMatrix(lines2, N);
+      const bonus2 = bonusFor(mid2);
+      const dirty = (bonus1 > 0 || bonus2 > 0) ? 1 : 0;
+
+      for (const m3 of candMap.values()) {
+        if (m3.axis === m2.axis && m3.index === m2.index) continue;
+        evaluations++;
+        if (evaluations > HINT_DEPTH3_NODE_BUDGET) break outer;
+
+        const finalMatrix = applyHintMoveToMatrix(mid2, m3);
+        const words = m3.words.filter(word => letterMatrixHasWord(finalMatrix, word));
+        if (!words.length) continue;
+
+        results.push(makeHintPlanCandidate(
+          [
+            { axis: m1.axis, index: m1.index, delta: m1.delta },
+            { axis: m2.axis, index: m2.index, delta: m2.delta },
+            { axis: m3.axis, index: m3.index, delta: m3.delta }
+          ],
+          words,
+          {
+            depth: 3,
+            intermediateBonus: bonus1 + bonus2,
+            dirty,
+            order: i1 * moves.length * moves.length +
+              i2 * moves.length +
+              (moveOrder.get(`${m3.axis}|${m3.index}|${m3.delta}`) || 0)
+          }
+        ));
+      }
+    }
+  }
+
+  if (!results.length) return null;
+  results.sort((a, b) =>
+    a.dirty - b.dirty ||
+    b.solvedCount - a.solvedCount ||
+    b.targetLength - a.targetLength ||
+    a.totalSteps - b.totalSteps ||
+    a.intermediateBonus - b.intermediateBonus ||
+    a.repeated - b.repeated ||
+    a.order - b.order
+  );
+  return results[0];
+}
+
+// بهترین نقشه‌ی راهنما روی تخته‌ی فعلی:
+//   ۱) تک‌حرکتی که یک هدفِ حل‌نشده را کامل می‌کند
+//   ۲) دوحرکتی (خط A ← خط B متمایز) که در حرکت دوم هدف را کامل می‌کند؛
+//      ترجیح شدید برای حالت میانیِ بدون واژه‌ی جایزه و کوتاه‌ترین گام‌ها
+//   ۳) وارونِ دنباله‌ی برهم‌زدن یا جست‌وجوی کران‌دار سه‌حرکتی برای تخته‌های ۳لغزشی
+// اگر هیچ مسیر هدف‌محوری در عمق مجاز نباشد null برمی‌گردد (هرگز واژه‌ی جایزه
+// به‌عنوان راهنما پیشنهاد نمی‌شود).
 function findBestHintMove() {
   const N = gridSize;
   if (!N || !state.grid || !state.grid.length) return null;
 
   const base = boardLetterMatrix();
+  const unsolvedAll = (state.targetWords || []).filter(word => !state.foundTargets.has(word));
+  if (!unsolvedAll.length) return null;
+
+  // هدف‌های ازپیش‌آماده روی تخته «کامل‌شده با حرکت» نیستند و هدف‌های با حروف
+  // ناموجود روی تخته در هیچ عمقی ساختنی نیستند.
+  const unsolved = filterReachableHintTargets(base, unsolvedAll)
+    .filter(word => !letterMatrixHasWord(base, word));
+  if (!unsolved.length) return null;
+
   const baseWords = new Set(scanLetterMatrix(base).map(match => normalizeWord(match.word)));
-  const unsolved = state.targetWords.filter(word => !state.foundTargets.has(word));
-  const baseAlign = new Map();
-  unsolved.forEach(word => baseAlign.set(word, bestTargetAlignment(base, word)));
+  const bonusFor = hintBonusCounter(baseWords);
+  const moves = hintCanonicalMoves(N);
+  const moveOrder = new Map();
+  moves.forEach((move, i) => moveOrder.set(`${move.axis}|${move.index}|${move.delta}`, i));
+  const baseLines = buildHintLines(base);
 
-  const maxSteps = Math.max(1, Math.floor(N / 2));
-  const memoryLive = hintMemoryIsLive();
-  const candidates = [];
+  // ── عمق ۱: یک لغزش تک‌خطی که مستقیماً یک هدف را کامل می‌کند ──
+  const d1Map = collectHintTargetMoves(baseLines, N, unsolved);
+  if (d1Map.size) {
+    const d1 = [];
+    for (const mv of d1Map.values()) {
+      const finalMatrix = applyHintMoveToMatrix(base, mv);
+      const words = mv.words.filter(word => letterMatrixHasWord(finalMatrix, word));
+      if (!words.length) continue;
+      let intermediateBonus = 0;
+      if (mv.steps > 1) {
+        const unit = shiftLetterMatrix(base, mv.axis, mv.index, mv.dir, 1);
+        intermediateBonus = bonusFor(unit);
+      }
+      d1.push(makeHintPlanCandidate(
+        [{ axis: mv.axis, index: mv.index, delta: mv.delta }],
+        words,
+        {
+          depth: 1,
+          intermediateBonus,
+          dirty: intermediateBonus > 0 ? 1 : 0,
+          order: moveOrder.get(`${mv.axis}|${mv.index}|${mv.delta}`) || 0
+        }
+      ));
+    }
+    if (d1.length) {
+      d1.sort((a, b) =>
+        b.solvedCount - a.solvedCount ||
+        b.targetLength - a.targetLength ||
+        a.repeated - b.repeated ||
+        a.intermediateBonus - b.intermediateBonus ||
+        a.totalSteps - b.totalSteps ||
+        a.order - b.order
+      );
+      return finalizeHintCandidate(d1[0], base);
+    }
+  }
 
-  ['ROW', 'COL'].forEach(axis => {
-    for (let index = 0; index < N; index++) {
-      for (const dir of [1, -1]) {
-        for (let steps = 1; steps <= maxSteps; steps++) {
-          const matrix = shiftLetterMatrix(base, axis, index, dir, steps);
-          const rated = rateHintShift(baseWords, unsolved, baseAlign, matrix);
-          if (!rated.tier) continue;
-          const repeated = memoryLive &&
-            lastHintMove.axis === axis &&
-            lastHintMove.index === index &&
-            lastHintMove.dir === dir;
-          // برای لغزش ۲گامی (مثل ±۲ روی ۴×۴ که مقصد یکسانی دارد) جهتی ارجح است
-          // که حالت میانیِ پس از گام اول واژه‌ی خزانه‌ی تازه‌ای نسازد؛ اگر هر دو
-          // جهت خزانه داشتند، ترتیب معمول حفظ می‌شود (Rule #1 محافظت می‌کند).
-          const intermediateBonus = steps === 2
-            ? countHintIntermediateBonuses(shiftLetterMatrix(base, axis, index, dir, 1))
-            : 0;
-          candidates.push({
-            axis,
-            index,
-            dir,
-            steps,
-            shift: dir * steps,
-            tier: rated.tier,
-            value: rated.value,
-            repeated,
-            intermediateBonus,
-            word: rated.word,
-            cells: rated.cells
-          });
+  // ── عمق ۲: حرکت اول روی خط A، حرکت دوم روی خط B متمایز ──
+  {
+    const d2 = [];
+    const lines1 = cloneHintLines(baseLines);
+    for (let i1 = 0; i1 < moves.length; i1++) {
+      const m1 = moves[i1];
+      applyHintMoveToLines(lines1, N, m1);
+      const candMap = collectHintTargetMoves(lines1, N, unsolved);
+      if (candMap.size) {
+        const mid1 = hintLinesToMatrix(lines1, N);
+        let bonus1 = null;
+        for (const m2 of candMap.values()) {
+          if (m2.axis === m1.axis && m2.index === m1.index) continue;
+          const finalMatrix = applyHintMoveToMatrix(mid1, m2);
+          const words = m2.words.filter(word => letterMatrixHasWord(finalMatrix, word));
+          if (!words.length) continue;
+          if (bonus1 === null) bonus1 = bonusFor(mid1);
+          d2.push(makeHintPlanCandidate(
+            [
+              { axis: m1.axis, index: m1.index, delta: m1.delta },
+              { axis: m2.axis, index: m2.index, delta: m2.delta }
+            ],
+            words,
+            {
+              depth: 2,
+              intermediateBonus: bonus1,
+              dirty: bonus1 > 0 ? 1 : 0,
+              order: i1 * moves.length + (moveOrder.get(`${m2.axis}|${m2.index}|${m2.delta}`) || 0)
+            }
+          ));
         }
       }
+      applyHintMoveToLines(lines1, N, { axis: m1.axis, index: m1.index, delta: -m1.delta });
     }
-  });
+    if (d2.length) {
+      d2.sort((a, b) =>
+        a.dirty - b.dirty ||
+        b.solvedCount - a.solvedCount ||
+        b.targetLength - a.targetLength ||
+        a.totalSteps - b.totalSteps ||
+        a.intermediateBonus - b.intermediateBonus ||
+        a.repeated - b.repeated ||
+        a.order - b.order
+      );
+      return finalizeHintCandidate(d2[0], base);
+    }
+  }
 
-  if (!candidates.length) return null;
+  // ── عمق ۳ / وارونِ برهم‌زدن ردیابی‌شده ──
+  const tracked = findTrackedInverseHintPlan(base, unsolved, bonusFor);
+  if (tracked) return finalizeHintCandidate(tracked, base);
 
-  candidates.sort((a, b) =>
-    b.tier - a.tier ||                 // ارزش بازی
-    (a.repeated ? 1 : 0) - (b.repeated ? 1 : 0) ||   // تکرار پشت‌سرهم، تا جایگزین هست
-    b.value - a.value ||               // کیفیت همان اولویت
-    (a.intermediateBonus || 0) - (b.intermediateBonus || 0) || // گام میانی تمیزتر برای ۲گامی
-    a.steps - b.steps ||               // کم‌گام‌تر
-    a.index - b.index                  // قطعیتِ پایدار
-  );
-
-  const best = candidates[0];
-  return {
-    axis: best.axis,
-    index: best.index,
-    dir: best.dir,
-    steps: best.steps,
-    shift: best.shift,
-    tier: best.tier,
-    word: best.word,
-    cells: best.cells
-  };
-}
-
-// شمارش واژه‌های خزانه‌ی تازه‌ی قابل پاداش در یک ماتریس (بدون واژه‌های هدف/Claim‌شده)
-function countHintIntermediateBonuses(matrix) {
-  return scanLetterMatrix(matrix).reduce((count, match) => {
-    if (isTargetStageWord(match.word)) return count;
-    if (state.claimedWords && state.claimedWords.has(normalizeWord(match.word))) return count;
-    if (state.scoredSignatures && state.scoredSignatures.has(matchSignature(match))) return count;
-    return count + 1;
-  }, 0);
+  const depth3 = findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, bonusFor);
+  return depth3 ? finalizeHintCandidate(depth3, base) : null;
 }
 
 function activeHintDirection(hint) {
@@ -1975,6 +2491,33 @@ function setActiveHintRemaining(hint, left) {
   const safeLeft = Math.max(0, Math.round(left));
   hint.remaining = safeLeft;
   hint.remainingSteps = safeLeft;
+}
+
+// گام فعلیِ نقشه (برای سازگاری با شکل قدیمیِ بدون plan هم کار می‌کند)
+function activeHintCurrentStep(hint) {
+  if (!hint) return null;
+  if (Array.isArray(hint.plan) && hint.plan.length) {
+    const idx = Math.max(0, Math.min(hint.plan.length - 1, Math.round(hint.currentStepIndex || 0)));
+    return hint.plan[idx];
+  }
+  return {
+    axis: hint.axis,
+    index: hint.index,
+    delta: activeHintDirection(hint) * Math.max(1, activeHintRemainingSteps(hint))
+  };
+}
+
+// فیلدهای «حرکت فعلی» راهنما را روی گام تازه می‌نشاند (بنر، هایلایت، فلش)
+function setHintCurrentStep(hint, step) {
+  const delta = step.delta;
+  const steps = Math.max(1, Math.abs(Math.round(delta)));
+  hint.axis = step.axis;
+  hint.index = step.index;
+  hint.dir = delta > 0 ? 1 : -1;
+  hint.steps = steps;
+  hint.shift = delta;
+  hint.remaining = steps;
+  hint.remainingSteps = steps;
 }
 
 // آیا الان در حالت محافظت‌شده‌ی بین دو گامِ راهنما هستیم؟
@@ -2001,52 +2544,74 @@ function noteHintSlideCommitted(axis, index, signedSteps, commitId) {
   if (!hint || !signedSteps) return 'none';
 
   if (commitId != null && hint._consumedCommitId === commitId) {
+    if (hint._consumedResult) return hint._consumedResult;
     if (hint.protectIntermediate && activeHintRemainingSteps(hint) > 0) return 'intermediate';
     return activeHintRemainingSteps(hint) === 0 && hint.finalStepPending ? 'final' : 'off-hint';
   }
 
+  const finish = result => {
+    if (commitId != null) {
+      hint._consumedCommitId = commitId;
+      hint._consumedResult = result;
+    }
+    if (typeof refreshHintBanner === 'function') refreshHintBanner();
+    wakeBoardLoop();
+    return result;
+  };
+
+  const step = activeHintCurrentStep(hint);
   const leftBefore = activeHintRemainingSteps(hint);
-  const sameLine = hint.axis === axis && hint.index === index;
-  const sameDir = Math.sign(signedSteps) === activeHintDirection(hint);
+  const sameLine = !!step && step.axis === axis && step.index === index;
+  const stepDir = step ? (step.delta > 0 ? 1 : -1) : activeHintDirection(hint);
+  const sameDir = Math.sign(signedSteps) === stepDir;
 
   if (sameLine && sameDir) {
     const consumed = Math.min(Math.max(1, leftBefore), Math.max(1, Math.abs(Math.round(signedSteps))));
     const left = Math.max(0, leftBefore - consumed);
-    setActiveHintRemaining(hint, left);
-    if (commitId != null) hint._consumedCommitId = commitId;
 
     if (left > 0) {
       // گام دقیق میانی: بنر («۱ بار»)، هایلایت و فلش فعال می‌مانند و خزانه سکوت می‌کند
+      setActiveHintRemaining(hint, left);
       hint.protectIntermediate = true;
       hint.finalStepPending = false;
       hint.needsRecompute = false;
-      if (typeof refreshHintBanner === 'function') refreshHintBanner();
-      wakeBoardLoop();
-      return 'intermediate';
+      return finish('intermediate');
+    }
+
+    const plan = Array.isArray(hint.plan) ? hint.plan : null;
+    const currentIndex = plan ? Math.max(0, Math.round(hint.currentStepIndex || 0)) : 0;
+    if (plan && currentIndex + 1 < plan.length) {
+      // حرکت این خط کامل شد: همین حالا به حرکت بعدی (خط بعدی) برو تا هایلایت
+      // و بنر «قدم ۲ از ۲ • ...» پیش از اسکن روی تخته دیده شوند.
+      const nextIndex = currentIndex + 1;
+      hint.currentStepIndex = nextIndex;
+      setHintCurrentStep(hint, plan[nextIndex]);
+      hint.protectIntermediate = true;
+      hint.finalStepPending = false;
+      hint.needsRecompute = false;
+      return finish('intermediate');
     }
 
     // گام نهایی: اسکن عادی کامل اجرا می‌شود (collectNewMatches دیگر محدود نیست)
+    setActiveHintRemaining(hint, 0);
     hint.protectIntermediate = false;
     hint.finalStepPending = true;
     hint.needsRecompute = false;
-    if (typeof refreshHintBanner === 'function') refreshHintBanner();
-    wakeBoardLoop();
-    return 'final';
+    return finish('final');
   }
 
   // حرکت خارج از راهنما: هرگز لغوش نکن؛ در finishCascade رایگان بازمحاسبه می‌شود
   hint.protectIntermediate = false;
   hint.finalStepPending = false;
   hint.needsRecompute = true;
-  if (commitId != null) hint._consumedCommitId = commitId;
-  if (typeof refreshHintBanner === 'function') refreshHintBanner();
-  wakeBoardLoop();
-  return 'off-hint';
+  return finish('off-hint');
 }
 
 // پس از آرام‌شدن کامل تخته (پس از شکستن/پر شدن یا بدون آبشار): اگر راهنما هنوز
 // فعال است اما مسیرش توسط حرکت خارج از مسیر/خزانه یا گام آخرِ بدون هدف کهنه شده
 // باشد، رایگان و بدون کسر سکه از روی تخته‌ی جدید محاسبه می‌شود.
+// سقف سختِ HINT_MAX_FREE_RECOMPUTES تضمین می‌کند حلقه‌ی بی‌پایان ممکن نباشد؛
+// اگر مسیر هدفی در عمق مجاز نباشد، راهنما پاک می‌شود (هرگز واژه‌ی جایزه پیشنهاد نمی‌شود).
 function recomputeActiveHintAfterSettle() {
   const hint = state.hint;
   if (!hint) return;
@@ -2065,35 +2630,62 @@ function recomputeActiveHintAfterSettle() {
 
   if (!hint.needsRecompute && !hint.finalStepPending) return;
 
-  let move = findBestHintMove();
-  if (!move) {
-    const hasUnsolved = (state.targetWords || []).some(word => !state.foundTargets.has(word));
-    if (hasUnsolved) {
-      replantRemainingTargets();
-      move = findBestHintMove();
-    }
+  const freeUsed = Number.isFinite(hint.freeRecomputes) ? hint.freeRecomputes : 0;
+  if (freeUsed >= HINT_MAX_FREE_RECOMPUTES) {
+    clearActiveHint();
+    return;
   }
 
-  if (move) {
-    setActiveHint(move);   // رایگان — هیچ سکه‌ای کم نمی‌شود
-  } else {
+  const move = findBestHintMove();
+  if (!move) {
     clearActiveHint();
+    return;
   }
+
+  // رایگان — هیچ سکه‌ای کم نمی‌شود؛ شمارنده‌ی سقف منتقل می‌شود
+  setActiveHint(move, { freeRecomputes: freeUsed + 1 });
+}
+
+function normalizeHintPlan(move) {
+  if (Array.isArray(move.plan) && move.plan.length) {
+    return move.plan.map(step => {
+      const rawDelta = step.delta != null
+        ? Number(step.delta)
+        : (step.dir || 1) * Math.max(1, Math.abs(Number(step.steps) || 1));
+      const delta = rawDelta < 0 ? -Math.max(1, Math.abs(Math.round(rawDelta))) : Math.max(1, Math.abs(Math.round(rawDelta)));
+      return { axis: step.axis, index: step.index, delta };
+    });
+  }
+  const dir = move.dir ? (move.dir > 0 ? 1 : -1) : ((move.shift || 1) < 0 ? -1 : 1);
+  const steps = Math.max(1, Math.abs(Math.round(move.steps != null ? move.steps : (move.shift || 1))));
+  return [{ axis: move.axis, index: move.index, delta: dir * steps }];
 }
 
 // راهنمای فعال را روی تخته می‌نشاند و حافظه‌ی ضدتکرار را تازه می‌کند
-function setActiveHint(move) {
+function setActiveHint(move, meta) {
   if (!move) return;
+  const plan = normalizeHintPlan(move);
+  const first = plan[0];
+  const firstSteps = Math.abs(first.delta);
+  const targetWord = move.targetWord || move.word || '';
+  const freeRecomputes = meta && Number.isFinite(meta.freeRecomputes) ? meta.freeRecomputes : 0;
+
   state.hint = {
-    axis: move.axis,
-    index: move.index,
-    dir: move.dir,
-    steps: move.steps,
-    remaining: move.steps,
-    remainingSteps: move.steps,
-    shift: move.shift,
-    word: move.word || '',
+    axis: first.axis,
+    index: first.index,
+    dir: first.delta > 0 ? 1 : -1,
+    steps: firstSteps,
+    remaining: firstSteps,
+    remainingSteps: firstSteps,
+    shift: first.delta,
+    word: targetWord,
+    targetWord,
     cells: move.cells || [],
+    plan,
+    totalSteps: plan.length,
+    currentStepIndex: 0,
+    depth: move.depth || plan.length,
+    freeRecomputes,
     protectIntermediate: false,
     finalStepPending: false,
     needsRecompute: false,
@@ -2101,10 +2693,11 @@ function setActiveHint(move) {
     createdAt: performance.now()
   };
   lastHintMove = {
-    axis: move.axis,
-    index: move.index,
-    dir: move.dir,
-    steps: move.steps,
+    axis: first.axis,
+    index: first.index,
+    dir: first.delta > 0 ? 1 : -1,
+    steps: firstSteps,
+    planKey: hintPlanKey(plan),
     level: state.level,
     nonce: state.boardNonce
   };
@@ -2147,31 +2740,20 @@ function triggerHint() {
     return;
   }
 
-  let move = findBestHintMove();
-  let freeRescue = false;
-
+  const move = findBestHintMove();
   if (!move) {
-    // اولویت ۴ — بن‌بست کامل: هیچ لغزشی سود ندارد. هزینه‌ای گرفته نمی‌شود و
-    // واژه‌های هدفِ باقی‌مانده (هر کدام یک لغزش تا حل) رایگان بازکاشته می‌شوند.
-    replantRemainingTargets();
-    freeRescue = true;
-    move = findBestHintMove();
-
-    if (!move) {
-      showToast('هیچ حرکتی پیدا نشد؛ تخته بازچینی شد', 'info');
-      return;
-    }
+    // هیچ مسیر هدف‌محوری در عمق مجاز نیست: نه سکه‌ای کم می‌شود، نه واژه‌ی
+    // جایزه پیشنهاد می‌شود و نه تخته دست‌کاری می‌شود.
+    triggerHaptic('warning');
+    showToast('مسیر مستقیم پیدا نشد؛ از چینش مجدد استفاده کنید', 'info');
+    return;
   }
 
-  if (freeRescue) {
-    showToast('صفحه قفل شده بود؛ بازچینی رایگان انجام شد', 'info');
-  } else {
-    state.coins -= HINT_COST;
-    sound.playCoin();
-    triggerHaptic('medium');   // استفاده از قدرت کمکی
-    updateHUD();
-    flushProgress();
-  }
+  state.coins -= HINT_COST;
+  sound.playCoin();
+  triggerHaptic('medium');   // استفاده از قدرت کمکی
+  updateHUD();
+  flushProgress();
 
   setActiveHint(move);
 }
