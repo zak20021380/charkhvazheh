@@ -720,8 +720,10 @@ canvas#boardCanvas:active {
 
 /* ── چیپ پذیرش خزانه: فقط زیر پیل خزانه‌ی HUD (#piggyBadge / #piggyBtn) ──
    ظهور ۲۴۰ms ← مکث خوانا ۹۵۰ms ← جذب به درون پیل ۳۲۰ms (مجموع ~۱۵۱۰ms).
-   یاقوت نیمه‌شبِ یکدست + حاشیه‌ی ۱px طلای عتیقه؛ بدون backdrop-filter و
-   بدون هیچ پس‌زمینه‌ی نیمه‌شفافِ گل‌آلود. فقط transform/opacity روی GPU. */
+   چیپ دو-ناحیه‌ایِ باریک: راست = واژه‌ی خالص، چپ = ریز-نشان جدا (زمردیِ +۱
+   هنگام پرشدن / طلاییِ دریافت هنگام پر بودن) تا وضعیت خزانه هرگز با واژه
+   اشتباه نشود. یاقوت نیمه‌شبِ یکدست + حاشیه‌ی ۱px طلای عتیقه؛ بدون
+   backdrop-filter. فقط transform/opacity روی GPU. */
 .vault-intake-chip {
   position: fixed;
   left: 0;
@@ -730,15 +732,16 @@ canvas#boardCanvas:active {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 29px;
   max-width: calc(100vw - 20px);
   box-sizing: border-box;
-  padding: 5px 11px 6px;
+  padding: 3px 10px 3px 4px;
   border-radius: 999px;
   white-space: nowrap;
   pointer-events: none;
   direction: rtl;
   font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
-  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  background: linear-gradient(180deg, #16295a, #0b1636);
   border: 1px solid #C9A227;
   box-shadow:
     0 4px 14px rgba(3, 7, 20, 0.55),
@@ -750,6 +753,30 @@ canvas#boardCanvas:active {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease-in;
   animation: vaultChipEmerge 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+/* پیکانِ بالارونده‌ی ۶px: مربع چرخیده روی لبه‌ی بالا، رو به نشان خزانه */
+.vault-intake-chip::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: #16295a;
+  border-top: 1px solid #C9A227;
+  border-left: 1px solid #C9A227;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+/* خزانه پر است: چیپ لمسی می‌شود و با ضربه مودال خزانه را باز می‌کند */
+.vault-intake-chip.is-full {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.vault-intake-chip.is-full:active {
+  filter: brightness(1.1);
+}
 .vault-intake-chip.is-absorbing {
   opacity: 0;
 }
@@ -757,47 +784,74 @@ canvas#boardCanvas:active {
   0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
   100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
-.vault-intake-chip .vbc-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
-  line-height: 0;
-}
-.vault-intake-chip .vbc-icon svg {
-  display: block;
-  width: 12px;
-  height: 12px;
-}
+/* ناحیه‌ی راست: واژه‌ی خالص — هیچ + و هیچ متن وضعیتِ چسبیده‌ای ندارد */
 .vault-intake-chip .vbc-word {
-  font-size: clamp(15px, 4.5vw, 18px);
+  font-size: 14px;
   font-weight: 900;
   line-height: 1.3;
   letter-spacing: 0.2px;
-  color: #FFF6DC;
+  color: #FFFFFF;
   text-shadow: 0 1px 2px rgba(3, 7, 20, 0.8);
 }
+/* ناحیه‌ی چپ: ریز-نشانِ جدا با کنتراست بالا و گوشه‌های گرد کامل */
 .vault-intake-chip .vbc-tag {
-  font-size: clamp(10px, 3vw, 11.5px);
-  font-weight: 800;
-  line-height: 1.4;
-  color: #FFE28A;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
+  /* هنگام پرشدن: زمردیِ سلطنتیِ فرورفته، فقط «+۱» */
+  background: linear-gradient(180deg, #12805c, #065f46);
+  border: 1px solid rgba(255, 243, 196, 0.55);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+  color: #EFFFF6;
 }
-/* جرقه‌ی نورِ بی‌متنِ تخته ← خزانه (۳۲۰ms، فقط transform/opacity) */
+/* خزانه پر: طلای عتیقه‌ی برس‌خورده با متن لاجوردیِ تیره، فقط «دریافت» */
+.vault-intake-chip .vbc-tag--full {
+  background: linear-gradient(180deg, #FFE9A3 0%, #EFC94C 55%, #C99612 100%);
+  border: 1px solid #FFF3C4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 3px rgba(0, 0, 0, 0.35);
+  color: #0B1636;
+  font-size: 10.5px;
+}
+.vault-intake-chip .vbc-tag .vbc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  order: -1;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  line-height: 0;
+}
+.vault-intake-chip .vbc-tag .vbc-icon svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+.vault-intake-chip.is-full .vbc-tag .vbc-icon,
+.vault-intake-chip.is-full .vbc-tag .vbc-icon svg {
+  width: 11px;
+  height: 11px;
+}
+/* جرقه‌ی غبارستاره‌ی طلاییِ بی‌متنِ تخته ← خزانه (۳۲۰ms، فقط transform/opacity) */
 .vault-bonus-spark {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 129;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle, #FFF3C4 0%, #F5B427 55%, rgba(245, 180, 39, 0) 100%);
-  box-shadow: 0 0 10px rgba(247, 201, 82, 0.9);
+  background: radial-gradient(circle, #FFFBEA 0%, #FFF3C4 38%, #F5B427 72%, rgba(245, 180, 39, 0) 100%);
+  box-shadow: 0 0 8px rgba(247, 201, 82, 0.85), 0 0 3px rgba(255, 243, 196, 0.9);
   transform: translate(-50%, -50%);
   transform-origin: center center;
   will-change: transform, opacity;
@@ -2114,8 +2168,16 @@ canvas#boardCanvas.canvas-shuffle-pop {
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 28%, rgba(255, 250, 214, .55) 50%, rgba(255, 255, 255, 0) 72%);
-  box-shadow: 0 0 18px rgba(247, 201, 82, .9), 0 0 10px rgba(44, 230, 200, .55);
+  box-shadow: 0 0 18px rgba(247, 201, 82, .9), 0 0 10px rgba(245, 180, 39, .45);
   will-change: opacity;
+}
+/* خزانه کامل (۸/۸): پالس طلاییِ ملایم و پیوسته روی هاله‌ی جدا — فقط opacity */
+#game-screen #piggyBtn.is-full::after {
+  animation: piggyReadyPulse 1400ms ease-in-out infinite alternate;
+}
+@keyframes piggyReadyPulse {
+  from { opacity: .22; }
+  to   { opacity: .8; }
 }
 #game-screen #piggyBtn.fx-treasure-pulse {
   animation: treasureCapsulePulse 460ms cubic-bezier(.34, 1.56, .64, 1);
@@ -2139,6 +2201,7 @@ canvas#boardCanvas.canvas-shuffle-pop {
   #game-screen .fx-score-float.is-on,
   #game-screen #piggyBtn.fx-treasure-pulse,
   #game-screen #piggyBtn.fx-treasure-pulse::after { animation-duration: 120ms; }
+  #game-screen #piggyBtn.is-full::after { animation: none; }
   #game-screen .hint-banner .hb-glyphs { animation: none; }
   #game-screen .hint-banner { transition-duration: 60ms; }
 }

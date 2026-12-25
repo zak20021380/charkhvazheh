@@ -376,6 +376,9 @@ function updateHUD() {
     piggyFill.style.transform = piggyFillTransform(state.piggyCount);
   }
 
+  // پالس آماده‌بودن طلایی نشان خزانه فقط بر پایه‌ی شمار نمایشی (پس از نشستن پرواز)
+  syncPiggyBadgeFullState();
+
   // خانه‌های خالی/پرشده‌ی واژه‌های هدف
   buildObjectiveSlots();
 
@@ -696,8 +699,8 @@ const ACTION_TOAST_TOTAL_MS = 1350; // چرخه‌ی کامل پاپ‌آپ اق
 const ACTION_TOAST_EXIT_MS = 260;   // محوِ شناورِ رو به بالا (-10px) در پایان چرخه
 const ACTION_TOAST_HOLD_MS = ACTION_TOAST_TOTAL_MS - ACTION_TOAST_EXIT_MS; // نمایش تا آغاز محو
 
-// پالت گوی خزانه: فیروزه‌ی شوش + طلای چکش‌خورده
-const TREASURE_SPARKS = ['44, 230, 200', '253, 224, 71'];
+// پالت گوی خزانه: غبارستاره‌ی طلاییِ گرم (عاج + طلای عتیقه) — بدون فیروزه‌ی نئونی
+const TREASURE_SPARKS = ['253, 224, 71', '247, 201, 82'];
 const TREASURE_TRAIL_KEY = 'trail|253, 224, 71';
 const TREASURE_HALO_KEY = 'orb|253, 224, 71';
 
@@ -1014,28 +1017,55 @@ function piggyBankCenter(vw, vh) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
-const VAULT_SPARKLE_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" fill="#F7C952"/><circle cx="12" cy="12" r="2" fill="#FFF3C4"/></svg>';
+// پالس طلاییِ آماده‌بودن روی نشان خزانه: فقط وقتی شمار نمایشی (پس از کسر
+// پروازهای در راه) به ظرفیت رسیده باشد؛ محاسبه‌ی قلک دست‌نخورده می‌ماند.
+function syncPiggyBadgeFullState() {
+  const badge = piggyBadgeElement();
+  if (!badge || !badge.classList) return;
+  const pending = (typeof pendingPiggyFlights !== 'undefined' && pendingPiggyFlights &&
+    typeof pendingPiggyFlights.size === 'number') ? pendingPiggyFlights.size : 0;
+  const banked = (typeof state !== 'undefined' && state) ? (state.piggyCount || 0) : 0;
+  const shown = Math.max(0, banked - pending);
+  badge.classList.toggle('is-full', shown >= PIGGY_CAPACITY);
+}
 
-function createVaultChipElement(word, tagText) {
+const VAULT_SPARKLE_SVG = '<svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" fill="#F7C952"/><circle cx="12" cy="12" r="2" fill="#FFF3C4"/></svg>';
+const VAULT_CHECK_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M4 12.8l5.2 5L20 6.8" fill="none" stroke="#0B1636" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// چیپ دو-ناحیه‌ای: ناحیه‌ی راست فقط واژه‌ی خالص، ناحیه‌ی چپ یک ریز-نشان جدا
+// (زمردیِ «+۱» هنگام پرشدن / طلاییِ «دریافت» هنگام پر بودن خزانه).
+function createVaultChipElement(word, tagText, isFull) {
+  const full = isFull != null ? !!isFull : /دریافت/.test(String(tagText || ''));
   const chip = document.createElement('div');
-  chip.className = 'vault-intake-chip vault-bonus-chip';
+  chip.className = 'vault-intake-chip vault-bonus-chip ' +
+    (full ? 'is-full is-vault-full' : 'is-filling is-vault-gain');
   chip.setAttribute('dir', 'rtl');
-  chip.setAttribute('aria-hidden', 'true');
+  chip.setAttribute('aria-hidden', full ? 'false' : 'true');
 
-  const iconEl = document.createElement('span');
-  iconEl.className = 'vbc-icon';
-  iconEl.setAttribute('aria-hidden', 'true');
-  iconEl.innerHTML = VAULT_SPARKLE_SVG;
+  if (full) {
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('aria-label', 'دریافت جایزه‌ی خزانه');
+    if (typeof chip.addEventListener === 'function') {
+      chip.addEventListener('click', () => {
+        if (typeof openModalById === 'function') openModalById('piggyModal');
+      });
+    }
+  }
 
   const wordEl = document.createElement('span');
   wordEl.className = 'vbc-word';
   wordEl.textContent = word;
 
   const tagEl = document.createElement('span');
-  tagEl.className = 'vbc-tag';
+  tagEl.className = 'vbc-tag ' + (full ? 'vbc-tag--full' : 'vbc-tag--gain');
   tagEl.textContent = tagText;
 
-  chip.appendChild(iconEl);
+  const iconEl = document.createElement('span');
+  iconEl.className = 'vbc-icon vbc-tag-icon';
+  iconEl.setAttribute('aria-hidden', 'true');
+  iconEl.innerHTML = full ? VAULT_CHECK_SVG : VAULT_SPARKLE_SVG;
+  tagEl.appendChild(iconEl);
+
   chip.appendChild(wordEl);
   chip.appendChild(tagEl);
   return chip;
@@ -1086,24 +1116,28 @@ function bonusWordArriveFeedback(info) {
   const dest = piggyBankCenter(vw, vh);
   const piggy = piggyBadgeElement();
   landPiggyFlight(data.piggyTicket);
+  syncPiggyBadgeFullState();
   pulseElement(piggy, 'fx-treasure-pulse');
   const countEl = typeof document !== 'undefined' && typeof document.getElementById === 'function'
     ? document.getElementById('hudPiggyText')
     : null;
   if (countEl) pulseElement(countEl, 'fx-piggy-count-pop');
   fxSparks(dest.x, dest.y, 22, 0.9, TREASURE_SPARKS);
-  fxRing(dest.x, dest.y, 6, 40, '44, 230, 200', 460);
+  fxRing(dest.x, dest.y, 6, 40, '247, 201, 82', 460);
   fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
   SFX.piggySparkle();
 }
 
-function vaultChipTagText(data) {
-  const full = (data && data.piggyGain === false) ||
+function vaultChipIsFull(data) {
+  return (data && data.piggyGain === false) ||
     (data && typeof data.piggyCount === 'number' && typeof PIGGY_CAPACITY !== 'undefined' &&
       data.piggyCount >= PIGGY_CAPACITY) ||
     (typeof state !== 'undefined' && typeof PIGGY_CAPACITY !== 'undefined' &&
       state.piggyCount >= PIGGY_CAPACITY && !(data && data.piggyGain));
-  return full ? 'خزانه پر' : '+' + toPersianNum(1);
+}
+
+function vaultChipTagText(data) {
+  return vaultChipIsFull(data) ? 'دریافت' : '+' + toPersianNum(1);
 }
 
 function startBonusVaultChip(record) {
@@ -1113,7 +1147,7 @@ function startBonusVaultChip(record) {
   const badgeRect = piggyBadgeRect(vw, vh);
   const badgeCenter = { x: badgeRect.left + badgeRect.width / 2, y: badgeRect.top + badgeRect.height / 2 };
 
-  const chip = createVaultChipElement(record.word, vaultChipTagText(data));
+  const chip = createVaultChipElement(record.word, vaultChipTagText(data), vaultChipIsFull(data));
   chip.style.transitionDuration = VAULT_CHIP_ABSORB_MS + 'ms';
 
   const host = record.host;
@@ -1434,12 +1468,12 @@ getGlowSprite = function (key, stops, innerRatio) {
         const grad = g.createRadialGradient(R, R, 0, R, R, R);
         if (key === TREASURE_TRAIL_KEY) {
           grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-          grad.addColorStop(0.45, 'rgba(44, 230, 200, 1)');   // فیروزه‌ی شوش #2CE6C8
-          grad.addColorStop(1, 'rgba(44, 230, 200, 0)');
+          grad.addColorStop(0.45, 'rgba(255, 214, 92, 1)');   // طلای گرم غبارستاره
+          grad.addColorStop(1, 'rgba(247, 201, 82, 0)');
         } else {
           grad.addColorStop(0, 'rgba(255, 232, 133, 1)');      // طلای مذاب #FFE885
-          grad.addColorStop(0.5, 'rgba(44, 230, 200, 0.42)');
-          grad.addColorStop(1, 'rgba(44, 230, 200, 0)');
+          grad.addColorStop(0.5, 'rgba(245, 180, 39, 0.38)');
+          grad.addColorStop(1, 'rgba(247, 201, 82, 0)');
         }
         g.fillStyle = grad;
         g.fillRect(0, 0, GLOW_SPRITE_PX, GLOW_SPRITE_PX);
@@ -1512,7 +1546,7 @@ celebrateWord = function (match, info) {
       const countEl = document.getElementById('hudPiggyText');
       if (countEl) pulseElement(countEl, 'fx-piggy-count-pop');
       fxSparks(dest.x, dest.y, 22, 0.9, TREASURE_SPARKS);
-      fxRing(dest.x, dest.y, 6, 40, '44, 230, 200', 460);
+      fxRing(dest.x, dest.y, 6, 40, '247, 201, 82', 460);
       fxRing(dest.x, dest.y, 6, 34, '253, 224, 71', 420);
       SFX.piggySparkle();                            // زنگ سکه‌ای
     };
@@ -1529,7 +1563,7 @@ celebrateWord = function (match, info) {
         delay: k * PIGGY_ORB_STAGGER_MS   // بدون حرف: هیچ متنی روی تخته سفر نمی‌کند
       });
     });
-    fxRing(cx, cy, tileSize * 0.3, tileSize * 1.5, '44, 230, 200', 520);
+    fxRing(cx, cy, tileSize * 0.3, tileSize * 1.5, '247, 201, 82', 520);
   }
 
   // ۷) لرزش ظریف تخته برای واژه‌ی هدف

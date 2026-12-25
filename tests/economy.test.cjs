@@ -256,9 +256,17 @@ test('bonus word discovery creates zero over-board popups, shows the vault chip 
   const chip = chips[0];
   assert.equal(chip.querySelectorAll('.vbc-word')[0].textContent, display,
     'chip shows the crisp display word');
+  assert.doesNotMatch(chip.querySelectorAll('.vbc-word')[0].textContent, /\+|خزانه|دریافت/,
+    'word zone is pure: no stray leading + and no vault status glued to the word');
   assert.equal(chip.querySelectorAll('.vbc-tag')[0].textContent, '+۱',
-    'filling tag is +۱');
+    'filling micro-badge shows only +۱');
+  assert.equal(chip.querySelectorAll('.vbc-tag')[0].classList.contains('vbc-tag--gain'), true,
+    'filling micro-badge uses the emerald gain zone');
+  assert.equal(chip.classList.contains('is-full'), false, 'filling chip is not in the full state');
+  assert.equal(chip.listeners.click, undefined, 'filling chip is not tappable');
   assert.ok(chip.querySelectorAll('.vbc-icon')[0], 'chip carries the inline SVG sparkle icon');
+  assert.ok(chip.querySelectorAll('.vbc-tag')[0].children.some(child => child.classList.contains('vbc-icon')),
+    'sparkle accent lives inside the micro-badge, not next to the word');
   assert.doesNotMatch(chip.querySelectorAll('.vbc-word')[0].textContent +
     chip.querySelectorAll('.vbc-tag')[0].textContent, /\p{Extended_Pictographic}/u,
     'chip text uses zero OS emojis');
@@ -304,6 +312,69 @@ test('bonus word discovery creates zero over-board popups, shows the vault chip 
     'piggy pill pulses on absorption');
   assert.ok(pulses.some(p => p.id === 'hudPiggyText' && p.cls === 'fx-piggy-count-pop'),
     'piggy counter pops on absorption');
+});
+
+test('full vault chip isolates the word, shows the gold دریافت badge, taps open piggyModal, and pulses the badge', () => {
+  const g = game({ piggyCount: 8 });
+  g.run(`state.mode = 'IDLE'; state.inputLocked = false;
+    state.targetWords = ['کوه']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 8;
+    fxSparks = () => {}; fxRing = () => {};
+    showWordShowcase('کام', { isTargetWord: false, piggyGain: false, piggyCount: 8, piggyTicket: null, gained: 90, combo: 1 },
+      { cells: [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }] });`);
+  const host = g.elements.get('game-screen');
+  const chip = host.children.find(child => child.classList.contains('vault-intake-chip'));
+
+  assert.ok(chip, 'full vault chip is mounted beneath the piggy pill');
+  assert.equal(chip.querySelectorAll('.vbc-word')[0].textContent, 'کام',
+    'word zone renders the pure display word');
+  assert.doesNotMatch(chip.querySelectorAll('.vbc-word')[0].textContent, /\+|خزانه پر|دریافت/,
+    'no vault status is glued to the word');
+  const tag = chip.querySelectorAll('.vbc-tag')[0];
+  assert.equal(tag.textContent, 'دریافت', 'full micro-badge shows only دریافت');
+  assert.doesNotMatch(tag.textContent, /خزانه پر/, 'the old glued خزانه پر wording is gone');
+  assert.equal(tag.classList.contains('vbc-tag--full'), true, 'full micro-badge uses the gold zone');
+  assert.equal(chip.classList.contains('is-full'), true, 'full chip carries the tappable is-full state');
+  assert.match(g.run('VAULT_CHECK_SVG'), /width="11"/, 'full badge carries an 11px SVG checkmark');
+  assert.match(g.run('VAULT_SPARKLE_SVG'), /width="10"/, 'filling badge carries a 10px SVG sparkle');
+  assert.equal(chip.listeners.click.length, 1, 'full chip is tappable');
+
+  // Split-pill / spark / badge-pulse styling contract in the shipped stylesheet.
+  const css = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'css', 'game.css'), 'utf8');
+  assert.match(css, /\.vault-intake-chip\s*\{[^}]*height:\s*29px[^}]*padding:\s*3px 10px 3px 4px[^}]*linear-gradient\(180deg, #16295a, #0b1636\)[^}]*border:\s*1px solid #C9A227/s,
+    'slim sapphire split-pill shell with gold border');
+  assert.doesNotMatch(css.slice(css.indexOf('.vault-intake-chip {'), css.indexOf('.vault-intake-chip::before')),
+    /backdrop-filter/, 'chip never pays for a backdrop blur');
+  assert.match(css, /\.vault-intake-chip::before\s*\{[^}]*width:\s*6px[^}]*height:\s*6px[^}]*rotate\(45deg\)/s,
+    'tiny upward caret points at the piggy badge');
+  assert.match(css, /\.vault-intake-chip\.is-full\s*\{[^}]*pointer-events:\s*auto[^}]*cursor:\s*pointer/s,
+    'full chip is actionable');
+  assert.match(css, /\.vault-intake-chip \.vbc-word\s*\{[^}]*font-size:\s*14px/s, 'word zone is 14px');
+  assert.match(css, /\.vault-intake-chip \.vbc-tag\s*\{[^}]*border-radius:\s*999px[^}]*font-size:\s*11px[^}]*tabular-nums[^}]*#12805c/s,
+    'filling emerald micro-pill is tabular 11px');
+  assert.match(css, /\.vbc-tag--full\s*\{[^}]*#FFE9A3[^}]*color:\s*#0B1636[^}]*font-size:\s*10\.5px/s,
+    'full gold micro-pill uses dark sapphire 10.5px text');
+  assert.match(css, /\.vault-bonus-spark\s*\{[^}]*width:\s*12px[^}]*#FFFBEA[^}]*#F5B427/s,
+    'flying spark is a small ivory-gold stardust dot');
+  assert.doesNotMatch(script, /44, 230, 200/, 'no neon-cyan treasure orb remains in the shipped script');
+  assert.match(css, /#piggyBtn\.is-full::after\s*\{[^}]*piggyReadyPulse/s,
+    'full badge gets the subtle golden ready-pulse');
+
+  // Tapping the full chip opens the vault modal for the 80-coin claim.
+  const modal = g.elements.get('piggyModal');
+  assert.equal(modal.classList.contains('is-open'), false, 'vault modal starts closed');
+  chip.listeners.click[0]();
+  assert.equal(modal.classList.contains('is-open'), true, 'tapping the full chip opens piggyModal');
+
+  // Badge ready-pulse class follows the displayed 8/8 state through updateHUD.
+  g.run('state.piggyCount = 8; updateHUD();');
+  assert.equal(g.elements.get('piggyBtn').classList.contains('is-full'), true,
+    'badge pulses when the vault is full');
+  g.run('state.piggyCount = 7; updateHUD();');
+  assert.equal(g.elements.get('piggyBtn').classList.contains('is-full'), false,
+    'badge pulse clears below capacity');
 });
 
 test('simultaneous bonus words queue FIFO at the vault chip without overlapping and clean up', () => {
