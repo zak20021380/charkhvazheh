@@ -1855,8 +1855,17 @@ function vaultGame() {
       innerHTML: '',
       attributes: {},
       getContext: () => paint,
-      addEventListener() {},
-      removeEventListener() {},
+      listeners: {},
+      addEventListener(type, fn) {
+        if (!this.listeners[type]) this.listeners[type] = [];
+        this.listeners[type].push(fn);
+      },
+      removeEventListener(type, fn) {
+        const list = this.listeners[type];
+        if (!list) return;
+        const index = list.indexOf(fn);
+        if (index !== -1) list.splice(index, 1);
+      },
       querySelector: () => null,
       querySelectorAll: () => [],
       appendChild(child) { this.children.push(child); return child; },
@@ -1987,6 +1996,11 @@ function vaultGame() {
     },
     get pendingFrames() { return frames.length; },
     hasClass(id, name) { return element(id).classList.contains(name); },
+    dispatch(id, type, event) {
+      const el = element(id);
+      const list = (el.listeners && el.listeners[type]) || [];
+      list.forEach(fn => fn(event));
+    },
     unlocked() { return element('game-screen').dataset.vaultUnlocked; },
     boltUnlocked(n) { return element('vaultBolt' + n).classList.contains('is-unlocked'); },
     sfx() { return JSON.parse(JSON.stringify(run('__vaultSfx'))); },
@@ -2184,7 +2198,7 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'game.css'), 'utf8');
 
-  for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultHandle', 'vaultBolt1', 'vaultBolt2', 'vaultBolt3']) {
+  for (const id of ['vaultStage', 'vaultMouth', 'vaultChamber', 'vaultOuter', 'vaultDoor', 'vaultBezel', 'vaultHandle']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} exists in index.html`);
   }
   assert.match(css, /:is\(\.is-vault-unlatching, \.is-vault-opening\) \.vault-mouth\s*\{[^}]*perspective:\s*1400px/s);
@@ -2193,7 +2207,6 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   assert.match(css, /\.is-vault-opening \.vault-door,\s*#game-screen\.is-daily-vault\.is-vault-open \.vault-door\s*\{[^}]*transform:\s*rotateY\(92deg\);[^}]*opacity:\s*0;[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none/s);
   assert.match(css, /\.is-vault-opening \.vault-door\s*\{[^}]*contain:\s*layout paint;[^}]*transform 620ms cubic-bezier\(0\.25, 0\.85, 0\.3, 1\)/s);
   assert.doesNotMatch(css, /preserve-3d/, 'the swinging layer is flat');
-  assert.match(css, /#game-screen\.is-daily-vault \.vault-bolt\.is-unlocked \.vault-bolt-piston\s*\{[^}]*transform:\s*translateX\(10px\)/s);
   assert.match(css, /#game-screen\.is-daily-vault \.vault-chamber\s*\{[^}]*pointer-events:\s*none;[^}]*visibility:\s*hidden;[^}]*opacity:\s*0;/s);
   assert.match(css, /#game-screen\.is-daily-vault\[data-vault-unlocked="2"\] \.vault-seam-leak/);
   assert.doesNotMatch(css, /locked-fail/, 'no lockout styling remains');
@@ -2208,6 +2221,7 @@ test('vault markup and CSS keep the 3D door contract strictly scoped to Daily mo
   assert.doesNotMatch(vaultDom, /<filter|feGaussianBlur|feDropShadow|backdrop-filter/);
   assert.doesNotMatch(html, /vault-door-back|vault-door-edge|vault-mote|vault-rays/);
   const golden = fs.readFileSync(path.join(__dirname, '..', 'css', 'daily-golden.css'), 'utf8');
+  assert.match(golden, /#game-screen\.daily-mode:is\(\[data-vault-unlocked="1"\], \[data-vault-unlocked="2"\], \[data-vault-unlocked="3"\]\) \.vault-deadbolt--1 \.vdb-bolt[\s\S]*?transform:\s*translateX\(18px\)/, 'the three physical deadbolts retract as words are solved');
   const vaultCss = golden.slice(0, golden.indexOf('RESULT OVERLAY CHROME'));
   assert.ok(vaultCss.length > 1000);
   assert.doesNotMatch(vaultCss, /feTurbulence|feGaussianBlur|[^-]filter:\s*drop-shadow\(0 0/, 'no SVG-filter textures in the vault');
@@ -3270,4 +3284,93 @@ test('Daily riddles never touch Campaign dictionary, target pools, or board scan
   daily.run('dailyRuntime.active = false;');
   assert.deepEqual(daily.json('scanLetterMatrix(testMatrix).map(match => match.word)'), [],
     'leaving Daily restores the Campaign dictionary view');
+});
+
+test('Daily header pill replaces the puzzle number with a live tabular countdown and stops its interval on exit', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'daily-golden.css'), 'utf8');
+
+  const pillMatch = html.match(/<div id="dailyHeaderPill"[\s\S]*?<\/div>/);
+  assert.ok(pillMatch, 'the Daily header pill exists in index.html');
+  const pillHtml = pillMatch[0];
+  const pillText = pillHtml.replace(/<[^>]+>/g, ' ');
+  assert.match(pillHtml, /id="dailyHeaderCountdown"/, 'the header pill carries the live countdown');
+  assert.match(pillHtml, /class="dhp-timer"/, 'the countdown sits inside the recessed timer chip');
+  assert.match(pillHtml, /class="dhp-countdown"/, 'the countdown uses the tabular numeric span');
+  assert.doesNotMatch(pillHtml, /dailyChallengeNo/, 'the old puzzle-number element is gone');
+  assert.doesNotMatch(pillText, /#/, 'no hashtag puzzle number remains in the header pill');
+  assert.doesNotMatch(pillHtml, /aria-live="polite"/, 'the ticking pill is not a live region');
+
+  assert.doesNotMatch(html, /vault-riddle-head|dailyRiddleIndex|vaultLock[123]|vaultBolt[123]|vaultGem[123]|dailyPacePill|رمز ۱ از ۳/,
+    'the lock-pill row and its index label are removed from the vault markup');
+  assert.match(css, /#game-screen\.daily-mode #dailyHeaderPill \.dhp-countdown\s*\{[^}]*font-variant-numeric:\s*tabular-nums/s,
+    'the countdown uses tabular numerals so its width never jitters');
+  assert.match(css, /#game-screen\.daily-mode #dailyHeaderPill \.dhp-countdown\s*\{[^}]*direction:\s*ltr/s,
+    'the countdown digits read left-to-right inside the RTL pill');
+  assert.doesNotMatch(css, /\.vault-lock-pill|\.vault-riddle-head|\.vault-riddle-index/,
+    'the removed lock-pill styles are gone');
+
+  const g = vaultGame();
+  g.run('royalMsToMidnight = () => 12345000;');
+  g.run('royalStartDailyChallenge()');
+  assert.equal(g.run('dailyRuntime.headerCountdownId != null'), true, 'the header countdown interval starts with Daily');
+  assert.equal(g.run("document.getElementById('dailyHeaderCountdown').textContent"), '۰۳:۲۵:۴۵');
+  g.run('royalMsToMidnight = () => 12344000;');
+  g.tick(1000);
+  assert.equal(g.run("document.getElementById('dailyHeaderCountdown').textContent"), '۰۳:۲۵:۴۴',
+    'the header countdown ticks once per second');
+  g.run('royalTeardownDaily()');
+  assert.equal(g.run('dailyRuntime.headerCountdownId'), null, 'leaving Daily clears the header countdown interval');
+  assert.equal(g.run('dailyRuntime.active'), false);
+  g.run('royalMsToMidnight = () => 12343000;');
+  g.tick(1000);
+  assert.equal(g.run("document.getElementById('dailyHeaderCountdown').textContent"), '۰۳:۲۵:۴۴',
+    'the cleared interval never updates the header again');
+
+  const g2 = vaultGame();
+  g2.run('royalMsToMidnight = () => 12345000;');
+  g2.run('royalStartDailyChallenge()');
+  g2.run("document.getElementById('game-screen').classList.remove('daily-mode');");
+  g2.tick(1000);
+  assert.equal(g2.run('dailyRuntime.headerCountdownId'), null,
+    'the header countdown self-stops if Daily mode is no longer active');
+});
+
+test('tapping a Daily word plaque switches the active riddle and highlight', () => {
+  const g = vaultGame();
+  g.run(`window.CharkhDailyRiddles = {
+    'آینه': 'چیستان آینه', 'آواز': 'چیستان آواز', 'کاوه': 'چیستان کاوه', 'رستم': 'چیستان رستم', 'ضحاک': 'چیستان ضحاک', 'خیام': 'چیستان خیام',
+    'آرش': 'چیستان آرش', 'آوا': 'چیستان آوا', 'هما': 'چیستان هما'
+  };`);
+  g.run('royalBindEvents()');
+  g.run('royalStartDailyChallenge()');
+  const targets = g.json('dailyRuntime.targetWords');
+  const expected = g.json('dailyRuntime.targetWords.map((w, i) => dailyRiddleFor(w, i))');
+  const riddleText = () => g.run("document.getElementById('dailyRiddleText').textContent");
+  assert.equal(g.run('dailyRuntime.riddleIndex'), 0);
+  assert.equal(riddleText(), expected[0]);
+
+  const thirdGroup = { dataset: { word: targets[2] }, closest: () => thirdGroup };
+  const innerSlot = { closest: () => thirdGroup };
+  g.dispatch('hudGoalSlots', 'click', { target: innerSlot });
+  assert.equal(g.run('dailyRuntime.riddleIndex'), 2, 'tapping the third plaque selects its riddle');
+  assert.equal(riddleText(), expected[2]);
+
+  const secondGroup = { dataset: { word: targets[1] }, closest: () => secondGroup };
+  g.dispatch('hudGoalSlots', 'click', { target: secondGroup });
+  assert.equal(g.run('dailyRuntime.riddleIndex'), 1);
+  assert.equal(riddleText(), expected[1]);
+
+  const unknownGroup = { dataset: { word: 'ناموجود' }, closest: () => unknownGroup };
+  g.dispatch('hudGoalSlots', 'click', { target: unknownGroup });
+  assert.equal(g.run('dailyRuntime.riddleIndex'), 1, 'a non-target plaque never changes the riddle');
+
+  const firstGroup = { dataset: { word: targets[0] }, closest: () => firstGroup };
+  let prevented = false;
+  g.dispatch('hudGoalSlots', 'keydown', { key: 'Enter', target: firstGroup, preventDefault() { prevented = true; } });
+  assert.equal(g.run('dailyRuntime.riddleIndex'), 0, 'keyboard Enter selects the plaque too');
+  assert.equal(riddleText(), expected[0]);
+  assert.equal(prevented, true);
 });

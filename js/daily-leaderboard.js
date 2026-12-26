@@ -132,6 +132,7 @@ const dailyRuntime = {
   resultTimer: null,
   resultCountdownId: null,
   countdownId: null,
+  headerCountdownId: null,
   weekCountdownId: null,
   dayWatchId: null,
   dayKey: null,
@@ -1131,21 +1132,6 @@ function handleDailyVictory() {
  *  ۶) Daily HUD — header pill and objective meta strip
  * ──────────────────────────────────────────────────────────────── */
 function goldenUpdateDailyHud() {
-  const noText = `#${toPersianNum(dailyRuntime.challengeNo || 1)}`;
-  const noEl = document.getElementById('dailyChallengeNo');
-  if (noEl && noEl.textContent !== noText) noEl.textContent = noText;
-
-  const pace = goldenPaceMedal() || 'silver';
-  const paceIcon = document.getElementById('dailyPaceIcon');
-  if (paceIcon) paceIcon.innerHTML = GOLDEN_PACE_SVG[pace] || GOLDEN_PACE_SVG.silver;
-  const paceText = document.getElementById('dailyPaceText');
-  if (paceText) paceText.textContent = goldenPaceLabel(pace);
-  const pacePill = document.getElementById('dailyPacePill');
-  if (pacePill) pacePill.dataset.medal = pace;
-  const foundEl = document.getElementById('dailyFoundCount');
-  const foundCount = dailyRuntime.foundTargets.length;
-  if (foundEl) foundEl.textContent = `${toPersianNum(foundCount)} / ${toPersianNum(dailyRuntime.targetWords.length || 3)}`;
-
   goldenRenderRiddle();
 }
 
@@ -1192,22 +1178,17 @@ function goldenRenderRiddle() {
   const textEl = document.getElementById('dailyRiddleText');
   const text = dailyRiddleFor(words[active], active);
   if (textEl && textEl.textContent !== text) textEl.textContent = text;
-  const indexEl = document.getElementById('dailyRiddleIndex');
-  if (indexEl) indexEl.textContent = `رمز ${toPersianNum(active + 1)} از ${toPersianNum(words.length)}`;
-
-  words.forEach((word, i) => {
-    const pill = document.getElementById('vaultLock' + (i + 1));
-    if (!pill) return;
-    const cracked = dailyRuntime.foundTargets.indexOf(word) !== -1;
-    pill.setAttribute('aria-pressed', String(i === active));
-    pill.setAttribute('aria-label', `رمز ${toPersianNum(i + 1)} — ${cracked ? 'باز شده' : 'قفل'}`);
-    pill.classList.toggle('is-cracked', cracked);
-  });
 
   const host = document.getElementById('hudGoalSlots');
   if (host && typeof host.querySelectorAll === 'function') {
     host.querySelectorAll('.obj-word').forEach(group => {
-      group.classList.toggle('is-selected', group.dataset.word === words[active]);
+      const isActive = group.dataset.word === words[active];
+      group.classList.toggle('is-selected', isActive);
+      if (typeof group.setAttribute === 'function') {
+        group.setAttribute('role', 'button');
+        group.setAttribute('tabindex', '0');
+        group.setAttribute('aria-pressed', String(isActive));
+      }
     });
   }
 }
@@ -1216,6 +1197,17 @@ function goldenSelectRiddle(index) {
   if (!dailyRuntime.active || index < 0 || index >= dailyRuntime.targetWords.length) return;
   dailyRuntime.riddleIndex = index;
   goldenRenderRiddle();
+}
+
+function goldenSelectRiddleFromEvent(event) {
+  if (!dailyRuntime.active) return false;
+  const target = event && event.target;
+  const group = target && typeof target.closest === 'function' ? target.closest('.obj-word') : null;
+  if (!group) return false;
+  const index = dailyRuntime.targetWords.indexOf(group.dataset.word);
+  if (index === -1) return false;
+  goldenSelectRiddle(index);
+  return true;
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -1799,6 +1791,7 @@ function royalStartDailyChallenge(options) {
     state.inputLocked = true;
   }
   goldenUpdateDailyHud();
+  royalStartHeaderCountdown();
 
   if (typeof activeScreen !== 'undefined' && activeScreen !== 'game') {
     showScreen('game');
@@ -1823,6 +1816,7 @@ function royalStartDailyChallenge(options) {
 function royalTeardownDaily() {
   // پاک‌سازی قطعی گاوصندوق (کلاس‌ها، پیستون‌ها، تایمرهای چرخش در) حتی اگر حالت شبانه فعال نباشد
   vaultReset();
+  royalStopHeaderCountdown();
   if (!dailyRuntime.active) return;
   if (dailyRuntime.resultTimer) {
     clearTimeout(dailyRuntime.resultTimer);
@@ -1852,6 +1846,17 @@ function royalTeardownDaily() {
   if (gameEl && gameEl.classList) {
     gameEl.classList.remove('is-daily');
     gameEl.classList.remove('daily-mode');
+  }
+  const slots = document.getElementById('hudGoalSlots');
+  if (slots && typeof slots.querySelectorAll === 'function') {
+    slots.querySelectorAll('.obj-word').forEach(group => {
+      group.classList.remove('is-selected');
+      if (typeof group.removeAttribute === 'function') {
+        group.removeAttribute('role');
+        group.removeAttribute('tabindex');
+        group.removeAttribute('aria-pressed');
+      }
+    });
   }
   royalRefreshMedallion();
 }
@@ -2651,6 +2656,34 @@ function royalUpdateDailyCountdown() {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
   });
+  if (dailyRuntime.active) royalUpdateHeaderCountdown();
+}
+
+function royalUpdateHeaderCountdown() {
+  const el = document.getElementById('dailyHeaderCountdown');
+  if (!el) return;
+  const text = royalFormatCountdown(royalMsToMidnight());
+  if (el.textContent !== text) el.textContent = text;
+}
+
+function royalStartHeaderCountdown() {
+  royalStopHeaderCountdown();
+  royalUpdateHeaderCountdown();
+  dailyRuntime.headerCountdownId = setInterval(() => {
+    const game = document.getElementById('game-screen');
+    if (!dailyRuntime.active || !game || !game.classList || !game.classList.contains('daily-mode')) {
+      royalStopHeaderCountdown();
+      return;
+    }
+    royalUpdateHeaderCountdown();
+  }, 1000);
+}
+
+function royalStopHeaderCountdown() {
+  if (dailyRuntime.headerCountdownId != null) {
+    clearInterval(dailyRuntime.headerCountdownId);
+    dailyRuntime.headerCountdownId = null;
+  }
 }
 
 function royalOpenDailyDetails() {
@@ -3069,7 +3102,14 @@ function royalBindEvents() {
     goldenShareRecord(goldenCurrentResultRecord());
   });
   royalBindClick('dailyRecordMenuBtn', () => royalLeaveDailyToMenu());
-  [0, 1, 2].forEach(i => royalBindClick('vaultLock' + (i + 1), () => goldenSelectRiddle(i)));
+  const goalSlots = document.getElementById('hudGoalSlots');
+  if (goalSlots && typeof goalSlots.addEventListener === 'function') {
+    goalSlots.addEventListener('click', goldenSelectRiddleFromEvent);
+    goalSlots.addEventListener('keydown', event => {
+      if (!event || (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar')) return;
+      if (goldenSelectRiddleFromEvent(event) && typeof event.preventDefault === 'function') event.preventDefault();
+    });
+  }
   royalBindClick('menuDiamondPill', () => {
     const popover = document.getElementById('menuDiamondPopover');
     const open = !!(popover && popover.classList && popover.classList.contains('hidden'));

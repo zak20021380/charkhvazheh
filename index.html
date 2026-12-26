@@ -1132,14 +1132,20 @@
       </div>
 
       <!-- ONE clean centered brushed-gold pill (only in #game-screen.daily-mode) -->
-      <div id="dailyHeaderPill" class="daily-header-pill" aria-live="polite">
+      <div id="dailyHeaderPill" class="daily-header-pill">
         <svg class="dhp-moon-sm" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15.4 2.8a9 9 0 1 0 5.6 15.9A7.6 7.6 0 0 1 15.4 2.8z" fill="#FFF2C2" stroke="#A86A08" stroke-width=".8" stroke-linejoin="round"/>
           <path d="M17.6 5.4l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#8CF6FF"/>
         </svg>
-        <span>چالش شبانه</span>
-        <i class="dhp-bullet" aria-hidden="true">•</i>
-        <b id="dailyChallengeNo" dir="ltr">#۱</b>
+        <span class="dhp-label">چالش شبانه</span>
+        <i class="dhp-divider" aria-hidden="true"></i>
+        <span class="dhp-timer" role="timer" title="زمان باقی‌مانده تا پایان چالش">
+          <svg class="dhp-clock" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M12 7.4V12l3.2 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <b id="dailyHeaderCountdown" class="dhp-countdown" dir="ltr">۰۰:۰۰:۰۰</b>
+        </span>
       </div>
     </header>
 
@@ -1229,31 +1235,6 @@
 
       <!-- ═══ DAILY RIDDLE TERMINAL — inside .objective-card, above the familiar slots ═══ -->
       <div id="dailyObjectiveMeta" class="daily-obj-meta" role="group" aria-label="چیستان رمز">
-        <div class="vault-riddle-head">
-          <!-- 3 selectable Royal Lock Gems: gem N ↔ riddle N ↔ code well N -->
-          <span class="vault-leds" role="group" aria-label="انتخاب رمز">
-            <button type="button" class="vault-lock-pill" id="vaultLock1" aria-pressed="true" aria-label="رمز ۱">
-              <span class="vault-bolt" id="vaultBolt1" aria-hidden="true"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem1"></i></span>
-              <b aria-hidden="true">۱</b>
-            </button>
-            <button type="button" class="vault-lock-pill" id="vaultLock2" aria-pressed="false" aria-label="رمز ۲">
-              <span class="vault-bolt" id="vaultBolt2" aria-hidden="true"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem2"></i></span>
-              <b aria-hidden="true">۲</b>
-            </button>
-            <button type="button" class="vault-lock-pill" id="vaultLock3" aria-pressed="false" aria-label="رمز ۳">
-              <span class="vault-bolt" id="vaultBolt3" aria-hidden="true"><i class="vault-bolt-piston"></i><i class="vault-bolt-gem" id="vaultGem3"></i></span>
-              <b aria-hidden="true">۳</b>
-            </button>
-          </span>
-          <span id="dailyRiddleIndex" class="vault-riddle-index">رمز ۱ از ۳</span>
-          <!-- still updated by the runtime; hidden on the safe face by daily-golden.css -->
-          <span id="dailyPacePill" class="dom-pace-pill" data-medal="diamond">
-            <span id="dailyPaceIcon" class="dom-pace-icon" aria-hidden="true"></span>
-            <span id="dailyPaceText" class="dom-pace-text">الماس ≤ ۶</span>
-            <span class="dom-pace-sep" aria-hidden="true">•</span>
-            <span id="dailyFoundCount" class="dom-found-count">۰ / ۳</span>
-          </span>
-        </div>
         <div class="vault-riddle-box">
           <p id="dailyRiddleText" class="vault-riddle-text" aria-live="polite"></p>
         </div>
