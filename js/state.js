@@ -475,6 +475,10 @@ function loadSave() {
   if (parsed.revealedClues && typeof parsed.revealedClues === 'object' && !Array.isArray(parsed.revealedClues)) {
     state.revealedClues = normalizeRevealedClues(parsed.revealedClues);
   }
+  // واژه‌های خزانه‌ی همین مرحله: سقف مرحله با بارگذاری دوباره‌ی صفحه صفر نمی‌شود
+  if (Array.isArray(parsed.stageBonusWords)) {
+    state.stageBonusWords = parsed.stageBonusWords.filter(word => typeof word === 'string' && word);
+  }
   // واژه‌های یکتای claim‌شده (کلید: رشته‌ی نرمال‌شده)
   if (Array.isArray(parsed.claimedWords)) {
     state.claimedWords = new Set(
@@ -549,6 +553,8 @@ function flushProgress() {
       foundTargets: Array.from(real ? real.foundTargets : state.foundTargets),
       revealedClues: normalizeRevealedClues(real ? real.revealedClues : state.revealedClues),
       claimedWords: Array.from(real ? real.claimedWords : state.claimedWords),
+      // چالش شبانه این فهرست را عوض نمی‌کند، پس snapshot آن لازم ندارد
+      stageBonusWords: (real && real.stageBonusWords) || state.stageBonusWords,
       recentTargetWords: real
         ? real.recentTargetWords.slice()
         : state.recentTargetWords.slice(),
@@ -614,13 +620,49 @@ function weightedLetter(rand, contextLetters) {
 // نامزدی که کنار حروف مشابه/پرخطر کمتر بنشیند ترجیح داده می‌شود.
 const FILLER_TRAP_LETTERS = new Set(['ا', 'ر', 'ن', 'ی', 'د', 'م', 'و', 'ه', 'ت', 'س', 'ب', 'ک', 'ل']);
 
+// چند «تک‌لغزشِ» سطر یا ستونِ این خانه، واژه‌ی خزانه‌ای می‌سازد که حرف همین
+// خانه در آن است. واژه‌ی خزانه فقط روی خط لغزش‌خورده ثبت می‌شود، پس چرخش‌های
+// همین دو خط همه‌ی خطرِ تصادفیِ این حرف‌اند.
+function countSlideBonusRisk(cells, r, c, goalSet) {
+  const nCols = cells[0].length;
+  const letterAt = cell => (cell && cell.letter) || '';
+  // هر خط در جهت خوانش: سطر راست‌به‌چپ، ستون بالا‌به‌پایین
+  const lines = [
+    [cells[r].map(letterAt).reverse(), nCols - 1 - c],
+    [cells.map(row => letterAt(row[c])), r]
+  ];
+  let risk = 0;
+  lines.forEach(([letters, at]) => {
+    const n = letters.length;
+    for (let k = 1; k < n; k++) {
+      const turned = letters.map((_, i) => letters[(i - k + n) % n]);
+      if (hasBonusWordThrough(turned, (at + k) % n, goalSet)) risk += 1;
+    }
+  });
+  return risk;
+}
+
+function hasBonusWordThrough(letters, at, goalSet) {
+  for (let len = 3; len <= Math.min(5, letters.length); len++) {
+    for (let start = Math.max(0, at - len + 1); start <= Math.min(at, letters.length - len); start++) {
+      const part = letters.slice(start, start + len);
+      if (part.indexOf('') !== -1) continue;
+      const word = part.join('');
+      if (DICT_SET.has(word) && !goalSet.has(word)) return true;
+    }
+  }
+  return false;
+}
+
 // ارزیابی یک نامزد پرکننده در یک خانه‌ی مشخص: چند واژه‌ی دیکشنری از عبور
-// همان خانه ساخته می‌شود و چقدر حروف پرخطر کنار هم جمع می‌شوند.
-function scoreFillerPlacement(cells, r, c, candidate) {
-  if (!Array.isArray(cells) || !cells[r]) return { words: 0, cluster: 0 };
+// همان خانه ساخته می‌شود، چند تک‌لغزش واژه‌ی خزانه می‌سازد و چقدر حروف پرخطر
+// کنار هم جمع می‌شوند.
+function scoreFillerPlacement(cells, r, c, candidate, goalSet) {
+  const none = { words: 0, slides: 0, cluster: 0 };
+  if (!Array.isArray(cells) || !cells[r]) return none;
   const nRows = cells.length;
   const nCols = Array.isArray(cells[0]) ? cells[0].length : 0;
-  if (c < 0 || c >= nCols) return { words: 0, cluster: 0 };
+  if (c < 0 || c >= nCols) return none;
   const previous = cells[r][c];
   cells[r][c] = { letter: candidate, isTarget: false };
   let words = 0;
@@ -637,6 +679,9 @@ function scoreFillerPlacement(cells, r, c, candidate) {
   } catch (err) {
     words = 0;
   }
+  // چالش شبانه (ساخت و پر کردن تخته‌اش) دست‌نخورده می‌ماند
+  const daily = typeof isDailyRiddleDictionaryActive === 'function' && isDailyRiddleDictionaryActive();
+  const slides = daily ? 0 : countSlideBonusRisk(cells, r, c, goalSet || new Set());
   let cluster = 0;
   const neighbours = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
   for (let i = 0; i < neighbours.length; i++) {
@@ -650,26 +695,27 @@ function scoreFillerPlacement(cells, r, c, candidate) {
     else if (FILLER_TRAP_LETTERS.has(letter) && FILLER_TRAP_LETTERS.has(candidate)) cluster += 0.25;
   }
   cells[r][c] = previous || null;
-  return { words, cluster };
+  return { words, slides, cluster };
 }
 
-// از میان نامزدهای مجاز، بهترین را از نظر کمترین واژه‌ی ناخواسته و کمترین
-// خوشه‌ی حروف پرخطر برمی‌دارد؛ گره با کمترین امتیاز به‌صورت تصادفی شکسته می‌شود.
+// از میان نامزدهای مجاز، بهترین را از نظر کمترین واژه‌ی ناخواسته، سپس کمترین
+// واژه‌ی تک‌لغزشی و سپس کمترین خوشه‌ی حروف پرخطر برمی‌دارد؛ گره تصادفی می‌شکند.
 // مهم: دقیقاً یک بار (و فقط وقتی useRandom !== false) random() صدا زده می‌شود تا
 // جریان اعداد تصادفیِ مولد تخته/برهم‌زدن نسبت به قبل دست‌نخورده بماند.
-function pickPlacementAwareFiller(random, candidates, placement, useRandom) {
+function pickPlacementAwareFiller(random, candidates, placement, useRandom, goalSet) {
   const roll = useRandom === false ? 0 : random();
   let best = [];
-  let bestWords = Infinity;
-  let bestCluster = Infinity;
+  let bestScore = null;
   for (let k = 0; k < candidates.length; k++) {
     const ch = candidates[k];
-    const score = scoreFillerPlacement(placement.cells, placement.r, placement.c, ch);
-    if (score.words < bestWords || (score.words === bestWords && score.cluster < bestCluster)) {
-      bestWords = score.words;
-      bestCluster = score.cluster;
+    const score = scoreFillerPlacement(placement.cells, placement.r, placement.c, ch, goalSet);
+    const diff = bestScore
+      ? (score.words - bestScore.words) || (score.slides - bestScore.slides) || (score.cluster - bestScore.cluster)
+      : -1;
+    if (diff < 0) {
+      bestScore = score;
       best = [ch];
-    } else if (score.words === bestWords && score.cluster === bestCluster) {
+    } else if (diff === 0) {
       best.push(ch);
     }
   }
@@ -689,8 +735,11 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords, placement) {
   const random = typeof rand === 'function' ? rand : Math.random;
   const goals = Array.isArray(goalWords) ? goalWords : state.targetWords;
   const goalLetters = new Set();
+  const goalSet = new Set();
   goals.forEach(word => {
-    normalizeWord(String(word || '')).split('').forEach(ch => goalLetters.add(ch));
+    const key = normalizeWord(String(word || ''));
+    goalSet.add(key);
+    key.split('').forEach(ch => goalLetters.add(ch));
   });
 
   const pool = CLEAN_FILLER_POOL.slice();
@@ -707,7 +756,7 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords, placement) {
     typeof placement.r === 'number' && typeof placement.c === 'number');
   const eligible = pool.filter(ch => (counts[ch] || 0) < 2);
   if (eligible.length) {
-    if (hasPlacement) return pickPlacementAwareFiller(random, eligible, placement);
+    if (hasPlacement) return pickPlacementAwareFiller(random, eligible, placement, true, goalSet);
     const index = Math.floor(random() * eligible.length);
     return eligible[Math.max(0, Math.min(eligible.length - 1, index))];
   }
@@ -721,7 +770,7 @@ function pickCleanFillerLetter(rand, contextLetters, goalWords, placement) {
   if (hasPlacement) {
     const tied = pool.filter(ch => (counts[ch] || 0) === bestCount);
     // در حالت اتمام حوضچه، قدیمی‌ترها random() مصرف نمی‌کردند؛ اینجا هم مصرف نمی‌شود.
-    if (tied.length) return pickPlacementAwareFiller(random, tied, placement, false);
+    if (tied.length) return pickPlacementAwareFiller(random, tied, placement, false, goalSet);
   }
   return best;
 }
@@ -1381,7 +1430,10 @@ function loadLevel(levelNum, nonce, options) {
     // اگر پیشرفت ذخیره‌شده به مرحله‌ی دیگری تعلق داشت، امتیاز هم صفر می‌شود
     if (!state.foundTargets.size) state.levelScore = 0;
     // قفل واژه‌ها هم فقط در همان مرحله معتبر است
-    if (!sameStage) state.claimedWords = new Set();
+    if (!sameStage) {
+      state.claimedWords = new Set();
+      state.stageBonusWords = [];
+    }
     // حروف راهنمای بازشده هم فقط برای واژه‌های هدفِ همین مرحله و کشف‌نشده معتبرند
     const normalizedClues = normalizeRevealedClues(state.revealedClues);
     const keptClues = {};
@@ -1419,49 +1471,4 @@ function loadLevel(levelNum, nonce, options) {
   if (typeof positionFeedbackZones === 'function') positionFeedbackZones();
   updateHUD();
   saveProgress();
-}
-
-// بازکاشت واژه‌های هدف باقی‌مانده پس از انفجار؛ هر واژه یک لغزش تا حل
-function replantRemainingTargets() {
-  const nRows = getBoardRows();
-  const nCols = getBoardCols();
-  const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
-
-  if (!remaining.length) return;
-
-  const plantList = remaining.filter(word => word.length <= nCols)
-    .slice(0, Math.min(remaining.length, nRows));
-  const rowList = [];
-  for (let r = 0; r < nRows; r++) rowList.push(r);
-  for (let i = rowList.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = rowList[i];
-    rowList[i] = rowList[j];
-    rowList[j] = tmp;
-  }
-  if (!plantList.length || !rowList.length) return;
-
-  const plantedByRow = new Map();   // شماره‌ی ردیف ← ستون‌های حروف کاشته‌شده
-
-  plantList.forEach((word, i) => {
-    const row = rowList[i % rowList.length];
-    const maxStart = nCols - word.length;
-    const start = maxStart > 0 ? Math.floor(Math.random() * (maxStart + 1)) : 0;
-
-    const positions = wordPositions('ROW', row, start, word.length);
-    positions.forEach((pos, k) => {
-      const tile = state.grid[row] && state.grid[row][pos.c];
-      if (tile) { tile.letter = word[k]; tile.isTarget = true; }
-    });
-
-    if (!plantedByRow.has(row)) plantedByRow.set(row, []);
-    positions.forEach(pos => plantedByRow.get(row).push(pos.c));
-  });
-
-  // یک جابه‌جایی تا واژه آماده نباشد؛ برگرداندنش یک حرکت است (پیچش ردیف modulo cols)
-  plantedByRow.forEach((cols, row) => {
-    const steps = 1 + Math.floor(Math.random() * (nCols - 1));
-    applyCyclicShift('ROW', row, steps, { passive: true });
-    cols.forEach((c, i) => { cols[i] = (c + steps) % nCols; });
-  });
 }

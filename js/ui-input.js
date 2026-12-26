@@ -2110,6 +2110,7 @@ function beginPractice(level) {
       foundTargets: new Set(state.foundTargets),
       revealedClues: normalizeRevealedClues(state.revealedClues),
       claimedWords: new Set(state.claimedWords),
+      stageBonusWords: state.stageBonusWords.slice(),
       recentTargetWords: state.recentTargetWords.slice(),
       freeReveals: getFreeReveals()   // «کشف حرف» رایگانِ خرج‌شده در تمرین، در خروج برمی‌گردد
     };
@@ -2140,6 +2141,8 @@ function exitPracticeMode() {
     state.foundTargets = new Set(snapshot.foundTargets);
     state.revealedClues = normalizeRevealedClues(snapshot.revealedClues);
     state.claimedWords = new Set(snapshot.claimedWords);
+    // snapshot چالش شبانه این فهرست را ندارد (و عوضش هم نمی‌کند)
+    if (Array.isArray(snapshot.stageBonusWords)) state.stageBonusWords = snapshot.stageBonusWords.slice();
     if (Array.isArray(snapshot.recentTargetWords)) {
       state.recentTargetWords = snapshot.recentTargetWords.slice();
     }

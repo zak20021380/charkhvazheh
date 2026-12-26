@@ -248,6 +248,8 @@ test('bonus word discovery creates zero over-board popups, shows the vault chip 
   assert.equal(g.run('VAULT_CHIP_TOTAL_MS'), 1510);
   assert.equal(g.run('VAULT_SPARK_MS'), 320);
 
+  // a real slide of the word's row that leaves the letters where they are
+  g.run(`applyCyclicShift('ROW', 1, -1, { passive: true }); applyCyclicShift('ROW', 1, 1);`);
   g.run('resolveBoardScan()');
   assert.equal(g.run('state.piggyCount'), 1, 'bonus word is banked');
   assert.deepEqual(g.json('state.stageBonusWords'), [normalized]);

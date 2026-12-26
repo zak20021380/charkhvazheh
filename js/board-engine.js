@@ -221,8 +221,8 @@ function matchSignature(match) {
  *    هر واژه‌ی ۳ تا ۵ حرفی یک قدم قلک را پر می‌کند.
  ********************************************************************/
 
-// ۷.۱ — سیستم کمبو: هر واژه‌ی تازه (هدف یا جایزه) در پنجره‌ی ۸ ثانیه‌ای
-//        پله‌ی بعدی زنجیره را می‌سازد و امتیاز اضافه می‌دهد.
+// ۷.۱ — سیستم کمبو: فقط واژه‌ی هدفِ تازه در پنجره‌ی ۸ ثانیه‌ای پله‌ی بعدی
+//        زنجیره را می‌سازد؛ واژه‌ی خزانه نه زنجیره می‌سازد و نه آن را می‌شکند.
 const COMBO_WINDOW_MS = 8000;
 const COMBO_STEP_BONUS = 20;
 let currentCombo = 0;
@@ -311,10 +311,37 @@ function matchTouchesChangedCell(match, changed) {
   return match.cells.some(cell => changed.has(`${cell.r}.${cell.c}`));
 }
 
+// سقف واژه‌ی خزانه در هر مرحله، متناسب با اندازه‌ی تخته:
+// ۲×۳ ⇒ ۱ · ۳×۳ ⇒ ۲ · ۳×۴ ⇒ ۳ · ۴×۴ ⇒ ۴ · ۴×۵ و ۵×۵ ⇒ ۵
+function maxBonusPerLevel(rows, cols) {
+  const cells = rows * cols;
+  if (cells <= 6) return 1;
+  if (cells <= 9) return 2;
+  if (cells <= 12) return 3;
+  if (cells <= 16) return 4;
+  return 5;
+}
+
+// از میان واژه‌های خزانه فقط یکی، آن هم بلندترین واژه‌ی روی همان خطی که بازیکن
+// لغزانده است. بدون لغزش (مثلاً کشیدنِ یک دور کامل) یا پس از پر شدن سقف مرحله: هیچ.
+function pickSlideBonusMatch(matches, slide) {
+  if (!slide) return null;
+  if (state.stageBonusWords.length >= maxBonusPerLevel(getBoardRows(), getBoardCols())) return null;
+  let best = null;
+  matches.forEach(match => {
+    const onSlidLine = match.cells.every(cell =>
+      (slide.axis === 'ROW' ? cell.r : cell.c) === slide.index);
+    if (onSlidLine && (!best || match.length > best.length)) best = match;
+  });
+  return best;
+}
+
 // واژه‌های تازه‌ی روی تخته که هنوز پاداش نگرفته‌اند.
 // هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند، اما:
-//   • روی لغزش مستقیم بازیکن فقط واژه‌های متصل به خانه‌های واقعاً تغییریافته
-//     پذیرفته می‌شوند (خط لغزش‌خورده یا تقاطع آن با خطوط دیگر)؛
+//   • واژه‌ی هدف روی هر خطی که خانه‌اش واقعاً عوض شده پذیرفته می‌شود
+//     (خط لغزش‌خورده یا تقاطع آن با خطوط دیگر)؛
+//   • واژه‌ی خزانه فقط روی خودِ خط لغزش‌خورده، حداکثر یکی در هر لغزش، نه همراه
+//     واژه‌ی هدف و نه بیش از سقف مرحله؛
 //   • در گام‌های غیرفعال (گرانش/پر شدن/آبشار پس از آن) هیچ واژه‌ی خزانه‌ای
 //     هرگز خودکار پذیرفته یا ثبت نمی‌شود.
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
@@ -324,7 +351,7 @@ function collectNewMatches(scanOptions) {
   const passive = !!opts.passive;
   const protectIntermediate = isHintIntermediateProtectionActive();
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-  return findAllBoardMatches().filter(match => {
+  const eligible = findAllBoardMatches().filter(match => {
     const isTarget = isTargetStageWord(match.word);
     // گام غیرفعال (پس از گرانش/پر شدن): واژه‌ی خزانه هرگز خودکار نمی‌سوزد
     if (passive && !isTarget) return false;
@@ -344,6 +371,12 @@ function collectNewMatches(scanOptions) {
     if (slide && !matchTouchesChangedCell(match, slide.changed)) return false;
     return true;
   });
+  if (daily) return eligible;
+  // لغزشی که واژه‌ی هدف ساخته، واژه‌ی خزانه‌ی همراه نمی‌گیرد
+  const targets = eligible.filter(match => isTargetStageWord(match.word));
+  if (targets.length) return targets;
+  const bonus = pickSlideBonusMatch(eligible, slide);
+  return bonus ? [bonus] : [];
 }
 
 // آیا همه‌ی خانه‌های این واژه هنوز همان حروف را روی تخته دارند؟
@@ -377,8 +410,9 @@ function scoreMatch(match, cascadeDepth) {
     }
   }
 
-  // کمبو و امتیاز اضافه‌ی زنجیره (ضریب آبشار روی کمبو سوار می‌شود)
-  const combo = registerWordDiscovery();
+  // کمبو و امتیاز اضافه‌ی زنجیره (ضریب آبشار روی کمبو سوار می‌شود)؛
+  // واژه‌ی خزانه امتیاز پایه می‌گیرد تا لغزش‌های شانسی زنجیره نسازند
+  const combo = isTargetWord ? registerWordDiscovery() : 1;
   const comboBonus = combo >= 2 ? COMBO_STEP_BONUS * (combo - 1) : 0;
 
   const base = match.length >= 5 ? 260 : match.length === 4 ? 160 : 90;
@@ -1584,6 +1618,46 @@ function enforceQuietRefillBoard(cells, newSlots) {
   return cells;
 }
 
+// پر شدنِ «دست‌نزن» (فقط کمپین): وقتی همه‌ی واژه‌های هدفِ مانده روی کاشی‌های
+// بازمانده حاضرند، هیچ حرف بازمانده‌ای عوض نمی‌شود تا نقشه‌ی حرکت بعدی بازیکن
+// به هم نریزد؛ فقط خانه‌های تازه با پرکننده‌ی آرام پر می‌شوند.
+const PRESERVE_FILL_ATTEMPTS = 12;
+const PRESERVE_REACH_CHECKS = 1;   // جست‌وجوی دولغزشی گران است
+const PRESERVE_REACH_SLIDES = 2;
+
+// هر واژه کاشی‌های جدای خودش را می‌خواهد (حرف مشترک دو بار شمرده می‌شود)
+function lettersCoverWords(cells, words) {
+  const have = {};
+  cells.forEach(row => row.forEach(cell => {
+    if (cell.letter) have[cell.letter] = (have[cell.letter] || 0) + 1;
+  }));
+  return words.every(word => word.split('').every(ch => {
+    if (!have[ch]) return false;
+    have[ch] -= 1;
+    return true;
+  }));
+}
+
+// null ⇒ واژه‌ای باید کاشته شود یا تخته آرام/حل‌پذیر نمی‌ماند: برنامه‌ریز کامل
+function planPreservedRefill(baseCells) {
+  const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
+  if (!lettersCoverWords(baseCells, remaining)) return null;
+  // واژه‌ای که خودِ سقوط ساخته است با هیچ پرکننده‌ای از بین نمی‌رود
+  if (scanLetterMatrix(cellsToLetterMatrix(baseCells)).length) return null;
+
+  let reachChecks = 0;
+  for (let attempt = 0; attempt < PRESERVE_FILL_ATTEMPTS && reachChecks < PRESERVE_REACH_CHECKS; attempt++) {
+    const cells = cloneCells(baseCells);
+    fillEmptyPlannedCells(cells, cells[0].length, Math.random, remaining);
+    if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) continue;
+    reachChecks += 1;
+    if (remaining.length && !hasProductiveTargetMove(cells, remaining, PRESERVE_REACH_SLIDES)) continue;
+    lastRefillScrambleMoves = [];
+    return cells;
+  }
+  return null;
+}
+
 // سقوط کاشی‌های بالایی به پایین، ورود کاشی‌های تازه از بالای لبه‌ی تخته
 // و جهش میرای فرود — همه درون ضربه‌ی سومِ ۴۲۰ میلی‌ثانیه‌ای
 function applyGravityAndRefill(onSettled, options) {
@@ -1649,10 +1723,13 @@ function applyGravityAndRefill(onSettled, options) {
       for (let r = writeRow; r >= 0; r--) newSlots.push({ r, c });
     }
 
-    // ۲) برنامه‌ریزی حروف: واژه‌های هدفِ باقی‌مانده روی خانه‌های تازه کاشته می‌شوند
+    // ۲) برنامه‌ریزی حروف: نخست بدون دست‌زدن به بازمانده‌ها؛ وگرنه واژه‌های هدفِ
+    //    باقی‌مانده دوباره کاشته می‌شوند (چالش شبانه همیشه مسیر قطعی خودش)
+    const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
     let planned;
     try {
-      planned = planSolvableRefill(baseCells, newSlots, !!opts.quiet);
+      planned = (!daily && planPreservedRefill(baseCells)) ||
+        planSolvableRefill(baseCells, newSlots, !!opts.quiet);
     } catch (err) {
       console.error('[چرخ‌واژه] برنامه‌ریزی پر شدن ناموفق بود؛ پر کردن ساده‌ی تخته:', err);
       planned = cloneCells(baseCells);

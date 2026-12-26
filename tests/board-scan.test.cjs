@@ -64,6 +64,13 @@ function placement(size, axis, line, start, word) {
   return { matrix, cells };
 }
 
+// Records a real player slide of one line while leaving the letters where they
+// are (bonus words are only ever credited on the line the player slid).
+function slideInPlace(g, axis, index) {
+  g.run(`applyCyclicShift('${axis}', ${index}, -1, { passive: true });
+    applyCyclicShift('${axis}', ${index}, 1);`);
+}
+
 test('common three-letter Persian nouns and verbs are ingested, including شنا once', () => {
   const g = game();
   for (const word of ['شنا', 'نان', 'دست', 'رفت', 'کرد', 'داد', 'گفت', 'دید', 'آمد', 'برد', 'گشت']) {
@@ -122,7 +129,8 @@ test('a claimed longer word cannot hide a fresh substring', () => {
   const g = game();
   g.sandbox.testMatrix = placement(4, 'ROW', 0, 0, 'کاهو').matrix;
   g.run(`gridSize = 4; state.grid = testMatrix.map((row, r) =>
-    row.map((letter, c) => createTile(letter, r, c))); state.claimedWords.add('کاهو');`);
+    row.map((letter, c) => createTile(letter, r, c))); state.claimedWords.add('کاهو');
+    state.targetWords = ['کاه', 'اهو'];`);
   assert.deepEqual(g.json('collectNewMatches().map(match => match.word)'), ['کاه', 'اهو']);
 });
 
@@ -159,7 +167,7 @@ test('an L-shaped pair resolves one straight word at a time', () => {
   matrix[0][4] = 'ک'; matrix[0][3] = 'ا'; matrix[0][2] = 'ه';
   matrix[1][4] = 'و'; matrix[2][4] = 'ه';
   g.sandbox.testMatrix = matrix;
-  g.run(`gridSize = 5; state.targetWords = ['کوه'];
+  g.run(`gridSize = 5; state.targetWords = ['کاه', 'کوه'];
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
     const originalGravity = applyGravityAndRefill;
     applyGravityAndRefill = (...args) => {
@@ -188,7 +196,7 @@ for (const size of [4, 5]) {
           : { r: start === 0 ? 3 : 0, c: size - 1 };
         matrix[extra.r][extra.c] = 'ا';
         g.sandbox.testMatrix = matrix;
-        g.run(`gridSize = ${size}; state.targetWords = ['کوه'];
+        g.run(`gridSize = ${size}; state.targetWords = ['شنا', 'کوه'];
           state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
           const originalGravity = applyGravityAndRefill;
           applyGravityAndRefill = (...args) => {
@@ -323,6 +331,7 @@ test('everyday four-letter bonus words are detected on any stage and fill the pi
           `${word} is detected on a ${axis} in level ${stage}`);
 
         // اجرای واقعی چرخه: شکستن کاشی‌ها + پر شدن قلک
+        slideInPlace(g, axis, 1);
         g.run('resolveBoardScan()');
 
         assert.equal(g.run('state.piggyCount'), 1,
@@ -364,6 +373,7 @@ test('bonus words hold with a distinct emerald-gold glow before shattering and s
     scheduleVictoryFinale = () => {};
     pulseStageClearCard = () => {};
     pendingVictory = null;`);
+  slideInPlace(g, 'ROW', 1);
 
   assert.ok(g.run('BONUS_MATCH_LOCK_MS >= 550 && BONUS_MATCH_LOCK_MS <= 650'),
     'bonus pre-shatter hold stays in the 550–650ms readable window');
@@ -439,7 +449,7 @@ test('a direct slide only credits bonus words on affected lines — an untouched
   assert.equal(g.run('state.mode'), 'IDLE');
 });
 
-test('a direct slide credits a bonus word on an orthogonal line through a changed intersection cell', () => {
+test('a bonus word on an orthogonal line through a changed intersection cell is rejected', () => {
   const g = game();
   // ردیف ۱ با یک لغزش به راست، خانه‌ی تقاطع (۱،۰) را «ا» می‌کند و ستون ۰
   // را عمودی «ن ا ن» (واژه‌ی خزانه‌ی «نان») می‌سازد.
@@ -459,9 +469,10 @@ test('a direct slide credits a bonus word on an orthogonal line through a change
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));`);
   g.run('applyCyclicShift("ROW", 1, 1); resolveBoardScan(false);');
   settleAllFrames(g);
-  assert.equal(g.run(`state.claimedWords.has('نان')`), true, 'orthogonal bonus word through the changed cell is credited');
-  assert.deepEqual(g.json('state.stageBonusWords'), ['نان']);
-  assert.equal(g.run('state.piggyCount'), 1);
+  assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === 'نان'), true, '«نان» really formed in column 0');
+  assert.equal(g.run(`state.claimedWords.has('نان')`), false, 'only the slid line can credit a bonus word');
+  assert.deepEqual(g.json('state.stageBonusWords'), []);
+  assert.equal(g.run('state.piggyCount'), 0);
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.equal(g.run('state.mode'), 'IDLE');
 });
@@ -477,7 +488,7 @@ test('passive gravity/refill never auto-pops a bonus word planted by the refill 
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
     state.coins = 100; state.levelScore = 0;
-    state.targetWords = ['کوه'];
+    state.targetWords = ['کوه', 'باد'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = []; state.piggyCount = 0;
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
@@ -1221,14 +1232,12 @@ function settleAllFrames(g, maxFrames = 400) {
   assert.equal(g.pendingFrames, 0, 'every animation frame settles');
 }
 
-test('Level 70 final target + simultaneous 3-letter bonus word (7 cells) settles and wins with milestone reward', () => {
+test('Level 70 final target beside a 3-letter bonus word wins without crediting the piggyback word', () => {
   const bonusWord = 'ابر';
   const { g, finalWord } = level70FinalWordGame(bonusWord);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
-  assert.equal(matches.length, 2, 'final target and bonus word are both detected in the same scan');
-  assert.equal(matches.reduce((sum, m) => sum + m.cells, 0), 7, '4 target cells + 3 bonus cells clear together');
-  assert.ok(matches.some(m => m.word === finalWord && m.cells === 4));
-  assert.ok(matches.some(m => m.word === bonusWord && m.cells === 3));
+  assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === bonusWord), true, 'bonus word is on the board');
+  assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'a target solve never auto-claims a bonus word');
 
   g.run('resolveBoardScan()');
   settleAllFrames(g);
@@ -1250,7 +1259,7 @@ test('Level 70 final target + simultaneous 3-letter bonus word (7 cells) settles
     'refill leaves no pre-formed word for an automatic cascade');
   assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[3])]'), undefined,
     'clue entry is cleared once the final target word is found');
-  assert.deepEqual(g.json('state.stageBonusWords'), [bonusWord], 'bonus word is recorded');
+  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word is recorded');
   assert.deepEqual(g.json('pendingVictory'), {
     level: 70,
     reward: 30,
@@ -1258,7 +1267,7 @@ test('Level 70 final target + simultaneous 3-letter bonus word (7 cells) settles
     isMilestone: true,
     solved: 4,
     total: 4,
-    bonus: 1,
+    bonus: 0,
     score: g.run('state.levelScore')
   });
   assert.equal(g.run('state.level'), 71, 'milestone stage advances to the next level');
@@ -1308,12 +1317,12 @@ const MULTI_STEP_HINT_MATRIX = [
 ];
 
 // ۴×۴: واژه‌ی هدف «ساک» با یک لغزش ستون ۲ به بالا (index 2, dir -1) حل می‌شود؛
-// لغزش خارج از مسیرِ سطر ۳ (index 2) یک خانه به راست واژه‌ی خزانه‌ی «نان» را در
-// ستون ۰ می‌سازد (بدون هیچ واژه‌ی هدف). پس از ترکیدن «نان» و پر شدن ستون ۰،
-// ستون ۲ دست‌نخورده می‌ماند و «ساک» همچنان با یک لغزش قابل حل است.
+// لغزش خارج از مسیرِ سطر ۲ (index 1) یک خانه به راست واژه‌ی خزانه‌ی «ابر» را روی
+// همان سطر می‌سازد (بدون هیچ واژه‌ی هدف). پس از ترکیدن «ابر» و پر شدن، راهنما
+// باید رایگان از نو محاسبه شود.
 const OFF_PATH_BONUS_MATRIX = [
   ['ژ', 'ژ', 'ک', 'ژ'],
-  ['ن', 'ژ', 'ژ', 'ژ'],
+  ['ب', 'ا', 'ژ', 'ر'],
   ['ژ', 'ژ', 'س', 'ا'],
   ['ن', 'ژ', 'ا', 'ژ']
 ];
@@ -1376,12 +1385,12 @@ function performHintStep(g, step) {
 }
 
 test('multi-step hint step 1 suppresses incidental bonus word, keeps board and hint 2→1, and step 2 completes target', () => {
-  // کنترل بدون راهنما: همان لغزش اول واقعاً «نان» را می‌شکند و قلک را پر می‌کند
+  // کنترل بدون راهنما: «نان» روی ستونِ متقاطع است و دیگر هرگز خودکار نمی‌شکند
   const control = hintBoardGame(MULTI_STEP_HINT_MATRIX, ['کتاب']);
   control.run(`applyCyclicShift('ROW', 1, 1); consumeHintSwipe('ROW', 1, 1); resolveBoardScan(false);`);
   settleAllFrames(control);
-  assert.equal(control.run(`state.claimedWords.has('نان')`), true,
-    'control check: without an active hint, intermediate «نان» would shatter');
+  assert.equal(control.run(`state.claimedWords.has('نان')`), false,
+    'control check: a crossing-line word never pops, hint or not');
 
   // حالا با راهنمای واقعی خریداری‌شده:
   const g = hintBoardGame(MULTI_STEP_HINT_MATRIX, ['کتاب'], 100);
@@ -1471,17 +1480,17 @@ test('off-hint bonus shatter/refill never cancels the hint and recomputes it for
   assert.deepEqual(g.json('({ axis: state.hint.axis, index: state.hint.index, dir: state.hint.dir })'),
     { axis: 'COL', index: 2, dir: -1 }, 'hint initially points at column 3 (index 2) upward');
 
-  // حرکت خارج از مسیر روی سطر دیگر (index 2) با کشیدن واقعی اشاره‌گر:
+  // حرکت خارج از مسیر روی سطر دیگر (index 1) با کشیدن واقعی اشاره‌گر:
   // هم هنگام DRAGGING و هم در لغزش نادرست راهنما نباید پاک شود.
   let duringDrag = null;
   g.run(`window.__paidHintBeforeMove = state.hint;`);
-  pointerSwipeCells(g, 2, 0, 1, 'ROW', s => { duringDrag = s; });
+  pointerSwipeCells(g, 1, 1, 1, 'ROW', s => { duringDrag = s; });
   assert.deepEqual(duringDrag, { mode: 'DRAGGING', hintAlive: true },
     'dragging a different row does NOT clear the active hint before commit');
 
   // واژه‌ی خزانه واقعاً شکسته و پاداش داده شده و تخته دوباره پر شده است
-  assert.equal(g.run(`state.claimedWords.has('نان')`), true, 'off-hint bonus word «نان» actually shattered');
-  assert.deepEqual(g.json('state.stageBonusWords'), ['نان'], 'bonus word was banked');
+  assert.equal(g.run(`state.claimedWords.has('ابر')`), true, 'off-hint bonus word «ابر» actually shattered');
+  assert.deepEqual(g.json('state.stageBonusWords'), ['ابر'], 'bonus word was banked');
   assert.equal(g.run('state.piggyCount'), 1, 'piggy bank gained the bonus word');
   assert.equal(g.run('state.foundTargets.size'), 0, 'no target word was found by the off-path move');
 
@@ -1583,12 +1592,12 @@ const UNREACHABLE_TARGET_MATRIX = [
 ];
 
 test('2-line hint plan shows step prefixes, suppresses intermediate bonus, advances highlight, and completes target on step 2', () => {
-  // کنترل بدون راهنما: همان لغزش ستون ۲ به بالا واقعاً «تاب» را می‌شکند
+  // کنترل بدون راهنما: «تاب» روی سطرِ متقاطع است و دیگر هرگز خودکار نمی‌شکند
   const control = hintBoardGame(CROSS_LINE_HINT_MATRIX, ['کتاب']);
   control.run(`applyCyclicShift('COL', 1, -1); consumeHintSwipe('COL', 1, -1); resolveBoardScan(false);`);
   settleAllFrames(control);
-  assert.equal(control.run(`state.claimedWords.has('تاب')`), true,
-    'control check: without an active hint, intermediate «تاب» would shatter');
+  assert.equal(control.run(`state.claimedWords.has('تاب')`), false,
+    'control check: a crossing-line word never pops, hint or not');
 
   const g = hintBoardGame(CROSS_LINE_HINT_MATRIX, ['کتاب'], 100);
   g.run('triggerHint()');
@@ -2812,7 +2821,7 @@ for (const { rows: R, cols: C, cases } of RECT_SHAPES) {
     }
   });
 
-  test(`${R}×${C} (rows=${R}, cols=${C}): cyclic shifts, replant, smart shuffle, hints and full gravity lifecycle`, () => {
+  test(`${R}×${C} (rows=${R}, cols=${C}): cyclic shifts, smart shuffle, hints and full gravity lifecycle`, () => {
     const g = rectGame();
 
     // 1) applyCyclicShift on live state.grid wraps ROW by cols and COL by rows and updates tile coords
@@ -2833,12 +2842,8 @@ for (const { rows: R, cols: C, cases } of RECT_SHAPES) {
     })()`);
     assert.deepEqual(shiftRes, { rowOk: true, rowBack: true, colOk: true, dimsOk: true });
 
-    // 2) replantRemainingTargets + smart shuffle preserve rectangular dimensions and letters
+    // 2) smart shuffle preserves rectangular dimensions and letters
     const mixRes = g.json(`(() => {
-      loadLevel(15, 3, { rows: ${R}, cols: ${C} });
-      replantRemainingTargets();
-      const replantFull = state.grid.length === ${R} && state.grid.every(r => r.length === ${C} && r.every(t => t && t.letter));
-
       let shuffleChecked = 0;
       for (let seed = 0; seed < 10; seed++) {
         loadLevel(15 + seed, seed, { rows: ${R}, cols: ${C} });
@@ -2853,9 +2858,8 @@ for (const { rows: R, cols: C, cases } of RECT_SHAPES) {
           }
         }
       }
-      return { replantFull, shuffleChecked };
+      return { shuffleChecked };
     })()`);
-    assert.equal(mixRes.replantFull, true);
     assert.ok(mixRes.shuffleChecked > 0, 'smart shuffle found plans on rectangular boards');
 
     // 3) Hint solver: line-state updates match matrix shifts and findBestHintMove/triggerHint stay in bounds
@@ -3363,4 +3367,175 @@ test('tapping a Daily word plaque switches the active riddle and highlight', () 
   assert.equal(g.run('dailyRuntime.riddleIndex'), 0, 'keyboard Enter selects the plaque too');
   assert.equal(riddleText(), expected[0]);
   assert.equal(prevented, true);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Anti-luck engine: shifted-line-only bonus words, no piggyback, one per slide,
+// per-stage chest cap, and a refill that leaves the player's setup alone.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// A rows×cols board of inert «ژ» with words written right-to-left on given rows.
+function bonusBoard(rows, cols, rowWords, targets) {
+  const g = game();
+  g.sandbox.testMatrix = Array.from({ length: rows }, (_, r) => {
+    const row = Array(cols).fill('ژ');
+    [...(rowWords[r] || '')].forEach((ch, k) => { row[cols - 1 - k] = ch; });
+    return row;
+  });
+  g.sandbox.testTargets = targets;
+  g.run(`state.targetWords = testTargets.slice(); state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));`);
+  return g;
+}
+const collected = g => g.json('collectNewMatches().map(m => m.word)');
+
+test('a column slide rejects bonus words on the crossing rows but still accepts a crossing target', () => {
+  for (const [targets, expected] of [[['شاه'], []], [['ابر'], ['ابر']]]) {
+    const g = bonusBoard(4, 4, { 1: 'ابر' }, targets);
+    slideInPlace(g, 'COL', 3);
+    assert.deepEqual(collected(g), expected);
+  }
+});
+
+test('a slide with no net movement (full wrap) never credits a preformed bonus word', () => {
+  const g = bonusBoard(4, 4, { 1: 'ابر' }, ['شاه']);
+  g.run(`applyCyclicShift('ROW', 1, 4)`);
+  assert.deepEqual(collected(g), []);
+});
+
+test('a target-solving slide claims no bonus word, and a non-target slide claims only the longest one', () => {
+  const solving = bonusBoard(4, 4, { 1: 'کاهو' }, ['کاه']);
+  slideInPlace(solving, 'ROW', 1);
+  assert.deepEqual(collected(solving), ['کاه'], '«کاهو» and «اهو» do not piggyback on the target');
+
+  const plain = bonusBoard(4, 4, { 1: 'کاهو' }, ['شاه']);
+  slideInPlace(plain, 'ROW', 1);
+  assert.deepEqual(collected(plain), ['کاهو'], '«کاه» and «اهو» are dropped');
+});
+
+for (const [rows, cols, cap] of [[2, 3, 1], [3, 3, 2], [3, 4, 3], [4, 4, 4], [4, 5, 5], [5, 5, 5]]) {
+  test(`${rows}×${cols}: the stage chest accepts at most ${cap} bonus word(s); targets still count`, () => {
+    const g = bonusBoard(rows, cols, {}, ['شاه']);
+    assert.equal(g.run(`maxBonusPerLevel(${rows}, ${cols})`), cap);
+    const place = word => g.run(`[...'${word}'].forEach((ch, k) => { state.grid[0][${cols} - 1 - k].letter = ch; });`);
+    ['ابر', 'باد', 'نان', 'ماه', 'کوه', 'سیب', 'برف'].forEach((word, i) => {
+      place(word);
+      slideInPlace(g, 'ROW', 0);
+      assert.deepEqual(collected(g), i < cap ? [word] : [], `bonus #${i + 1}`);
+      g.run('collectNewMatches().forEach(match => scoreMatch(match, 0))');
+    });
+    assert.equal(g.run('state.stageBonusWords.length'), cap);
+    assert.equal(g.run('state.piggyCount'), cap);
+
+    place('شاه');
+    slideInPlace(g, 'ROW', 0);
+    assert.deepEqual(collected(g), ['شاه']);
+  });
+}
+
+test('the chest cap never touches the Daily Challenge', () => {
+  const g = bonusBoard(4, 4, { 1: 'ابر' }, ['ابر']);
+  g.run(`dailyRuntime.active = true; state.stageBonusWords = ['a', 'b', 'c', 'd', 'e', 'f'];`);
+  slideInPlace(g, 'COL', 3);
+  assert.deepEqual(collected(g), ['ابر']);
+});
+
+test('a bonus word earns flat base points and neither builds nor feeds the combo', () => {
+  const g = bonusBoard(4, 4, {}, ['شاه']);
+  const gains = g.json(`(() => {
+    const cells = [{ r: 0, c: 3 }, { r: 0, c: 2 }, { r: 0, c: 1 }];
+    const score = word => scoreMatch({ word, length: 3, cells, axis: 'ROW' }, 0);
+    const bonus = [score('ابر').gained, score('باد').gained];
+    const target = score('شاه');
+    return { bonus, targetCombo: target.combo, after: score('نان').gained, combo: currentCombo };
+  })()`);
+  assert.deepEqual(gains, { bonus: [90, 90], targetCombo: 1, after: 90, combo: 1 });
+});
+
+test('an active 2-step hint still suppresses a bonus word formed on the slid line itself', () => {
+  for (const [hinted, expected] of [[false, ['ابر']], [true, []]]) {
+    const g = bonusBoard(4, 4, {}, ['شاه']);
+    g.run(`state.grid[1].forEach((tile, c) => { tile.letter = ['ب', 'ا', 'ژ', 'ر'][c]; });`);
+    if (hinted) g.run(`setActiveHint({ axis: 'ROW', index: 1, dir: 1, steps: 2, shift: 2, word: 'شاه', cells: [] })`);
+    g.run(`applyCyclicShift('ROW', 1, 1)`);
+    assert.deepEqual(collected(g), expected, `hinted=${hinted}`);
+  }
+});
+
+// 3×4: «کوه» is ready on row 2. After it shatters and the columns fall, «باد» is
+// one column slide away. Survivors are every tile outside row 2 cols 1–3.
+function preservationGame(targets) {
+  const g = game();
+  g.sandbox.testMatrix = [['ژ', 'د', 'ژ', 'ژ'], ['ژ', 'ژ', 'ا', 'ب'], ['ژ', 'ه', 'و', 'ک']];
+  g.sandbox.testTargets = targets;
+  g.run(`state.targetWords = testTargets.slice(); state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set(); state.stageBonusWords = [];
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    globalThis.__planned = 0;
+    const stub = planSolvableRefill;
+    planSolvableRefill = (...args) => { __planned++; return stub(...args); };
+    globalThis.__survivors = state.grid.flatMap((row, r) => row.filter((t, c) => !(r === 2 && c > 0)));
+    globalThis.__letters = __survivors.map(tile => tile.letter);`);
+  slideInPlace(g, 'ROW', 2);
+  g.run('resolveBoardScan()');
+  settleAllFrames(g);
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کوه']);
+  return g;
+}
+
+test('surviving tiles are preserved untouched when every remaining target is still on the board', () => {
+  const g = preservationGame(['کوه', 'باد']);
+  assert.equal(g.run('__planned'), 0, 'the full refill planner never runs');
+  assert.equal(g.run('__survivors.every(tile => state.grid.flat().includes(tile))'), true);
+  assert.deepEqual(g.json('__survivors.map(tile => tile.letter)'), g.json('__letters'), 'no letter was rewritten');
+  assert.equal(g.run('__survivors.every(tile => !tile.morph)'), true);
+  assert.equal(g.run('state.grid.flat().every(tile => !!tile && !!tile.letter)'), true);
+  assert.deepEqual(g.scan(g.json('boardLetterMatrix()')).map(m => m.word), [], 'settled board is quiet');
+  assert.equal(g.run(`hasProductiveTargetMove(state.grid, ['باد'], 1)`), true, 'the planned next word survives');
+});
+
+test('the full planner still runs when a deferred target has to be introduced', () => {
+  const g = preservationGame(['کوه', 'باد', 'سیب']);
+  assert.equal(g.run('__planned'), 1);
+});
+
+test('the Daily Challenge refill keeps its deterministic planner and never takes the preserving path', () => {
+  const g = bonusBoard(4, 4, {}, ['شاه']);
+  g.run(`dailyRuntime.active = true; onDailyCascadeSettled = () => {};
+    globalThis.__preserved = 0;
+    planPreservedRefill = () => { __preserved++; return null; };
+    state.grid[0][0] = null;
+    applyGravityAndRefill();`);
+  assert.equal(g.run('__preserved'), 0);
+});
+
+test('filler avoids a letter that would let one slide form a bonus word, unless it is a target', () => {
+  // Read right-to-left «برژ?» — with «ا» one slide turns it into «ابرژ».
+  const g = game();
+  const pick = goals => g.run(`pickCleanFillerLetter(() => 0, ['ر', 'ب'], ${JSON.stringify(goals)},
+    { cells: [[null, { letter: 'ژ' }, { letter: 'ر' }, { letter: 'ب' }]], r: 0, c: 0 })`);
+  assert.notEqual(pick([]), 'ا');
+  assert.equal(pick(['ابر']), 'ا');
+});
+
+test('the per-stage bonus count survives reload and practice mode, and resets on a new stage', () => {
+  const g = game();
+  g.run(`const disk = {};
+    localStorage.setItem = (key, value) => { disk[key] = value; };
+    localStorage.getItem = key => disk[key] || null;
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; syncMenuHUD = () => {};
+    loadLevel(12);
+    state.stageBonusWords = ['ابر'];
+    flushProgress();
+    state.stageBonusWords = [];
+    loadSave();`);
+  assert.deepEqual(g.json('state.stageBonusWords'), ['ابر'], 'restored from disk');
+
+  g.run(`beginPractice(3); state.stageBonusWords.push('باد'); exitPracticeMode();`);
+  assert.deepEqual(g.json('state.stageBonusWords'), ['ابر'], 'practice never spends the real stage cap');
+
+  g.run('loadLevel(13, 0, { keepProgress: true })');
+  assert.deepEqual(g.json('state.stageBonusWords'), []);
 });
