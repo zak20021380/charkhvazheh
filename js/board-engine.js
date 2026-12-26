@@ -1956,8 +1956,10 @@ function triggerRevealWord() {
     return;
   }
 
+  // «کشف حرف» رایگان (گنجینه‌ی آغازین / جیره‌ی روزانه‌ی اشتراک) پیش از ۴۰ سکه مصرف می‌شود
+  const freeLeft = typeof getFreeReveals === 'function' ? getFreeReveals() : 0;
   const cost = revealWordCost();
-  if (state.coins < cost) {
+  if (freeLeft <= 0 && state.coins < cost) {
     showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
   }
@@ -1973,8 +1975,10 @@ function triggerRevealWord() {
     return;
   }
 
-  // کسر ۴۰ سکه از مسیر اقتصاد (موجودی + ذخیره‌ی بی‌درنگ)
-  if (!spendEconomyCoins(cost)) {
+  // یک «کشف حرف» رایگان از موجودی کم می‌شود؛ اگر موجودی نبود، ۴۰ سکه از مسیر
+  // اقتصاد کسر می‌شود (موجودی + ذخیره‌ی بی‌درنگ)
+  const usedFree = freeLeft > 0 && typeof consumeFreeReveal === 'function' && consumeFreeReveal();
+  if (!usedFree && !spendEconomyCoins(cost)) {
     triggerHaptic('warning');
     showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;

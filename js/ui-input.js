@@ -394,12 +394,43 @@ const POWER_COSTS = {
   btnHint: POWER_UP_COSTS.hint,
   btnShuffle: POWER_UP_COSTS.shuffle
 };
+// آیا پیل قیمت «کشف حرف» اکنون در حالت رایگان است؟ (پیش‌فرض = دست‌نخورده)
+let revealPillIsFree = false;
+
+// پیل قیمت «کشف حرف»: با موجودی رایگان، نشانِ زمردی-زرینِ «رایگان (N)»؛ با صفر شدن
+// موجودی، دقیقاً همان پیل ۴۰ سکه‌ی پیشین بازمی‌گردد. در حالت پیش‌فرض DOM لمس نمی‌شود.
+function syncFreeRevealPill(freeReveals) {
+  const isFree = freeReveals > 0;
+  if (!revealPillIsFree && !isFree) return;
+  const btn = document.getElementById('btnReveal');
+  const badge = btn && btn.querySelector('.cost-badge');
+  if (!badge) return;
+  if (revealPillIsFree !== isFree) {
+    revealPillIsFree = isFree;
+    badge.classList.toggle('is-free', isFree);
+    const icon = badge.querySelector('.coin-mini');
+    if (icon) icon.classList.toggle('is-hidden', isFree);
+  }
+  // برچسب دسترس‌پذیری همیشه تعداد زنده را می‌گوید
+  btn.setAttribute('aria-label', isFree
+    ? `کشف حرف — رایگان (${toPersianNum(freeReveals)} کشف رایگان باقی‌مانده)`
+    : `کشف حرف — آشکارسازی ۱ تا ۲ حرف راهنما در کارت هدف (${toPersianNum(POWER_UP_COSTS.reveal)} سکه)`);
+  const label = badge.querySelector('b');
+  if (label) label.textContent = isFree
+    ? `رایگان (${toPersianNum(freeReveals)})`
+    : toPersianNum(POWER_UP_COSTS.reveal);
+}
+
 function updatePowerStates() {
+  const freeReveals = typeof getFreeReveals === 'function' ? getFreeReveals() : 0;
   Object.keys(POWER_COSTS).forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.classList.toggle('is-locked', state.coins < POWER_COSTS[id]);
+    // «کشف حرف» با موجودی رایگان، حتی با سکه‌ی کم قفل بصری نمی‌شود
+    const covered = id === 'btnReveal' && freeReveals > 0;
+    el.classList.toggle('is-locked', !covered && state.coins < POWER_COSTS[id]);
   });
+  syncFreeRevealPill(freeReveals);
 }
 
 // مکث جشن پایان مرحله: کل آبشار (قفل ← شکستن ← سقوط) و نشستن گوی‌های طلایی
@@ -460,9 +491,13 @@ function checkLevelCompletion() {
   if (!allTargetsFound()) return;
 
   const cfg = getLevelConfig(state.level);
+  // اشتراک شاهنشاهی: ۱.۵× سکه‌ی پایان مرحله‌ی کمپین (گرد‌شده)؛ بدون اشتراک همان عدد پیشین
+  const baseReward = cfg.reward;
+  const stageReward = typeof getVipStageCoins === 'function' ? getVipStageCoins(baseReward) : baseReward;
   pendingVictory = {
     level: state.level,
-    reward: cfg.reward,
+    reward: stageReward,
+    vipBoost: stageReward !== baseReward,
     isMilestone: state.level % 5 === 0,
     solved: state.foundTargets.size,
     total: state.targetWords.length,
@@ -581,6 +616,9 @@ function openVictoryModal() {
 
   document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(summary.level)} تکمیل شد!`;
   document.getElementById('victoryCoins').textContent = `+${toPersianNum(summary.reward)} سکه`;
+  // نشان زمردی-زرینِ «VIP ×۱.۵» فقط وقتی پاداش این مرحله با اشتراک ضرب شده باشد
+  const vipBadge = document.getElementById('victoryVipBadge');
+  if (vipBadge) vipBadge.hidden = !summary.vipBoost;
   document.getElementById('victoryRankBadge').textContent = victoryRankTitle(summary.bonus, summary.score);
   document.getElementById('victoryPraise').textContent = pickVictoryPraise({
     bonusCount: summary.bonus,
@@ -663,8 +701,11 @@ function showToast(message, type = 'info') {
   positionToastLayer();
   const container = document.getElementById('toastOverlay');
   const el = document.createElement('div');
+  // 'royal': پیام موفقیتِ فروشگاه شاهانه — همان لاجورد و زرِ مودال‌های سلطنتی (css/royal-shop.css)
   const bgClass = type === 'gold'
     ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border-white'
+    : type === 'royal'
+    ? 'shop-toast'
     : type === 'warn'
     ? 'bg-rose-600/95 text-white border-rose-300'
     : 'bg-teal-900/95 text-amber-200 border-amber-300/50';
@@ -2069,7 +2110,8 @@ function beginPractice(level) {
       foundTargets: new Set(state.foundTargets),
       revealedClues: normalizeRevealedClues(state.revealedClues),
       claimedWords: new Set(state.claimedWords),
-      recentTargetWords: state.recentTargetWords.slice()
+      recentTargetWords: state.recentTargetWords.slice(),
+      freeReveals: getFreeReveals()   // «کشف حرف» رایگانِ خرج‌شده در تمرین، در خروج برمی‌گردد
     };
   }
   state.practiceLevel = level;
@@ -2101,6 +2143,7 @@ function exitPracticeMode() {
     if (Array.isArray(snapshot.recentTargetWords)) {
       state.recentTargetWords = snapshot.recentTargetWords.slice();
     }
+    if (snapshot.freeReveals != null) state.freeReveals = Math.max(0, Math.floor(snapshot.freeReveals));
   }
 
   loadLevel(state.level, state.boardNonce, { keepProgress: true });
@@ -2418,6 +2461,7 @@ function openModalById(id) {
     btn.setAttribute('aria-expanded', 'true');
   });
   if (id === 'shopModal') {
+    vipRenewing = false;   // هر بار گشایش، کارت VIP از حالت «تمدید» خارج می‌شود
     syncShopUI();
     const shopScroll = modal.querySelector('.shop-scroll');
     if (shopScroll) shopScroll.scrollTop = 0;
@@ -2439,7 +2483,6 @@ function closeModal(modal) {
   document.querySelectorAll('[aria-controls="' + modal.id + '"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
   });
-  if (modal.id === 'shopModal') clearTimeout(shopCooldownTimer);
   syncOverlayState();
   wakeBoardLoop();   // تخته پس از بسته شدن پرده یک فریم تمیز می‌گیرد
   if (modal.returnFocus && modal.returnFocus.isConnected) modal.returnFocus.focus({ preventScroll: true });
@@ -2578,9 +2621,19 @@ function bindMenuEvents() {
 
   document.getElementById('breakPiggyBtn').addEventListener('click', breakPiggyBank);
   document.getElementById('rewardedAdBtn').addEventListener('click', () => window.GameMonetization.showRewardedAd());
+  // خرید: هر دکمه‌ی دارای data-sku (کارت VIP، گنجینه‌ی آغازین، بسته‌های سکه)
   document.querySelectorAll('#shopModal [data-sku]').forEach(button => {
-    button.addEventListener('click', () => window.GameMonetization.purchaseProduct(button.dataset.sku, Number(button.dataset.coins)));
+    button.addEventListener('click', () => window.GameMonetization.purchaseProduct(
+      button.dataset.sku, button.dataset.coins != null ? Number(button.dataset.coins) : undefined));
   });
+  // کارت VIP: سوییچ ۱ ماهه/۳ ماهه، دریافت جیره‌ی روزانه و تمدید اشتراک
+  document.querySelectorAll('#shopModal [data-plan]').forEach(tab => {
+    tab.addEventListener('click', () => selectVipPlan(tab.dataset.plan));
+  });
+  const vipClaimBtn = document.getElementById('shopVipClaimBtn');
+  if (vipClaimBtn) vipClaimBtn.addEventListener('click', claimVipRationFromShop);
+  const vipRenewBtn = document.getElementById('shopVipRenewBtn');
+  if (vipRenewBtn) vipRenewBtn.addEventListener('click', toggleVipRenewal);
 
   // کلید صدا و لرزش در مودال تنظیمات: هر دو از تابع‌های مشترک audio.js
   // عبور می‌کنند تا وضعیت، آیکون و ذخیره همیشه یکسان بمانند

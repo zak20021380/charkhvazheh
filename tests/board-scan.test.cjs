@@ -900,6 +900,7 @@ test('finding a word manually after clue reveals works normally and transitions 
   assert.deepEqual(g.json('pendingVictory'), {
     level: 12,
     reward: 18,
+    vipBoost: false,   // بدون اشتراک شاهنشاهی، پاداش دقیقاً همان عدد پایه است
     isMilestone: false,
     solved: 1,
     total: 1,
@@ -1271,6 +1272,7 @@ test('Level 30 final target + simultaneous 3-letter bonus word (7 cells) settles
   assert.deepEqual(g.json('pendingVictory'), {
     level: 30,
     reward: 22,
+    vipBoost: false,
     isMilestone: true,
     solved: 4,
     total: 4,
@@ -1298,6 +1300,7 @@ test('Level 30 normal 4th-word finish without a bonus word advances cleanly to v
   assert.deepEqual(g.json('pendingVictory'), {
     level: 30,
     reward: 22,
+    vipBoost: false,
     isMilestone: true,
     solved: 4,
     total: 4,

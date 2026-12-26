@@ -1749,7 +1749,9 @@ function royalStartDailyChallenge(options) {
       revealedClues: normalizeRevealedClues(state.revealedClues),
       claimedWords: new Set(state.claimedWords),
       // required by flushProgress(): without it every save during Daily throws
-      recentTargetWords: state.recentTargetWords.slice()
+      recentTargetWords: state.recentTargetWords.slice(),
+      // «کشف حرف» رایگان: در چالش شبانه قدری مجاز نیست و موجودی واقعی دست‌نخورده می‌ماند
+      freeReveals: getFreeReveals()
     };
     dailyRuntime.savedLastBuilt = {
       level: typeof lastBuiltLevelNum !== 'undefined' ? lastBuiltLevelNum : null,
@@ -2433,10 +2435,20 @@ function tonightRankMedallionHtml(rank) {
     + `<b aria-hidden="true">${toPersianNum(rank)}</b></span>`;
 }
 
+// تاج زرینِ «اشتراک شاهنشاهی»: miniature inline SVG که فقط کنار نام بازیکنِ
+// دارای اشتراک فعال می‌نشیند (اگرنه نشانه‌گذاری ردیف دقیقاً như پیش می‌ماند)
+function tonightVipCrownHtml() {
+  return '<svg class="dln-vip-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><use href="#icoVipCrown"/></svg>';
+}
+
 function tonightRowHtml(entry, rank, firstId) {
+  const vip = entry.isCurrentUser && typeof isVipActive === 'function' && isVipActive();
+  const name = goldenEscapeHtml(entry.name);
   return `<div class="dln-row${entry.isCurrentUser ? ' is-me' : ''}" role="listitem">`
     + tonightRankMedallionHtml(rank)
-    + `<span class="dln-name"><bdi>${goldenEscapeHtml(entry.name)}</bdi>`
+    + `<span class="dln-name">${vip
+      ? `<span class="dln-name-line" title="اشتراک شاهنشاهی">${tonightVipCrownHtml()}<bdi>${name}</bdi></span>`
+      : `<bdi>${name}</bdi>`}`
     + (entry.id === firstId ? '<i class="dln-first">اولین نفر</i>' : '') + '</span>'
     + `<span class="dln-metrics"><span aria-label="مدال ${GOLDEN_MEDALS[entry.medal].label}">${GOLDEN_PACE_SVG[entry.medal]}</span>`
     + `<span>${toPersianNum(entry.movesUsed)} حرکت</span>`

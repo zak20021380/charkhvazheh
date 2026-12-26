@@ -23,6 +23,8 @@
   <link rel="stylesheet" href="css/royal-extras.css" />
   <!-- Golden Row Rubik-Wordle night theme (daily-mode only, loaded last) -->
   <link rel="stylesheet" href="css/daily-golden.css" />
+  <!-- Royal Shop (فروشگاه شاهانه): same sapphire-steel & antique-gold language as #dailyModal; loaded last -->
+  <link rel="stylesheet" href="css/royal-shop.css" />
 </head>
 <body class="girih-bg">
 
@@ -577,10 +579,6 @@
         <stop offset="52%" stop-color="#1FBF7A"/>
         <stop offset="100%" stop-color="#06603C"/>
       </linearGradient>
-      <linearGradient id="shpWood" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#8A5A2B"/>
-        <stop offset="100%" stop-color="#3E2410"/>
-      </linearGradient>
       <radialGradient id="shpHalo" cx="50%" cy="46%" r="52%">
         <stop offset="0%" stop-color="#FFE082" stop-opacity="0.85"/>
         <stop offset="55%" stop-color="#F5B942" stop-opacity="0.28"/>
@@ -592,18 +590,79 @@
         <stop offset="100%" stop-color="#C77F0A"/>
       </radialGradient>
 
-      <!-- ستاره‌ی پنج‌پر تلگرام برای پیل قیمت -->
-      <symbol id="icoTelegramStar" viewBox="0 0 24 24">
-        <path d="M12 2.2l2.94 6.02 6.64.92-4.84 4.66 1.18 6.6L12 17.24 6.08 20.4l1.18-6.6L2.42 9.14l6.64-.92z" fill="url(#shpGold)" stroke="#FFF7D6" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M12 5.6l1.7 3.5 3.86.54-2.8 2.7.68 3.84L12 14.3l-3.44 1.88.68-3.84-2.8-2.7 3.86-.54z" fill="#FFF3B0" fill-opacity=".5"/>
-        <ellipse cx="9.6" cy="7.4" rx="1.8" ry="1" transform="rotate(-32 9.6 7.4)" fill="#FFFFFF" fill-opacity=".75"/>
+      <!-- ══ اشتراک شاهنشاهی (VIP): نشان تاج، چهار نشانک امتیاز، تیک و کشف حرف ══ -->
+      <!-- نشان قهرمان: تاج زرینِ یاقوت‌نشان بر مدالیون لاجورد -->
+      <symbol id="icoVipCrest" viewBox="0 0 96 96">
+        <circle cx="48" cy="50" r="40" fill="url(#shpHalo)" opacity=".7"/>
+        <circle cx="48" cy="54" r="33" fill="url(#shpSapphire)" stroke="#E8B84A" stroke-width="2.4"/>
+        <circle cx="48" cy="54" r="28.5" fill="none" stroke="#FFF3C4" stroke-opacity=".35" stroke-width="1"/>
+        <path d="M25 62V44l10.5 8L48 33l12.5 19L71 44v18z" fill="url(#shpGold)" stroke="#5A3206" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="24" y="61" width="48" height="8" rx="3" fill="url(#shpGoldDeep)" stroke="#5A3206" stroke-width="1.6"/>
+        <circle cx="48" cy="31" r="3.4" fill="url(#shpRuby)" stroke="#FFF9DB" stroke-width="1"/>
+        <circle cx="25" cy="42.5" r="2.6" fill="url(#shpEmerald)" stroke="#FFF9DB" stroke-width=".9"/>
+        <circle cx="71" cy="42.5" r="2.6" fill="url(#shpEmerald)" stroke="#FFF9DB" stroke-width=".9"/>
+        <path d="M48 49l5 5.5-5 5.5-5-5.5z" fill="url(#shpRuby)" stroke="#FFF9DB" stroke-width="1"/>
+        <circle cx="36.5" cy="56" r="2" fill="url(#shpEmerald)"/>
+        <circle cx="59.5" cy="56" r="2" fill="url(#shpEmerald)"/>
+        <path d="M78 22l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#FFF9DB"/>
+        <path d="M14 28l1.3 3.2 3.2 1.3-3.2 1.3L14 37l-1.3-3.2-3.2-1.3 3.2-1.3z" fill="#FFE49A" opacity=".9"/>
+      </symbol>
+      <!-- تاج زرین مینیاتوری: نشانک امتیاز «تاج در جدول برترین‌ها» و کنار نام بازیکنِ VIP -->
+      <symbol id="icoVipCrown" viewBox="0 0 24 18">
+        <path d="M2.4 6.2 4.6 14.6h14.8l2.2-8.4-5 3.4L12 3.2l-4.6 6.4z" fill="url(#shpGold)" stroke="#5A3206" stroke-width="1.1" stroke-linejoin="round"/>
+        <rect x="4.2" y="14.2" width="15.6" height="2.6" rx="1.3" fill="url(#shpGoldDeep)" stroke="#5A3206" stroke-width=".9"/>
+        <circle cx="12" cy="2.6" r="1.5" fill="#FFF6CF" stroke="#B36A07" stroke-width=".6"/>
+        <circle cx="2.4" cy="5.6" r="1.2" fill="#FFF6CF" stroke="#B36A07" stroke-width=".6"/>
+        <circle cx="21.6" cy="5.6" r="1.2" fill="#FFF6CF" stroke="#B36A07" stroke-width=".6"/>
+        <circle cx="12" cy="11.6" r="1.5" fill="#E1273A" stroke="#FFF6CF" stroke-width=".5"/>
+      </symbol>
+      <!-- نشانک‌های مینیمال امتیازها (خطوط زرین، بدون متن) -->
+      <symbol id="icoVipNoAds" viewBox="0 0 24 24">
+        <rect x="2.6" y="5" width="18.8" height="14" rx="3" fill="none" stroke="#F6DC93" stroke-width="1.7"/>
+        <path d="M10.2 9.2v5.6l4.8-2.8z" fill="#F6DC93"/>
+        <path d="M4 20 20 4" stroke="#0A1330" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M4 20 20 4" stroke="#FF7A94" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icoVipRation" viewBox="0 0 24 24">
+        <path d="M3.6 14.6v2.8c0 1.66 3.3 3 7.4 3s7.4-1.34 7.4-3v-2.8" fill="none" stroke="#F6DC93" stroke-width="1.6"/>
+        <ellipse cx="11" cy="14.6" rx="7.4" ry="3" fill="#1A2F66" stroke="#F6DC93" stroke-width="1.6"/>
+        <path d="M18.6 2.6l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="#F6DC93"/>
+      </symbol>
+      <symbol id="icoVipBoost" viewBox="0 0 24 24">
+        <path d="M3.2 13.6v3c0 1.55 3.05 2.8 6.8 2.8s6.8-1.25 6.8-2.8v-3" fill="none" stroke="#F6DC93" stroke-width="1.6"/>
+        <ellipse cx="10" cy="13.6" rx="6.8" ry="2.8" fill="#1A2F66" stroke="#F6DC93" stroke-width="1.6"/>
+        <path d="M19 10V3.8M16.4 6.3 19 3.7l2.6 2.6" fill="none" stroke="#7FF3C4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <!-- «کشف حرف»: کاشی با چشمِ آشکارساز و برق -->
+      <symbol id="icoFreeReveal" viewBox="0 0 24 24">
+        <rect x="3" y="5.4" width="18" height="15" rx="4" fill="url(#shpSapphire)" stroke="#F6DC93" stroke-width="1.5"/>
+        <path d="M7.6 14.6c2.7-4.4 6.1-4.4 8.8 0" fill="none" stroke="#FFF3C4" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="12" cy="14.3" r="1.8" fill="#FFE49A"/>
+        <path d="M18.2 2.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#FFF9DB"/>
+      </symbol>
+      <symbol id="icoVipCheck" viewBox="0 0 24 24">
+        <path d="M5 12.6l4.6 4.6L19 7.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
 
-      <!-- ستاره‌ی برنزی برای دکمه‌های زرین (کنتراست روی طلا) -->
-      <symbol id="icoTelegramStarDark" viewBox="0 0 24 24">
-        <path d="M12 2.2l2.94 6.02 6.64.92-4.84 4.66 1.18 6.6L12 17.24 6.08 20.4l1.18-6.6L2.42 9.14l6.64-.92z" fill="#4A2604" stroke="#FFF3C4" stroke-width="1.1" stroke-linejoin="round"/>
-        <path d="M12 5.6l1.7 3.5 3.86.54-2.8 2.7.68 3.84L12 14.3l-3.44 1.88.68-3.84-2.8-2.7 3.86-.54z" fill="#8A4F04" fill-opacity=".55"/>
-        <ellipse cx="9.6" cy="7.4" rx="1.8" ry="1" transform="rotate(-32 9.6 7.4)" fill="#FFF3C4" fill-opacity=".55"/>
+      <!-- ══ قاب سلطنتی مشترک: گرادیان کتیبه‌ی تخت‌جمشید + لوتوس زرین (برای #shopModal؛
+           #dailyModal تعریف‌های خود را درون‌خطی دارد چون لنگرِ درصدیِ الگو به درگاهِ همان SVG وابسته است) ══ -->
+      <linearGradient id="royalFriezeGold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fdeeb4"/>
+        <stop offset=".45" stop-color="#d4a94c"/>
+        <stop offset="1" stop-color="#7a591c"/>
+      </linearGradient>
+      <radialGradient id="royalLotusRim" cx=".36" cy=".3" r=".8">
+        <stop offset="0" stop-color="#fff3c4"/>
+        <stop offset=".5" stop-color="#c99a40"/>
+        <stop offset="1" stop-color="#4a3410"/>
+      </radialGradient>
+      <symbol id="royalLotusBoss" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="11.5" fill="#140d03"/>
+        <circle cx="12" cy="12" r="10.6" fill="url(#royalLotusRim)"/>
+        <circle cx="12" cy="12" r="9" fill="#2a1b05"/>
+        <g fill="url(#royalLotusRim)" stroke="#3d2a0a" stroke-width=".4"><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(0 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(30 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(90 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(150 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(180 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(210 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(240 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(270 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(300 12 12)"/><ellipse cx="12" cy="6.1" rx="1.75" ry="3.5" transform="rotate(330 12 12)"/></g>
+        <circle cx="12" cy="12" r="3.7" fill="url(#royalLotusRim)" stroke="#2a1b05" stroke-width=".7"/>
+        <circle cx="10.9" cy="10.8" r="1.1" fill="#fffbe8" opacity=".9"/>
       </symbol>
 
       <!-- نشان پخش زمردی با قاب زرین برای نوار ویدیوی جایزه -->
@@ -706,28 +765,6 @@
         <path d="M16 38l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z" fill="#FFE49A" opacity=".9"/>
       </symbol>
 
-      <!-- گنج سلطنتی: صندوقچه‌ی لاجوردی جواهرنشان با تاج زرین -->
-      <symbol id="icoShopRoyalCoffer" viewBox="0 0 96 96">
-        <circle cx="48" cy="52" r="38" fill="url(#shpHalo)" opacity=".6"/>
-        <circle cx="48" cy="22" r="15" fill="#FFE082" opacity=".22"/>
-        <path d="M32 29l-3-12 8 5 11-9 11 9 8-5-3 12z" fill="url(#shpGold)" stroke="#5A3206" stroke-width="1.8" stroke-linejoin="round"/>
-        <rect x="32" y="28" width="32" height="5.5" rx="2.75" fill="url(#shpGoldDeep)" stroke="#5A3206" stroke-width="1.4"/>
-        <circle cx="48" cy="17" r="2.4" fill="url(#shpRuby)" stroke="#FFF9DB" stroke-width=".9"/>
-        <circle cx="37" cy="22" r="1.7" fill="#7CF5C8"/>
-        <circle cx="59" cy="22" r="1.7" fill="#7CF5C8"/>
-        <path d="M17 48c0-7 8-11 31-11s31 4 31 11v20c0 6-5 10-12 10H29c-7 0-12-4-12-10z" fill="url(#shpSapphire)" stroke="#E8B84A" stroke-width="2.6"/>
-        <path d="M17 48c0-7 8-11 31-11s31 4 31 11" fill="none" stroke="#FFF3C4" stroke-opacity=".55" stroke-width="1.5"/>
-        <rect x="17" y="46" width="62" height="8.5" fill="url(#shpGold)" stroke="#5A3206" stroke-width="1.5"/>
-        <rect x="25" y="54.5" width="6.5" height="24.5" fill="url(#shpGold)" stroke="#5A3206" stroke-width="1.2"/>
-        <rect x="64.5" y="54.5" width="6.5" height="24.5" fill="url(#shpGold)" stroke="#5A3206" stroke-width="1.2"/>
-        <path d="M48 53l7 7-7 7-7-7z" fill="url(#shpRuby)" stroke="#FFF9DB" stroke-width="1.4"/>
-        <path d="M48 56.5l3.5 3.5-3.5 3.5-3.5-3.5z" fill="#FF9DB4" opacity=".7"/>
-        <circle cx="33" cy="67" r="3.2" fill="url(#shpEmerald)" stroke="#FFF9DB" stroke-width=".9"/>
-        <circle cx="63" cy="67" r="3.2" fill="url(#shpEmerald)" stroke="#FFF9DB" stroke-width=".9"/>
-        <path d="M24 78h10l-2 5.5H26zM62 78h10l-2 5.5H64z" fill="url(#shpGoldDeep)" stroke="#5A3206" stroke-width="1.3"/>
-        <path d="M78 34l1.4 3.2 3.2 1.4-3.2 1.4-1.4 3.2-1.4-3.2-3.2-1.4 3.2-1.4z" fill="#FFF9DB"/>
-        <path d="M16 38l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z" fill="#FFE49A" opacity=".9"/>
-      </symbol>
 
       <!-- خزانه‌ی شاهنشاهی: خزانه‌ی لاجوردی با درب زرین، تاج و کوه سکه -->
       <symbol id="icoVaultSapphire" viewBox="0 0 48 44">
@@ -1717,6 +1754,8 @@
         <div class="victory-coin-banner">
           <svg class="victory-coin-ic" aria-hidden="true"><use href="#icoCoin"/></svg>
           <span id="victoryCoins">+۳۵ سکه</span>
+          <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک شاهنشاهی ضرب شده باشد -->
+          <i id="victoryVipBadge" class="victory-vip-badge" dir="ltr" hidden>VIP ×۱.۵</i>
         </div>
         <div id="milestoneChestRow" class="hidden items-center justify-between text-xs victory-chest-row">
           <span>صندوقچه ۵ مرحله‌ای:</span>
@@ -1778,13 +1817,41 @@
       </div>
     </div>
 
-    <!-- SHOP MODAL — فروشگاه شاهانه: فهرست تخت و مینیمال بسته‌های سکه -->
+    <!-- ROYAL SHOP MODAL — فروشگاه شاهانه: ویترین لوکسِ اشتراک، گنجینه و بسته‌های سکه (تومان)
+         همان زبان بصری #dailyModal: فولاد یاقوتی، زر عتیق، کتیبه تخت‌جمشید.
+         قیمت‌ها و مقادیر از SHOP_CATALOG (js/economy.js) پر می‌شوند؛ skuها با کافه‌بازار/مایکت سازگارند. -->
     <div id="shopModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
       <div class="q-card shop-shell">
+        <!-- قاب تزیینی: کتیبه‌ی تخت‌جمشید روی تاج + چهار لوتوس زرین (هرگز رویداد اشاره‌گر نمی‌گیرد).
+             الگوی کتیبه درون‌خطی است: لنگرِ درصدیِ الگو (x="50%") به درگاهِ همین SVG وابسته می‌شود -->
+        <div class="shop-frame" aria-hidden="true">
+          <div class="shop-frieze">
+            <svg width="100%" height="100%" focusable="false">
+              <defs>
+                <pattern id="shopFrieze" x="50%" y="0" width="22" height="13" patternUnits="userSpaceOnUse" patternTransform="translate(-11 0)">
+                  <path d="M2 11.4 V9.2 H4.4 V6.8 H6.8 V4.4 H9 V1.8 H13 V4.4 H15.2 V6.8 H17.6 V9.2 H20 V11.4 Z" fill="url(#royalFriezeGold)" stroke="#2a1b05" stroke-width=".7"/>
+                  <path d="M11 4.4 L12.7 7.2 L11 10 L9.3 7.2 Z" fill="#14244a" stroke="#fdeeb4" stroke-width=".4"/>
+                  <circle cx="0" cy="5" r="2.5" fill="url(#royalFriezeGold)" stroke="#2a1b05" stroke-width=".6"/>
+                  <circle cx="22" cy="5" r="2.5" fill="url(#royalFriezeGold)" stroke="#2a1b05" stroke-width=".6"/>
+                  <circle cx="0" cy="5" r=".8" fill="#14244a"/>
+                  <circle cx="22" cy="5" r=".8" fill="#14244a"/>
+                  <rect x="0" y="11.6" width="22" height="1.4" fill="url(#royalFriezeGold)"/>
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#shopFrieze)"/>
+            </svg>
+          </div>
+          <svg class="shop-boss shop-boss--tl" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+          <svg class="shop-boss shop-boss--tr" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+          <svg class="shop-boss shop-boss--bl" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+          <svg class="shop-boss shop-boss--br" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+        </div>
+
+        <!-- سربرگ ثابت: عنوان و زیرعنوان در راست، موجودی سکه و دکمه‌ی بستن در چپ -->
         <header class="shop-head">
           <div class="shop-head-titles">
-            <h3 id="shopModalTitle" class="q-title">فروشگاه شاهانه</h3>
-            <span class="shop-head-sub">گنجینه‌ی سکه‌های سلطنتی</span>
+            <h3 id="shopModalTitle" class="q-title shop-title">فروشگاه شاهانه</h3>
+            <span class="shop-eyebrow">گنجینه‌ی سلطنتی</span>
           </div>
           <div class="shop-head-tools">
             <span id="shopBalancePill" class="shop-balance" title="موجودی سکه">
@@ -1797,120 +1864,106 @@
           </div>
         </header>
 
-        <div class="shop-scroll">
-          <!-- پیشنهاد یک‌باره‌ی آغاز: کل ردیف یک دکمه است و قیمت، پیلِ انتهاییِ آن -->
-          <button id="shopStarterCard" class="shop-starter" type="button" data-sku="starter_750" data-coins="750">
-            <span class="shop-starter-art" aria-hidden="true">
-              <svg viewBox="0 0 96 96"><use href="#icoShopStarter"/></svg>
-            </span>
+        <div id="shopScroll" class="shop-scroll">
+          <!-- ۱) قهرمان: اشتراک شاهنشاهی — data-vip="offer|active" (+ is-renewing) از js می‌آید -->
+          <section id="shopVipCard" class="shop-vip" data-vip="offer" aria-labelledby="shopVipTitle">
+            <div class="shop-vip-head">
+              <span class="shop-vip-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoVipCrest"/></svg></span>
+              <b id="shopVipTitle" class="shop-vip-title">اشتراک شاهنشاهی</b>
+              <span id="shopVipDays" class="shop-vip-days">۰ روز باقی‌مانده</span>
+            </div>
+
+            <!-- جیره‌ی روزانه + تمدید: فقط با اشتراک فعال دیده می‌شود -->
+            <div class="shop-vip-active-row">
+              <button id="shopVipClaimBtn" class="shop-cta shop-cta--claim" type="button" aria-describedby="shopVipDays">
+                <span class="shop-cta-ic" aria-hidden="true">
+                  <svg class="shop-claim-gift" viewBox="0 0 24 24"><use href="#icoVipRation"/></svg>
+                  <svg class="shop-claim-check" viewBox="0 0 24 24"><use href="#icoVipCheck"/></svg>
+                </span>
+                <span id="shopVipClaimLabel" class="shop-cta-label">دریافت جیره‌ی امروز</span>
+              </button>
+              <button id="shopVipRenewBtn" class="shop-ghost" type="button" aria-expanded="false" aria-controls="shopVipPlan">تمدید اشتراک</button>
+            </div>
+
+            <!-- سوییچ طرح: ۱ ماهه / ۳ ماهه -->
+            <div id="shopVipPlan" class="shop-plan-tabs" role="tablist" aria-label="مدت اشتراک">
+              <button class="shop-plan-tab is-active" type="button" role="tab" aria-selected="true" data-plan="vip_1m">۱ ماهه</button>
+              <button class="shop-plan-tab" type="button" role="tab" aria-selected="false" data-plan="vip_3m">۳ ماهه<span class="shop-plan-badge" data-plan-badge></span></button>
+            </div>
+
+            <!-- چهار امتیاز: شبکه‌ی ۲×۲ با نشانک‌های زرین -->
+            <ul class="shop-perks">
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipNoAds"/></svg></i><span>حذف کامل تبلیغات</span></li>
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipRation"/></svg></i><span>جیره‌ی روزانه: ۵۰ سکه +&nbsp;۱ کشف حرف</span></li>
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipBoost"/></svg></i><span>۱.۵× سکه‌ی مراحل</span></li>
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipCrown"/></svg></i><span>تاج طلایی در جدول برترین‌ها</span></li>
+            </ul>
+
+            <button id="shopVipCta" class="shop-cta" type="button" data-sku="vip_1m">
+              <span class="shop-cta-label" data-cta-label>فعال‌سازی اشتراک شاهنشاهی</span>
+              <b class="shop-cta-price" data-product-price>۵۹,۰۰۰ تومان</b>
+            </button>
+            <p class="shop-trust">بدون تمدید خودکار • کاملاً اختیاری</p>
+          </section>
+
+          <!-- ۲) پیشنهاد یک‌باره‌ی آغاز: کل ردیف یک دکمه است؛ جایزه‌ها در راست و قیمت زرین در چپ -->
+          <button id="shopStarterCard" class="shop-starter" type="button" data-sku="starter_pack">
+            <span class="shop-starter-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopStarter"/></svg></span>
             <span class="shop-starter-info">
               <span class="shop-starter-name-row">
                 <b class="shop-starter-title">گنجینه‌ی آغازین</b>
                 <span class="shop-starter-ribbon">۲× ارزش • فقط یک‌بار</span>
               </span>
-              <span class="shop-starter-amount">
-                <b data-pack-coins>۷۵۰</b>
-                <svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-                <span class="shop-starter-unit">سکه</span>
+              <span class="shop-starter-rewards">
+                <span class="shop-reward"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۷۵۰</b><span>سکه</span></span>
+                <span class="shop-reward"><svg class="shop-gift-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoFreeReveal"/></svg><b data-pack-reveals>۳</b><span>کشف حرف رایگان</span></span>
               </span>
-              <span class="shop-starter-note">معادل ۱۸ کشف حرف</span>
             </span>
-            <span class="shop-price shop-price--hero">
-              <svg class="shop-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoTelegramStarDark"/></svg>
-              <b data-pack-price>۳۵</b>
-            </span>
+            <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۲۹,۰۰۰ تومان</b></span>
           </button>
 
+          <!-- ۳) بسته‌های سکه: سه پله‌ی تمیز -->
           <h4 class="shop-section-title">بسته‌های سکه</h4>
-
-          <!-- فهرست بسته‌ها: آیکون، نام و مقدار در راست؛ پیل قیمت در چپ -->
           <div class="shop-grid" role="group" aria-label="بسته‌های سکه">
-            <button class="shop-pack" type="button" data-sku="pack_300" data-coins="300">
+            <button class="shop-pack" type="button" data-sku="coins_400" data-coins="400">
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopPouch"/></svg></span>
               <span class="shop-pack-info">
-                <span class="shop-pack-name">کیسه طلا</span>
-                <span class="shop-pack-amount">
-                  <b data-pack-coins>۳۰۰</b>
-                  <svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-                  <span class="shop-pack-unit">سکه</span>
-                </span>
+                <span class="shop-pack-name-row"><span class="shop-pack-name">کیسه طلا</span></span>
+                <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۴۰۰</b><span>سکه</span></span>
               </span>
-              <span class="shop-price">
-                <svg class="shop-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoTelegramStar"/></svg>
-                <b data-pack-price>۲۵</b>
-              </span>
+              <span class="shop-price"><b class="shop-price-amount" data-product-price>۲۹,۰۰۰ تومان</b></span>
             </button>
 
-            <button class="shop-pack is-featured" type="button" data-sku="pack_1000" data-coins="1000">
+            <button class="shop-pack is-featured" type="button" data-sku="coins_1200" data-coins="1200">
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopChest"/></svg></span>
               <span class="shop-pack-info">
-                <span class="shop-pack-name-row">
-                  <span class="shop-pack-name">صندوقچه محبوب</span>
-                  <span class="shop-pack-badge shop-pack-badge--gold">پرطرفدارترین</span>
-                </span>
-                <span class="shop-pack-amount">
-                  <b data-pack-coins>۱٬۰۰۰</b>
-                  <svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-                  <span class="shop-pack-unit">سکه</span>
-                  <span class="shop-pack-bonus">+۱۵٪ هدیه</span>
-                </span>
+                <span class="shop-pack-name-row"><span class="shop-pack-name">صندوقچه محبوب</span><span class="shop-pack-badge shop-pack-badge--gold">پرطرفدارترین</span></span>
+                <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۱,۲۰۰</b><span>سکه</span><span class="shop-pack-bonus">+۲۰٪ هدیه</span></span>
               </span>
-              <span class="shop-price">
-                <svg class="shop-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoTelegramStarDark"/></svg>
-                <b data-pack-price>۶۵</b>
-              </span>
+              <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۶۹,۰۰۰ تومان</b></span>
             </button>
 
-            <button class="shop-pack is-royal" type="button" data-sku="pack_2500" data-coins="2500">
-              <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopRoyalCoffer"/></svg></span>
-              <span class="shop-pack-info">
-                <span class="shop-pack-name-row">
-                  <span class="shop-pack-name">گنج سلطنتی</span>
-                  <span class="shop-pack-badge shop-pack-badge--emerald">بهترین ارزش</span>
-                </span>
-                <span class="shop-pack-amount">
-                  <b data-pack-coins>۲٬۵۰۰</b>
-                  <svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-                  <span class="shop-pack-unit">سکه</span>
-                  <span class="shop-pack-bonus">+۴۰٪ هدیه</span>
-                </span>
-              </span>
-              <span class="shop-price">
-                <svg class="shop-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoTelegramStar"/></svg>
-                <b data-pack-price>۱۲۵</b>
-              </span>
-            </button>
-
-            <button class="shop-pack is-vault" type="button" data-sku="pack_6000" data-coins="6000">
+            <button class="shop-pack is-royal" type="button" data-sku="coins_3500" data-coins="3500">
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopVault"/></svg></span>
               <span class="shop-pack-info">
-                <span class="shop-pack-name">خزانه شاهنشاهی</span>
-                <span class="shop-pack-amount">
-                  <b data-pack-coins>۶٬۰۰۰</b>
-                  <svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
-                  <span class="shop-pack-unit">سکه</span>
-                  <span class="shop-pack-bonus">+۶۵٪ هدیه</span>
-                </span>
+                <span class="shop-pack-name-row"><span class="shop-pack-name">خزانه شاهنشاهی</span><span class="shop-pack-badge shop-pack-badge--emerald">بهترین ارزش</span></span>
+                <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۳,۵۰۰</b><span>سکه</span><span class="shop-pack-bonus">+۵۰٪ هدیه</span></span>
               </span>
-              <span class="shop-price">
-                <svg class="shop-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoTelegramStar"/></svg>
-                <b data-pack-price>۲۵۰</b>
-              </span>
+              <span class="shop-price"><b class="shop-price-amount" data-product-price>۱۴۹,۰۰۰ تومان</b></span>
             </button>
           </div>
 
-          <!-- نوار ویدیوی جایزه -->
-          <button id="rewardedAdBtn" class="shop-ad" type="button" aria-describedby="shopRewardNote">
+          <!-- ۴) رایگان: ویدیوی جایزه‌دار (۵۰ سکه، تا ۳ بار در روز) — سطحی آرام و فرعی -->
+          <button id="rewardedAdBtn" class="shop-ad" type="button" aria-describedby="rewardedAdLeft rewardedAdNote">
             <span class="shop-ad-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#icoShopPlay"/></svg></span>
             <span class="shop-ad-txt">
               <b>سکه رایگان • تماشای ویدیو</b>
-              <i>ویدیو را کامل تماشا کن</i>
+              <span class="shop-ad-meta"><i id="rewardedAdLeft">باقی‌مانده امروز: ۳ از ۳</i> <i id="rewardedAdNote" class="shop-ad-note"></i></span>
             </span>
-            <span id="rewardedAdBadge" class="shop-ad-pill">+۶۰ سکه</span>
+            <span id="rewardedAdBadge" class="shop-ad-pill">+۵۰ سکه</span>
           </button>
 
           <div class="shop-foot">
-            <p id="shopRewardNote" class="shop-note">هر ۳۰ ثانیه یک جایزه ویدیویی در انتظار شماست.</p>
             <p id="shopModeNote" class="shop-mode-note">حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه</p>
           </div>
         </div>
@@ -2063,7 +2116,7 @@
         <p class="q-note">چند لحظه تا باران سکه‌های طلایی!</p>
         <p id="adCountdown" class="economy-balance" aria-live="polite">۳</p>
         <progress id="adProgress" class="ad-progress" max="3" value="0" aria-label="پیشرفت ویدیو"></progress>
-        <p class="q-note">با تماشای کامل، ۶۰ سکه هدیه بگیرید.</p>
+        <p class="q-note">با تماشای کامل، ۵۰ سکه هدیه بگیرید.</p>
       </div>
     </div>
 

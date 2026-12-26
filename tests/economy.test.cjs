@@ -11,8 +11,9 @@ function game(saved = null) {
   const paint = new Proxy({}, { get: () => () => {} });
   class Element {
     constructor(id = '', classes = '') {
-      this.id = id; this.dataset = {}; this.style = {}; this.children = [];
-      this.attributes = {}; this.isConnected = true; this.textContent = '';
+      this.id = id; this.dataset = {}; this.children = [];
+      this.style = { setProperty() {} };
+      this.attributes = {}; this.isConnected = true; this.textContent = ''; this._html = '';
       this.listeners = {}; this.queries = new Map();
       this._classes = new Set(classes.split(/\s+/).filter(Boolean));
       this.classList = {
@@ -30,11 +31,12 @@ function game(saved = null) {
       this._classes.clear();
       String(value || '').split(/\s+/).filter(Boolean).forEach(item => this._classes.add(item));
     }
-    set innerHTML(value) { if (value === '') this.children = []; }
-    get innerHTML() { return ''; }
+    set innerHTML(value) { this._html = String(value); this.children = []; }
+    get innerHTML() { return this._html; }
     getContext() { return paint; }
     getBoundingClientRect() { return { left: 100, top: 100, width: 80, height: 40, bottom: 140 }; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
+    getAttribute(name) { return this.attributes[name] ?? null; }
     appendChild(child) { this.children.push(child); }
     remove() { this.isConnected = false; }
     focus() { document.activeElement = this; }
@@ -60,8 +62,19 @@ function game(saved = null) {
   for (const match of html.matchAll(/<\w+[^>]*\bid="([^"]+)"[^>]*>/g)) {
     elements.set(match[1], new Element(match[1], match[0].match(/class="([^"]*)"/)?.[1]));
   }
-  const packs = [...html.matchAll(/<button[^>]*data-sku="([^"]+)" data-coins="(\d+)"/g)].map(m => {
+  // every purchasable button: data-sku (+ optional data-coins for coin packs)
+  const packs = [...html.matchAll(/<button[^>]*data-sku="([^"]+)"(?: data-coins="(\d+)")?/g)].map(m => {
     const button = new Element(); button.dataset = { sku: m[1], coins: m[2] }; return button;
+  });
+  // the VIP CTA and the starter card are the same nodes whether looked up by id or by data-sku
+  const byId = { shopVipCta: 'vip_1m', shopStarterCard: 'starter_pack' };
+  Object.entries(byId).forEach(([id, sku]) => {
+    const node = packs.find(p => p.dataset.sku === sku);
+    if (node) elements.set(id, node);
+  });
+  // the ۱ ماهه / ۳ ماهه plan tabs of the VIP card
+  const planTabs = [...html.matchAll(/data-plan="([^"]+)"/g)].map(m => {
+    const tab = new Element(); tab.dataset = { plan: m[1] }; return tab;
   });
   document = {
     hidden: false, activeElement: null,
@@ -73,6 +86,7 @@ function game(saved = null) {
     },
     querySelectorAll(selector) {
       if (selector === '#shopModal [data-sku]') return packs;
+      if (selector === '#shopModal [data-plan]') return planTabs;
       if (selector.startsWith('.q-modal')) return [...elements.values()].filter(e =>
         e.classList.contains('q-modal') && (!selector.includes('.is-open') || e.classList.contains('is-open')));
       return [];
@@ -99,7 +113,7 @@ function game(saved = null) {
   run('state.soundOn = false; loadSave(); buildMapNodes();');
   return {
     run, json: code => JSON.parse(JSON.stringify(run(code))),
-    elements, packs, bridge: sandbox.GameMonetization,
+    elements, packs, planTabs, bridge: sandbox.GameMonetization,
     saved: () => JSON.parse(storage.get('charkhvazheh_cache')),
     tick(ms) {
       const end = now + ms;
@@ -482,28 +496,50 @@ test('all ten chests use unlocked-level boundaries and pay once across reloads',
   assert.equal(g.saved().claimedChests.length, 10);
 });
 
-test('preview waits three visible seconds, rewards once, and persists cooldown', async () => {
+test('rewarded video pays 50 coins and enforces a clean 3-per-local-day cap', async () => {
   const g = game();
+  assert.equal(g.run('REWARDED_AD_COINS'), 50);
+  assert.equal(g.run('REWARDED_AD_DAILY_CAP'), 3);
+  assert.equal(g.run('getRewardedAdUsesLeft()'), 3);
   let notifications = 0;
-  const reward = g.bridge.showRewardedAd(coins => { assert.equal(coins, 60); notifications++; });
+  const watch = coins => { assert.equal(coins, 50); notifications++; };
+
+  for (let use = 1; use <= 3; use++) {
+    const pending = g.bridge.showRewardedAd(watch);
+    assert.equal(await g.bridge.showRewardedAd(), false, 'no re-entry while a video is playing');
+    g.tick(3000);
+    assert.equal(await pending, true);
+    assert.equal(g.run('state.coins'), 150 + use * 50);
+    assert.equal(g.run('state.rewardedAdCount'), use);
+    assert.equal(g.run('getRewardedAdUsesLeft()'), 3 - use);
+  }
+  assert.equal(notifications, 3);
+  // 4th video of the day: refused, nothing plays, nothing is paid
   assert.equal(await g.bridge.showRewardedAd(), false);
-  g.tick(2900);
-  assert.equal(g.run('state.coins'), 150);
-  g.tick(100);
-  assert.equal(await reward, true);
-  assert.equal(notifications, 1);
-  assert.equal(g.saved().coins, 210);
-  assert.equal(await g.bridge.showRewardedAd(), false);
-  const reloaded = game(g.saved());
-  assert.equal(await reloaded.bridge.showRewardedAd(), false);
-  g.tick(30000);
-  const again = g.bridge.showRewardedAd();
   g.tick(3000);
-  assert.equal(await again, true);
-  assert.equal(g.saved().coins, 270);
+  assert.equal(g.run('state.coins'), 300);
+  g.run('syncShopUI();');
+  assert.equal(g.elements.get('rewardedAdBtn').disabled, true);
+  assert.equal(g.elements.get('rewardedAdBadge').textContent, 'تکمیل شد');
+  assert.equal(g.elements.get('rewardedAdLeft').textContent, 'باقی‌مانده امروز: ۰ از ۳');
+  assert.equal(g.elements.get('rewardedAdNote').textContent, '• فردا دوباره فعال می‌شود');
+
+  // the cap survives a reload on the same local day …
+  const sameDay = game(g.saved());
+  assert.equal(sameDay.run('getRewardedAdUsesLeft()'), 0);
+  assert.equal(await sameDay.bridge.showRewardedAd(), false);
+  assert.equal(sameDay.run('state.coins'), 300);
+  // … and resets on the next local day
+  sameDay.tick(24 * 60 * 60 * 1000);
+  assert.equal(sameDay.run('getRewardedAdUsesLeft()'), 3);
+  const next = sameDay.bridge.showRewardedAd();
+  sameDay.tick(3000);
+  assert.equal(await next, true);
+  assert.equal(sameDay.run('state.coins'), 350);
+  assert.equal(sameDay.run('state.rewardedAdCount'), 1);
 });
 
-test('closing the ad early never grants coins or starts cooldown', async () => {
+test('closing the ad early never grants coins nor counts a use', async () => {
   const g = game();
   const pending = g.bridge.showRewardedAd();
   g.tick(1000);
@@ -511,67 +547,161 @@ test('closing the ad early never grants coins or starts cooldown', async () => {
   assert.equal(await pending, false);
   g.tick(5000);
   assert.equal(g.run('state.coins'), 150);
-  assert.equal(g.run('state.rewardedAdReadyAt'), 0);
+  assert.equal(g.run('state.rewardedAdCount'), 0);
+  assert.equal(g.run('getRewardedAdUsesLeft()'), 3);
+  assert.equal(g.elements.get('rewardedAdBtn').disabled, false);
 });
 
-test('all SHOP_PACKS credit their exact coin amounts and persist cleanly', async () => {
+test('SHOP_CATALOG: six Cafe Bazaar / Myket SKUs priced in Toman, three coin packs, no stars', () => {
   const g = game();
-  const packs = g.json('SHOP_PACKS.map(pack => ({ id: pack.id, coins: pack.coins, stars: pack.stars }))');
-  assert.deepEqual(packs.map(pack => pack.id), ['starter_750', 'pack_300', 'pack_1000', 'pack_2500', 'pack_6000']);
-  assert.deepEqual(packs.map(pack => pack.coins), [750, 300, 1000, 2500, 6000]);
-  assert.deepEqual(packs.map(pack => pack.stars), [35, 25, 65, 125, 250]);
-  assert.equal(g.run('Object.isFrozen(SHOP_PACKS)'), true);
-  assert.deepEqual(g.json('COIN_PRODUCTS'), {
-    starter_750: 750, pack_300: 300, pack_1000: 1000, pack_2500: 2500, pack_6000: 6000
+  const catalog = g.json('SHOP_CATALOG.map(p => ({ ...p }))');
+  assert.deepEqual(catalog.map(p => p.sku), ['vip_1m', 'vip_3m', 'starter_pack', 'coins_400', 'coins_1200', 'coins_3500']);
+  assert.equal(catalog.length, 6);
+  assert.deepEqual(catalog.map(p => p.kind), ['vip', 'vip', 'starter', 'coins', 'coins', 'coins']);
+  assert.deepEqual(catalog.map(p => p.toman), [59000, 129000, 29000, 29000, 69000, 149000]);
+  assert.deepEqual(catalog.filter(p => p.kind === 'coins').map(p => p.coins), [400, 1200, 3500]);
+  assert.deepEqual(catalog.filter(p => p.kind === 'vip').map(p => p.days), [30, 90]);
+  assert.equal(catalog.find(p => p.sku === 'starter_pack').freeReveals, 3);
+  assert.equal(catalog.find(p => p.sku === 'vip_3m').badge, '۲۷٪ تخفیف');
+  assert.equal(catalog.find(p => p.sku === 'coins_1200').badge, 'پرطرفدارترین');
+  assert.equal(catalog.find(p => p.sku === 'coins_1200').featured, true);
+  assert.equal(catalog.find(p => p.sku === 'coins_3500').badge, 'بهترین ارزش');
+  catalog.forEach(p => {
+    assert.match(p.sku, /^[a-z][a-z0-9_]*$/, 'store-safe sku');
+    assert.equal(p.stars, undefined, 'no Star pricing anywhere');
+    assert.equal(typeof p.title, 'string');
   });
-
-  let expected = 150;
-  for (const pack of packs) {
-    assert.equal(await g.bridge.purchaseProduct(pack.id, pack.coins), true);
-    expected += pack.coins;
-    assert.equal(g.run('state.coins'), expected);
-    assert.equal(g.saved().coins, expected);
+  assert.equal(g.run('Object.isFrozen(SHOP_CATALOG)'), true);
+  assert.equal(g.run('SHOP_CATALOG.every(Object.isFrozen)'), true);
+  assert.deepEqual(g.json('COIN_PRODUCTS'), { coins_400: 400, coins_1200: 1200, coins_3500: 3500 });
+  assert.equal(g.run('getShopProduct("vip_3m").toman'), 129000);
+  assert.equal(g.run('getShopProduct("starter_750")'), null, 'the Star-era sku is retired');
+  assert.equal(g.run('formatTomanPrice(59000)'), '۵۹,۰۰۰ تومان');
+  assert.equal(g.run('formatTomanPrice(149000)'), '۱۴۹,۰۰۰ تومان');
+  assert.equal(g.run('formatPersianAmount(1200)'), '۱,۲۰۰');
+  for (const gone of ['SHOP_PACKS', 'getShopPack', 'formatShopCoins', 'AD_REWARD', 'AD_COOLDOWN_MS']) {
+    assert.equal(g.run(`typeof ${gone}`), 'undefined', `${gone} is removed`);
   }
-  assert.equal(await g.bridge.purchaseProduct('pack_300', 9999), false);
-  assert.equal(await g.bridge.purchaseProduct('unknown', 300), false);
-  assert.equal(g.saved().coins, expected);
-  const reloaded = game(g.saved());
-  assert.equal(reloaded.run('state.coins'), expected);
-  assert.equal(reloaded.saved().coins, expected);
+
+  // the markup is a pure projection of the catalog
+  assert.deepEqual([...html.matchAll(/data-sku="([^"]+)"/g)].map(m => m[1]),
+    ['vip_1m', 'starter_pack', 'coins_400', 'coins_1200', 'coins_3500']);
+  assert.deepEqual([...html.matchAll(/data-plan="([^"]+)"/g)].map(m => m[1]), ['vip_1m', 'vip_3m']);
+  const shop = html.slice(html.indexOf('id="shopModal"'), html.indexOf('id="stageModal"'));
+  assert.doesNotMatch(shop, /ستاره|⭐|icoTelegramStar|data-pack-price|۶۰ سکه|pack_300|pack_1000|pack_2500|pack_6000|starter_750/);
+  assert.doesNotMatch(shop, /\p{Extended_Pictographic}/u, 'the shop uses inline SVG emblems, not OS emojis');
+  for (const text of ['فروشگاه شاهانه', 'گنجینه‌ی سلطنتی', 'اشتراک شاهنشاهی', '۱ ماهه', '۳ ماهه', 'data-plan-badge',
+    'حذف کامل تبلیغات', 'تاج طلایی در جدول برترین‌ها', 'بدون تمدید خودکار • کاملاً اختیاری',
+    'گنجینه‌ی آغازین', '۲× ارزش • فقط یک‌بار', '۳</b><span>کشف حرف رایگان',
+    'بسته‌های سکه', 'کیسه طلا', 'صندوقچه محبوب', 'پرطرفدارترین', '+۲۰٪ هدیه', 'خزانه شاهنشاهی', 'بهترین ارزش', '+۵۰٪ هدیه',
+    'سکه رایگان • تماشای ویدیو', 'حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه']) {
+    assert.ok(shop.includes(text), `shop copy present: ${text}`);
+  }
+  for (const emblem of ['icoVipCrest', 'icoVipNoAds', 'icoVipRation', 'icoVipBoost', 'icoVipCrown', 'icoVipCheck',
+    'icoFreeReveal', 'icoShopStarter', 'icoShopPouch', 'icoShopChest', 'icoShopVault', 'icoShopPlay', 'icoShopCoffer',
+    'shopFrieze', 'royalFriezeGold', 'royalLotusRim', 'royalLotusBoss']) {
+    assert.equal((html.match(new RegExp(`id="${emblem}"`, 'g')) || []).length, 1, `${emblem} is defined exactly once`);
+  }
+  // every <use href="#…"> / url(#…) in the page resolves to a definition (e.g. the piggy chest fallback)
+  const definedIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  const dangling = [...new Set([...html.matchAll(/(?:href="#|url\(#)([\w-]+)/g)].map(m => m[1]).filter(id => !definedIds.has(id)))];
+  assert.deepEqual(dangling, [], 'no dangling SVG references');
+  // the #dailyModal keeps its own inline, percent-anchored frieze pattern exactly as before
+  assert.equal((html.match(/<pattern id="dmnFrieze" x="50%"/g) || []).length, 1);
+  assert.match(html, /<link rel="stylesheet" href="css\/royal-shop\.css" \/>/);
 });
 
-test('starter_750 is a one-time offer that persists its claim and refuses a second claim', async () => {
+test('all three coin packs credit their exact amounts and persist cleanly; VIP and reveals stay untouched', async () => {
   const g = game();
-  assert.equal(g.run('state.starterPackClaimed'), false);
-  assert.equal(await g.bridge.purchaseProduct('starter_750', 750), true);
-  assert.equal(g.run('state.starterPackClaimed'), true);
-  assert.equal(g.saved().starterPackClaimed, true);
-  assert.equal(g.saved().coins, 900);
-  assert.equal(await g.bridge.purchaseProduct('starter_750', 750), false);
-  assert.equal(g.run('state.coins'), 900);
-  assert.equal(g.saved().coins, 900);
+  const expected = { coins_400: 400, coins_1200: 1200, coins_3500: 3500 };
+  let total = 150;
+  for (const [sku, coins] of Object.entries(expected)) {
+    assert.equal(await g.bridge.purchaseProduct(sku, coins), true);
+    total += coins;
+    assert.equal(g.run('state.coins'), total);
+    assert.equal(g.saved().coins, total);
+    assert.equal(g.run('state.vipExpiresAt'), 0, 'coin packs never touch VIP');
+    assert.equal(g.run('getFreeReveals()'), 0, 'coin packs never grant free reveals');
+  }
+  assert.equal(await g.bridge.purchaseProduct('coins_400', 9999), false, 'a mismatched coin amount is refused');
+  assert.equal(await g.bridge.purchaseProduct('coins_400'), true, 'the catalog amount is the default');
+  assert.equal(await g.bridge.purchaseProduct('unknown', 300), false);
+  assert.equal(await g.bridge.purchaseProduct('starter_750', 750), false, 'retired Star-era sku');
+  assert.equal(g.run('state.coins'), 5650);
   const reloaded = game(g.saved());
-  assert.equal(reloaded.run('state.starterPackClaimed'), true);
-  assert.equal(await reloaded.bridge.purchaseProduct('starter_750', 750), false);
-  assert.equal(reloaded.run('state.coins'), 900);
-  reloaded.run('syncShopUI();');
-  assert.equal(reloaded.elements.get('shopStarterCard').hidden, true);
+  assert.equal(reloaded.run('state.coins'), 5650);
+  assert.equal(reloaded.saved().coins, 5650);
+});
 
+test('starter_pack grants 750 coins + 3 free reveals exactly once, then disappears for good', async () => {
+  const g = game();
+  assert.equal(g.run('state.starterPackPurchased'), false);
+  assert.equal(await g.bridge.purchaseProduct('starter_pack'), true);
+  assert.equal(g.run('state.starterPackPurchased'), true);
+  assert.equal(g.saved().starterPackPurchased, true);
+  assert.equal(g.saved().starterPackClaimed, true, 'the legacy key is mirrored for older builds');
+  assert.equal(g.saved().v, 5);
+  assert.equal(g.run('state.coins'), 900);
+  assert.equal(g.run('getFreeReveals()'), 3);
+  assert.equal(g.saved().freeReveals, 3);
+  assert.equal(await g.bridge.purchaseProduct('starter_pack'), false);
+  assert.equal(g.run('state.coins'), 900);
+  assert.equal(g.run('getFreeReveals()'), 3, 'a second purchase grants nothing');
+
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run('state.starterPackPurchased'), true);
+  assert.equal(reloaded.run('getFreeReveals()'), 3);
+  assert.equal(reloaded.run('state.coins'), 900);
+  assert.equal(await reloaded.bridge.purchaseProduct('starter_pack'), false);
+  reloaded.run('syncShopUI();');
+  assert.equal(reloaded.elements.get('shopStarterCard').hidden, true, 'purchased ⇒ the card is gone');
+  assert.equal(reloaded.packs.find(p => p.dataset.sku === 'starter_pack').disabled, true);
+
+  // a legacy save written by the Star-era build still hides the one-time offer
+  assert.equal(game({ starterPackClaimed: true }).run('state.starterPackPurchased'), true);
+  assert.equal(game({ starterPackClaimed: true, coins: 900 }).run('syncShopUI(), document.getElementById("shopStarterCard").hidden'), true);
+
+  // fresh purchase: the card animates out and is hidden right after
   const fresh = game();
-  await fresh.bridge.purchaseProduct('starter_750', 750);
+  await fresh.bridge.purchaseProduct('starter_pack');
   const card = fresh.elements.get('shopStarterCard');
   assert.equal(card.classList.contains('is-claimed'), true);
   fresh.tick(600);
   assert.equal(card.hidden, true);
 });
 
-test('shop UI syncs prices, balance, and sandbox caption from SHOP_PACKS', () => {
+test('shop UI syncs Toman prices, the ۱/۳ ماهه switch, the ad counter and the sandbox caption', () => {
   const g = game();
   g.run('syncShopUI();');
   assert.equal(g.run('SHOP_SANDBOX_MODE'), true);
   assert.equal(g.elements.get('shopModeNote').textContent, 'حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه');
   assert.equal(g.elements.get('shopCoinBalance').textContent, '۱۵۰');
-  assert.equal(g.elements.get('rewardedAdBadge').textContent, '+۶۰ سکه');
+  assert.equal(g.elements.get('rewardedAdBadge').textContent, '+۵۰ سکه');
+  assert.equal(g.elements.get('rewardedAdLeft').textContent, 'باقی‌مانده امروز: ۳ از ۳');
+  assert.equal(g.elements.get('rewardedAdBtn').disabled, false);
+  const bySku = sku => g.packs.find(p => p.dataset.sku === sku);
+  assert.equal(bySku('starter_pack').querySelector('[data-product-price]').textContent, '۲۹,۰۰۰ تومان');
+  assert.deepEqual([400, 1200, 3500].map(c => bySku(`coins_${c}`).querySelector('[data-product-price]').textContent),
+    ['۲۹,۰۰۰ تومان', '۶۹,۰۰۰ تومان', '۱۴۹,۰۰۰ تومان']);
+  assert.equal(bySku('coins_3500').dataset.coins, '3500');
+  assert.equal(bySku('coins_1200').querySelector('[data-pack-coins]').textContent, '۱,۲۰۰');
+  assert.equal(bySku('starter_pack').querySelector('[data-pack-coins]').textContent, '۷۵۰');
+
+  // the VIP CTA follows the selected plan
+  const cta = g.elements.get('shopVipCta');
+  assert.equal(g.elements.get('shopVipCard').dataset.vip, 'offer');
+  assert.equal(cta.dataset.sku, 'vip_1m');
+  assert.equal(cta.querySelector('[data-product-price]').textContent, '۵۹,۰۰۰ تومان');
+  assert.equal(cta.querySelector('[data-cta-label]').textContent, 'فعال‌سازی اشتراک شاهنشاهی');
+  assert.deepEqual(g.planTabs.map(t => t.getAttribute('aria-selected')), ['true', 'false']);
+  assert.equal(g.planTabs[1].querySelector('[data-plan-badge]').textContent, '۲۷٪ تخفیف');
+  assert.equal(g.planTabs[0].querySelector('[data-plan-badge]').textContent, '');
+  assert.equal(g.run("selectVipPlan('vip_3m')"), true);
+  assert.equal(cta.dataset.sku, 'vip_3m');
+  assert.equal(cta.querySelector('[data-product-price]').textContent, '۱۲۹,۰۰۰ تومان');
+  assert.deepEqual(g.planTabs.map(t => t.getAttribute('aria-selected')), ['false', 'true']);
+  assert.equal(g.run("selectVipPlan('coins_400')"), false, 'only VIP plans can be selected');
+  assert.equal(cta.dataset.sku, 'vip_3m');
 });
 
 test('SDK rewards are idempotent and failed native purchases do not fall back to test mode', async () => {
@@ -580,43 +710,242 @@ test('SDK rewards are idempotent and failed native purchases do not fall back to
     showRewardedAd(reward, cancel) { reward(); reward(); cancel(); return Promise.resolve(true); },
     purchaseProduct: () => Promise.reject(new Error('Canceled'))
   }), true);
+  assert.equal(g.elements.get('shopModeNote').textContent, 'پرداخت امن از طریق کافه‌بازار / مایکت');
   assert.equal(await g.bridge.showRewardedAd(), true);
-  assert.equal(g.saved().coins, 210);
-  assert.equal(await g.bridge.purchaseProduct('pack_300', 300), false);
-  assert.equal(g.saved().coins, 210);
+  assert.equal(g.saved().coins, 200);
+  assert.equal(await g.bridge.purchaseProduct('coins_400', 400), false);
+  assert.equal(g.saved().coins, 200);
+  assert.equal(g.run('state.vipExpiresAt'), 0);
 });
 
-test('native purchase waits for confirmation, blocks reentry, and times out safely', async () => {
+test('native purchase waits for store confirmation, blocks reentry, and times out safely', async () => {
   const g = game();
+  const calls = [];
   let confirm;
-  g.bridge.attachSDK({ showRewardedAd: () => false, purchaseProduct: () => new Promise(resolve => { confirm = resolve; }) });
-  const pending = g.bridge.purchaseProduct('pack_300', 300);
-  assert.equal(await g.bridge.purchaseProduct('pack_1000', 1000), false);
+  g.bridge.attachSDK({ showRewardedAd: () => false, purchaseProduct: (sku, coins) => { calls.push([sku, coins]); return new Promise(resolve => { confirm = resolve; }); } });
+  const pending = g.bridge.purchaseProduct('coins_400', 400);
+  assert.equal(await g.bridge.purchaseProduct('coins_1200', 1200), false);
   assert.equal(g.bridge.attachSDK(null), false);
+  assert.deepEqual(calls, [['coins_400', 400]]);
   confirm(true);
   assert.equal(await pending, true);
-  assert.equal(g.saved().coins, 450);
-  const timedOut = g.bridge.purchaseProduct('pack_300', 300);
+  assert.equal(g.saved().coins, 550);
+  const vip = g.bridge.purchaseProduct('vip_1m');
   g.tick(120000);
-  assert.equal(await timedOut, false);
+  assert.equal(await vip, false, 'a store that never answers never grants VIP');
   confirm(true);
   await Promise.resolve();
-  assert.equal(g.saved().coins, 450);
+  assert.equal(g.run('state.vipExpiresAt'), 0);
+  assert.equal(g.saved().coins, 550);
 });
 
-test('shop cards and the menu piggy control are bound to the live handlers', async () => {
+test('shop cards, the plan switch, the ration button and the menu piggy control are bound to live handlers', async () => {
   const g = game();
   g.run('bindMenuEvents();');
   g.elements.get('menuPiggyBtn').listeners.click[0]();
   assert.equal(g.elements.get('piggyModal').classList.contains('is-open'), true);
-  const pack300 = g.packs.find(pack => pack.dataset.sku === 'pack_300');
-  await pack300.listeners.click[0]();
-  assert.equal(g.saved().coins, 450);
+  const pouch = g.packs.find(pack => pack.dataset.sku === 'coins_400');
+  await pouch.listeners.click[0]();
+  assert.equal(g.saved().coins, 550);
+  const vip = g.packs.find(pack => pack.dataset.sku === 'vip_1m');
+  await vip.listeners.click[0]();
+  assert.equal(g.run('isVipActive()'), true);
+  assert.equal(g.run('getVipDaysRemaining()'), 30);
+  assert.equal(g.planTabs[1].listeners.click[0](), true);
+  assert.equal(g.elements.get('shopVipCta').dataset.sku, 'vip_3m');
+  assert.equal(g.elements.get('shopVipClaimBtn').listeners.click[0](), true);
+  assert.equal(g.run('getFreeReveals()'), 1);
+  assert.equal(g.run('state.coins'), 600);
+  assert.equal(g.elements.get('shopVipClaimBtn').disabled, true);
+  assert.equal(g.elements.get('shopVipClaimBtn').classList.contains('is-claimed'), true);
+  assert.equal(g.elements.get('shopVipClaimLabel').innerHTML, 'جیره‌ی امروز دریافت شد');
+  assert.equal(g.elements.get('shopVipRenewBtn').listeners.click[0](), true);
+  assert.equal(g.elements.get('shopVipCard').classList.contains('is-renewing'), true);
   const ad = g.elements.get('rewardedAdBtn').listeners.click[0]();
   g.tick(3000);
   await ad;
-  assert.equal(g.saved().coins, 510);
-  assert.equal(g.elements.get('rewardedAdBtn').disabled, true);
+  assert.equal(g.saved().coins, 650);
+  assert.equal(g.elements.get('rewardedAdBtn').disabled, false);
+  assert.equal(g.elements.get('rewardedAdLeft').textContent, 'باقی‌مانده امروز: ۲ از ۳');
+});
+
+test('VIP activates for 30 or 90 days, stacks renewals, expires, and drives the interstitial-ads hook', async () => {
+  const g = game();
+  assert.equal(g.run('isVipActive()'), false);
+  assert.equal(g.run('getVipDaysRemaining()'), 0);
+  assert.equal(g.run('canClaimVipDailyRation()'), false);
+  assert.equal(g.run('areInterstitialAdsDisabled()'), false);
+  assert.equal(g.bridge.areInterstitialAdsDisabled(), false);
+  assert.equal(await g.bridge.purchaseProduct('vip_1m'), true);
+  assert.equal(g.run('isVipActive()'), true);
+  assert.equal(g.run('getVipDaysRemaining()'), 30);
+  assert.equal(g.run('state.vipExpiresAt'), 100000 + 30 * 86400000);
+  assert.equal(g.saved().vipExpiresAt, 100000 + 30 * 86400000);
+  assert.equal(g.run('state.coins'), 150, 'VIP grants no coins directly');
+  assert.equal(g.run('getFreeReveals()'), 0);
+  assert.equal(g.run('areInterstitialAdsDisabled()'), true);
+  assert.equal(g.bridge.areInterstitialAdsDisabled(), true);
+
+  // 29 full days later one day is left and the perk still holds
+  g.tick(29 * 86400000);
+  assert.equal(g.run('getVipDaysRemaining()'), 1);
+  assert.equal(g.run('isVipActive()'), true);
+
+  // a renewal stacks on top of the remaining time
+  assert.equal(await g.bridge.purchaseProduct('vip_3m'), true);
+  assert.equal(g.run('getVipDaysRemaining()'), 91);
+  // persists across a reload (a fresh profile starts its own clock 29 days earlier)
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run('isVipActive()'), true);
+  assert.equal(reloaded.run('getVipDaysRemaining()'), 120);
+  reloaded.tick(29 * 86400000);
+  assert.equal(reloaded.run('getVipDaysRemaining()'), 91);
+  assert.equal(reloaded.run('areInterstitialAdsDisabled()'), true);
+
+  // the moment it expires every hook switches off together
+  reloaded.tick(91 * 86400000);
+  assert.equal(reloaded.run('isVipActive()'), false);
+  assert.equal(reloaded.run('getVipDaysRemaining()'), 0);
+  assert.equal(reloaded.run('areInterstitialAdsDisabled()'), false);
+  assert.equal(reloaded.run('canClaimVipDailyRation()'), false);
+  reloaded.run('syncShopUI();');
+  assert.equal(reloaded.elements.get('shopVipCard').dataset.vip, 'offer');
+  assert.equal(game({ coins: 5 }).run('isVipActive()'), false, 'legacy saves without VIP fields are inactive');
+});
+
+test('VIP daily ration grants 50 coins + 1 free reveal once per local calendar day', async () => {
+  const g = game();
+  assert.equal(g.run('canClaimVipDailyRation()'), false, 'no VIP, no ration');
+  assert.equal(g.run('claimVipDailyRation()'), null);
+  await g.bridge.purchaseProduct('vip_1m');
+  assert.equal(g.run('canClaimVipDailyRation()'), true);
+  assert.deepEqual(g.json('claimVipDailyRation()'), { coins: 50, freeReveals: 1, day: g.run('localDayKey()') });
+  assert.equal(g.run('state.coins'), 200);
+  assert.equal(g.run('getFreeReveals()'), 1);
+  assert.equal(g.saved().vipLastClaimDate, g.run('localDayKey()'));
+  assert.equal(g.run('canClaimVipDailyRation()'), false);
+  assert.equal(g.run('claimVipDailyRation()'), null, 'a second claim on the same day is refused');
+  assert.equal(g.run('state.coins'), 200);
+  assert.equal(g.run('getFreeReveals()'), 1);
+
+  // the claim marker survives a reload on the same day …
+  const same = game(g.saved());
+  assert.equal(same.run('canClaimVipDailyRation()'), false);
+  // … and a new local day unlocks the ration again
+  same.tick(24 * 60 * 60 * 1000);
+  assert.equal(same.run('canClaimVipDailyRation()'), true);
+  same.run('claimVipDailyRation()');
+  assert.equal(same.run('state.coins'), 250);
+  assert.equal(same.run('getFreeReveals()'), 2);
+});
+
+test('VIP multiplies the campaign stage reward by 1.5 (rounded) and flags the victory badge', () => {
+  const solve = level => `buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};
+    pulseStageClearCard = () => {}; fxConfetti = () => {}; SFX.victoryFanfare = () => {};
+    state.level = ${level}; state.targetWords = ['ابر'];
+    state.foundTargets = new Set(['ابر']); state.mode = 'IDLE'; slotRevealQueue = 0;
+    checkLevelCompletion(); openVictoryModal();`;
+
+  const plain = game();
+  assert.deepEqual(plain.json('[15, 16, 18, 20, 25, 29, 30, 0].map(n => getVipStageCoins(n))'), [15, 16, 18, 20, 25, 29, 30, 0],
+    'without VIP the reward is untouched');
+  plain.run(solve(5));
+  assert.equal(plain.run('state.coins'), 150 + 16 + 50, 'non-VIP payout is exactly as before');
+  assert.equal(plain.elements.get('victoryCoins').textContent, '+۱۶ سکه');
+  assert.equal(plain.elements.get('victoryVipBadge').hidden, true, 'no badge without VIP');
+
+  const vip = game();
+  vip.run('activateVip(30);');
+  assert.deepEqual(vip.json('[15, 16, 18, 20, 25, 29, 30].map(n => getVipStageCoins(n))'), [23, 24, 27, 30, 38, 44, 45]);
+  vip.run(solve(5));
+  assert.equal(vip.run('state.coins'), 150 + 24 + 50, 'stage reward ×1.5, the milestone chest stays 50');
+  assert.equal(vip.elements.get('victoryCoins').textContent, '+۲۴ سکه');
+  assert.equal(vip.elements.get('victoryVipBadge').hidden, false, 'the VIP ×۱.۵ badge shows');
+  vip.run('closeModal(document.getElementById("victoryModal")); state.level = 6; state.mode = "IDLE"; slotRevealQueue = 0;');
+  vip.run(`state.foundTargets = new Set(['ابر']); checkLevelCompletion(); openVictoryModal();`);
+  assert.equal(vip.elements.get('victoryVipBadge').hidden, false);
+
+  // practice / daily boards never pay out, with or without VIP
+  const practice = game();
+  practice.run(`activateVip(30); state.practiceLevel = 7; ${solve(5)}`);
+  assert.equal(practice.run('state.coins'), 150);
+});
+
+test('a free reveal is consumed before the 40-coin cost and the dock pill switches to «رایگان (N)»', () => {
+  const g = game({ coins: 10 });
+  const setup = `state.targetWords = ['ابر']; state.foundTargets = new Set(); state.claimedWords = new Set();
+    state.revealedClues = {}; state.lastRevealedClueWord = null; state.mode = 'IDLE'; state.inputLocked = false;`;
+
+  // default state: the pill is never rewritten (zero-diff guarantee for the campaign dock)
+  g.run('updateHUD();');
+  const badge = g.elements.get('btnReveal').querySelector('.cost-badge');
+  assert.equal(badge.className, '');
+  assert.equal(badge.querySelector('b').textContent, '', 'the static ۴۰ markup is left exactly as authored');
+  assert.equal(badge.querySelector('.coin-mini').className, '');
+  assert.equal(g.elements.get('btnReveal').classList.contains('is-locked'), true, '10 coins < 40 → locked');
+
+  // no free reveals and too few coins → refused
+  g.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type }); ${setup} triggerRevealWord();`);
+  assert.equal(g.run('state.revealedClues["ابر"]'), undefined);
+  assert.equal(g.run('window.__toasts[0].type'), 'warn');
+
+  // two free reveals in stock → emerald/gold pill, button unlocked
+  g.run('grantFreeReveals(2); updateHUD();');
+  assert.equal(badge.classList.contains('is-free'), true);
+  assert.equal(badge.querySelector('b').textContent, 'رایگان (۲)');
+  assert.equal(badge.querySelector('.coin-mini').classList.contains('is-hidden'), true);
+  assert.equal(g.elements.get('btnReveal').classList.contains('is-locked'), false);
+  assert.equal(g.elements.get('btnReveal').getAttribute('aria-label'), 'کشف حرف — رایگان (۲ کشف رایگان باقی‌مانده)');
+
+  g.run(`${setup} triggerRevealWord();`);
+  assert.equal(g.run('state.coins'), 10, 'no coins charged');
+  assert.equal(g.run('getFreeReveals()'), 1);
+  assert.equal(g.run('state.revealedClues["ابر"].length'), 1, 'a clue letter is revealed all the same');
+  assert.equal(badge.querySelector('b').textContent, 'رایگان (۱)');
+
+  g.run(`${setup} triggerRevealWord();`);
+  assert.equal(g.run('state.coins'), 10);
+  assert.equal(g.run('getFreeReveals()'), 0);
+  // stock exhausted → the normal ۴۰ pill returns seamlessly
+  assert.equal(badge.classList.contains('is-free'), false);
+  assert.equal(badge.querySelector('b').textContent, '۴۰');
+  assert.equal(badge.querySelector('.coin-mini').classList.contains('is-hidden'), false);
+  assert.equal(g.elements.get('btnReveal').classList.contains('is-locked'), true, '10 coins < 40 → locked again');
+  assert.match(g.elements.get('btnReveal').getAttribute('aria-label'), /\(۴۰ سکه\)$/);
+
+  // with coins AND free reveals the free one still goes first, then the 40 coins
+  const both = game({ coins: 200 });
+  both.run(`grantFreeReveals(1); ${setup} triggerRevealWord();`);
+  assert.equal(both.run('state.coins'), 200);
+  assert.equal(both.run('getFreeReveals()'), 0);
+  both.run(`${setup} triggerRevealWord();`);
+  assert.equal(both.run('state.coins'), 160);
+  assert.equal(both.saved().freeReveals, 0);
+  assert.equal(game(both.saved()).run('getFreeReveals()'), 0, 'the inventory persists');
+
+  // guards + the practice snapshot carries it like coins
+  assert.equal(g.run('grantFreeReveals(-3)'), 0);
+  assert.equal(g.run('consumeFreeReveal()'), false);
+  g.run('grantFreeReveals(2); beginPractice(1);');
+  g.run('consumeFreeReveal();');
+  assert.equal(g.run('getFreeReveals()'), 1);
+  assert.equal(g.saved().freeReveals, 2, 'practice spending never reaches the real save');
+  g.run('exitPracticeMode();');
+  assert.equal(g.run('getFreeReveals()'), 2, 'and is restored on exit');
+});
+
+test('the golden VIP crown renders only beside the VIP player\'s own row in the nightly leaderboard', () => {
+  const g = game();
+  const me = { id: 'local-player', name: 'شما', movesUsed: 4, durationMs: 92000, completedAt: 1000, medal: 'diamond', isCurrentUser: true };
+  const other = { ...me, id: 'rival', name: 'رقیب', isCurrentUser: false };
+  const row = entry => g.run(`tonightRowHtml(${JSON.stringify(entry)}, 2, 'someone')`);
+  assert.doesNotMatch(row(me), /dln-vip-crown/, 'no VIP → no crown');
+  assert.match(row(me), /<span class="dln-name"><bdi>شما<\/bdi><\/span>/, 'the non-VIP row markup is unchanged');
+  g.run('activateVip(30);');
+  assert.match(row(me), /<span class="dln-name-line" title="اشتراک شاهنشاهی"><svg class="dln-vip-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><use href="#icoVipCrown"\/><\/svg><bdi>شما<\/bdi><\/span>/);
+  assert.doesNotMatch(row(other), /dln-vip-crown/, 'other players never get the crown');
+  g.tick(31 * 86400000);
+  assert.doesNotMatch(row(me), /dln-vip-crown/, 'expired VIP → the crown disappears');
 });
 
 test('reveal power-up is priced at 40 coins in the shared cost table and the dock stays balanced', () => {
@@ -841,7 +1170,12 @@ test('tightened stage, milestone, chest, piggy and ad rates stay balanced', () =
   assert.equal(g.run('CHEST_REWARD'), 75);
   assert.equal(g.run('PIGGY_COIN_VALUE'), 10);
   assert.equal(g.run('PIGGY_CAPACITY * PIGGY_COIN_VALUE'), 80);
-  assert.equal(g.run('AD_REWARD'), 60);
+  assert.equal(g.run('REWARDED_AD_COINS'), 50, 'the old 60-coin video is retired');
+  assert.equal(g.run('REWARDED_AD_DAILY_CAP'), 3);
+  assert.equal(g.run('VIP_DAILY_RATION.coins'), 50);
+  assert.equal(g.run('VIP_DAILY_RATION.freeReveals'), 1);
+  assert.equal(g.run('VIP_STAGE_COIN_MULTIPLIER'), 1.5);
+  assert.equal(g.run('POWER_UP_COSTS.reveal'), 40);
 
   g.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};
     pulseStageClearCard = () => {}; fxConfetti = () => {}; SFX.victoryFanfare = () => {};

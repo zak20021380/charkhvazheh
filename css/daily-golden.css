@@ -4,6 +4,9 @@
  *  چرخ‌واژه — additive stylesheet loaded last. EVERY rule below is scoped to
  *  #game-screen.daily-mode, #dailyModal, #dailyRecordModal or the daily-only
  *  components, so the normal campaign screen is never touched.
+ *  The «اتم‌های سلطنتی مشترک» block (۶.ب-۰, tabs, gold CTA, ghost button, frame)
+ *  is shared with the Royal Shop (#shopModal, css/royal-shop.css) through grouped
+ *  selectors: one source of truth for the palette, border craft and tactility.
  *  Contents:
  *   ۱) Starlit royal night sky (#game-screen.daily-mode)
  *   ۲) Royal Persian safe shell (sapphire steel · antique-gold trim & hardware)
@@ -1045,10 +1048,22 @@
    Every rule is scoped to #dailyModal: campaign modals and the result
    overlay (#dailyRecordModal) never match anything in this block.
    ================================================================ */
-#dailyModal .daily-card {
+/* ── ۶.ب-۰) اتم‌های سلطنتی مشترک: نشانه‌ها و پوستِ لوحِ زرهی ──────────────────
+   مبنای واحد پالت، بافت و قابِ زرِ عتیق برای #dailyModal و #shopModal
+   (فروشگاه شاهانه). هر دو مودال از همین نشانه‌ها (--vg*) می‌خوانند؛
+   قواعد مشترک با انتخاب‌گر گروهی گسترده شده‌اند و برای #dailyModal هیچ
+   مقداری عوض نمی‌شود. */
+#dailyModal .daily-card,
+#shopModal .shop-shell {
   --vg-lite: #f6dc93;
   --vg: #d4a94c;
   --vg-deep: #8f6b24;
+  --vg-ink: #FFF5DC;
+  --vg-muted: #A9B8D6;
+  --vg-text: #FFE082;
+  --vg-mint: #7FF3E0;
+  --vg-emerald: #34D399;
+  --vg-emerald-deep: #0E9F6E;
   --dmn-glow: rgba(239, 196, 96, 0.16);
   --dmn-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.72 0 0 0 0 0.8 0 0 0 0 1 0.24 0 0 0 -0.08'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --dmn-velvet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='v' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.65 0 0 0 0 1 0.36 0 0 0 -0.13'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23v)'/%3E%3C/svg%3E");
@@ -1058,15 +1073,6 @@
   box-sizing: border-box;
   position: relative;
   isolation: isolate;
-  width: min(92vw, 400px);
-  max-width: min(92vw, 400px);
-  max-height: 88dvh;
-  padding: 28px 16px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  text-align: center;
   color: #FFF5DC;
   /* armored sapphire-steel plaque: 3px edge painted by the beveled antique-gold
      border-box layer; the inset rings carve the dark seam + recessed gold hairline */
@@ -1087,14 +1093,26 @@
     0 7px 0 1px #03050a,
     0 22px 46px rgba(0, 0, 0, 0.72),
     0 0 46px var(--dmn-glow);
+}
+#dailyModal .daily-card {
+  width: min(92vw, 400px);
+  max-width: min(92vw, 400px);
+  max-height: 88dvh;
+  padding: 28px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  text-align: center;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 #dailyModal .daily-card::-webkit-scrollbar { display: none; }
-/* recessed inner gold hairline, seated just inside the beveled edge */
-#dailyModal .daily-card::before {
+/* recessed inner gold hairline, seated just inside the beveled edge (shared) */
+#dailyModal .daily-card::before,
+#shopModal .shop-shell::before {
   content: '';
   position: absolute;
   inset: 3px;
@@ -1110,15 +1128,17 @@
 /* the «برترین‌های امشب» tab keeps one fixed plaque height so only the list scrolls */
 #dailyModal .daily-card.is-board { height: min(560px, 88dvh); }
 
-/* — armored frame: Persepolis frieze on the crown + four sculpted lotus bosses — */
-#dailyModal .dmn-frame {
+/* — armored frame: Persepolis frieze on the crown + four sculpted lotus bosses (shared) — */
+#dailyModal .dmn-frame,
+#shopModal .shop-frame {
   position: absolute;
   inset: 0;
   z-index: 2;
   border-radius: inherit;
   pointer-events: none;
 }
-#dailyModal .dmn-frieze {
+#dailyModal .dmn-frieze,
+#shopModal .shop-frieze {
   position: absolute;
   top: 2px;
   left: 25px;
@@ -1133,17 +1153,19 @@
     0 0 0 1px var(--vg-deep),
     0 1.5px 0 1px rgba(246, 220, 147, 0.34);
 }
-#dailyModal .dmn-frieze svg { display: block; }
-#dailyModal .dmn-boss {
+#dailyModal .dmn-frieze svg,
+#shopModal .shop-frieze svg { display: block; }
+#dailyModal .dmn-boss,
+#shopModal .shop-boss {
   position: absolute;
   width: 20px;
   height: 20px;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
 }
-#dailyModal .dmn-boss--tl { top: 1px; left: 1px; }
-#dailyModal .dmn-boss--tr { top: 1px; right: 1px; }
-#dailyModal .dmn-boss--bl { bottom: 1px; left: 1px; }
-#dailyModal .dmn-boss--br { bottom: 1px; right: 1px; }
+#dailyModal .dmn-boss--tl, #shopModal .shop-boss--tl { top: 1px; left: 1px; }
+#dailyModal .dmn-boss--tr, #shopModal .shop-boss--tr { top: 1px; right: 1px; }
+#dailyModal .dmn-boss--bl, #shopModal .shop-boss--bl { bottom: 1px; left: 1px; }
+#dailyModal .dmn-boss--br, #shopModal .shop-boss--br { bottom: 1px; right: 1px; }
 
 /* — close: sculpted dark-sapphire stud in a brushed-gold rim (home button family) — */
 #dailyModal .dmn-close {
@@ -1151,6 +1173,9 @@
   top: 41px;
   left: 9px;
   z-index: 4;
+}
+#dailyModal .dmn-close,
+#shopModal .shop-close {
   box-sizing: border-box;
   width: 36px;
   height: 36px;
@@ -1172,8 +1197,10 @@
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-#dailyModal .dmn-close svg { width: 15px; height: 15px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
-#dailyModal .dmn-close:active {
+#dailyModal .dmn-close svg,
+#shopModal .shop-close svg { width: 15px; height: 15px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+#dailyModal .dmn-close:active,
+#shopModal .shop-close:active {
   transform: translateY(3px) scale(0.94);
   filter: brightness(1.12);
   box-shadow:
@@ -1183,9 +1210,11 @@
     0 0 0 #071029,
     0 1px 2px rgba(0, 0, 0, 0.5);
 }
-#dailyModal .dmn-close:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
+#dailyModal .dmn-close:focus-visible,
+#shopModal .shop-close:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
 @media (hover: hover) {
-  #dailyModal .dmn-close:hover { filter: brightness(1.12); }
+  #dailyModal .dmn-close:hover,
+  #shopModal .shop-close:hover { filter: brightness(1.12); }
 }
 
 /* — header: Treasury Crest · embossed gold title · recessed sapphire-and-gold date pill — */
@@ -1221,7 +1250,10 @@
     drop-shadow(0 0 10px rgba(255, 218, 128, 0.28));
 }
 #dailyModal .dmn-crest { width: 62px; height: 62px; }
-#dailyModal .dmn-title {
+/* embossed gold title + recessed sapphire-and-gold pill (shared with the Royal Shop) */
+#dailyModal .dmn-title,
+#shopModal .shop-title,
+#shopModal .shop-vip-title {
   margin: 0;
   font-size: clamp(20px, 5.6vw, 23px);
   font-weight: 900;
@@ -1235,7 +1267,8 @@
   /* hard one-pixel lip under the gold = embossed; the second pass is the ambient shade */
   filter: drop-shadow(0 1px 0 rgba(74, 52, 16, 0.9)) drop-shadow(0 2px 3px rgba(2, 6, 20, 0.65));
 }
-#dailyModal .dmn-eyebrow {
+#dailyModal .dmn-eyebrow,
+#shopModal .shop-eyebrow {
   align-self: center;
   max-width: 100%;
   display: inline-flex;
@@ -1258,14 +1291,17 @@
     0 0 0 1px #04070f,
     0 1px 0 1px rgba(246, 220, 147, 0.22);
 }
-#dailyModal .dmn-eyebrow bdi {
+#dailyModal .dmn-eyebrow bdi,
+#shopModal .shop-eyebrow bdi {
   color: #FFE082;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
-/* — tab switcher: recessed obsidian-lapis track · raised gold-rimmed active pill — */
-#dailyModal .dln-tabs {
+/* — segmented switch: recessed obsidian-lapis track · raised gold-rimmed active pill
+     (tabs of #dailyModal and the 1M / 3M plan toggle of the Royal Shop) — */
+#dailyModal .dln-tabs,
+#shopModal .shop-plan-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
@@ -1278,7 +1314,8 @@
     0 0 0 1px rgba(212, 169, 76, 0.3),
     0 1.5px 0 1px rgba(246, 220, 147, 0.18);
 }
-#dailyModal .dln-tab {
+#dailyModal .dln-tab,
+#shopModal .shop-plan-tab {
   min-height: 38px;
   padding: 6px 4px;
   border: 1px solid transparent;
@@ -1292,7 +1329,8 @@
   -webkit-tap-highlight-color: transparent;
   transition: background 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s;
 }
-#dailyModal .dln-tab[aria-selected="true"] {
+#dailyModal .dln-tab[aria-selected="true"],
+#shopModal .shop-plan-tab[aria-selected="true"] {
   color: #FFD978;
   border-color: var(--vg);
   background: linear-gradient(180deg, #2a3d66 0%, #18294c 60%, #111d3a 100%);
@@ -1304,7 +1342,8 @@
     0 0 10px rgba(212, 169, 76, 0.25);
   text-shadow: 0 0 10px rgba(255, 214, 130, 0.35);
 }
-#dailyModal .dln-tab:focus-visible { outline: 2px solid #f6dc93; outline-offset: 2px; }
+#dailyModal .dln-tab:focus-visible,
+#shopModal .shop-plan-tab:focus-visible { outline: 2px solid #f6dc93; outline-offset: 2px; }
 
 #dailyModal .dln-panel {
   position: relative;
@@ -1749,7 +1788,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 7px;
 }
-#dailyModal .dmn-cta {
+/* — sculpted gold CTA + sapphire ghost button: shared tactility (#dailyModal, Royal Shop) — */
+#dailyModal .dmn-cta,
+#shopModal .shop-cta {
   position: relative;
   box-sizing: border-box;
   overflow: hidden;
@@ -1785,7 +1826,8 @@
     inset 0 -3px 5px rgba(92, 58, 6, 0.38);
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-#dailyModal .dmn-cta:active {
+#dailyModal .dmn-cta:active,
+#shopModal .shop-cta:active {
   transform: translateY(5px);
   box-shadow:
     0 0 0 #5c3a06,
@@ -1795,9 +1837,14 @@
     inset 0 2px 0 rgba(255, 252, 232, 0.75),
     inset 0 -2px 4px rgba(92, 58, 6, 0.45);
 }
-#dailyModal .dmn-cta:focus-visible { outline: 3px solid rgba(255, 240, 190, 0.85); outline-offset: 3px; }
-#dailyModal .dmn-cta-ic { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
-#dailyModal .dmn-ghost-btn {
+#dailyModal .dmn-cta:focus-visible,
+#shopModal .shop-cta:focus-visible { outline: 3px solid rgba(255, 240, 190, 0.85); outline-offset: 3px; }
+#dailyModal .dmn-cta-ic,
+#shopModal .shop-cta-ic { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
+/* (shop only: its icon is a wrapper <span> around two stacked SVG states) */
+#shopModal .shop-cta-ic svg { width: 100%; height: 100%; display: block; }
+#dailyModal .dmn-ghost-btn,
+#shopModal .shop-ghost {
   box-sizing: border-box;
   width: 100%;
   min-height: 36px;
@@ -1826,7 +1873,8 @@
     0 3px 0 #071029;
   transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
-#dailyModal .dmn-ghost-btn:active {
+#dailyModal .dmn-ghost-btn:active,
+#shopModal .shop-ghost:active {
   transform: translateY(3px);
   filter: brightness(1.12);
   box-shadow:
@@ -1835,10 +1883,13 @@
     0 0 0 1px #05080f,
     0 0 0 #071029;
 }
-#dailyModal .dmn-ghost-btn:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
+#dailyModal .dmn-ghost-btn:focus-visible,
+#shopModal .shop-ghost:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
 @media (hover: hover) {
-  #dailyModal .dmn-cta:hover { filter: brightness(1.06); }
-  #dailyModal .dmn-ghost-btn:hover { filter: brightness(1.12); }
+  #dailyModal .dmn-cta:hover,
+  #shopModal .shop-cta:hover { filter: brightness(1.06); }
+  #dailyModal .dmn-ghost-btn:hover,
+  #shopModal .shop-ghost:hover { filter: brightness(1.12); }
 }
 
 /* — «برترین‌های امشب» · tonight's best, in the same sapphire-and-gold language — */
@@ -2001,6 +2052,22 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* golden royal crown of the VIP subscription, beside the player's own name only */
+#dailyModal .dln-name-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+#dailyModal .dln-name-line bdi { min-width: 0; }
+#dailyModal .dln-vip-crown {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 12px;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
 #dailyModal .is-me .dln-name { color: #FFE8AA; text-shadow: 0 0 12px rgba(226, 184, 92, 0.3); }
 #dailyModal .dln-first {

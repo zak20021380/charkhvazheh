@@ -28,6 +28,13 @@ function normalizeWord(str) {
     .replace(/\u200c/g, '');
 }
 
+// کلید تقویم محلی (YYYY-MM-DD): مبنای سقف‌های «روزانه» (جیره‌ی اشتراک، ویدیوی جایزه)
+// همیشه از Date.now() خوانده می‌شود تا همه‌ی فراخوان‌ها یک ساعت را ببینند.
+function localDayKey(date) {
+  const d = date == null ? new Date(Date.now()) : (date instanceof Date ? date : new Date(date));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 
 // وزن حروف فارسی برای تولید هوشمند و بدون بن‌بست
 const LETTER_WEIGHTS = [
@@ -82,8 +89,8 @@ const PIGGY_COIN_VALUE = 10;
 const CHEST_REWARD = 75;
 const MILESTONE_STAGE_REWARD = 50;
 const RECENT_TARGET_WORDS_CAP = 45;  // ~۱۵ مرحله × ۳ واژه هدف، سرد شدن چرخان
-const AD_REWARD = 60;
-const AD_COOLDOWN_MS = 30000;
+const REWARDED_AD_COINS = 50;        // جایزه‌ی هر ویدیوی کامل‌شده (js/economy.js)
+const REWARDED_AD_DAILY_CAP = 3;     // سقف ویدیوی جایزه‌دار در هر روزِ تقویم محلی
 const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 
 // ۴.۱ — طرح مرحله: شبکه‌ی مستطیلی، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
@@ -255,8 +262,16 @@ let state = {
   diamonds: 0,
   piggyCount: 0,
   claimedChests: [],
-  rewardedAdReadyAt: 0,
-  starterPackClaimed: false,
+  // فروشگاه شاهانه (js/economy.js): خرید یک‌باره‌ی گنجینه‌ی آغازین
+  starterPackPurchased: false,
+  // موجودی «کشف حرف» رایگان (گنجینه‌ی آغازین + جیره‌ی روزانه‌ی اشتراک)
+  freeReveals: 0,
+  // ویدیوی جایزه‌دار: سقف روزانه بر پایه‌ی تقویم محلی
+  rewardedAdDay: '',
+  rewardedAdCount: 0,
+  // اشتراک شاهنشاهی (VIP): لحظه‌ی پایان (ms) و روزِ آخرین جیره
+  vipExpiresAt: 0,
+  vipLastClaimDate: '',
   soundOn: true,
   hapticsEnabled: true,
   boardNonce: 0,
@@ -489,11 +504,26 @@ function loadSave() {
       Number.isInteger(level) && level >= 10 && level <= MAP_TOTAL && level % 10 === 0
     ))];
   }
-  if (Number.isFinite(parsed.rewardedAdReadyAt) && parsed.rewardedAdReadyAt > 0) {
-    state.rewardedAdReadyAt = Math.min(parsed.rewardedAdReadyAt, Date.now() + AD_COOLDOWN_MS);
+  // گنجینه‌ی آغازین: کلید تازه + مهاجرتِ کلید قدیمی (starterPackClaimed)
+  if (parsed.starterPackPurchased === true || parsed.starterPackClaimed === true) {
+    state.starterPackPurchased = true;
   }
-  if (parsed.starterPackClaimed === true) {
-    state.starterPackClaimed = true;
+  if (typeof parsed.freeReveals === 'number' && parsed.freeReveals > 0) {
+    state.freeReveals = Math.floor(parsed.freeReveals);
+  }
+  // شمارنده‌ی ویدیو فقط برای همان روزِ محلی معتبر است: روزِ ذخیره‌شده و شمارنده با هم
+  // برمی‌گردند و اگر روز گذشته باشد، از صفر شروع می‌شود
+  if (typeof parsed.rewardedAdDay === 'string') {
+    state.rewardedAdDay = parsed.rewardedAdDay === localDayKey() ? parsed.rewardedAdDay : '';
+  }
+  if (state.rewardedAdDay && typeof parsed.rewardedAdCount === 'number' && parsed.rewardedAdCount > 0) {
+    state.rewardedAdCount = Math.min(REWARDED_AD_DAILY_CAP, Math.floor(parsed.rewardedAdCount));
+  }
+  if (Number.isFinite(parsed.vipExpiresAt) && parsed.vipExpiresAt > 0) {
+    state.vipExpiresAt = parsed.vipExpiresAt;
+  }
+  if (typeof parsed.vipLastClaimDate === 'string') {
+    state.vipLastClaimDate = parsed.vipLastClaimDate;
   }
   if (typeof parsed.soundOn === 'boolean') {
     state.soundOn = parsed.soundOn;
@@ -568,14 +598,19 @@ function flushProgress() {
   const real = state.practiceLevel != null ? state.practiceSnapshot : null;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({
-      v: 4,
+      v: 5,
       level: real ? real.level : state.level,
       coins: real ? real.coins : state.coins,
       diamonds: getDiamonds(),
       piggyCount: real ? real.piggyCount : state.piggyCount,
       claimedChests: real ? real.claimedChests : state.claimedChests,
-      rewardedAdReadyAt: state.rewardedAdReadyAt,
-      starterPackClaimed: state.starterPackClaimed === true,
+      starterPackPurchased: state.starterPackPurchased === true,
+      starterPackClaimed: state.starterPackPurchased === true,   // کلید قدیمی: نسخه‌های پیشین هم کارت را پنهان می‌کنند
+      freeReveals: real ? Math.max(0, Math.floor(Number(real.freeReveals) || 0)) : getFreeReveals(),
+      rewardedAdDay: state.rewardedAdDay,
+      rewardedAdCount: Math.min(REWARDED_AD_DAILY_CAP, Math.max(0, Math.floor(Number(state.rewardedAdCount) || 0))),
+      vipExpiresAt: Math.max(0, Math.floor(Number(state.vipExpiresAt) || 0)),
+      vipLastClaimDate: typeof state.vipLastClaimDate === 'string' ? state.vipLastClaimDate : '',
       soundOn: state.soundOn,
       hapticsEnabled: state.hapticsEnabled,
       boardNonce: real ? real.boardNonce : state.boardNonce,
@@ -611,6 +646,12 @@ function addDiamonds(amount) {
   state.diamonds = getDiamonds() + delta;
   flushProgress();
   return state.diamonds;
+}
+
+// «کشف حرف» رایگان: موجودی پایدار و نامنفی (منبع: گنجینه‌ی آغازین و جیره‌ی روزانه‌ی اشتراک)
+function getFreeReveals() {
+  const n = Math.floor(Number(state.freeReveals));
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 // ۵.۳ — انتخاب حرف بر اساس وزن فارسی و توازن مصوت/صامت
