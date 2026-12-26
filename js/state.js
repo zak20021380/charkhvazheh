@@ -94,129 +94,60 @@ const REWARDED_AD_DAILY_CAP = 3;     // سقف ویدیوی جایزه‌دار 
 const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 
 // ۴.۱ — طرح مرحله: شبکه‌ی مستطیلی، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
-//   منحنی پیشرفت نرم و پله‌ای: ۳×۳ → ۳×۴ → ۴×۴ → ۴×۵ → ۵×۵
-//   · تنها مرحله‌ی ۱ دو واژه‌ای است؛ از ۲ تا ۱۲۰ هر مرحله ۳ تا ۵ واژه دارد.
-//   · دو مرحله‌ی نخست هر شکل تازه با لغزش تک‌گامی ±۱ آغاز می‌شوند.
-//   · موج اره‌ای ۵ مرحله‌ای: نفس‌گیری در %۵==۱، قله در %۵==۰.
-//   · سقف مطلق: ۵ واژه و ۳ لغزش در همه‌ی مراحل (بدون دیوار ۶ واژه‌ای).
-//   پله ۱ (۱–۱۲)   ۳×۳: آموزش ۲ واژه‌ای، نخستین ۴ واژه‌ای در ۱۰، فینال ۱۲
-//   پله ۲ (۱۳–۲۴)  ۳×۴: نخستین واژه‌ی ۴ حرفی در ۱۴، فینال ۲۴
-//   پله ۳ (۲۵–۵۰)  ۴×۴: نخستین ۵ واژه‌ای در ۴۰، فینال ۵۰
-//   پله ۴ (۵۱–۷۵)  ۴×۵: نخستین واژه‌ی ۵ حرفی در ۵۲، فینال ۷۵
-//   پله ۵ (۷۶+)    ۵×۵: حلقه‌ی بی‌پایان با سقف ۵ واژه و ۳ لغزش
+//   منحنی ۱۰۰ مرحله‌ای: ۲×۳ → ۳×۳ → ۳×۴ → ۴×۴ (از ۶۰) → ۴×۵ → ۵×۵
+//   · هر اندازه‌ی تازه با یک مرحله‌ی نفس‌گیر (واژه یا لغزش کمتر) آغاز می‌شود.
+//   · هر ردیف: [آخرین مرحله‌ی بازه، rows، cols، طول واژه‌ها، minShifts، maxShifts]
+const LEVEL_CURVE = [
+  [1,   2, 3, '3',     1, 1],   // آموزش ۵ ثانیه‌ای
+  [6,   2, 3, '33',    1, 1],
+  [14,  3, 3, '33',    1, 1],   // آغاز ۳×۳ با ۳ خانه‌ی آزاد
+  [17,  3, 3, '333',   1, 1],
+  [23,  3, 3, '333',   1, 2],
+  [25,  3, 3, '333',   2, 2],
+  [29,  3, 4, '34',    1, 1],   // نخستین واژه‌ی ۴ حرفی
+  [30,  3, 4, '44',    1, 1],
+  [32,  3, 4, '44',    1, 2],
+  [38,  3, 4, '334',   1, 2],
+  [42,  3, 4, '344',   1, 2],
+  [45,  3, 4, '344',   2, 2],
+  [52,  3, 4, '444',   2, 2],
+  [59,  3, 4, '3344',  2, 2],
+  [61,  4, 4, '334',   1, 1],   // آغاز ۴×۴
+  [65,  4, 4, '344',   1, 2],
+  [69,  4, 4, '444',   2, 2],
+  [74,  4, 4, '3344',  2, 2],
+  [78,  4, 4, '3444',  2, 2],
+  [79,  4, 4, '4444',  2, 2],
+  [80,  4, 4, '4444',  2, 3],
+  [81,  4, 5, '345',   1, 1],   // آغاز ۴×۵ و نخستین واژه‌ی ۵ حرفی
+  [83,  4, 5, '345',   1, 2],
+  [86,  4, 5, '445',   1, 2],
+  [89,  4, 5, '3445',  2, 2],
+  [92,  4, 5, '4454',  2, 2],
+  [94,  5, 5, '3454',  1, 2],   // آغاز ۵×۵
+  [96,  5, 5, '4454',  2, 2],
+  [98,  5, 5, '4545',  2, 3],
+  [99,  5, 5, '44545', 2, 3],
+  [100, 5, 5, '44545', 3, 3]
+];
+
+// پس از مرحله‌ی ۱۰۰: چرخه‌ی متعادل ۴×۵ و ۵×۵ (هرگز تخته‌ی صددرصد پر از هدف)
+const ENDLESS_CURVE = [
+  [4, 5, '3445',  2, 2],
+  [5, 5, '4454',  2, 2],
+  [4, 5, '4454',  2, 3],
+  [5, 5, '4545',  2, 3],
+  [4, 5, '4445',  2, 3],
+  [5, 5, '44545', 2, 3]
+];
+
 function getLevelPlan(levelNum) {
   const lv = Math.max(1, Math.floor(levelNum));
-  const plan = (rows, cols, lengths, minShifts, maxShifts) =>
-    ({ rows, cols, gridSize: Math.max(rows, cols), lengths, minShifts, maxShifts });
-
-  // پله ۱ — ۳×۳ (۹ خانه): مراحل ۱ تا ۱۲
-  if (lv <= 12) {
-    if (lv === 1) return plan(3, 3, [3, 3], 1, 1);
-    if (lv <= 4) return plan(3, 3, [3, 3, 3], 1, 1);
-    if (lv === 5) return plan(3, 3, [3, 3, 3], 1, 2);
-    if (lv === 6) return plan(3, 3, [3, 3, 3], 1, 1);
-    if (lv <= 9) return plan(3, 3, [3, 3, 3], 1, 2);
-    if (lv === 10) return plan(3, 3, [3, 3, 3, 3], 1, 2);
-    if (lv === 11) return plan(3, 3, [3, 3, 3], 1, 1);
-    return plan(3, 3, [3, 3, 3, 3], 2, 2);
-  }
-
-  // پله ۲ — ۳×۴ (۱۲ خانه): مراحل ۱۳ تا ۲۴
-  if (lv <= 24) {
-    if (lv === 13) return plan(3, 4, [3, 3, 3], 1, 1);
-    if (lv === 14) return plan(3, 4, [3, 3, 4], 1, 1);
-    if (lv === 15) return plan(3, 4, [3, 4, 3], 1, 2);
-    if (lv === 16) return plan(3, 4, [3, 3, 3], 1, 1);
-    if (lv === 17) return plan(3, 4, [3, 3, 4], 1, 1);
-    if (lv === 18) return plan(3, 4, [3, 4, 4], 1, 2);
-    if (lv === 19) return plan(3, 4, [3, 4, 3, 4], 1, 2);
-    if (lv === 20) return plan(3, 4, [3, 4, 4, 3], 2, 2);
-    if (lv === 21) return plan(3, 4, [3, 3, 4], 1, 1);
-    if (lv === 22) return plan(3, 4, [3, 4, 4], 1, 2);
-    if (lv === 23) return plan(3, 4, [3, 4, 4, 3], 1, 2);
-    return plan(3, 4, [3, 4, 4, 4], 2, 2);
-  }
-
-  // پله ۳ — ۴×۴ (۱۶ خانه): مراحل ۲۵ تا ۵۰
-  if (lv <= 50) {
-    if (lv === 25) return plan(4, 4, [3, 3, 4], 1, 1);
-    if (lv === 26) return plan(4, 4, [3, 4, 4], 1, 1);
-    if (lv === 27) return plan(4, 4, [3, 4, 4], 1, 2);
-    if (lv === 28) return plan(4, 4, [3, 4, 4, 3], 1, 2);
-    if (lv === 29) return plan(4, 4, [4, 3, 4, 3], 2, 2);
-    if (lv === 30) return plan(4, 4, [3, 4, 4, 4], 2, 2);
-    const mod = lv % 5;
-    if (mod === 1) {
-      return lv <= 36
-        ? plan(4, 4, [3, 4, 4], 1, 1)
-        : plan(4, 4, [4, 4, 4], 1, 2);
-    }
-    if (mod === 2) {
-      return lv <= 37
-        ? plan(4, 4, [3, 4, 4, 3], 1, 2)
-        : plan(4, 4, [3, 4, 4, 4], 2, 2);
-    }
-    if (mod === 3) {
-      return lv <= 38
-        ? plan(4, 4, [3, 4, 4, 4], 2, 2)
-        : plan(4, 4, [4, 4, 4, 4], 2, 2);
-    }
-    if (mod === 4) {
-      return lv <= 39
-        ? plan(4, 4, [4, 4, 4, 4], 2, 2)
-        : plan(4, 4, [4, 4, 4, 4], 2, 3);
-    }
-    if (lv === 35) return plan(4, 4, [4, 4, 4, 4], 2, 3);
-    if (lv === 40) return plan(4, 4, [3, 4, 4, 4, 3], 2, 2);
-    if (lv === 45) return plan(4, 4, [3, 4, 4, 4, 4], 2, 3);
-    return plan(4, 4, [4, 4, 4, 4, 4], 2, 3);
-  }
-
-  // پله ۴ — ۴×۵ (۲۰ خانه): مراحل ۵۱ تا ۷۵
-  if (lv <= 75) {
-    if (lv === 51) return plan(4, 5, [3, 4, 4], 1, 1);
-    if (lv === 52) return plan(4, 5, [3, 4, 5], 1, 1);
-    if (lv === 53) return plan(4, 5, [4, 4, 5], 1, 2);
-    if (lv === 54) return plan(4, 5, [3, 4, 4, 5], 1, 2);
-    if (lv === 55) return plan(4, 5, [4, 4, 5, 4], 2, 2);
-    const mod = lv % 5;
-    if (mod === 1) {
-      return lv <= 61
-        ? plan(4, 5, [3, 4, 5], 1, 2)
-        : plan(4, 5, [4, 4, 5], 1, 2);
-    }
-    if (mod === 2) {
-      return lv <= 62
-        ? plan(4, 5, [3, 4, 4, 5], 2, 2)
-        : plan(4, 5, [4, 4, 5, 4], 2, 2);
-    }
-    if (mod === 3) {
-      return lv <= 63
-        ? plan(4, 5, [4, 4, 5, 4], 2, 2)
-        : plan(4, 5, [4, 5, 4, 5], 2, 3);
-    }
-    if (mod === 4) return plan(4, 5, [4, 5, 4, 5], 2, 3);
-    return lv <= 65
-      ? plan(4, 5, [3, 4, 5, 4, 4], 2, 3)
-      : plan(4, 5, [4, 4, 5, 4, 5], 2, 3);
-  }
-
-  // پله ۵ — ۵×۵ (۲۵ خانه): مراحل ۷۶ به بعد
-  if (lv === 76) return plan(5, 5, [4, 4, 5], 1, 1);
-  if (lv === 77) return plan(5, 5, [3, 4, 5, 4], 1, 1);
-  if (lv === 78) return plan(5, 5, [4, 4, 5, 4], 2, 2);
-  if (lv === 79) return plan(5, 5, [4, 5, 4, 5], 2, 2);
-  if (lv === 80) return plan(5, 5, [4, 4, 5, 4, 5], 2, 3);
-  const mod = lv % 5;
-  if (mod === 1) {
-    return lv <= 91
-      ? plan(5, 5, [3, 4, 5, 4], 2, 2)
-      : plan(5, 5, [4, 4, 5, 4], 2, 2);
-  }
-  if (mod === 2) return plan(5, 5, [4, 5, 4, 5], 2, 2);
-  if (mod === 3) return plan(5, 5, [3, 4, 5, 4, 5], 2, 3);
-  if (mod === 4) return plan(5, 5, [4, 4, 5, 4, 5], 2, 3);
-  return plan(5, 5, [4, 5, 4, 5, 5], 3, 3);
+  const last = LEVEL_CURVE[LEVEL_CURVE.length - 1][0];
+  const [rows, cols, lengths, minShifts, maxShifts] = lv <= last
+    ? LEVEL_CURVE.find(row => lv <= row[0]).slice(1)
+    : ENDLESS_CURVE[(lv - last - 1) % ENDLESS_CURVE.length];
+  return { rows, cols, gridSize: Math.max(rows, cols), lengths: Array.from(lengths, Number), minShifts, maxShifts };
 }
 
 // ۴.۱ب — نرمال‌سازی ابعاد تخته با سازگاری کامل با gridSize قدیمی:
@@ -950,13 +881,38 @@ function emptyCellMatrix(N, cols) {
 let lastBuiltLevelNum = null;
 let lastBuiltTargetWords = [];
 
-function pickTargetWords(lengths, rng, excludeWords) {
+// واژه‌های آشنای آغاز بازی — فقط زیرمجموعه‌ی TARGET_3 / TARGET_4 در words.js
+const EASY_TARGET_3 = [
+  'ابر', 'باد', 'برف', 'برگ', 'باغ', 'کوه', 'رود', 'خاک', 'سنگ', 'صبح', 'روز', 'نور', 'ماه', 'موج', 'آتش',
+  'گرگ', 'خرس', 'گاو', 'اسب', 'مرغ', 'شتر', 'موش', 'مار', 'فیل', 'شیر', 'آهو',
+  'نان', 'نمک', 'شکر', 'چای', 'قند', 'عسل', 'سیب', 'موز', 'توت', 'هلو', 'دوغ', 'کیک',
+  'میز', 'تخت', 'کیف', 'توپ', 'شمع', 'چتر', 'کفش', 'قفل', 'چوب', 'تاج', 'ساز', 'زنگ', 'فرش',
+  'دست', 'چشم', 'گوش', 'قلب', 'پدر', 'پسر', 'مرد', 'شاه', 'عشق', 'جشن', 'سفر', 'شهر', 'طلا', 'گنج', 'کمر'
+].map(normalizeWord);
+
+const EASY_TARGET_4 = [
+  'کتاب', 'درخت', 'خانه', 'دریا', 'بهار', 'جنگل', 'زمین', 'ساحل', 'چشمه', 'لاله', 'میوه',
+  'ماهی', 'گربه', 'پلنگ', 'عقاب', 'اردک', 'خروس', 'جوجه', 'نهنگ', 'کلاغ', 'بلبل', 'طوطی', 'کوسه',
+  'پنیر', 'ماست', 'برنج', 'خرما', 'گردو', 'پسته', 'خیار', 'کاهو', 'هویج', 'گوجه', 'کباب', 'انار', 'لیمو', 'پیاز',
+  'قاشق', 'آینه', 'حوله', 'شانه', 'کلاه', 'چراغ', 'کلید', 'ساعت', 'تلفن', 'پرده', 'بالش', 'مداد', 'دفتر',
+  'کاغذ', 'چاقو', 'قیچی', 'جارو', 'قوری', 'کاسه', 'کوزه', 'اتاق', 'حیاط', 'کوچه', 'قایق',
+  'مادر', 'دختر', 'دوست', 'کودک', 'خنده'
+].map(normalizeWord);
+
+// حوضچه‌ی واژه‌ی هدف برای یک طول در یک مرحله؛ بدون levelNum (چالش روزانه) همان فهرست کامل
+function targetPoolFor(len, levelNum) {
+  if (len === 3 && levelNum >= 1 && levelNum <= 15) return EASY_TARGET_3;
+  if (len === 4 && levelNum >= 26 && levelNum <= 35) return EASY_TARGET_4;
+  return TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
+}
+
+function pickTargetWords(lengths, rng, excludeWords, levelNum) {
   const chosen = [];
   const used = new Set();
   const excluded = new Set(Array.isArray(excludeWords) ? excludeWords : []);
 
   lengths.forEach(len => {
-    const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
+    const pool = targetPoolFor(len, levelNum);
     if (!pool.length) return;
     let word = pool[rng.int(pool.length)];
     let guard = 0;
@@ -1109,30 +1065,49 @@ function incidentalMatches(cells, N, targetSet) {
     .filter(match => !targetSet.has(match.word));
 }
 
-// آیا دست‌کم یک لغزش تک‌حرکتی روی این تخته واژه می‌سازد؟
-function hasProductiveMove(cells, N) {
-  const base = cells.map(row => row.map(cell => (cell ? cell.letter : '')));
+// آیا با حداکثر `maxSlides` لغزش (۱ یا ۲) دست‌کم یک واژه‌ی «هدف» ساخته می‌شود؟
+// واژه‌ی خزانه‌ی تصادفی حساب نیست. لغزش نخستِ مسیر دوتایی نباید خودش واژه‌ای
+// بسازد، چون در بازی همان‌جا می‌شکند و تخته عوض می‌شود.
+function hasProductiveTargetMove(cells, targets, maxSlides) {
+  const targetSet = new Set(targets);
+  const base = cellsToLetterMatrix(cells);
   const nRows = base.length;
   const nCols = nRows && Array.isArray(base[0]) ? base[0].length : 0;
 
-  for (let pass = 0; pass < 2; pass++) {
-    const axis = pass === 0 ? 'ROW' : 'COL';
-    const lineCount = axis === 'ROW' ? nRows : nCols;
-    const span = axis === 'ROW' ? nCols : nRows;
-    for (let index = 0; index < lineCount; index++) {
-      for (let steps = 1; steps < span; steps++) {
-        const test = base.map(row => row.slice());
-        if (axis === 'ROW') {
-          for (let c = 0; c < nCols; c++) test[index][(c + steps) % nCols] = base[index][c];
-        } else {
-          for (let r = 0; r < nRows; r++) test[(r + steps) % nRows][index] = base[r][index];
-        }
-        if (scanLetterMatrix(test).length) return true;
-      }
-    }
+  const moves = [];
+  for (let index = 0; index < nRows; index++) {
+    for (let steps = 1; steps < nCols; steps++) moves.push({ axis: 'ROW', index, steps });
   }
-  return false;
+  for (let index = 0; index < nCols; index++) {
+    for (let steps = 1; steps < nRows; steps++) moves.push({ axis: 'COL', index, steps });
+  }
+
+  const slide = (matrix, { axis, index, steps }) => {
+    const next = matrix.map(row => row.slice());
+    if (axis === 'ROW') {
+      for (let c = 0; c < nCols; c++) next[index][(c + steps) % nCols] = matrix[index][c];
+    } else {
+      for (let r = 0; r < nRows; r++) next[(r + steps) % nRows][index] = matrix[r][index];
+    }
+    return next;
+  };
+  const solves = matches => matches.some(match => targetSet.has(match.word));
+
+  const quietAfterOne = [];
+  for (const move of moves) {
+    const next = slide(base, move);
+    const matches = scanLetterMatrix(next);
+    if (solves(matches)) return true;
+    if (!matches.length) quietAfterOne.push(next);
+  }
+  if (!(maxSlides > 1)) return false;
+  return quietAfterOne.some(matrix => moves.some(move => solves(scanLetterMatrix(slide(matrix, move)))));
 }
+
+// مراحل ۱ تا ۳۵: یک واژه‌ی هدف باید با یک لغزش حل شود؛ از ۳۶ با یک یا دو لغزش
+const ONE_SLIDE_MAX_LEVEL = 35;
+// تا این مرحله همه‌ی لغزش‌های برهم‌زدن تک‌گامی (±۱) هستند تا رد حروف دیده شود
+const UNIT_SHIFT_MAX_LEVEL = 32;
 
 // برهم‌زدن دو‌محوره‌ی درهم‌تنیده: لغزش‌ها یکی‌درمیان ردیف/ستون‌اند —
 // بازه‌ی تعداد لغزش از طرح مرحله می‌آید (minShifts..maxShifts). روی تخته‌ی
@@ -1252,12 +1227,15 @@ function buildLevelBoard(levelNum, nonce, options) {
     for (let attempt = 1; attempt <= phase.attempts && !cells; attempt++) {
       const rng = createRng(`${seed}:layout:${attempt}`);
       const trialCells = emptyCellMatrix(nRows, nCols);
-      const trialTargets = pickTargetWords(plan.lengths, rng, phase.exclude);
+      const trialTargets = pickTargetWords(plan.lengths, rng, phase.exclude, levelNum);
       let ok = trialTargets.length > 0;
 
       // چندموجی: روی تخته‌ی اولیه حداکثر به اندازه‌ی تعداد ردیف‌ها واژه می‌کاریم؛
       // باقی واژه‌های هدف در صف می‌مانند و هنگام پر شدن مجدد وارد تخته می‌شوند.
-      const plantTargets = trialTargets.slice(0, Math.min(trialTargets.length, nRows));
+      // بلندترین واژه اول کاشته می‌شود: وگرنه یک واژه‌ی عمودیِ کوتاه همه‌ی ردیف‌ها را
+      // برای واژه‌ی ۴ حرفی می‌بندد و پس از شکست‌های پیاپی، سرد شدن واژه‌ها کنار می‌رفت.
+      const plantTargets = trialTargets.slice(0, Math.min(trialTargets.length, nRows))
+        .sort((a, b) => b.length - a.length);
       for (const word of plantTargets) {
         if (!placeWord(trialCells, nCols, word, rng)) { ok = false; break; }
       }
@@ -1272,7 +1250,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     cells = emptyCellMatrix(nRows, nCols);
     targets = [];
     plan.lengths.forEach((len, i) => {
-      const pool = TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
+      const pool = targetPoolFor(len, levelNum);
       if (!pool.length) return;
       let word = pool[i % pool.length];
       const pickAllowed = exclude => {
@@ -1313,7 +1291,7 @@ function buildLevelBoard(levelNum, nonce, options) {
   for (let layout = 0; layout < 32 && !valid; layout++) {
     if (layout > 0) {
       const layoutRng = createRng(`${seed}:alternate:${layout}`);
-      targets = pickTargetWords(plan.lengths, layoutRng, cooldownExclude);
+      targets = pickTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum);
       cells = emptyCellMatrix(nRows, nCols);
       const rowOrder = shuffleInPlace(Array.from({ length: nRows }, (_, i) => i), layoutRng);
       targets.slice(0, nRows).forEach((word, i) => {
@@ -1329,19 +1307,21 @@ function buildLevelBoard(levelNum, nonce, options) {
       restoreCells(cells, cleanSnapshot);
       moves.length = 0;
       applyTwoAxisScramble(N, rng, (axis, index, steps) => {
-        // One-shift onboarding/breather boards must be solvable with a ±1 unit slide.
+        // Early levels and one-shift breathers only use traceable ±1 unit slides.
         const unitSpan = axis === 'ROW' ? nCols : nRows;
-        applyMove(axis, index, plan.maxShifts === 1 && unitSpan > 2
+        const unitOnly = levelNum <= UNIT_SHIFT_MAX_LEVEL || plan.maxShifts === 1;
+        applyMove(axis, index, unitOnly && unitSpan > 2
           ? (steps % 2 ? 1 : unitSpan - 1) : steps);
       }, plan.minShifts, plan.maxShifts, nRows, nCols);
       const matches = scanLetterMatrix(cellsToLetterMatrix(cells)).length;
-      const productive = hasProductiveMove(cells, N);
+      const productive = matches === 0 && hasProductiveTargetMove(cells, targets,
+        levelNum <= ONE_SLIDE_MAX_LEVEL ? 1 : 2);
       const score = matches * 2 + (productive ? 0 : 1);
       if (!best || score < best.score) {
         best = { score, cells: snapshotCells(cells), targets: targets.slice(),
           moves: moves.map(move => ({ ...move })) };
       }
-      valid = matches === 0 && productive;
+      valid = productive;
     }
   }
   if (!valid) {

@@ -1237,7 +1237,7 @@ test('recentTargetWords is a persisted 45-word FIFO cooldown used by buildLevelB
   assert.equal(pool.includes(picked[0]), false, '3-letter target avoids the cooldown list');
 
   g.run(`TARGET_BY_LEN[3] = ['شنا', 'نان', 'دست']; state.recentTargetWords = ['شنا', 'نان', 'دست'];`);
-  assert.equal(g.json('buildLevelBoard(4, 0).targets').length, 3, 'exhausted cooldown falls back gracefully');
+  assert.equal(g.json('buildLevelBoard(16, 0).targets').length, 3, 'exhausted cooldown falls back gracefully');
 
   const fresh = game();
   fresh.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};
@@ -1254,7 +1254,8 @@ test('post-refill scramble scales by campaign level, avoids pre-formed targets, 
     buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
     loadLevel(${level}, ${nonce});
     Math.random = createRng('refill:${level}:${nonce}:${quiet}:${clearedRows}:${found}');
-    state.foundTargets = new Set(state.targetWords.slice(0, ${found}));
+    // Keep at least one target unsolved (level 1 has a single word).
+    state.foundTargets = new Set(state.targetWords.slice(0, Math.min(${found}, state.targetWords.length - 1)));
     state.claimedWords = new Set(state.foundTargets);
     const nRows = state.rows, nCols = state.cols;
     const base = emptyCellMatrix(nRows, nCols), newSlots = [];
@@ -1335,7 +1336,7 @@ test('post-refill scramble scales by campaign level, avoids pre-formed targets, 
   dailyGame.run('dailyRuntime.active = true; state.level = 35;');
   const daily = dailyGame.json(`(() => {
     buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
-    loadLevel(35, 3);
+    loadLevel(70, 3);   // a square 4×4 board, like the real Daily
     Math.random = createRng('daily-refill-regression');
     const N = gridSize;
     const base = emptyCellMatrix(N), newSlots = [];

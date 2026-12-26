@@ -910,140 +910,129 @@ test('finding a word manually after clue reveals works normally and transitions 
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// پیشرفت کمپین: منحنی نرم مستطیلی ۳×۳ → ۳×۴ → ۴×۴ → ۴×۵ → ۵×۵
-// (۳ تا ۵ واژه از L2 به بعد، سقف ۵ واژه و ۳ لغزش) و کاشت چندموجی ایمن
+// پیشرفت کمپین: منحنی ۱۰۰ مرحله‌ای ۲×۳ → ۳×۳ → ۳×۴ → ۴×۴ (از ۶۰) → ۴×۵ → ۵×۵
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('campaign progression follows the smooth rectangular curve across all 120 levels', () => {
+// [first, last, 'rows×cols', target lengths, 'min max'] — written out independently of js/state.js
+const CURVE = [
+  [1, 1, '2x3', '3', '11'], [2, 6, '2x3', '33', '11'],
+  [7, 14, '3x3', '33', '11'], [15, 17, '3x3', '333', '11'], [18, 20, '3x3', '333', '12'],
+  [21, 23, '3x3', '333', '12'], [24, 25, '3x3', '333', '22'],
+  [26, 29, '3x4', '34', '11'], [30, 30, '3x4', '44', '11'], [31, 32, '3x4', '44', '12'],
+  [33, 38, '3x4', '334', '12'], [39, 42, '3x4', '344', '12'], [43, 45, '3x4', '344', '22'],
+  [46, 52, '3x4', '444', '22'], [53, 59, '3x4', '3344', '22'],
+  [60, 61, '4x4', '334', '11'], [62, 65, '4x4', '344', '12'], [66, 69, '4x4', '444', '22'],
+  [70, 74, '4x4', '3344', '22'], [75, 78, '4x4', '3444', '22'],
+  [79, 79, '4x4', '4444', '22'], [80, 80, '4x4', '4444', '23'],
+  [81, 81, '4x5', '345', '11'], [82, 83, '4x5', '345', '12'], [84, 86, '4x5', '445', '12'],
+  [87, 89, '4x5', '3445', '22'], [90, 92, '4x5', '4454', '22'],
+  [93, 94, '5x5', '3454', '12'], [95, 96, '5x5', '4454', '22'], [97, 98, '5x5', '4545', '23'],
+  [99, 99, '5x5', '44545', '23'], [100, 100, '5x5', '44545', '33']
+];
+
+test('levels 1-100 follow the exact shape, target-length and shift curve', () => {
   const g = game();
-  const plans = g.json(`Array.from({ length: 120 }, (_, i) => getLevelPlan(i + 1))`);
-
-  // ۱) ثابتِ سخت: ابعاد صریح، gridSize = max(rows, cols)، طول‌ها در cols جا می‌شوند
-  plans.forEach((plan, index) => {
-    const level = index + 1;
-    assert.ok([3, 4, 5].includes(plan.rows), `L${level} rows`);
-    assert.ok([3, 4, 5].includes(plan.cols), `L${level} cols`);
-    assert.equal(plan.gridSize, Math.max(plan.rows, plan.cols), `L${level} gridSize`);
-    assert.ok(plan.lengths.length >= 2 && plan.lengths.length <= 5, `L${level} word count range`);
-    assert.ok(plan.minShifts >= 1 && plan.maxShifts >= plan.minShifts, `L${level} shift range`);
-    assert.ok(plan.maxShifts <= 3, `L${level} shift cap`);
-    plan.lengths.forEach(len => {
-      assert.ok(len >= 3 && len <= 5 && len <= plan.cols,
-        `L${level}: word length ${len} must fit ${plan.rows}×${plan.cols}`);
-    });
-  });
-
-  // ۲) مرزهای شکل: ۳×۳ (۱–۱۲) → ۳×۴ (۱۳–۲۴) → ۴×۴ (۲۵–۵۰) → ۴×۵ (۵۱–۷۵) → ۵×۵ (۷۶–۱۲۰)
-  const shapeOf = plan => `${plan.rows}×${plan.cols}`;
-  assert.ok(plans.slice(0, 12).every(p => shapeOf(p) === '3×3'), 'L1–12 are 3×3');
-  assert.ok(plans.slice(12, 24).every(p => shapeOf(p) === '3×4'), 'L13–24 are 3×4');
-  assert.ok(plans.slice(24, 50).every(p => shapeOf(p) === '4×4'), 'L25–50 are 4×4');
-  assert.ok(plans.slice(50, 75).every(p => shapeOf(p) === '4×5'), 'L51–75 are 4×5');
-  assert.ok(plans.slice(75).every(p => shapeOf(p) === '5×5'), 'L76–120 are 5×5');
-
-  // ۳) شمارش واژه‌ها: L1 آموزش ۲ واژه‌ای، از L2 تا L120 همیشه ۳ تا ۵ واژه (هرگز ۲ یا ۶)
-  assert.equal(plans[0].lengths.length, 2, 'L1 is the 2-word tutorial');
-  assert.ok(plans.slice(1).every(p => p.lengths.length >= 3 && p.lengths.length <= 5),
-    'L2–120 always have 3 to 5 target words');
-  assert.equal(plans.some(p => p.lengths.length === 6), false, 'zero 6-word levels');
-
-  const expectedCounts = {
-    1: 2, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 11: 3, 12: 4,
-    13: 3, 14: 3, 15: 3, 16: 3, 17: 3, 18: 3, 19: 4, 20: 4, 21: 3, 22: 3, 23: 4, 24: 4,
-    25: 3, 26: 3, 27: 3, 28: 4, 29: 4, 30: 4, 31: 3, 32: 4, 33: 4, 34: 4, 35: 4,
-    36: 3, 37: 4, 38: 4, 39: 4, 40: 5, 41: 3, 42: 4, 43: 4, 44: 4, 45: 5,
-    46: 3, 47: 4, 48: 4, 49: 4, 50: 5,
-    51: 3, 52: 3, 53: 3, 54: 4, 55: 4, 56: 3, 57: 4, 58: 4, 59: 4, 60: 5,
-    61: 3, 62: 4, 63: 4, 64: 4, 65: 5, 66: 3, 67: 4, 68: 4, 69: 4, 70: 5,
-    71: 3, 72: 4, 73: 4, 74: 4, 75: 5,
-    76: 3, 77: 4, 78: 4, 79: 4, 80: 5, 81: 4, 82: 4, 83: 5, 84: 5, 85: 5,
-    86: 4, 87: 4, 88: 5, 89: 5, 90: 5, 91: 4, 92: 4, 93: 5, 94: 5, 95: 5,
-    96: 4, 97: 4, 98: 5, 99: 5, 100: 5, 101: 4, 105: 5, 120: 5
-  };
-  for (const [level, count] of Object.entries(expectedCounts)) {
-    assert.equal(plans[Number(level) - 1].lengths.length, count, `L${level} word count`);
+  const plans = g.json('Array.from({ length: 100 }, (_, i) => getLevelPlan(i + 1))');
+  let next = 1;
+  for (const [first, last, shape, lens, range] of CURVE) {
+    assert.equal(first, next, 'curve table has no gaps');
+    next = last + 1;
+    const [rows, cols] = shape.split('x').map(Number);
+    for (let level = first; level <= last; level++) {
+      assert.deepEqual(plans[level - 1], {
+        rows, cols, gridSize: Math.max(rows, cols), lengths: [...lens].map(Number),
+        minShifts: Number(range[0]), maxShifts: Number(range[1])
+      }, `L${level} exact curve`);
+    }
   }
-  assert.deepEqual([...new Set(plans.map(plan => plan.lengths.length))].sort(), [2, 3, 4, 5],
-    'word counts reach 2, 3, 4 and 5 cleanly');
-
-  // ۴) نقاط عطف طول واژه‌ها
-  const expectedLengths = {
-    1: [3, 3], 10: [3, 3, 3, 3], 12: [3, 3, 3, 3],
-    13: [3, 3, 3], 14: [3, 3, 4], 20: [3, 4, 4, 3], 21: [3, 3, 4], 24: [3, 4, 4, 4],
-    25: [3, 3, 4], 26: [3, 4, 4], 30: [3, 4, 4, 4], 33: [3, 4, 4, 4], 35: [4, 4, 4, 4],
-    40: [3, 4, 4, 4, 3], 45: [3, 4, 4, 4, 4], 50: [4, 4, 4, 4, 4],
-    51: [3, 4, 4], 52: [3, 4, 5], 55: [4, 4, 5, 4], 60: [3, 4, 5, 4, 4],
-    65: [3, 4, 5, 4, 4], 70: [4, 4, 5, 4, 5], 75: [4, 4, 5, 4, 5],
-    76: [4, 4, 5], 77: [3, 4, 5, 4], 80: [4, 4, 5, 4, 5], 81: [3, 4, 5, 4],
-    85: [4, 5, 4, 5, 5], 96: [4, 4, 5, 4], 100: [4, 5, 4, 5, 5], 120: [4, 5, 4, 5, 5]
-  };
-  for (const [level, lengths] of Object.entries(expectedLengths)) {
-    assert.deepEqual(plans[Number(level) - 1].lengths, lengths, `L${level} target lengths`);
-  }
-
-  // ۵) نخستین‌ها: ۴ واژه در L10، ۳×۴ در L13، ۴ حرفی در L14، ۴×۴ در L25،
-  //    ۵ واژه در L40، ۴×۵ در L51، ۵ حرفی در L52، ۵×۵ در L76
-  assert.ok(plans.slice(0, 9).every(plan => plan.lengths.length <= 3), 'no 4-word stage before L10');
-  assert.equal(plans[9].lengths.length, 4, 'first 4-word level is L10');
-  assert.ok(plans.slice(0, 12).every(plan => plan.rows === 3 && plan.cols === 3), 'no 3×4 before L13');
-  assert.deepEqual([plans[12].rows, plans[12].cols], [3, 4], 'first 3×4 level is L13');
-  assert.ok(plans.slice(0, 13).every(plan => plan.lengths.every(len => len === 3)), 'no 4-letter word before L14');
-  assert.ok(plans[13].lengths.includes(4), 'first 4-letter word is L14');
-  assert.ok(plans.slice(0, 24).every(plan => plan.rows === 3 && plan.cols <= 4), 'no 4×4 before L25');
-  assert.deepEqual([plans[24].rows, plans[24].cols], [4, 4], 'first 4×4 level is L25');
-  assert.ok(plans.slice(0, 39).every(plan => plan.lengths.length <= 4), 'no 5-word stage before L40');
-  assert.equal(plans[39].lengths.length, 5, 'first 5-word level is L40');
-  assert.ok(plans.slice(0, 50).every(plan => plan.cols <= 4), 'no 4×5 before L51');
-  assert.deepEqual([plans[50].rows, plans[50].cols], [4, 5], 'first 4×5 level is L51');
-  assert.ok(plans.slice(0, 51).every(plan => plan.lengths.every(len => len <= 4)), 'no 5-letter word before L52');
-  assert.ok(plans[51].lengths.includes(5), 'first 5-letter word is L52');
-  assert.ok(plans.slice(0, 75).every(plan => plan.rows <= 4 && plan.cols <= 5), 'no 5×5 before L76');
-  assert.deepEqual([plans[75].rows, plans[75].cols], [5, 5], 'first 5×5 level is L76');
+  assert.equal(next, 101);
 });
 
-test('every level 1-120 has the exact requested shape, lengths and shift curve', () => {
+test('level milestones: every new grid size debuts where promised', () => {
   const g = game();
-  const curve = [
-    // Tier 1 — 3×3 (L1–12)
-    '3x3 33 11', '3x3 333 11', '3x3 333 11', '3x3 333 11', '3x3 333 12', '3x3 333 11',
-    '3x3 333 12', '3x3 333 12', '3x3 333 12', '3x3 3333 12', '3x3 333 11', '3x3 3333 22',
-    // Tier 2 — 3×4 (L13–24)
-    '3x4 333 11', '3x4 334 11', '3x4 343 12', '3x4 333 11', '3x4 334 11', '3x4 344 12',
-    '3x4 3434 12', '3x4 3443 22', '3x4 334 11', '3x4 344 12', '3x4 3443 12', '3x4 3444 22',
-    // Tier 3 — 4×4 (L25–50)
-    '4x4 334 11', '4x4 344 11', '4x4 344 12', '4x4 3443 12', '4x4 4343 22', '4x4 3444 22',
-    '4x4 344 11', '4x4 3443 12', '4x4 3444 22', '4x4 4444 22', '4x4 4444 23',
-    '4x4 344 11', '4x4 3443 12', '4x4 3444 22', '4x4 4444 22', '4x4 34443 22',
-    '4x4 444 12', '4x4 3444 22', '4x4 4444 22', '4x4 4444 23', '4x4 34444 23',
-    '4x4 444 12', '4x4 3444 22', '4x4 4444 22', '4x4 4444 23', '4x4 44444 23',
-    // Tier 4 — 4×5 (L51–75)
-    '4x5 344 11', '4x5 345 11', '4x5 445 12', '4x5 3445 12', '4x5 4454 22',
-    '4x5 345 12', '4x5 3445 22', '4x5 4454 22', '4x5 4545 23', '4x5 34544 23',
-    '4x5 345 12', '4x5 3445 22', '4x5 4454 22', '4x5 4545 23', '4x5 34544 23',
-    '4x5 445 12', '4x5 4454 22', '4x5 4545 23', '4x5 4545 23', '4x5 44545 23',
-    '4x5 445 12', '4x5 4454 22', '4x5 4545 23', '4x5 4545 23', '4x5 44545 23',
-    // Tier 5 — 5×5 (L76–120)
-    '5x5 445 11', '5x5 3454 11', '5x5 4454 22', '5x5 4545 22', '5x5 44545 23',
-    '5x5 3454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 3454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 3454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 4454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 4454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 4454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 4454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33',
-    '5x5 4454 22', '5x5 4545 22', '5x5 34545 23', '5x5 44545 23', '5x5 45455 33'
-  ];
-  assert.equal(curve.length, 120, 'curve table covers all 120 levels');
-  const plans = g.json('Array.from({length: 120}, (_, i) => getLevelPlan(i + 1))');
-  plans.forEach((plan, i) => {
-    const [shape, lens, range] = curve[i].split(' ');
-    const [rows, cols] = shape.split('x').map(Number);
-    assert.deepEqual(plan, {
-      rows, cols, gridSize: Math.max(rows, cols),
-      lengths: [...lens].map(Number),
-      minShifts: Number(range[0]), maxShifts: Number(range[1])
-    }, `L${i + 1} exact curve`);
+  const at = level => {
+    const p = g.json(`getLevelPlan(${level})`);
+    return `${p.rows}x${p.cols} [${p.lengths}]`;
+  };
+  assert.equal(at(1), '2x3 [3]');
+  for (let level = 2; level <= 6; level++) assert.equal(at(level), '2x3 [3,3]');
+  assert.equal(at(7), '3x3 [3,3]');
+  assert.equal(at(26), '3x4 [3,4]');
+  assert.equal(at(34), '3x4 [3,3,4]');
+  assert.equal(at(60), '4x4 [3,3,4]');
+  assert.equal(at(81), '4x5 [3,4,5]');
+  assert.equal(at(93), '5x5 [3,4,5,4]');
+});
+
+test('endless levels cycle 4×5 and 5×5 with 4–5 words and never fill the board with targets', () => {
+  const g = game();
+  const plans = g.json('Array.from({ length: 60 }, (_, i) => getLevelPlan(101 + i))');
+  const shapes = new Set();
+  plans.forEach((p, i) => {
+    shapes.add(`${p.rows}x${p.cols}`);
+    assert.ok(p.lengths.length >= 4 && p.lengths.length <= 5, `L${101 + i} word count`);
+    assert.ok(p.lengths.reduce((a, b) => a + b, 0) < p.rows * p.cols, `L${101 + i} breathing room`);
+    assert.ok(p.lengths.every(len => len <= p.cols), `L${101 + i} words fit`);
+    assert.deepEqual(p, plans[i % 6], `L${101 + i} repeats every 6 levels`);
   });
+  assert.deepEqual([...shapes].sort(), ['4x5', '5x5']);
+});
+
+test('curated easy words are valid, familiar-tier subsets of TARGET_3 / TARGET_4', () => {
+  const g = game();
+  for (const len of [3, 4]) {
+    const res = g.json(`(() => {
+      const list = EASY_TARGET_${len};
+      const target = new Set(window.TARGET_WORDS[${len}].map(normalizeWord));
+      return { size: list.length, unique: new Set(list).size,
+        outside: list.filter(w => !target.has(w)), wrongLength: list.filter(w => w.length !== ${len}) };
+    })()`);
+    assert.ok(res.size >= 50 && res.size <= 70, `EASY_TARGET_${len} has 50-70 words (${res.size})`);
+    assert.equal(res.unique, res.size, 'no duplicates');
+    assert.deepEqual(res.outside, [], 'every word exists in words.js targets');
+    assert.deepEqual(res.wrongLength, []);
+  }
+});
+
+test('levels 1-15 and 26-35 draw from the curated lists, even with the recency cooldown full', () => {
+  const g = game();
+  for (const nonce of [0, 3, 11]) {
+    const res = g.json(`(() => {
+      lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+      const bad = [], repeats = [];
+      for (let level = 1; level <= 35; level++) {
+        const { targets } = buildLevelBoard(level, ${nonce});
+        for (const word of targets) {
+          if (level <= 15 && !EASY_TARGET_3.includes(word)) bad.push(level + ':' + word);
+          if (level >= 26 && word.length === 4 && !EASY_TARGET_4.includes(word)) bad.push(level + ':' + word);
+          if (state.recentTargetWords.includes(word)) repeats.push(level + ':' + word);
+        }
+        rememberTargetWords(targets);
+      }
+      return { bad, repeats };
+    })()`);
+    assert.deepEqual(res.bad, [], 'only curated words in the onboarding bands');
+    assert.deepEqual(res.repeats, [], 'recency cooldown still holds');
+  }
+});
+
+test('hasProductiveTargetMove counts only target words, within the slide budget', () => {
+  const g = game();
+  // Target «ماه» is one or two slides away; «نان» only counts when it is a target.
+  const res = g.json(`(() => {
+    const cells = m => m.map(row => row.map(letter => ({ letter })));
+    const solvable = cells([['ا','م','ه'], ['ژ','ژ','ژ'], ['ژ','ژ','ژ']]);
+    const twoMoves = cells([['م','ژ','ژ'], ['ژ','ا','ژ'], ['ژ','ژ','ه']]);
+    const bonusOnly = cells([['ا','ن','ن'], ['ژ','ژ','ژ']]);
+    return {
+      one: hasProductiveTargetMove(solvable, ['ماه'], 1),
+      bonusOnly: hasProductiveTargetMove(bonusOnly, ['ماه'], 1),
+      asTarget: hasProductiveTargetMove(bonusOnly, ['نان'], 1),
+      twoWithOne: hasProductiveTargetMove(twoMoves, ['ماه'], 1),
+      twoWithTwo: hasProductiveTargetMove(twoMoves, ['ماه'], 2)
+    };
+  })()`);
+  assert.deepEqual(res, { one: true, bonusOnly: false, asTarget: true, twoWithOne: false, twoWithTwo: true });
 });
 
 test('letter replacements prefer counts below two and relax only to three on exhaustion', () => {
@@ -1067,15 +1056,15 @@ test('letter replacements prefer counts below two and relax only to three on exh
 test('buildLevelBoard plants multi-wave targets safely at all 120 levels and multiple nonces', () => {
   const g = game();
   const milestones = Array.from({ length: 120 }, (_, i) => i + 1);
-  const unitSlideLevels = [1, 2, 13, 14, 25, 26, 51, 52, 76, 77];
+  const unitSlideLevels = [1, 2, 7, 8, 26, 27, 60, 61, 81];
   g.run(`const realInitialScramble = applyTwoAxisScramble;
-    let scrambleAttempts = [];
+    let scrambleAttempts = []; let sweepLevel = 0;
     applyTwoAxisScramble = (N, rng, applyMove, min, max, rows, cols) => {
       const applied = [];
       const nRows = rows || N, nCols = cols || N;
       realInitialScramble(N, rng, (axis, index, steps) => {
         const unitSpan = axis === 'ROW' ? nCols : nRows;
-        applied.push({ axis, index, steps: max === 1 && unitSpan > 2
+        applied.push({ axis, index, steps: (max === 1 || sweepLevel <= 32) && unitSpan > 2
           ? (steps % 2 ? 1 : unitSpan - 1) : steps });
         applyMove(axis, index, steps);
       }, min, max, rows, cols);
@@ -1086,7 +1075,7 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     const result = g.json(`(() => {
       lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
       const plan = getLevelPlan(${level});
-      scrambleAttempts = [];
+      scrambleAttempts = []; sweepLevel = ${level};
       const built = buildLevelBoard(${level}, ${nonce});
       const N = built.gridSize;
       const targetSet = new Set(built.targets);
@@ -1115,7 +1104,7 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
         uniqueTargets: new Set(built.targets).size,
         preformed,
         allMatches: scanLetterMatrix(cellsToLetterMatrix(built.cells)).length,
-        productive: hasProductiveMove(built.cells, N),
+        productive: hasProductiveTargetMove(built.cells, built.targets, ${level <= 35 ? 1 : 2}),
         unitSolves: countOneStepTargetSolves(built.cells, N, targetSet),
         replayOk: (() => {
           const replay = snapshotCells(solved);
@@ -1152,11 +1141,12 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     assert.ok(result.moves >= result.plan.minShifts && result.moves <= result.plan.maxShifts,
       `L${level}/${nonce} applies only the planned shift budget`);
     assert.equal(result.allMatches, 0, `L${level}/${nonce} has zero dictionary matches`);
-    assert.equal(result.productive, true, `L${level}/${nonce} has a productive move`);
+    assert.equal(result.productive, true, `L${level}/${nonce} has a target-word move on turn 1`);
     assert.equal(result.recordedAttempt, true, `L${level}/${nonce} retains an exact applied attempt`);
     assert.equal(result.attemptBudgets, true, `L${level}/${nonce} never exceeds the budget on retries`);
     assert.equal(result.legalMoves, true, `L${level}/${nonce} records legal shifts`);
     assert.equal(result.replayOk, true, `L${level}/${nonce} replays the exact recorded shifts`);
+    if (level <= 32) assert.equal(result.unitMoves, true, `L${level}/${nonce} only unit slides`);
     if (unitSlideLevels.includes(level)) {
       assert.equal(result.moves, 1, `L${level}/${nonce} uses exactly one move`);
       assert.equal(result.unitMoves, true, `L${level}/${nonce} uses a unit slide`);
@@ -1170,22 +1160,14 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     }
   }
 
-  // مراحل چندموجی صریح: ۴ واژه روی ۳×۳ و ۳×۴، ۵ واژه روی ۴×۴ و ۴×۵
-  for (const [level, rows, cols, count] of [
-    [10, 3, 3, 4], [12, 3, 3, 4], [19, 3, 4, 4], [20, 3, 4, 4], [24, 3, 4, 4],
-    [40, 4, 4, 5], [45, 4, 4, 5], [50, 4, 4, 5],
-    [60, 4, 5, 5], [65, 4, 5, 5], [70, 4, 5, 5], [75, 4, 5, 5]
-  ]) {
+  // مراحل چندموجی صریح: ۴ واژه روی تخته‌ی ۳ ردیفه
+  for (const level of [53, 56, 59]) {
     const built = g.json(`(() => {
       lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
       const b = buildLevelBoard(${level}, 0);
-      return { gridSize: b.gridSize, rows: b.rows, cols: b.cols, count: b.targets.length };
+      return { rows: b.rows, cols: b.cols, count: b.targets.length };
     })()`);
-    assert.equal(built.gridSize, Math.max(rows, cols), `L${level} grid size`);
-    assert.equal(built.rows, rows, `L${level} rows`);
-    assert.equal(built.cols, cols, `L${level} cols`);
-    assert.equal(built.count, count, `L${level} target count`);
-    assert.ok(built.count > built.rows, `L${level} has more targets than rows`);
+    assert.deepEqual(built, { rows: 3, cols: 4, count: 4 }, `L${level} has a deferred target`);
   }
 });
 
@@ -1195,15 +1177,15 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
 // می‌شوند، «کشف حرف» استفاده شده و مرحله ۳۰ (نقطه‌ی عطف) است.
 // ─────────────────────────────────────────────────────────────────────────────
 
-function level30FinalWordGame(bonusWord) {
+function level70FinalWordGame(bonusWord) {
   const g = game();
   g.run('buildObjectiveSlots = () => {}; resizeCanvas = () => {};');
-  // Nonce 2's final target «بلبل» has no dictionary substring, so the scan
+  // Nonce 2's final target «طناب» has no dictionary substring, so the scan
   // sees only the final target (and the optional bonus word).
-  g.run('loadLevel(30, 2)');
+  g.run('loadLevel(70, 2)');
   const targets = g.json('state.targetWords');
-  assert.equal(g.run('gridSize'), 4, 'Level 30 is a 4×4 board');
-  assert.equal(targets.length, 4, 'Level 30 has 4 target words');
+  assert.equal(g.run('gridSize'), 4, 'Level 70 is a 4×4 board');
+  assert.equal(targets.length, 4, 'Level 70 has 4 target words');
   const finalWord = targets[3];
   g.run(`planSolvableRefill = __originals.planSolvableRefill;
     checkLevelCompletion = __originals.checkLevelCompletion;
@@ -1239,9 +1221,9 @@ function settleAllFrames(g, maxFrames = 400) {
   assert.equal(g.pendingFrames, 0, 'every animation frame settles');
 }
 
-test('Level 30 final target + simultaneous 3-letter bonus word (7 cells) settles and wins with milestone reward', () => {
+test('Level 70 final target + simultaneous 3-letter bonus word (7 cells) settles and wins with milestone reward', () => {
   const bonusWord = 'ابر';
-  const { g, finalWord } = level30FinalWordGame(bonusWord);
+  const { g, finalWord } = level70FinalWordGame(bonusWord);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
   assert.equal(matches.length, 2, 'final target and bonus word are both detected in the same scan');
   assert.equal(matches.reduce((sum, m) => sum + m.cells, 0), 7, '4 target cells + 3 bonus cells clear together');
@@ -1270,8 +1252,8 @@ test('Level 30 final target + simultaneous 3-letter bonus word (7 cells) settles
     'clue entry is cleared once the final target word is found');
   assert.deepEqual(g.json('state.stageBonusWords'), [bonusWord], 'bonus word is recorded');
   assert.deepEqual(g.json('pendingVictory'), {
-    level: 30,
-    reward: 22,
+    level: 70,
+    reward: 30,
     vipBoost: false,
     isMilestone: true,
     solved: 4,
@@ -1279,13 +1261,13 @@ test('Level 30 final target + simultaneous 3-letter bonus word (7 cells) settles
     bonus: 1,
     score: g.run('state.levelScore')
   });
-  assert.equal(g.run('state.level'), 31, 'milestone stage advances to the next level');
-  assert.equal(g.run('state.coins'), 100 + 22 + 50, 'stage reward and milestone chest are both credited');
+  assert.equal(g.run('state.level'), 71, 'milestone stage advances to the next level');
+  assert.equal(g.run('state.coins'), 100 + 30 + 50, 'stage reward and milestone chest are both credited');
   assert.equal(g.run('state.inputLocked'), true, 'input is locked during the victory pause');
 });
 
-test('Level 30 normal 4th-word finish without a bonus word advances cleanly to victory', () => {
-  const { g, finalWord } = level30FinalWordGame(null);
+test('Level 70 normal 4th-word finish without a bonus word advances cleanly to victory', () => {
+  const { g, finalWord } = level70FinalWordGame(null);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
   assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'only the final target word is detected');
 
@@ -1298,8 +1280,8 @@ test('Level 30 normal 4th-word finish without a bonus word advances cleanly to v
     'no null holes remain on the board');
   assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[3])]'), undefined);
   assert.deepEqual(g.json('pendingVictory'), {
-    level: 30,
-    reward: 22,
+    level: 70,
+    reward: 30,
     vipBoost: false,
     isMilestone: true,
     solved: 4,
@@ -1307,8 +1289,8 @@ test('Level 30 normal 4th-word finish without a bonus word advances cleanly to v
     bonus: 0,
     score: g.run('state.levelScore')
   });
-  assert.equal(g.run('state.level'), 31);
-  assert.equal(g.run('state.coins'), 100 + 22 + 50);
+  assert.equal(g.run('state.level'), 71);
+  assert.equal(g.run('state.coins'), 100 + 30 + 50);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1676,7 +1658,7 @@ test('2-line hint plan shows step prefixes, suppresses intermediate bonus, advan
   assert.equal(g.run('state.inputLocked'), false);
 });
 
-test('Level 44 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move target plan and completes the promised target on step 2', () => {
+test('Level 80 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move target plan and completes the promised target on step 2', () => {
   const g = game();
   g.run(`
     buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
@@ -1684,7 +1666,7 @@ test('Level 44 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move ta
     sound.enabled = false;
     let hintNonce = 0;
     for (; hintNonce < 240; hintNonce++) {
-      loadLevel(44, hintNonce);
+      loadLevel(80, hintNonce);
       const candidate = findBestHintMove();
       if (candidate && candidate.plan.length === 2 && candidate.solvedCount === 1) break;
     }
@@ -1694,14 +1676,14 @@ test('Level 44 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move ta
     window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
   `);
 
-  const boardInfo = g.json('({ targets: state.targetWords, level: state.level, moves: buildLevelBoard(44, 0).moves })');
-  assert.equal(boardInfo.level, 44);
+  const boardInfo = g.json('({ targets: state.targetWords, level: state.level, moves: buildLevelBoard(80, 0).moves })');
+  assert.equal(boardInfo.level, 80);
   assert.ok(boardInfo.moves.some(m => m.axis === 'ROW') && boardInfo.moves.some(m => m.axis === 'COL'),
-    'Level 44 board is scrambled with alternating ROW and COL shifts');
+    'Level 80 board is scrambled with alternating ROW and COL shifts');
 
   g.run('triggerHint()');
   assert.equal(g.run('state.coins'), 80, 'hint costs 20 coins once');
-  assert.deepEqual(g.json('window.__toasts'), [], 'no failure toast on a solvable Level 44 board');
+  assert.deepEqual(g.json('window.__toasts'), [], 'no failure toast on a solvable Level 80 board');
 
   const hint = g.json(`({
     plan: state.activeHint.plan,
@@ -1711,7 +1693,7 @@ test('Level 44 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move ta
     word: state.activeHint.word,
     depth: state.activeHint.depth
   })`);
-  assert.equal(hint.plan.length, 2, 'Level 44 hint is a real 2-move plan (never a bonus-only word)');
+  assert.equal(hint.plan.length, 2, 'Level 80 hint is a real 2-move plan (never a bonus-only word)');
   assert.equal(hint.totalSteps, 2);
   assert.equal(hint.currentStepIndex, 0);
   assert.equal(hint.depth, 2);
@@ -2500,6 +2482,10 @@ function rectGame() {
 
 // Shapes are written [rows, cols].
 const RECT_SHAPES = [
+  { rows: 2, cols: 3, cases: [
+    { lengths: [3], minShifts: 1, maxShifts: 1 },
+    { lengths: [3, 3], minShifts: 1, maxShifts: 1 }
+  ] },
   { rows: 3, cols: 4, cases: [
     { lengths: [3, 3], minShifts: 1, maxShifts: 1 },
     { lengths: [3, 4, 3], minShifts: 1, maxShifts: 2 },
@@ -2529,6 +2515,7 @@ function assertRectDimensions(cells, rows, cols, label) {
 
 // Run pure checks inside a VM context via its own lexical functions.
 function assertRectLetterCapIn(g, cells, targetWords, label) {
+  if (cells.length * cells[0].length < 12) return; // LETTER_CAP_MIN_CELLS: smaller boards are uncapped
   g.sandbox.__capCells = cells;
   g.sandbox.__capTargets = targetWords;
   const res = g.json(`(() => {
@@ -2559,14 +2546,14 @@ test('rectangular model: resolveBoardDimensions, state rows/cols, gridSize alias
   assert.deepEqual(g.json('resolveBoardDimensions({ rows: 4, cols: 3 })'), { rows: 4, cols: 3, gridSize: 4 });
   assert.deepEqual(g.json('resolveBoardDimensions({ rows: 4, cols: 5 })'), { rows: 4, cols: 5, gridSize: 5 });
 
-  g.run('loadLevel(25, 0);');
+  g.run('loadLevel(60, 0);');
   assert.equal(g.run('gridSize'), 4);
   assert.equal(g.run('state.rows'), 4);
   assert.equal(g.run('state.cols'), 4);
   assert.equal(g.run('getBoardRows()'), 4);
   assert.equal(g.run('getBoardCols()'), 4);
-  assert.equal(g.run('getLevelConfig(25).rows'), 4);
-  assert.equal(g.run('getLevelConfig(25).cols'), 4);
+  assert.equal(g.run('getLevelConfig(60).rows'), 4);
+  assert.equal(g.run('getLevelConfig(60).cols'), 4);
 
   // Rectangular loadLevel via explicit options updates state, rows, cols, gridSize = max(rows, cols)
   g.run('loadLevel(13, 0, { rows: 3, cols: 4 });');
@@ -2589,13 +2576,13 @@ test('rectangular model: resolveBoardDimensions, state rows/cols, gridSize alias
   assert.equal(g.run('state.cols'), 5);
 
   // Loading a square Campaign level and Daily restore square rows/cols afterwards
-  g.run('loadLevel(30, 0);');
+  g.run('loadLevel(70, 0);');
   assert.equal(g.run('gridSize'), 4);
   assert.equal(g.run('getBoardRows()'), 4);
   assert.equal(g.run('getBoardCols()'), 4);
-  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(13), getLevelPlan(25), getLevelPlan(51), getLevelPlan(76)].map(p => [p.rows, p.cols, p.gridSize])'),
-    [[3, 3, 3], [3, 4, 4], [4, 4, 4], [4, 5, 5], [5, 5, 5]]);
-  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(30), getLevelPlan(80)].map(p => p.gridSize)'), [3, 4, 5]);
+  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(7), getLevelPlan(26), getLevelPlan(60), getLevelPlan(81), getLevelPlan(93)].map(p => [p.rows, p.cols, p.gridSize])'),
+    [[2, 3, 3], [3, 3, 3], [3, 4, 4], [4, 4, 4], [4, 5, 5], [5, 5, 5]]);
+  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(70), getLevelPlan(100)].map(p => p.gridSize)'), [3, 4, 5]);
 });
 
 test('emptyCellMatrix and placeWord honour rows×cols capacity and never write out of bounds', () => {
