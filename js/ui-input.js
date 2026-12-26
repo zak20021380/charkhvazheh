@@ -2243,20 +2243,37 @@ function syncEraCard() {
   }
 }
 
-// تالار پادشاهان: وضعیت هر پنج فصل و نشانگر فصلِ انتخاب‌شده
+// تالار پادشاهان: وضعیت هر پنج فصل، نشانگر فصلِ انتخاب‌شده و پیشرفت کل سفر
 function syncKingsList() {
+  const currentIndex = chapterIndexOf(state.level);
+  let totalDone = 0;
+
   document.querySelectorAll('#kingsList .king-row').forEach(row => {
     const index = Number(row.dataset.era);
+    const done = eraLevelsDone(index);
     const locked = isEraLocked(index);
+    const isDone = !locked && done >= CHAPTER_SIZE;
+    totalDone += done;
+
     row.classList.toggle('is-locked', locked);
+    row.classList.toggle('is-done', isDone);
+    row.classList.toggle('is-current', !locked && !isDone && index === currentIndex);
     row.classList.toggle('is-active', index === viewEraIndex);
+
     const stateEl = row.querySelector('.king-state');
     if (stateEl) {
       stateEl.textContent = locked
         ? 'قفل'
-        : `${toPersianNum(eraLevelsDone(index))} / ${toPersianNum(CHAPTER_SIZE)}`;
+        : `${toPersianNum(done)} / ${toPersianNum(CHAPTER_SIZE)}`;
     }
+    const fill = row.querySelector('.king-bar-fill');
+    if (fill) fill.style.transform = `scaleX(${(done / CHAPTER_SIZE).toFixed(4)})`;
   });
+
+  const journeyNum = document.getElementById('kingsJourneyNum');
+  if (journeyNum) journeyNum.textContent = `${toPersianNum(totalDone)} / ${toPersianNum(MAP_TOTAL)}`;
+  const journey = document.getElementById('kingsJourneyPill');
+  if (journey) journey.setAttribute('title', `پیشرفت کل سفر: ${toPersianNum(totalDone)} از ${toPersianNum(MAP_TOTAL)} مرحله`);
 }
 
 function buildKingsList() {
@@ -2270,14 +2287,27 @@ function buildKingsList() {
     row.className = 'king-row';
     row.dataset.era = String(index);
     row.innerHTML =
-      '<span class="king-thumb">'
+      '<span class="king-medal">'
+      + '<span class="king-portrait">'
       + `<img class="king-img" src="assets/king-${index + 1}.jpg" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" onerror="this.classList.add('is-broken')">`
       + `<span class="king-thumb-fallback" aria-hidden="true">${toPersianNum(index + 1)}</span>`
+      + `<span class="king-coin" aria-hidden="true"><i>${toPersianNum(index + 1)}</i></span>`
+      + '</span>'
+      + '<span class="king-check" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipCheck"/></svg></span>'
       + '</span>'
       + '<span class="king-txt">'
-      + `<b>${era.title}</b><i>${era.label}</i>`
+      + '<span class="king-name-row">'
+      + `<b class="king-name">${era.title}</b>`
+      + '<span class="king-active-tag">فصل فعال</span>'
       + '</span>'
-      + '<span class="king-state"></span>';
+      + `<i class="king-sub">${era.label}</i>`
+      + '<span class="king-bar" aria-hidden="true"><i class="king-bar-fill"></i></span>'
+      + '</span>'
+      + '<span class="king-badge">'
+      + '<svg class="king-badge-ic king-badge-ic--check" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoVipCheck"/></svg>'
+      + '<svg class="king-badge-ic king-badge-ic--lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.2" y="10.6" width="13.6" height="9.4" rx="2.4"/><path d="M8.4 10.6V8.2a3.6 3.6 0 0 1 7.2 0v2.4"/></svg>'
+      + '<b class="king-state"></b>'
+      + '</span>';
     frag.appendChild(row);
   });
 
@@ -2684,6 +2714,7 @@ function initMenuScreen() {
   initMenuDust();
   syncEconomyCopy();
   viewEraIndex = chapterIndexOf(state.level);
+  syncKingsList();
   syncMenuHUD();
   syncSettingsUI();
 }

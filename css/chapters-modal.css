@@ -1,0 +1,680 @@
+/* ============================================================================
+ *  css/chapters-modal.css — تالار پادشاهان (Hall of Kings · chapter select)
+ *  ----------------------------------------------------------------------------
+ *  چرخ‌واژه — additive stylesheet loaded last (after css/royal-shop.css).
+ *  Same luxury language as #dailyModal and #shopModal: brushed sapphire-steel
+ *  plaque, double antique-gold hairlines, its OWN inline Persepolis frieze on
+ *  the crown, four sculpted lotus bosses and a circular sapphire-and-gold
+ *  close stud. Every rule is scoped to #kingsModal, so Campaign, the Daily
+ *  Vault, #dailyModal and #shopModal never match anything in this file.
+ *  Performance: gradients / borders / transform only — no <filter>, no
+ *  backdrop-filter, no animated box-shadow, no animated width.
+ *  Sections:
+ *   ۱) Modal · armored shell · sticky header · inner scroll
+ *   ۲) Timeline spine
+ *   ۳) Chapter cards — completed · current hero · locked
+ *   ۴) Medallions — portrait · emerald check · sealed bronze coin
+ *   ۵) Progress bars · state pills
+ *   ۶) Compact viewports + reduced motion
+ * ==========================================================================*/
+
+/* ================================================================
+   1. MODAL · SHELL · HEADER · SCROLL
+   ================================================================ */
+#kingsModal {
+  padding: 12px;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(36, 92, 190, 0.42) 0%, rgba(6, 14, 38, 0) 62%),
+    linear-gradient(180deg, rgba(7, 16, 42, 0.88) 0%, rgba(3, 8, 24, 0.94) 100%);
+}
+
+/* armored sapphire-steel plaque — the same craft as the shared royal atoms */
+#kingsModal .q-card.kings-shell {
+  --kg-lite: #f6dc93;
+  --kg: #d4a94c;
+  --kg-deep: #8f6b24;
+  --kg-ink: #FFF5DC;
+  --kg-muted: #A9B8D6;
+  --kg-text: #FFE082;
+  --kg-emerald: #34D399;
+  --kg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.72 0 0 0 0 0.8 0 0 0 0 1 0.24 0 0 0 -0.08'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* timeline geometry (overridden by the compact viewports below) */
+  --kings-gap: 10px;
+  --kings-row-pad: 10px;
+  --kings-medal: 52px;
+
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 400px);
+  max-width: min(100%, 400px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;            /* the inner .kings-scroll scrolls; the header stays put */
+  direction: rtl;
+  text-align: right;
+  color: var(--kg-ink);
+  border: 3px solid transparent;
+  border-radius: 22px;
+  background:
+    var(--kg-grain) padding-box,
+    radial-gradient(130% 44% at 50% 0%, rgba(255, 198, 100, 0.22) 0%, rgba(255, 198, 100, 0) 70%) padding-box,
+    linear-gradient(165deg, #1b2740 0%, #0d1526 52%, #070c17 100%) padding-box,
+    linear-gradient(158deg, #fdeeb4 0%, var(--kg) 16%, #5f4514 40%, #e2b85c 62%, var(--kg-deep) 82%, #4a3410 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px #05070d,
+    inset 0 0 0 2px rgba(212, 169, 76, 0.52),
+    inset 0 7px 10px rgba(255, 214, 140, 0.14),
+    inset 0 -12px 16px rgba(0, 0, 0, 0.6),
+    0 0 0 1px #03050a,
+    0 6px 0 #3a2809,
+    0 7px 0 1px #03050a,
+    0 22px 46px rgba(0, 0, 0, 0.72),
+    0 0 46px rgba(239, 196, 96, 0.16);
+}
+/* recessed inner gold hairline, seated just inside the beveled edge */
+#kingsModal .kings-shell::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 19px;
+  border: 1px solid rgba(255, 224, 140, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.10), 0 0 0 1px rgba(5, 8, 16, 0.5);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* — armored frame: the Hall's own inline Persepolis frieze + four lotus bosses — */
+#kingsModal .kings-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#kingsModal .kings-frieze {
+  position: absolute;
+  top: 2px;
+  left: 25px;
+  right: 25px;
+  height: 15px;
+  padding: 1px 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #04070f, #111c36);
+  box-shadow:
+    inset 0 2px 3px #000,
+    0 0 0 1px var(--kg-deep),
+    0 1.5px 0 1px rgba(246, 220, 147, 0.34);
+}
+#kingsModal .kings-frieze svg { display: block; }
+#kingsModal .kings-boss {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+}
+#kingsModal .kings-boss--tl { top: 1px; left: 1px; }
+#kingsModal .kings-boss--tr { top: 1px; right: 1px; }
+#kingsModal .kings-boss--bl { bottom: 1px; left: 1px; }
+#kingsModal .kings-boss--br { bottom: 1px; right: 1px; }
+
+/* — sticky gallery header: title + subtitle on the right, journey pill + close on the left — */
+#kingsModal .kings-head {
+  position: relative;
+  z-index: 1;                  /* under the decorative frame (z 2), above the scroll */
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 26px 14px 9px 12px;   /* clears the 15px frieze + 20px corner bosses */
+  border-bottom: 1px solid rgba(212, 169, 76, 0.3);
+  background: linear-gradient(180deg, rgba(255, 198, 100, 0.1) 0%, rgba(255, 198, 100, 0) 100%);
+}
+#kingsModal .kings-head-titles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+#kingsModal .kings-title {
+  margin: 0;
+  font-size: clamp(19px, 5.4vw, 22px);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #FFFDF0 0%, #FFE9A8 40%, #F2C45E 70%, #C98A22 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+#kingsModal .kings-eyebrow {
+  align-self: flex-start;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 12px 3px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #D9E2F4;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #070d22 0%, #101f48 100%);
+  border: 1px solid rgba(212, 169, 76, 0.55);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.16),
+    0 0 0 1px #04070f,
+    0 1px 0 1px rgba(246, 220, 147, 0.22);
+}
+#kingsModal .kings-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* overall journey progress: dark-lapis recessed pill, tabular numerals */
+#kingsModal .kings-journey {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  color: var(--kg-ink);
+  background: linear-gradient(180deg, #070d22 0%, #101f48 100%);
+  border: 1px solid rgba(212, 169, 76, 0.55);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    0 0 0 1px #04070f;
+}
+#kingsModal .kings-journey-ic {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  display: block;
+  color: var(--kg-lite);
+}
+#kingsModal .kings-journey-num {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  direction: ltr;              /* «۳۳ / ۱۰۰» must never flip to «۱۰۰ / ۳۳» inside the RTL pill */
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+#kingsModal .kings-journey-unit {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--kg-muted);
+  white-space: nowrap;
+}
+
+/* — close: sculpted dark-sapphire stud in a brushed-gold rim (home button family) — */
+#kingsModal .q-close.kings-close {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #FFF0B5;
+  background:
+    radial-gradient(circle at 50% 22%, #2e529f 0%, #1a2f66 44%, #0b1738 80%, #070f26 100%) padding-box,
+    conic-gradient(from 200deg, #fdeeb4, #d4a94c 18%, #6d4f17 36%, #f6dc93 52%, #b4862f 70%, #fff3c4 86%, #d4a94c) border-box;
+  border: 2px solid transparent;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 246, 205, 0.28),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px #05080f,
+    0 3px 0 #071029,
+    0 5px 8px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#kingsModal .kings-close svg { width: 15px; height: 15px; display: block; }
+#kingsModal .kings-close:active {
+  transform: translateY(3px) scale(0.94);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 246, 205, 0.28),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px #05080f,
+    0 0 0 #071029,
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+#kingsModal .kings-close:focus-visible { outline: 2px solid #f6dc93; outline-offset: 3px; }
+@media (hover: hover) {
+  #kingsModal .kings-close:hover { transform: translateY(-1px); }
+}
+
+/* — inner scroll: slim antique-gold thumb, breathing room at the bottom — */
+#kingsModal .kings-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 169, 76, 0.55) transparent;
+  padding: 14px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kings-gap);
+}
+#kingsModal .kings-scroll::-webkit-scrollbar { width: 4px; }
+#kingsModal .kings-scroll::-webkit-scrollbar-thumb { background: rgba(212, 169, 76, 0.55); border-radius: 999px; }
+#kingsModal .kings-scroll::-webkit-scrollbar-track { background: transparent; }
+#kingsModal .kings-scroll > * { flex: 0 0 auto; }
+
+/* ================================================================
+   2. TIMELINE SPINE
+   Each card owns the connector that runs from the previous medallion down to
+   its own medallion centre, so the chronicle line is always continuous and
+   the segment leading INTO a locked era is etched bronze, never gold.
+   ================================================================ */
+#kingsModal .king-row { position: relative; isolation: isolate; overflow: visible; }
+#kingsModal .king-row:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--kings-gap));
+  height: calc(var(--kings-gap) + 50%);
+  right: calc(var(--kings-row-pad) + (var(--kings-medal) / 2) - 1px);
+  width: 2px;
+  border-radius: 2px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(246, 220, 147, 0.62) 0%, rgba(212, 169, 76, 0.38) 50%, rgba(246, 220, 147, 0.62) 100%);
+  box-shadow: 0 0 7px rgba(212, 169, 76, 0.4);
+}
+#kingsModal .king-row.is-locked:not(:first-child)::before {
+  background: linear-gradient(180deg, rgba(168, 140, 98, 0.5) 0%, rgba(132, 116, 96, 0.32) 100%);
+  box-shadow: none;
+}
+
+/* ================================================================
+   3. CHAPTER CARDS
+   ================================================================ */
+#kingsModal .king-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px var(--kings-row-pad);
+  border-radius: 16px;
+  text-align: right;
+  font: inherit;
+  color: var(--kg-ink);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+#kingsModal .king-row:active { transform: translateY(1px) scale(0.99); }
+@media (hover: hover) {
+  #kingsModal .king-row:hover { transform: translateY(-1px); }
+}
+#kingsModal .king-row:focus-visible { outline: 2px solid #f6dc93; outline-offset: 2px; }
+
+/* State A — completed era: deep sapphire recessed plate, antique-gold/emerald rim */
+#kingsModal .king-row.is-done {
+  background: linear-gradient(180deg, #0d1a3d 0%, #0a1330 100%);
+  border: 1px solid rgba(212, 169, 76, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(52, 211, 153, 0.2),
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(150, 180, 255, 0.1),
+    0 0 0 1px #04070f;
+}
+
+/* State B — current era: the spotlighted hero card */
+#kingsModal .king-row.is-current {
+  padding-block: 11px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(245, 194, 73, 0.22) 0%, rgba(245, 194, 73, 0) 60%),
+    linear-gradient(180deg, #1b2f66 0%, #13224f 100%);
+  border: 1.5px solid #e2b85c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 205, 0.3),
+    inset 0 0 0 1px rgba(255, 220, 130, 0.26),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.32),
+    0 0 0 1px #04070f,
+    0 4px 0 #071029,
+    0 10px 18px rgba(3, 7, 22, 0.5),
+    0 0 18px rgba(226, 184, 92, 0.34);
+}
+
+/* State C — locked era: carved dark-stone vault plate, delicate muted-bronze border */
+#kingsModal .king-row.is-locked {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(120, 96, 56, 0.1) 0%, rgba(120, 96, 56, 0) 62%),
+    linear-gradient(180deg, #0c1122 0%, #080c18 100%);
+  border: 1px solid rgba(150, 120, 70, 0.34);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 0 0 1px #03050a;
+}
+
+/* the era the menu card is currently showing (when it is not the current era) */
+#kingsModal .king-row.is-active:not(.is-current) {
+  outline: 1px solid rgba(246, 220, 147, 0.34);
+  outline-offset: 2px;
+}
+
+/* — text column — */
+#kingsModal .king-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#kingsModal .king-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+#kingsModal .king-name {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: #FFE49A;
+  white-space: nowrap;
+}
+#kingsModal .king-sub {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: rgba(255, 246, 220, 0.74);
+}
+#kingsModal .king-row.is-current .king-name { color: #FFF3C4; }
+#kingsModal .king-row.is-locked .king-name { color: #D2C19A; }
+#kingsModal .king-row.is-locked .king-sub { color: rgba(210, 193, 154, 0.76); }
+
+/* compact antique-gold micro-pill on the hero card */
+#kingsModal .king-active-tag {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 1px 8px 2px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.5;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  color: #3b1e02;
+  background: linear-gradient(180deg, #ffe9a3 0%, #f3c451 60%, #d99a2b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 0 rgba(92, 58, 6, 0.45);
+}
+#kingsModal .king-row.is-current .king-active-tag { display: inline-flex; }
+
+/* ================================================================
+   4. MEDALLIONS
+   ================================================================ */
+#kingsModal .king-medal {
+  position: relative;
+  z-index: 1;
+  width: var(--kings-medal);
+  height: var(--kings-medal);
+  flex: 0 0 var(--kings-medal);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  /* sculpted double antique-gold ring: beveled rim + dark seam + outer hairline */
+  border: 2px solid transparent;
+  background:
+    radial-gradient(circle at 50% 30%, #23479B 0%, #0C1C45 100%) padding-box,
+    conic-gradient(from 200deg, #fdeeb4, #d4a94c 18%, #6d4f17 36%, #f6dc93 52%, #b4862f 70%, #fff3c4 86%, #d4a94c) border-box;
+  box-shadow: 0 0 0 1px #05080f, 0 0 0 2px rgba(212, 169, 76, 0.5);
+}
+#kingsModal .king-row.is-current .king-medal {
+  background:
+    radial-gradient(circle at 50% 26%, #3a63c4 0%, #122a63 62%, #0a1738 100%) padding-box,
+    conic-gradient(from 200deg, #fffbe6, #f6dc93 14%, #b4862f 32%, #fff3c4 50%, #d4a94c 68%, #fff9db 86%, #e2b85c) border-box;
+  box-shadow:
+    0 0 0 1px #05080f,
+    0 0 0 2px rgba(246, 220, 147, 0.72),
+    0 0 12px rgba(246, 220, 147, 0.42);
+}
+#kingsModal .king-row.is-locked .king-medal {
+  background:
+    radial-gradient(circle at 50% 30%, #1a1f30 0%, #0b0e18 100%) padding-box,
+    conic-gradient(from 200deg, #b79a66, #7b6233 22%, #3c2f17 44%, #a98c5a 62%, #5d4822 82%, #b79a66) border-box;
+  box-shadow: 0 0 0 1px #03050a, 0 0 0 2px rgba(150, 120, 70, 0.32);
+}
+
+#kingsModal .king-portrait {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+#kingsModal .king-img { display: block; }
+#kingsModal .king-img.is-broken { display: none; }
+#kingsModal .king-thumb-fallback {
+  display: none;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: #FFE46B;
+}
+#kingsModal .king-img.is-broken + .king-thumb-fallback { display: block; }
+
+/* sealed bronze coin (locked eras): the Persian chapter numeral, engraved ring */
+#kingsModal .king-coin {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  place-items: center;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 244, 214, 0.34) 0%, rgba(255, 244, 214, 0) 46%),
+    linear-gradient(160deg, #8a6c3c 0%, #5b4622 52%, #2f2411 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 236, 190, 0.22), inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+}
+#kingsModal .king-coin::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 232, 176, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+#kingsModal .king-coin i {
+  position: relative;
+  font-style: normal;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+  color: #F0DDB0;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+#kingsModal .king-row.is-locked .king-coin { display: grid; }
+#kingsModal .king-row.is-locked .king-img,
+#kingsModal .king-row.is-locked .king-thumb-fallback { display: none; }
+
+/* emerald check badge, seated on the lower-left edge of the ring */
+#kingsModal .king-check {
+  display: none;
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  place-items: center;
+  background: linear-gradient(180deg, #8cf6c8 0%, #34d399 52%, #0e9f6e 100%);
+  border: 1.5px solid #04130c;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+#kingsModal .king-check svg { width: 11px; height: 11px; display: block; color: #04281a; }
+#kingsModal .king-row.is-done .king-check { display: grid; }
+
+/* ================================================================
+   5. PROGRESS BARS · STATE PILLS
+   ================================================================ */
+#kingsModal .king-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #070D1F;
+  border: 1px solid rgba(232, 196, 114, 0.16);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+#kingsModal .king-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform: scaleX(0);
+  transform-origin: right center;   /* RTL progress: the bar fills from the right */
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* completed: rich emerald → gold */
+#kingsModal .king-row.is-done .king-bar-fill {
+  background: linear-gradient(270deg, #0b8f63 0%, #34d399 40%, #f3c451 100%);
+}
+/* current: live metallic gold with a static sheen (no animation, zero lag) */
+#kingsModal .king-row.is-current .king-bar-fill {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(270deg, #a96a0f 0%, #d99a2b 32%, #f3c451 64%, #fff2b8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#kingsModal .king-row.is-locked .king-bar { display: none; }
+
+#kingsModal .king-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+#kingsModal .king-state {
+  direction: ltr;              /* keeps «۱۳ / ۲۰» in the intended order inside the RTL row */
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+#kingsModal .king-badge-ic { width: 13px; height: 13px; flex: 0 0 auto; display: none; }
+
+/* completed: emerald-tinted luxury pill + crisp check */
+#kingsModal .king-row.is-done .king-badge {
+  color: #d6ffee;
+  background: linear-gradient(180deg, #0d3b2c 0%, #082a1f 100%);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.4),
+    0 0 0 1px #04070f;
+}
+#kingsModal .king-row.is-done .king-badge-ic--check { display: block; color: #7CF5C8; }
+
+/* current: sculpted gold pill with a bronze bottom edge (gold CTA craft) */
+#kingsModal .king-row.is-current .king-badge {
+  color: #2a1602;
+  background: linear-gradient(180deg, #fff2b8 0%, #f3c451 34%, #d99a2b 68%, #a96a0f 100%);
+  border: 1px solid #ffedb0;
+  box-shadow:
+    0 3px 0 #5c3a06,
+    0 4px 0 1px #2e1c02,
+    inset 0 1.5px 0 rgba(255, 252, 232, 0.9),
+    inset 0 -2px 3px rgba(92, 58, 6, 0.3);
+}
+
+/* locked: dark-lapis recessed pill + minimalist padlock */
+#kingsModal .king-row.is-locked .king-badge {
+  color: #cbb994;
+  background: linear-gradient(180deg, #070d22 0%, #101f48 100%);
+  border: 1px solid rgba(212, 169, 76, 0.36);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    0 0 0 1px #04070f;
+}
+#kingsModal .king-row.is-locked .king-badge-ic--lock { display: block; }
+
+/* ================================================================
+   6. COMPACT VIEWPORTS (320×568 · 360×640) + REDUCED MOTION
+   ================================================================ */
+@media (max-width: 380px), (max-height: 660px) {
+  #kingsModal { padding: 10px; }
+  #kingsModal .q-card.kings-shell {
+    --kings-gap: 9px;
+    --kings-row-pad: 9px;
+    --kings-medal: 46px;
+    max-height: calc(100dvh - 20px);
+  }
+  #kingsModal .kings-head { padding: 23px 11px 8px 10px; gap: 7px; }
+  #kingsModal .kings-title { font-size: clamp(16.5px, 5vw, 18.5px); }
+  #kingsModal .kings-eyebrow { padding: 1px 9px 2px; font-size: 10px; }
+  #kingsModal .kings-journey { height: 30px; padding: 0 8px 0 7px; gap: 4px; }
+  #kingsModal .kings-journey-num { font-size: 12px; }
+  #kingsModal .kings-journey-unit { font-size: 9.5px; }
+  #kingsModal .kings-journey-ic { width: 12px; height: 12px; }
+  #kingsModal .q-close.kings-close { width: 34px; height: 34px; }
+  #kingsModal .kings-scroll { padding: 11px 10px 16px; }
+  #kingsModal .king-row { gap: 8px; }
+  #kingsModal .king-name { font-size: 13px; }
+  #kingsModal .king-sub { font-size: 10px; }
+  #kingsModal .king-badge { height: 26px; padding: 0 8px; font-size: 11px; }
+  #kingsModal .king-badge-ic { width: 12px; height: 12px; }
+  #kingsModal .king-coin i { font-size: 15px; }
+  #kingsModal .king-check { width: 16px; height: 16px; }
+  #kingsModal .king-check svg { width: 10px; height: 10px; }
+}
+/* very narrow (320px): keep every chapter name on one line */
+@media (max-width: 339px) {
+  #kingsModal .q-card.kings-shell { --kings-row-pad: 8px; --kings-medal: 42px; }
+  #kingsModal .king-row { gap: 7px; }
+  #kingsModal .king-name { font-size: 12.5px; }
+  #kingsModal .king-sub { font-size: 9.5px; }
+  #kingsModal .king-badge { padding: 0 7px; font-size: 10.5px; gap: 3px; }
+  #kingsModal .king-badge-ic { width: 11px; height: 11px; }
+  #kingsModal .king-active-tag { padding: 1px 6px 2px; font-size: 8.5px; letter-spacing: 0.3px; }
+  #kingsModal .kings-head-tools { gap: 6px; }
+  #kingsModal .kings-journey { padding: 0 7px 0 6px; gap: 3px; }
+  #kingsModal .kings-journey-num { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #kingsModal .king-row,
+  #kingsModal .king-bar-fill,
+  #kingsModal .q-close.kings-close { transition: none; }
+  #kingsModal .king-row:hover,
+  #kingsModal .king-row:active { transform: none; }
+}
+@media (forced-colors: active) {
+  #kingsModal .king-row { border: 1px solid CanvasText; }
+  #kingsModal .king-row.is-current { outline: 2px solid Highlight; }
+}

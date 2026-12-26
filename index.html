@@ -25,6 +25,8 @@
   <link rel="stylesheet" href="css/daily-golden.css" />
   <!-- Royal Shop (فروشگاه زرّین): same sapphire-steel & antique-gold language as #dailyModal; loaded last -->
   <link rel="stylesheet" href="css/royal-shop.css" />
+  <!-- Hall of Kings (تالار پادشاهان): same luxury frame, own inline frieze; loaded last -->
+  <link rel="stylesheet" href="css/chapters-modal.css" />
 </head>
 <body class="girih-bg">
 
@@ -2016,16 +2018,59 @@
       </div>
     </div>
 
-    <!-- KINGS HALL MODAL — فهرست پنج پادشاه و وضعیت فصل‌ها -->
+    <!-- KINGS HALL MODAL — تالار پادشاهان: گاه‌شماری پنج دوران ایران و وضعیت فصل‌ها
+         همان زبان بصری #dailyModal و #shopModal: فولاد یاقوتی، زر عتیق، کتیبه‌ی تخت‌جمشید.
+         الگوی کتیبه درون‌خطی است: لنگرِ درصدیِ الگو (x="50%") به درگاهِ همین SVG وابسته می‌شود -->
     <div id="kingsModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="kingsModalTitle">
-      <div class="q-card kings-card">
-        <div class="q-head">
-          <h3 id="kingsModalTitle" class="q-title">تالار پادشاهان</h3>
-          <button class="q-close" type="button" data-close aria-label="بستن">
-            <svg aria-hidden="true"><use href="#icoClose"/></svg>
-          </button>
+      <div class="q-card kings-shell">
+        <!-- قاب تزیینی: کتیبه‌ی تخت‌جمشید روی تاج + چهار لوتوس زرین (هرگز رویداد اشاره‌گر نمی‌گیرد) -->
+        <div class="kings-frame" aria-hidden="true">
+          <div class="kings-frieze">
+            <svg width="100%" height="100%" focusable="false">
+              <defs>
+                <linearGradient id="kingsFriezeGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fdeeb4"/>
+                  <stop offset=".45" stop-color="#d4a94c"/>
+                  <stop offset="1" stop-color="#7a591c"/>
+                </linearGradient>
+                <pattern id="kingsFrieze" x="50%" y="0" width="22" height="13" patternUnits="userSpaceOnUse" patternTransform="translate(-11 0)">
+                  <path d="M2 11.4 V9.2 H4.4 V6.8 H6.8 V4.4 H9 V1.8 H13 V4.4 H15.2 V6.8 H17.6 V9.2 H20 V11.4 Z" fill="url(#kingsFriezeGold)" stroke="#2a1b05" stroke-width=".7"/>
+                  <path d="M11 4.4 L12.7 7.2 L11 10 L9.3 7.2 Z" fill="#14244a" stroke="#fdeeb4" stroke-width=".4"/>
+                  <circle cx="0" cy="5" r="2.5" fill="url(#kingsFriezeGold)" stroke="#2a1b05" stroke-width=".6"/>
+                  <circle cx="22" cy="5" r="2.5" fill="url(#kingsFriezeGold)" stroke="#2a1b05" stroke-width=".6"/>
+                  <circle cx="0" cy="5" r=".8" fill="#14244a"/>
+                  <circle cx="22" cy="5" r=".8" fill="#14244a"/>
+                  <rect x="0" y="11.6" width="22" height="1.4" fill="url(#kingsFriezeGold)"/>
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#kingsFrieze)"/>
+            </svg>
+          </div>
+          <svg class="kings-boss kings-boss--tl" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+          <svg class="kings-boss kings-boss--tr" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+          <svg class="kings-boss kings-boss--bl" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
+          <svg class="kings-boss kings-boss--br" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
         </div>
-        <div id="kingsList" class="kings-list"></div>
+
+        <!-- سربرگ ثابت: عنوان و زیرعنوان در راست، قرص پیشرفت کل سفر و دکمه‌ی بستن در چپ -->
+        <header class="kings-head">
+          <div class="kings-head-titles">
+            <h3 id="kingsModalTitle" class="q-title kings-title">تالار پادشاهان</h3>
+            <span class="kings-eyebrow">سفر در تاریخ ایران</span>
+          </div>
+          <div class="kings-head-tools">
+            <span id="kingsJourneyPill" class="kings-journey">
+              <svg class="kings-journey-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.4l2.6 5.5 5.9.8-4.3 4.1 1.05 5.9L12 16.9l-5.25 2.8 1.05-5.9L3.5 9.7l5.9-.8z"/></svg>
+              <b id="kingsJourneyNum" class="kings-journey-num">۰ / ۱۰۰</b>
+              <span class="kings-journey-unit">مرحله</span>
+            </span>
+            <button class="q-close kings-close" type="button" data-close aria-label="بستن">
+              <svg aria-hidden="true"><use href="#icoClose"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div id="kingsList" class="kings-scroll"></div>
       </div>
     </div>
 

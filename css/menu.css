@@ -1404,18 +1404,6 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
    سلسله‌مراتب روشن: جاری (زرین/هاله‌ی زرین) > تکمیل‌شده (زمرد عمیق) >
    قفل (لاجورد مات با قفل کوچک)، و مراحل صندوقچه با تم آمیتیست عمیق.
    ================================================================ */
-#kingsModal .q-card {
-  background: linear-gradient(180deg, #1B3B82 0%, #122A63 55%, #0C1C45 100%);
-  border-color: #F5C249;
-  box-shadow: 0 24px 70px rgba(7, 16, 41, 0.7), inset 0 1px 0 rgba(255, 246, 205, 0.34);
-}
-#kingsModal .q-title { color: #FFE49A; }
-#kingsModal .q-close {
-  color: #FFF0B5;
-  background: rgba(7, 16, 41, 0.6);
-  border-color: rgba(245, 194, 73, 0.55);
-}
-
 /* ── پرده و لوح اصلی ───────────────────────────────────────────── */
 #stageModal {
   --st-gold-hi: #FBE5A7;
@@ -2306,76 +2294,8 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 
 /* ================================================================
    HALL OF KINGS MODAL
+   (the whole modal now lives in css/chapters-modal.css)
    ================================================================ */
-.kings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.king-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 16px;
-  text-align: right;
-  color: #FFF8EC;
-  background: linear-gradient(180deg, rgba(7, 16, 41, 0.5) 0%, rgba(7, 16, 41, 0.28) 100%);
-  border: 1px solid rgba(245, 194, 73, 0.35);
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-.king-row:active { transform: scale(0.98); }
-.king-row.is-active {
-  border-color: #F5C249;
-  box-shadow: 0 0 0 1px rgba(245, 194, 73, 0.5), 0 0 12px rgba(255, 210, 76, 0.25);
-}
-.king-row.is-locked { opacity: 0.62; }
-.king-thumb {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  border: 2px solid #F5C249;
-  background: radial-gradient(circle at 50% 30%, #23479B 0%, #0C1C45 100%);
-}
-.king-img { display: block; }
-.king-img.is-broken { display: none; }
-.king-thumb-fallback {
-  display: none;
-  font-size: 18px;
-  font-weight: 900;
-  line-height: 1;
-  color: #FFE46B;
-}
-.king-img.is-broken + .king-thumb-fallback { display: block; }
-.king-txt {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.king-txt b { font-size: 13px; font-weight: 900; color: #FFE46B; }
-.king-txt i { font-style: normal; font-size: 10px; font-weight: 700; color: rgba(255, 246, 220, 0.75); }
-.king-state {
-  flex: 0 0 auto;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #3B1E02;
-  background: linear-gradient(180deg, #FFE9A3 0%, #F5C249 100%);
-}
-.king-row.is-locked .king-state {
-  color: rgba(255, 246, 220, 0.7);
-  background: rgba(7, 16, 41, 0.6);
-  border: 1px solid rgba(245, 194, 73, 0.3);
-}
 
 /* ================================================================
    SHORT VIEWPORTS · NARROW PHONES · REDUCED MOTION
