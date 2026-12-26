@@ -1401,74 +1401,6 @@
   white-space: nowrap;
 }
 
-/* — medal ladder: legend (all three lit) · live meter (only the player's tier lit) — */
-#dailyModal .dmn-pace {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 2px 4px;
-  direction: rtl;
-}
-#dailyModal .dmn-pace-step {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px 2px 6px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.5;
-  color: #F3EBD8;
-  white-space: nowrap;
-  transition: color 0.18s, border-color 0.18s, background 0.18s, box-shadow 0.18s;
-}
-#dailyModal .dmn-pace-step svg { width: 12px; height: 12px; flex: 0 0 auto; display: block; opacity: 0.55; }
-#dailyModal .dmn-pace-step b { font-weight: 900; }
-#dailyModal .dmn-pace-step i { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
-#dailyModal .dmn-pace-step[data-medal="diamond"] b { color: #BFF7FF; }
-#dailyModal .dmn-pace-step[data-medal="gold"] b { color: #FFE6A3; }
-#dailyModal .dmn-pace-step[data-medal="silver"] b { color: #E8EFFC; }
-#dailyModal .dmn-pace-sep { color: rgba(212, 169, 76, 0.7); font-size: 7px; line-height: 1; }
-#dailyModal .dmn-pace--legend {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #04070f 0%, #0d1530 100%);
-  border: 1px solid rgba(212, 169, 76, 0.4);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.7),
-    0 0 0 1px #04070f,
-    0 1px 0 1px rgba(246, 220, 147, 0.2);
-}
-#dailyModal .dmn-pace--legend .dmn-pace-step svg,
-#dailyModal .dmn-pace--live .dmn-pace-step svg { opacity: 1; }
-#dailyModal .dmn-pace--legend .dmn-pace-step svg { filter: drop-shadow(0 0 3px rgba(255, 214, 130, 0.3)); }
-#dailyModal .dmn-pace--live { color: rgba(214, 224, 244, 0.62); }
-#dailyModal .dmn-pace--live .dmn-pace-step { padding: 1px 6px; font-size: 9.5px; color: rgba(214, 224, 244, 0.6); }
-#dailyModal .dmn-pace--live .dmn-pace-step svg { opacity: 0.4; }
-#dailyModal .dmn-pace--live .dmn-pace-step b { color: inherit; }
-#dailyModal :is(.dmn-pace--live[data-medal="diamond"] .dmn-pace-step[data-medal="diamond"],
-                .dmn-pace--live[data-medal="gold"] .dmn-pace-step[data-medal="gold"],
-                .dmn-pace--live[data-medal="silver"] .dmn-pace-step[data-medal="silver"]) {
-  color: #FFF5DC;
-  border-color: var(--vg);
-  background: linear-gradient(180deg, #2a3d66 0%, #18294c 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 244, 205, 0.4),
-    0 0 0 1px #05080f,
-    0 0 8px rgba(212, 169, 76, 0.28);
-}
-#dailyModal :is(.dmn-pace--live[data-medal="diamond"] .dmn-pace-step[data-medal="diamond"],
-                .dmn-pace--live[data-medal="gold"] .dmn-pace-step[data-medal="gold"],
-                .dmn-pace--live[data-medal="silver"] .dmn-pace-step[data-medal="silver"]) b { color: #FFE082; }
-#dailyModal :is(.dmn-pace--live[data-medal="diamond"] .dmn-pace-step[data-medal="diamond"],
-                .dmn-pace--live[data-medal="gold"] .dmn-pace-step[data-medal="gold"],
-                .dmn-pace--live[data-medal="silver"] .dmn-pace-step[data-medal="silver"]) svg {
-  opacity: 1;
-  filter: drop-shadow(0 0 3px rgba(255, 214, 130, 0.45));
-}
-
 /* — recessed sapphire well that carries the plaques (resume · victory) — */
 #dailyModal .dmn-status-card {
   position: relative;
@@ -1645,11 +1577,10 @@
   opacity: 0.85;
 }
 
-/* — STATE B · vault progress strip: move count · live countdown · medal ladder — */
+/* — STATE B · vault progress strip: move count · live countdown — */
 #dailyModal .dmn-progress-strip {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 1fr);
-  grid-template-rows: auto auto;
   gap: 5px 8px;
   align-items: center;
   padding: 6px 8px 7px;
@@ -1687,13 +1618,6 @@
   background: linear-gradient(180deg, rgba(212, 169, 76, 0) 0%, rgba(212, 169, 76, 0.55) 30%, rgba(212, 169, 76, 0.55) 70%, rgba(212, 169, 76, 0) 100%);
 }
 #dailyModal .dmn-strip-cell .dmn-countdown { font-size: 13px; font-weight: 900; color: #7FF3E0; }
-#dailyModal .dmn-strip-pace {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  padding-top: 5px;
-  border-top: 1px solid rgba(212, 169, 76, 0.16);
-}
-
 /* — STATE C · opened treasury: banner · medal crest · victory copy — */
 #dailyModal .dmn-done-banner {
   display: grid;
@@ -2167,8 +2091,6 @@
   #dailyModal .dmn-metric-ic svg { width: 16px; height: 16px; }
   #dailyModal .dmn-metric-ic .dmn-lock-gem { width: 15px; height: 15px; }
   #dailyModal .dmn-metric-value { font-size: 12px; }
-  #dailyModal .dmn-pace-step { font-size: 9.5px; padding: 1px 6px 1px 5px; }
-  #dailyModal .dmn-pace--live .dmn-pace-step { font-size: 9px; padding: 0 5px; }
   #dailyModal .dmn-status-card { padding: 8px; gap: 6px; }
   #dailyModal .dmn-plaque { min-height: 52px; padding: 6px 5px; gap: 4px; }
   #dailyModal .dmn-plaque-word { font-size: 15px; }
@@ -2196,8 +2118,6 @@
   #dailyModal .dmn-metric-label { font-size: 8.5px; }
   #dailyModal .dmn-metric-value { font-size: 11px; }
   #dailyModal .dmn-metric-sub { font-size: 8px; }
-  #dailyModal .dmn-pace { gap: 2px 3px; }
-  #dailyModal .dmn-pace--legend .dmn-pace-step { padding-inline: 5px 4px; }
   #dailyModal .dmn-done-title { font-size: 15px; }
   #dailyModal .dmn-done-sub { font-size: 10px; }
   #dailyModal .dmn-cta { font-size: 13px; }
@@ -2205,8 +2125,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #dailyModal .dln-panel { animation: none; }
-  #dailyModal .dln-tab,
-  #dailyModal .dmn-pace-step { transition: none; }
+  #dailyModal .dln-tab { transition: none; }
   #dailyModal .dmn-cta { animation: none !important; }
   #dailyModal .dmn-close,
   #dailyModal .dmn-cta,

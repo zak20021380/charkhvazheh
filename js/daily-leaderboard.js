@@ -2594,13 +2594,6 @@ function royalRefreshDailyModal() {
     if (leftEl) leftEl.textContent = `${toPersianNum(movesUsed)} حرکت تا اینجا`;
     const hookEl = document.getElementById('dailyProgressHook');
     if (hookEl) hookEl.innerHTML = royalProgressHookHtml(foundCount, targets.length || 3);
-    // moves only set the medal pace: the ladder shows where the player stands
-    const paceEl = document.getElementById('dailyProgressPace');
-    if (paceEl) {
-      const pace = goldenMedalForMoves(movesUsed);
-      paceEl.dataset.medal = pace;
-      paceEl.setAttribute('aria-label', `تا اینجا در مسیر مدال ${GOLDEN_MEDALS[pace].label}`);
-    }
   }
 
   if (played) {
