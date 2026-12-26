@@ -2162,7 +2162,7 @@ function startPracticeLevel(level) {
   showToast(`${verb} مرحله ${toPersianNum(level)} • پیشرفت و پاداش ثبت نمی‌شود`, 'info');
 }
 
-// کارت شاهانه: پرتره، نماد دوران، عنوان، صفت و نوار پیشرفت فصلِ انتخاب‌شده
+// کارت شاهانه: پرتره، عنوان، صفت و نوار پیشرفت فصلِ انتخاب‌شده
 // (و هم‌زمان سربرگ نقشه‌ی سفرنامه: عنوان دوران•پادشاه و قرص زرین پیشرفت)
 function syncEraCard() {
   const era = ERAS[viewEraIndex];
@@ -2184,13 +2184,6 @@ function syncEraCard() {
   }
   const portraitFallback = document.getElementById('eraPortraitFallback');
   if (portraitFallback) portraitFallback.textContent = toPersianNum(viewEraIndex + 1);
-
-  const symbol = document.getElementById('eraSymbolImg');
-  if (symbol) {
-    symbol.classList.remove('is-broken');
-    symbol.src = `assets/symbol-${viewEraIndex + 1}.png`;
-    symbol.alt = `نماد ${era.era}`;
-  }
 
   const pill = document.getElementById('eraPill');
   if (pill) pill.textContent = era.label;
