@@ -2172,6 +2172,9 @@ function syncEraCard() {
   const locked = isEraLocked(viewEraIndex);
   const done = eraLevelsDone(viewEraIndex);
   card.classList.toggle('is-locked', locked);
+  // پوسته‌ی جواهری دوران روی کارت (۱ تا ۵)؛ فقط ویژگی داده تغییر می‌کند، بدون هیچ تغییری در چیدمان
+  const eraThemeAttr = String(viewEraIndex + 1);
+  if (card.dataset.era !== eraThemeAttr) card.dataset.era = eraThemeAttr;
 
   const portrait = document.getElementById('eraPortraitImg');
   if (portrait) {
