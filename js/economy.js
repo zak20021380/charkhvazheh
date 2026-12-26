@@ -159,7 +159,7 @@ function breakPiggyBank() {
 }
 
 
-/* ── فروشگاه شاهانه: کاتالوگ یگانه‌ی محصول‌ها (تومان) ─────────────────────
+/* ── فروشگاه زرّین: کاتالوگ یگانه‌ی محصول‌ها (تومان) ──────────────────────
  * همه‌ی پیشنهادها در یک ساختار: SHOP_CATALOG. `sku`ها با کافه‌بازار/مایکت
  * سازگارند و قیمت‌ها به تومان است؛ کارت‌ها، برچسب قیمت و منطق خرید همه از
  * همین جدول خوانده می‌شوند. SHOP_SANDBOX_MODE فقط وقتی فعال است که SDK
@@ -197,7 +197,7 @@ const SHOP_CATALOG = Object.freeze([
     kind: 'coins',
     toman: 149000,
     coins: 3500,
-    title: 'خزانه شاهنشاهی',
+    title: 'خزانه‌ی زرّین',
     badge: 'بهترین ارزش',
     bonus: '+۵۰٪ هدیه'
   })
@@ -226,7 +226,7 @@ function formatTomanPrice(toman) {
   return `${formatPersianAmount(toman)} تومان`;
 }
 
-/* ── اشتراک شاهنشاهی (VIP): وضعیت پایدار + امتیازهای واقعی ──────────────
+/* ── اشتراک زرّین (VIP): وضعیت پایدار + امتیازهای واقعی ──────────────────
  * همه‌ی وعده‌های کارت VIP از همین‌جا عمل می‌شوند: ۱.۵× سکه‌ی مراحل کمپین،
  * حذف تبلیغ میان‌صفحه‌ای، تاج زرین در جدول برترین‌ها و جیره‌ی روزانه.
  * ======================================================================*/
@@ -450,6 +450,9 @@ function syncVipCardUI(busy) {
   card.dataset.vip = active ? 'active' : 'offer';
   card.classList.toggle('is-renewing', vipRenewing);
 
+  const titleEl = document.getElementById('shopVipTitle');
+  if (titleEl) titleEl.textContent = active ? 'اشتراک زرّین فعال' : 'اشتراک زرّین';
+
   const plan = getShopProduct(selectedVipPlan) || VIP_PLANS[0];
   document.querySelectorAll('#shopModal [data-plan]').forEach(tab => {
     const tabPlan = getShopProduct(tab.dataset.plan);
@@ -464,8 +467,10 @@ function syncVipCardUI(busy) {
   const cta = document.getElementById('shopVipCta');
   if (cta) {
     cta.dataset.sku = plan.sku;
+    const ctaText = active ? 'تمدید اشتراک زرّین' : 'فعال‌سازی اشتراک زرّین';
     const label = cta.querySelector('[data-cta-label]');
-    if (label) label.textContent = active ? 'تمدید اشتراک شاهنشاهی' : 'فعال‌سازی اشتراک شاهنشاهی';
+    if (label) label.textContent = ctaText;
+    cta.setAttribute('aria-label', `${ctaText} • ${formatTomanPrice(plan.toman)}`);
   }
 
   const days = document.getElementById('shopVipDays');
@@ -477,13 +482,12 @@ function syncVipCardUI(busy) {
     claim.disabled = busy || !claimable;
     claim.classList.toggle('is-claimed', active && !claimable);
     claim.setAttribute('aria-disabled', String(!claimable));
-    // متن ثابت (بدون داده‌ی بازیکن): پرانتزِ جایزه در یک spanِ نشکن می‌نشیند تا روی
-    // صفحه‌های باریک، کامل و دست‌نخورده به خط دوم برود
+    // متن ثابت: دکمه‌ی دریافت و قرصِ جایزه هر دو در یک خطِ نشکن کنار هم می‌نشینند
     const label = document.getElementById('shopVipClaimLabel');
     if (label) {
       label.innerHTML = active && !claimable
         ? 'جیره‌ی امروز دریافت شد'
-        : `<span class="shop-nowrap">دریافت جیره‌ی امروز</span> <span class="shop-nowrap">(+${toPersianNum(VIP_DAILY_RATION.coins)} سکه و ${toPersianNum(VIP_DAILY_RATION.freeReveals)} کشف حرف)</span>`;
+        : `<span class="shop-nowrap">دریافت جیره‌ی امروز</span> <span class="shop-nowrap shop-claim-chip">${toPersianNum(VIP_DAILY_RATION.coins)} سکه • ${toPersianNum(VIP_DAILY_RATION.freeReveals)} کشف</span>`;
     }
   }
 
@@ -665,7 +669,7 @@ function grantShopProduct(product, button, sandbox) {
   const origin = economyOrigin(button);
   if (product.kind === 'vip') {
     activateVip(product.days);
-    showToast(`اشتراک شاهنشاهی فعال شد! (${toPersianNum(product.days)} روز)`, 'royal');
+    showToast(`اشتراک زرّین فعال شد! (${toPersianNum(product.days)} روز)`, 'royal');
   } else {
     const before = state.coins;
     if (product.oneTime) state.starterPackPurchased = true;

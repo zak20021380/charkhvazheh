@@ -491,7 +491,7 @@ function checkLevelCompletion() {
   if (!allTargetsFound()) return;
 
   const cfg = getLevelConfig(state.level);
-  // اشتراک شاهنشاهی: ۱.۵× سکه‌ی پایان مرحله‌ی کمپین (گرد‌شده)؛ بدون اشتراک همان عدد پیشین
+  // اشتراک زرّین: ۱.۵× سکه‌ی پایان مرحله‌ی کمپین (گرد‌شده)؛ بدون اشتراک همان عدد پیشین
   const baseReward = cfg.reward;
   const stageReward = typeof getVipStageCoins === 'function' ? getVipStageCoins(baseReward) : baseReward;
   pendingVictory = {
@@ -701,7 +701,7 @@ function showToast(message, type = 'info') {
   positionToastLayer();
   const container = document.getElementById('toastOverlay');
   const el = document.createElement('div');
-  // 'royal': پیام موفقیتِ فروشگاه شاهانه — همان لاجورد و زرِ مودال‌های سلطنتی (css/royal-shop.css)
+  // 'royal': پیام موفقیتِ فروشگاه زرّین — همان لاجورد و زرِ مودال‌های فروشگاه (css/royal-shop.css)
   const bgClass = type === 'gold'
     ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border-white'
     : type === 'royal'

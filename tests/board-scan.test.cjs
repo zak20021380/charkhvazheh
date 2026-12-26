@@ -900,7 +900,7 @@ test('finding a word manually after clue reveals works normally and transitions 
   assert.deepEqual(g.json('pendingVictory'), {
     level: 12,
     reward: 18,
-    vipBoost: false,   // بدون اشتراک شاهنشاهی، پاداش دقیقاً همان عدد پایه است
+    vipBoost: false,   // بدون اشتراک زرّین، پاداش دقیقاً همان عدد پایه است
     isMilestone: false,
     solved: 1,
     total: 1,

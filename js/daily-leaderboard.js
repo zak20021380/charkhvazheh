@@ -2435,7 +2435,7 @@ function tonightRankMedallionHtml(rank) {
     + `<b aria-hidden="true">${toPersianNum(rank)}</b></span>`;
 }
 
-// تاج زرینِ «اشتراک شاهنشاهی»: miniature inline SVG که فقط کنار نام بازیکنِ
+// تاج زرینِ «اشتراک زرّین»: miniature inline SVG که فقط کنار نام بازیکنِ
 // دارای اشتراک فعال می‌نشیند (اگرنه نشانه‌گذاری ردیف دقیقاً như پیش می‌ماند)
 function tonightVipCrownHtml() {
   return '<svg class="dln-vip-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><use href="#icoVipCrown"/></svg>';
@@ -2447,7 +2447,7 @@ function tonightRowHtml(entry, rank, firstId) {
   return `<div class="dln-row${entry.isCurrentUser ? ' is-me' : ''}" role="listitem">`
     + tonightRankMedallionHtml(rank)
     + `<span class="dln-name">${vip
-      ? `<span class="dln-name-line" title="اشتراک شاهنشاهی">${tonightVipCrownHtml()}<bdi>${name}</bdi></span>`
+      ? `<span class="dln-name-line" title="اشتراک زرّین">${tonightVipCrownHtml()}<bdi>${name}</bdi></span>`
       : `<bdi>${name}</bdi>`}`
     + (entry.id === firstId ? '<i class="dln-first">اولین نفر</i>' : '') + '</span>'
     + `<span class="dln-metrics"><span aria-label="مدال ${GOLDEN_MEDALS[entry.medal].label}">${GOLDEN_PACE_SVG[entry.medal]}</span>`

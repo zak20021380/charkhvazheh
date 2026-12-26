@@ -262,14 +262,14 @@ let state = {
   diamonds: 0,
   piggyCount: 0,
   claimedChests: [],
-  // فروشگاه شاهانه (js/economy.js): خرید یک‌باره‌ی گنجینه‌ی آغازین
+  // فروشگاه زرّین (js/economy.js): خرید یک‌باره‌ی گنجینه‌ی آغازین
   starterPackPurchased: false,
   // موجودی «کشف حرف» رایگان (گنجینه‌ی آغازین + جیره‌ی روزانه‌ی اشتراک)
   freeReveals: 0,
   // ویدیوی جایزه‌دار: سقف روزانه بر پایه‌ی تقویم محلی
   rewardedAdDay: '',
   rewardedAdCount: 0,
-  // اشتراک شاهنشاهی (VIP): لحظه‌ی پایان (ms) و روزِ آخرین جیره
+  // اشتراک زرّین (VIP): لحظه‌ی پایان (ms) و روزِ آخرین جیره
   vipExpiresAt: 0,
   vipLastClaimDate: '',
   soundOn: true,

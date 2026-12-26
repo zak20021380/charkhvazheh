@@ -1,5 +1,5 @@
 /* ============================================================================
- *  css/royal-shop.css — فروشگاه شاهانه (Royal Shop): Toman storefront
+ *  css/royal-shop.css — فروشگاه زرّین (Royal Shop): Toman storefront
  *  ----------------------------------------------------------------------------
  *  چرخ‌واژه — additive stylesheet loaded last (after daily-golden.css).
  *  Same visual language as #dailyModal: deep sapphire-steel panel, antique-gold
@@ -127,9 +127,9 @@
 #shopModal .shop-scroll > * { flex: 0 0 auto; }
 
 /* ================================================================
-   2. VIP HERO CARD — اشتراک شاهنشاهی
-      data-vip="offer"  : plan switch · perks · gold CTA · trust line
-      data-vip="active" : days left · daily-ration CTA · renew (ghost)
+   2. VIP HERO CARD — اشتراک زرّین
+      data-vip="offer"  : plan switch · borderless 2×2 perks · gold CTA · trust line
+      data-vip="active" : days left · daily-ration CTA · calm renew link
       .is-renewing      : the active card unfolds the plan switch + CTA again
    ================================================================ */
 #shopModal .shop-vip {
@@ -137,33 +137,50 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 7px;
+  padding: 11px 12px 10px;
   border-radius: 16px;
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(245, 194, 73, 0.2) 0%, rgba(245, 194, 73, 0) 60%),
+    radial-gradient(120% 70% at 50% 0%, rgba(245, 194, 73, 0.18) 0%, rgba(245, 194, 73, 0) 58%),
     linear-gradient(180deg, #12234f 0%, #0b1738 100%);
   border: 1.5px solid var(--vg);
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 205, 0.28),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 246, 205, 0.24),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.35),
     0 0 0 1px #05080f,
-    0 0 18px rgba(212, 169, 76, 0.22);
+    0 0 16px rgba(212, 169, 76, 0.2);
 }
 #shopModal .shop-vip-head {
   display: flex;
-  flex-wrap: wrap;             /* on narrow screens the «N روز باقی‌مانده» pill drops under the title */
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px;
 }
-#shopModal .shop-vip-art { width: 52px; height: 52px; flex: 0 0 52px; display: block; }
+#shopModal .shop-vip-art { width: 38px; height: 38px; flex: 0 0 38px; display: block; }
 #shopModal .shop-vip-art svg { width: 100%; height: 100%; display: block; }
 #shopModal .shop-vip-title {
   flex: 1 1 auto;
   min-width: 0;
   white-space: nowrap;
   font-size: 16px;
-  line-height: 1.35;
+  line-height: 1.3;
+}
+/* subtle gold micro-tag on the open side of the header; days pill replaces it when active */
+#shopModal .shop-vip-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 8px 2px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.5;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  color: var(--vg-text);
+  background: rgba(212, 169, 76, 0.1);
+  border: 1px solid rgba(212, 169, 76, 0.45);
 }
 #shopModal .shop-vip-days {
   display: none;
@@ -171,99 +188,149 @@
   align-items: center;
   padding: 1px 9px 2px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  line-height: 1.5;
+  line-height: 1.6;
   white-space: nowrap;
   color: var(--vg-mint);
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #070d22 0%, #101f48 100%);
-  border: 1px solid rgba(212, 169, 76, 0.55);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 1px #04070f;
+  background: rgba(7, 13, 34, 0.78);
+  border: 1px solid rgba(127, 243, 224, 0.34);
+  box-shadow: none;
 }
 #shopModal .shop-vip-active-row { display: none; }
 
 /* state machine */
+#shopModal .shop-vip[data-vip="active"] .shop-vip-tag { display: none; }
 #shopModal .shop-vip[data-vip="active"] .shop-vip-days { display: inline-flex; }
 #shopModal .shop-vip[data-vip="active"] .shop-vip-active-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: stretch;
+  gap: 5px;
 }
 #shopModal .shop-vip[data-vip="active"]:not(.is-renewing) :is(.shop-plan-tabs, .shop-perks, #shopVipCta, .shop-trust) {
   display: none;
 }
-#shopModal .shop-vip.is-renewing .shop-perks { display: none; }   /* renewal stays compact */
+/* renewal stays compact: no perk list and no ration button in the way */
+#shopModal .shop-vip.is-renewing .shop-perks,
+#shopModal .shop-vip.is-renewing #shopVipClaimBtn { display: none; }
+#shopModal .shop-vip.is-renewing .shop-vip-active-row { gap: 0; }
 
-#shopModal .shop-vip .shop-plan-tab { padding-inline: 3px; }
+/* slim segmented switch: one soft recessed track, crisp gold-rimmed active tab (no stacked rings) */
+#shopModal .shop-plan-tabs {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #060c1f 0%, #0b1531 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(212, 169, 76, 0.28);
+}
+#shopModal .shop-plan-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #A9B8D6;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+#shopModal .shop-plan-tab[aria-selected="true"] {
+  color: #FFE082;
+  border-color: rgba(212, 169, 76, 0.9);
+  background: linear-gradient(180deg, #2b3f6e 0%, #1a2b52 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 205, 0.3);
+  text-shadow: none;
+}
 #shopModal .shop-plan-badge {
   display: inline-block;
+  flex: 0 0 auto;
   margin-inline-start: 5px;
-  padding: 0 6px;
+  padding: 0 5px;
   border-radius: 999px;
   font-size: 8.5px;
   font-weight: 900;
-  line-height: 1.7;
+  line-height: 1.65;
   white-space: nowrap;
   color: #06281a;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, #8cf6c8 0%, #34d399 55%, #0e9f6e 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 1px 0 rgba(4, 48, 31, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: none;
 }
 #shopModal .shop-plan-badge:empty { display: none; }
 
-/* 2×2 perk chips: a crisp gold mark + a short line, nothing more */
+/* 2×2 perks: ONE calm borderless grid directly on the sapphire surface with soft
+   top/bottom hairlines; crisp gold inline glyphs and single-line labels — zero inner boxes */
 #shopModal .shop-perks {
   margin: 0;
-  padding: 0;
+  padding: 5px 0;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  column-gap: 8px;
+  row-gap: 2px;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(212, 169, 76, 0.18);
+  border-bottom: 1px solid rgba(212, 169, 76, 0.18);
+  box-shadow: none;
 }
 #shopModal .shop-perk {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: flex-start;
+  gap: 6px;
   min-width: 0;
-  padding: 7px 8px;
-  border-radius: 12px;
+  margin: 0;
+  padding: 2px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--vg-ink);
-  background: linear-gradient(180deg, #0c1840 0%, #0a1330 100%);
-  border: 1px solid rgba(212, 169, 76, 0.34);
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.6),
-    inset 0 -1px 0 rgba(150, 180, 255, 0.1),
-    0 0 0 1px #04070f;
 }
 #shopModal .shop-perk i {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 28%, rgba(255, 228, 154, 0.22), rgba(212, 169, 76, 0.08) 55%, #0b1738 100%);
-  border: 1px solid rgba(212, 169, 76, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 205, 0.2), 0 2px 6px rgba(0, 0, 0, 0.4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 #shopModal .shop-perk i svg { width: 16px; height: 16px; display: block; }
-#shopModal .shop-perk > span { min-width: 0; text-wrap: balance; }
+#shopModal .shop-perk > span { min-width: 0; white-space: nowrap; text-wrap: none; }
 
-/* gold CTA: label • price (the price is one unbreakable unit) */
+/* gold CTA: label • price, always one crisp horizontal row (price is an unbreakable unit) */
 #shopModal .shop-cta {
-  min-height: 46px;
-  padding: 8px 10px;
+  min-height: 42px;
+  padding: 6px 12px;
   gap: 6px;
-  border-radius: 14px;
-  font-size: 13.5px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.4;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
-#shopModal .shop-cta-label { min-width: 0; text-wrap: balance; }   /* two lines, evenly split */
+#shopModal .shop-cta-label { min-width: 0; white-space: nowrap; text-wrap: none; }
 #shopModal .shop-cta-price,
 #shopModal .shop-price-amount {
   direction: rtl;
@@ -274,25 +341,69 @@
 }
 #shopModal .shop-cta-price {
   flex: 0 0 auto;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 900;
 }
 #shopModal .shop-cta-price::before {
   content: var(--shop-cta-sep, '');
-  margin-inline-end: 6px;
+  margin-inline-end: 5px;
 }
 #shopModal .shop-trust {
-  margin: -2px 0 0;
+  margin: -1px 0 0;
   text-align: center;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--vg-muted);
+  white-space: nowrap;
 }
+
+/* calm renew ghost link (replaces the full-width boxed ghost button inside the VIP card) */
+#shopModal .shop-vip .shop-ghost,
+#shopModal .shop-vip .shop-ghost:hover,
+#shopModal .shop-vip .shop-ghost:active {
+  width: auto;
+  align-self: center;
+  min-height: 24px;
+  padding: 1px 10px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  color: #D8C38C;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+#shopModal .shop-vip .shop-ghost:hover { color: #FFE082; }
 
 /* daily ration CTA: gleaming while claimable, calm emerald check once claimed.
    The icon is a wrapper holding two stacked SVG states (gift · check). */
-#shopModal .shop-cta--claim { min-height: 44px; font-size: 12.5px; }
+#shopModal .shop-cta--claim { min-height: 42px; padding-inline: 10px; font-size: 12.5px; }
+#shopModal #shopVipClaimLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+#shopModal .shop-claim-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 1px 8px 2px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #FFE49A;
+  background: #0b1738;
+  border: 1px solid rgba(255, 228, 154, 0.28);
+}
 #shopModal .shop-cta--claim:disabled { opacity: 1; }    /* the claimed state is never greyed out */
 #shopModal .shop-cta-ic .shop-claim-check { display: none; }
 #shopModal .shop-cta--claim.is-claimed {
@@ -321,9 +432,10 @@
 #shopModal .shop-cta--claim.is-claimed .shop-cta-ic .shop-claim-check { display: block; }
 /* the gold perk icon needs a dark seat on the gold button: a small lapis medallion */
 #shopModal .shop-cta--claim .shop-cta-ic {
-  width: 26px;
-  height: 26px;
-  padding: 4px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  padding: 3px;
   border-radius: 50%;
   /* opaque lapis base (the gradient alone is translucent over the gold button) + specular */
   background:
@@ -811,15 +923,16 @@
   #shopModal .shop-balance { height: 30px; padding: 0 9px 0 8px; }
   #shopModal .shop-balance b { font-size: 12.5px; }
   #shopModal .shop-scroll { padding: 10px 10px 16px; gap: 10px; }
-  #shopModal .shop-vip { padding: 10px; gap: 8px; }
-  #shopModal .shop-vip-art { width: 46px; height: 46px; flex-basis: 46px; }
+  #shopModal .shop-vip { padding: 10px; gap: 6px; }
+  #shopModal .shop-vip-art { width: 36px; height: 36px; flex-basis: 36px; }
   #shopModal .shop-vip-title { font-size: 15px; }
-  #shopModal .shop-perks { gap: 5px; }
-  #shopModal .shop-perk { padding: 6px; gap: 6px; font-size: 10.5px; }
-  #shopModal .shop-perk i { width: 22px; height: 22px; flex-basis: 22px; }
-  #shopModal .shop-perk i svg { width: 14px; height: 14px; }
-  #shopModal .shop-cta { min-height: 44px; font-size: 12.5px; padding: 8px; }
+  #shopModal .shop-perks { padding: 4px 0; column-gap: 8px; row-gap: 2px; }
+  #shopModal .shop-perk { padding: 2px; gap: 6px; font-size: 11px; }
+  #shopModal .shop-perk i { width: 16px; height: 16px; flex-basis: 16px; }
+  #shopModal .shop-perk i svg { width: 16px; height: 16px; }
+  #shopModal .shop-cta { min-height: 40px; font-size: 12.5px; padding: 6px 8px; border-radius: 12px; }
   #shopModal .shop-cta-price { font-size: 13px; }
+  #shopModal .shop-cta--claim { min-height: 40px; padding: 6px 10px; font-size: 12px; }
   #shopModal .shop-starter-art,
   #shopModal .shop-pack-art { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
   #shopModal .shop-starter-art svg,
@@ -835,10 +948,14 @@
   #shopModal .shop-ad-ic { width: 34px; height: 34px; flex-basis: 34px; }
   #shopModal .shop-ad-txt b { font-size: 12px; }
 }
-/* very narrow: the VIP CTA stacks label over price so the amount keeps one line */
+/* very narrow (320px): tighter perk icon gaps and reward-chip padding keep every row single-line */
 @media (max-width: 339px) {
-  #shopModal .shop-vip { --shop-cta-sep: ''; }
-  #shopModal #shopVipCta { flex-direction: column; gap: 0; }
+  #shopModal .shop-perks { column-gap: 6px; }
+  #shopModal .shop-perk { gap: 5px; padding: 2px 0; font-size: 10.5px; }
+  #shopModal .shop-cta { font-size: 12px; }
+  #shopModal .shop-cta-price { font-size: 12.5px; }
+  #shopModal .shop-cta--claim { gap: 5px; padding-inline: 8px; font-size: 11.5px; }
+  #shopModal .shop-claim-chip { padding: 1px 6px 2px; font-size: 9.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #shopModal .shop-cta,

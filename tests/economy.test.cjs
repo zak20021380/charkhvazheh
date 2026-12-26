@@ -587,16 +587,19 @@ test('SHOP_CATALOG: six Cafe Bazaar / Myket SKUs priced in Toman, three coin pac
   assert.deepEqual([...html.matchAll(/data-sku="([^"]+)"/g)].map(m => m[1]),
     ['vip_1m', 'starter_pack', 'coins_400', 'coins_1200', 'coins_3500']);
   assert.deepEqual([...html.matchAll(/data-plan="([^"]+)"/g)].map(m => m[1]), ['vip_1m', 'vip_3m']);
-  const shop = html.slice(html.indexOf('id="shopModal"'), html.indexOf('id="stageModal"'));
+  const shop = html.slice(html.indexOf('id="shopModal"'), html.indexOf('<!-- STAGE TABLET MODAL'));
   assert.doesNotMatch(shop, /ستاره|⭐|icoTelegramStar|data-pack-price|۶۰ سکه|pack_300|pack_1000|pack_2500|pack_6000|starter_750/);
   assert.doesNotMatch(shop, /\p{Extended_Pictographic}/u, 'the shop uses inline SVG emblems, not OS emojis');
-  for (const text of ['فروشگاه شاهانه', 'گنجینه‌ی سلطنتی', 'اشتراک شاهنشاهی', '۱ ماهه', '۳ ماهه', 'data-plan-badge',
-    'حذف کامل تبلیغات', 'تاج طلایی در جدول برترین‌ها', 'بدون تمدید خودکار • کاملاً اختیاری',
+  for (const text of ['فروشگاه زرّین', 'گنجینه‌ی سکه‌ها', 'اشتراک زرّین', '۱ ماهه', '۳ ماهه', 'data-plan-badge',
+    'بدون تبلیغات', 'روزانه ۵۰ سکه + ۱ کشف', '۱.۵× سکه‌ی مراحل', 'نشان طلایی برترین‌ها', 'بدون تمدید خودکار • کاملاً اختیاری',
+    'فعال‌سازی اشتراک زرّین', '۵۹,۰۰۰ تومان',
     'گنجینه‌ی آغازین', '۲× ارزش • فقط یک‌بار', '۳</b><span>کشف حرف رایگان',
-    'بسته‌های سکه', 'کیسه طلا', 'صندوقچه محبوب', 'پرطرفدارترین', '+۲۰٪ هدیه', 'خزانه شاهنشاهی', 'بهترین ارزش', '+۵۰٪ هدیه',
+    'بسته‌های سکه', 'کیسه طلا', 'صندوقچه محبوب', 'پرطرفدارترین', '+۲۰٪ هدیه', 'خزانه‌ی زرّین', 'بهترین ارزش', '+۵۰٪ هدیه',
     'سکه رایگان • تماشای ویدیو', 'حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه']) {
     assert.ok(shop.includes(text), `shop copy present: ${text}`);
   }
+  assert.doesNotMatch(shop, /شاهنشاهی|سلطنتی|شاهانه/, 'shop markup has zero royal/monarchical wording');
+  assert.doesNotMatch(shop, /حذف کامل تبلیغات|تاج طلایی در جدول برترین‌ها/, 'old multi-line perk labels are retired');
   for (const emblem of ['icoVipCrest', 'icoVipNoAds', 'icoVipRation', 'icoVipBoost', 'icoVipCrown', 'icoVipCheck',
     'icoFreeReveal', 'icoShopStarter', 'icoShopPouch', 'icoShopChest', 'icoShopVault', 'icoShopPlay', 'icoShopCoffer',
     'shopFrieze', 'royalFriezeGold', 'royalLotusRim', 'royalLotusBoss']) {
@@ -692,16 +695,49 @@ test('shop UI syncs Toman prices, the ۱/۳ ماهه switch, the ad counter and 
   assert.equal(g.elements.get('shopVipCard').dataset.vip, 'offer');
   assert.equal(cta.dataset.sku, 'vip_1m');
   assert.equal(cta.querySelector('[data-product-price]').textContent, '۵۹,۰۰۰ تومان');
-  assert.equal(cta.querySelector('[data-cta-label]').textContent, 'فعال‌سازی اشتراک شاهنشاهی');
+  assert.equal(cta.querySelector('[data-cta-label]').textContent, 'فعال‌سازی اشتراک زرّین');
+  assert.equal(cta.getAttribute('aria-label'), 'فعال‌سازی اشتراک زرّین • ۵۹,۰۰۰ تومان');
+  assert.equal(g.elements.get('shopVipTitle').textContent, 'اشتراک زرّین');
+  assert.equal(g.run('getShopProduct("coins_3500").title'), 'خزانه‌ی زرّین');
   assert.deepEqual(g.planTabs.map(t => t.getAttribute('aria-selected')), ['true', 'false']);
   assert.equal(g.planTabs[1].querySelector('[data-plan-badge]').textContent, '۲۷٪ تخفیف');
   assert.equal(g.planTabs[0].querySelector('[data-plan-badge]').textContent, '');
   assert.equal(g.run("selectVipPlan('vip_3m')"), true);
   assert.equal(cta.dataset.sku, 'vip_3m');
   assert.equal(cta.querySelector('[data-product-price]').textContent, '۱۲۹,۰۰۰ تومان');
+  assert.equal(cta.getAttribute('aria-label'), 'فعال‌سازی اشتراک زرّین • ۱۲۹,۰۰۰ تومان');
   assert.deepEqual(g.planTabs.map(t => t.getAttribute('aria-selected')), ['false', 'true']);
   assert.equal(g.run("selectVipPlan('coins_400')"), false, 'only VIP plans can be selected');
   assert.equal(cta.dataset.sku, 'vip_3m');
+});
+
+test('VIP shop copy uses زرّین consistently across offer, active, ration, renewal and purchase toast', async () => {
+  const g = game();
+  g.run('window.__vipToasts = []; showToast = (msg, type) => window.__vipToasts.push({ msg, type }); syncShopUI();');
+  assert.equal(g.elements.get('shopVipTitle').textContent, 'اشتراک زرّین');
+
+  assert.equal(await g.bridge.purchaseProduct('vip_1m'), true);
+  assert.equal(g.elements.get('shopVipTitle').textContent, 'اشتراک زرّین فعال');
+  assert.deepEqual(g.json('window.__vipToasts.map(t => t.msg)'), ['اشتراک زرّین فعال شد! (۳۰ روز)']);
+  assert.match(g.elements.get('shopVipClaimLabel').innerHTML, /دریافت جیره‌ی امروز/);
+  assert.match(g.elements.get('shopVipClaimLabel').innerHTML, /shop-claim-chip/);
+
+  assert.equal(g.run('claimVipRationFromShop()'), true);
+  assert.equal(g.elements.get('shopVipClaimLabel').innerHTML, 'جیره‌ی امروز دریافت شد');
+
+  assert.equal(g.run('toggleVipRenewal()'), true);
+  const cta = g.elements.get('shopVipCta');
+  assert.equal(g.elements.get('shopVipCard').classList.contains('is-renewing'), true);
+  assert.equal(g.elements.get('shopVipTitle').textContent, 'اشتراک زرّین فعال');
+  assert.equal(cta.querySelector('[data-cta-label]').textContent, 'تمدید اشتراک زرّین');
+  assert.equal(cta.getAttribute('aria-label'), 'تمدید اشتراک زرّین • ۵۹,۰۰۰ تومان');
+  assert.equal(g.elements.get('shopVipRenewBtn').textContent, 'بازگشت');
+  assert.equal(g.run("selectVipPlan('vip_3m')"), true);
+  assert.equal(cta.querySelector('[data-cta-label]').textContent, 'تمدید اشتراک زرّین');
+  assert.equal(cta.querySelector('[data-product-price]').textContent, '۱۲۹,۰۰۰ تومان');
+  assert.equal(cta.getAttribute('aria-label'), 'تمدید اشتراک زرّین • ۱۲۹,۰۰۰ تومان');
+
+  assert.doesNotMatch(JSON.stringify(g.run('window.__vipToasts')), /شاهنشاهی|سلطنتی|شاهانه/);
 });
 
 test('SDK rewards are idempotent and failed native purchases do not fall back to test mode', async () => {
@@ -942,7 +978,7 @@ test('the golden VIP crown renders only beside the VIP player\'s own row in the 
   assert.doesNotMatch(row(me), /dln-vip-crown/, 'no VIP → no crown');
   assert.match(row(me), /<span class="dln-name"><bdi>شما<\/bdi><\/span>/, 'the non-VIP row markup is unchanged');
   g.run('activateVip(30);');
-  assert.match(row(me), /<span class="dln-name-line" title="اشتراک شاهنشاهی"><svg class="dln-vip-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><use href="#icoVipCrown"\/><\/svg><bdi>شما<\/bdi><\/span>/);
+  assert.match(row(me), /<span class="dln-name-line" title="اشتراک زرّین"><svg class="dln-vip-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><use href="#icoVipCrown"\/><\/svg><bdi>شما<\/bdi><\/span>/);
   assert.doesNotMatch(row(other), /dln-vip-crown/, 'other players never get the crown');
   g.tick(31 * 86400000);
   assert.doesNotMatch(row(me), /dln-vip-crown/, 'expired VIP → the crown disappears');

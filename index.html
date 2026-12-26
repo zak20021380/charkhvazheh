@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="css/royal-extras.css" />
   <!-- Golden Row Rubik-Wordle night theme (daily-mode only, loaded last) -->
   <link rel="stylesheet" href="css/daily-golden.css" />
-  <!-- Royal Shop (فروشگاه شاهانه): same sapphire-steel & antique-gold language as #dailyModal; loaded last -->
+  <!-- Royal Shop (فروشگاه زرّین): same sapphire-steel & antique-gold language as #dailyModal; loaded last -->
   <link rel="stylesheet" href="css/royal-shop.css" />
 </head>
 <body class="girih-bg">
@@ -554,7 +554,7 @@
         <path d="M17.5 7.9 18.2 9.6 19.9 10.3 18.2 11 17.5 12.7 16.8 11 15.1 10.3 16.8 9.6z" fill="#FFFFFF" opacity=".95"/>
       </symbol>
 
-      <!-- ══ گنجینه‌های فروشگاه شاهانه: زر، یاقوت، لاجورد و زمرد ══ -->
+      <!-- ══ گنجینه‌های فروشگاه زرّین: زر، یاقوت، لاجورد و زمرد ══ -->
       <linearGradient id="shpGold" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="#FFF7CF"/>
         <stop offset="42%" stop-color="#F7C64B"/>
@@ -590,7 +590,7 @@
         <stop offset="100%" stop-color="#C77F0A"/>
       </radialGradient>
 
-      <!-- ══ اشتراک شاهنشاهی (VIP): نشان تاج، چهار نشانک امتیاز، تیک و کشف حرف ══ -->
+      <!-- ══ اشتراک زرّین (VIP): نشان تاج، چهار نشانک امتیاز، تیک و کشف حرف ══ -->
       <!-- نشان قهرمان: تاج زرینِ یاقوت‌نشان بر مدالیون لاجورد -->
       <symbol id="icoVipCrest" viewBox="0 0 96 96">
         <circle cx="48" cy="50" r="40" fill="url(#shpHalo)" opacity=".7"/>
@@ -766,7 +766,7 @@
       </symbol>
 
 
-      <!-- خزانه‌ی شاهنشاهی: خزانه‌ی لاجوردی با درب زرین، تاج و کوه سکه -->
+      <!-- خزانه‌ی زرّین: خزانه‌ی لاجوردی با درب زرین، تاج و کوه سکه -->
       <symbol id="icoVaultSapphire" viewBox="0 0 48 44">
         <path d="M12 3h24l10 13-22 26L2 16z" fill="#0B4FB8" stroke="#BFF4FF" stroke-width="1.6" stroke-linejoin="round"/>
         <path d="M12 3h24l-6 13H18z" fill="#8DE9FF"/>
@@ -1754,7 +1754,7 @@
         <div class="victory-coin-banner">
           <svg class="victory-coin-ic" aria-hidden="true"><use href="#icoCoin"/></svg>
           <span id="victoryCoins">+۳۵ سکه</span>
-          <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک شاهنشاهی ضرب شده باشد -->
+          <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک زرّین ضرب شده باشد -->
           <i id="victoryVipBadge" class="victory-vip-badge" dir="ltr" hidden>VIP ×۱.۵</i>
         </div>
         <div id="milestoneChestRow" class="hidden items-center justify-between text-xs victory-chest-row">
@@ -1817,7 +1817,7 @@
       </div>
     </div>
 
-    <!-- ROYAL SHOP MODAL — فروشگاه شاهانه: ویترین لوکسِ اشتراک، گنجینه و بسته‌های سکه (تومان)
+    <!-- ROYAL SHOP MODAL — فروشگاه زرّین: ویترین لوکسِ اشتراک، گنجینه و بسته‌های سکه (تومان)
          همان زبان بصری #dailyModal: فولاد یاقوتی، زر عتیق، کتیبه تخت‌جمشید.
          قیمت‌ها و مقادیر از SHOP_CATALOG (js/economy.js) پر می‌شوند؛ skuها با کافه‌بازار/مایکت سازگارند. -->
     <div id="shopModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
@@ -1850,8 +1850,8 @@
         <!-- سربرگ ثابت: عنوان و زیرعنوان در راست، موجودی سکه و دکمه‌ی بستن در چپ -->
         <header class="shop-head">
           <div class="shop-head-titles">
-            <h3 id="shopModalTitle" class="q-title shop-title">فروشگاه شاهانه</h3>
-            <span class="shop-eyebrow">گنجینه‌ی سلطنتی</span>
+            <h3 id="shopModalTitle" class="q-title shop-title">فروشگاه زرّین</h3>
+            <span class="shop-eyebrow">گنجینه‌ی سکه‌ها</span>
           </div>
           <div class="shop-head-tools">
             <span id="shopBalancePill" class="shop-balance" title="موجودی سکه">
@@ -1865,11 +1865,12 @@
         </header>
 
         <div id="shopScroll" class="shop-scroll">
-          <!-- ۱) قهرمان: اشتراک شاهنشاهی — data-vip="offer|active" (+ is-renewing) از js می‌آید -->
+          <!-- ۱) قهرمان: اشتراک زرّین — data-vip="offer|active" (+ is-renewing) از js می‌آید -->
           <section id="shopVipCard" class="shop-vip" data-vip="offer" aria-labelledby="shopVipTitle">
             <div class="shop-vip-head">
               <span class="shop-vip-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoVipCrest"/></svg></span>
-              <b id="shopVipTitle" class="shop-vip-title">اشتراک شاهنشاهی</b>
+              <b id="shopVipTitle" class="shop-vip-title">اشتراک زرّین</b>
+              <span class="shop-vip-tag" aria-hidden="true">VIP</span>
               <span id="shopVipDays" class="shop-vip-days">۰ روز باقی‌مانده</span>
             </div>
 
@@ -1891,16 +1892,16 @@
               <button class="shop-plan-tab" type="button" role="tab" aria-selected="false" data-plan="vip_3m">۳ ماهه<span class="shop-plan-badge" data-plan-badge></span></button>
             </div>
 
-            <!-- چهار امتیاز: شبکه‌ی ۲×۲ با نشانک‌های زرین -->
+            <!-- چهار امتیاز: شبکه‌ی ۲×۲ یکپارچه و بدون کادر با نشانک‌های خطی زرین -->
             <ul class="shop-perks">
-              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipNoAds"/></svg></i><span>حذف کامل تبلیغات</span></li>
-              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipRation"/></svg></i><span>جیره‌ی روزانه: ۵۰ سکه +&nbsp;۱ کشف حرف</span></li>
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipNoAds"/></svg></i><span>بدون تبلیغات</span></li>
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipRation"/></svg></i><span>روزانه ۵۰ سکه + ۱ کشف</span></li>
               <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipBoost"/></svg></i><span>۱.۵× سکه‌ی مراحل</span></li>
-              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipCrown"/></svg></i><span>تاج طلایی در جدول برترین‌ها</span></li>
+              <li class="shop-perk"><i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipCrown"/></svg></i><span>نشان طلایی برترین‌ها</span></li>
             </ul>
 
-            <button id="shopVipCta" class="shop-cta" type="button" data-sku="vip_1m">
-              <span class="shop-cta-label" data-cta-label>فعال‌سازی اشتراک شاهنشاهی</span>
+            <button id="shopVipCta" class="shop-cta" type="button" data-sku="vip_1m" aria-label="فعال‌سازی اشتراک زرّین • ۵۹,۰۰۰ تومان">
+              <span class="shop-cta-label" data-cta-label>فعال‌سازی اشتراک زرّین</span>
               <b class="shop-cta-price" data-product-price>۵۹,۰۰۰ تومان</b>
             </button>
             <p class="shop-trust">بدون تمدید خودکار • کاملاً اختیاری</p>
@@ -1946,7 +1947,7 @@
             <button class="shop-pack is-royal" type="button" data-sku="coins_3500" data-coins="3500">
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopVault"/></svg></span>
               <span class="shop-pack-info">
-                <span class="shop-pack-name-row"><span class="shop-pack-name">خزانه شاهنشاهی</span><span class="shop-pack-badge shop-pack-badge--emerald">بهترین ارزش</span></span>
+                <span class="shop-pack-name-row"><span class="shop-pack-name">خزانه‌ی زرّین</span><span class="shop-pack-badge shop-pack-badge--emerald">بهترین ارزش</span></span>
                 <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۳,۵۰۰</b><span>سکه</span><span class="shop-pack-bonus">+۵۰٪ هدیه</span></span>
               </span>
               <span class="shop-price"><b class="shop-price-amount" data-product-price>۱۴۹,۰۰۰ تومان</b></span>
