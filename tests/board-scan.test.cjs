@@ -241,14 +241,14 @@ for (const size of [4, 5]) {
 // قلک را پر می‌کند — حتی اگر واژه‌ی هدف همان مرحله نباشد.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the bonus bank is a curated global dictionary of 2,000+ everyday Persian words with a capped 3-letter pool', () => {
+test('the bonus bank is a curated global dictionary of 4,200+ everyday Persian words with an expanded 3-letter pool', () => {
   const g = game();
   const total = g.run('WORD_BANK_SIZE');
-  assert.ok(total >= 2000 && total <= 2300,
-    `curated word bank should hold ~2000–2300 words, got ${total}`);
+  assert.ok(total >= 4200 && total <= 6000,
+    `curated word bank should hold 4200–6000 words, got ${total}`);
   const threeLetter = g.run('BONUS_WORDS[3].length');
-  assert.ok(threeLetter >= 280 && threeLetter <= 380,
-    `3-letter dictionary must stay curated at 280–380 words, got ${threeLetter}`);
+  assert.ok(threeLetter >= 650 && threeLetter <= 850,
+    `3-letter dictionary must stay curated at 650–850 words, got ${threeLetter}`);
 
   const everyday = [
     'فندک', 'آچار', 'چکمه', 'گیره', 'سینی', 'کارت', 'دکمه', 'قفسه',
@@ -998,7 +998,7 @@ test('curated easy words are valid, familiar-tier subsets of TARGET_3 / TARGET_4
       return { size: list.length, unique: new Set(list).size,
         outside: list.filter(w => !target.has(w)), wrongLength: list.filter(w => w.length !== ${len}) };
     })()`);
-    assert.ok(res.size >= 50 && res.size <= 70, `EASY_TARGET_${len} has 50-70 words (${res.size})`);
+    assert.ok(res.size >= 100 && res.size <= 180, `EASY_TARGET_${len} has 100-180 words (${res.size})`);
     assert.equal(res.unique, res.size, 'no duplicates');
     assert.deepEqual(res.outside, [], 'every word exists in words.js targets');
     assert.deepEqual(res.wrongLength, []);
@@ -1049,10 +1049,10 @@ test('hasProductiveTargetMove counts only target words, within the slide budget'
 test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit planted prefix', () => {
   const g = game();
   const result = g.json(`(() => {
-    const cells = [['ا', 'م', 'ه'], ['ژ', 'ژ', 'ژ']].map(row =>
+    const cells = [['و', 'ک', 'ه'], ['ژ', 'ژ', 'ژ']].map(row =>
       Object.freeze(row.map(letter => Object.freeze({ letter, isTarget: true }))));
     Object.freeze(cells);
-    const queue = Object.freeze(['ماه', 'درخت']);
+    const queue = Object.freeze(['کوه', 'درخت']);
     const planted = Object.freeze(queue.slice(0, 1));
     state.targetWords = queue.slice();
     const beforeCells = JSON.stringify(cells), beforeState = JSON.stringify(state);
@@ -1072,12 +1072,12 @@ test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit p
   })()`);
   assert.deepEqual(result.first, {
     halfReadyCount: 1, nearReadyCount: 1, oneSlideFullClear: true,
-    intactFragmentRatio: 2 / 3, halfReadyWords: ['ماه'], nearReadyWords: ['ماه']
+    intactFragmentRatio: 2 / 3, halfReadyWords: ['کوه'], nearReadyWords: ['کوه']
   });
   assert.deepEqual(result.repeat, result.first, 'default budget is two slides');
   assert.equal(result.wholeQueue.oneSlideFullClear, false, 'an absent deferred word prevents full clear only when explicitly included');
-  assert.deepEqual(result.wholeQueue.halfReadyWords, ['ماه']);
-  assert.deepEqual(result.wholeQueue.nearReadyWords, ['ماه']);
+  assert.deepEqual(result.wholeQueue.halfReadyWords, ['کوه']);
+  assert.deepEqual(result.wholeQueue.nearReadyWords, ['کوه']);
   assert.equal(result.wholeQueue.intactFragmentRatio, 1 / 3, 'deferred words are not silently included in the prefix denominator');
   assert.deepEqual(result.empty, {
     halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
@@ -1086,8 +1086,8 @@ test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit p
   assert.equal(result.randomCalls, 0);
   assert.equal(result.cellsUnchanged, true);
   assert.equal(result.stateUnchanged, true);
-  assert.deepEqual(result.queue, ['ماه', 'درخت']);
-  assert.deepEqual(result.planted, ['ماه']);
+  assert.deepEqual(result.queue, ['کوه', 'درخت']);
+  assert.deepEqual(result.planted, ['کوه']);
 });
 
 test('evaluateBoardReadability requires a horizontal fragment in reading direction without edge wrap', () => {
@@ -1114,7 +1114,7 @@ test('evaluateBoardReadability requires a horizontal fragment in reading directi
 test('evaluateBoardReadability full clear requires one shared slide, not separate one-slide solves', () => {
   const g = game();
   const result = g.json(`evaluateBoardReadability(
-    [['ا', 'م', 'ه'], ['و', 'ک', 'ه']].map(row => row.map(letter => ({ letter }))),
+    [['م', 'ه', 'ا'], ['و', 'ک', 'ه']].map(row => row.map(letter => ({ letter }))),
     ['ماه', 'کوه'], 1)`);
   assert.deepEqual(result, {
     halfReadyCount: 2, nearReadyCount: 2, oneSlideFullClear: false,
@@ -3295,7 +3295,7 @@ test('Daily picks a custom proper-noun riddle, builds a clean solvable 4×4 boar
     'ضحاک': 'چیستان ضحاک ماردوش',
     'خیام': 'چیستان خیام نیشابوری',
     'آرش': 'چیستان آرش کمانگیر',
-    'آوا': 'چیستان آوا'
+    'بابک': 'چیستان بابک'
   };
   const expected = {
     'کاوه': 'چیستان کاوه آهنگر',
@@ -3303,13 +3303,13 @@ test('Daily picks a custom proper-noun riddle, builds a clean solvable 4×4 boar
     'ضحاک': 'چیستان ضحاک ماردوش',
     'خیام': 'چیستان خیام نیشابوری',
     'ارش': 'چیستان آرش کمانگیر',
-    'اوا': 'چیستان آوا'
+    'بابک': 'چیستان بابک'
   };
   g.sandbox.__riddles = riddles;
   g.run('window.CharkhDailyRiddles = __riddles;');
 
   // Proper nouns outside words.js: Campaign's dictionary must not know them.
-  for (const word of ['کاوه', 'رستم', 'ضحاک', 'خیام', 'ارش', 'اوا']) {
+  for (const word of ['کاوه', 'رستم', 'ضحاک', 'خیام', 'ارش', 'بابک']) {
     assert.equal(g.run(`DICT_SET.has('${word}')`), false, `${word} is not in the campaign dictionary`);
   }
 
@@ -3459,7 +3459,7 @@ test('Daily riddles never touch Campaign dictionary, target pools, or board scan
   assert.deepEqual(g.json('BONUS_BY_LEN'), expectedBonus, 'campaign bonus pool is identical to words.js');
   assert.deepEqual(g.json('Array.from(DICT_SET).sort()'), Array.from(expectedDict).sort(),
     'campaign dictionary holds only words.js entries');
-  for (const key of ['کاوه', 'رستم', 'ارش', 'اوا']) {
+  for (const key of ['کاوه', 'رستم', 'ارش', 'بابک']) {
     assert.equal(g.run(`DICT_SET.has('${key}')`), false, `${key} is never injected into DICT_SET`);
   }
 
@@ -3920,4 +3920,144 @@ test('the per-stage bonus count survives reload and practice mode, and resets on
 
   g.run('loadLevel(13, 0, { keepProgress: true })');
   assert.deepEqual(g.json('state.stageBonusWords'), []);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Curated vocabulary expansion: integrity, minimum counts, safety denylist
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('every target and bonus word is clean Persian, normalized, correctly sized, and duplicate-free', () => {
+  const g = game();
+  const report = g.json(`(() => {
+    const allowed = new Set('اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'.split(''));
+    const norm = word => String(word).trim()
+      .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+      .replace(/\\u200c/g, '')
+      .replace(/آ/g, 'ا').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
+    const problems = [];
+    const counts = {};
+    for (const [name, source] of [['TARGET', window.TARGET_WORDS], ['BONUS', window.BONUS_WORDS]]) {
+      counts[name] = {};
+      for (const len of [3, 4, 5]) {
+        const list = source[len] || [];
+        counts[name][len] = list.length;
+        const seen = new Set();
+        for (const raw of list) {
+          if (typeof raw !== 'string' || raw !== raw.trim() || !raw) { problems.push(name + len + ':trim:' + raw); continue; }
+          if ([...raw].some(ch => !allowed.has(ch))) problems.push(name + len + ':char:' + raw);
+          const key = norm(raw);
+          if (key.length !== len) problems.push(name + len + ':len:' + raw);
+          if (seen.has(key)) problems.push(name + len + ':dup:' + raw);
+          seen.add(key);
+        }
+      }
+    }
+    const bonusKeys = new Set([3, 4, 5].flatMap(len => (window.BONUS_WORDS[len] || []).map(norm)));
+    const missingFromBonus = [3, 4, 5].flatMap(len => (window.TARGET_WORDS[len] || [])
+      .map(norm).filter(key => !bonusKeys.has(key)));
+    const easyProblems = [];
+    for (const len of [3, 4]) {
+      const targetKeys = new Set((window.TARGET_WORDS[len] || []).map(norm));
+      const easy = window['EASY_TARGET_' + len] || [];
+      if (new Set(easy).size !== easy.length) easyProblems.push('dup' + len);
+      easy.forEach(word => {
+        if (word.length !== len || !targetKeys.has(word)) easyProblems.push('easy' + len + ':' + word);
+      });
+    }
+    return { problems, missingFromBonus, easyProblems, counts, bankSize: window.WORD_BANK_SIZE };
+  })()`);
+  assert.deepEqual(report.problems, [], 'no malformed, non-Persian, mis-sized or duplicate entries');
+  assert.deepEqual(report.missingFromBonus, [], 'every target word is also accepted in the bonus dictionary');
+  assert.deepEqual(report.easyProblems, [], 'EASY_TARGET_3/4 are unique normalized subsets of the targets');
+  assert.equal(report.bankSize, report.counts.BONUS[3] + report.counts.BONUS[4] + report.counts.BONUS[5]);
+});
+
+test('expanded vocabulary meets per-length target and bonus minimum thresholds', () => {
+  const g = game();
+  const counts = g.json(`({
+    target: { 3: window.TARGET_WORDS[3].length, 4: window.TARGET_WORDS[4].length, 5: window.TARGET_WORDS[5].length },
+    bonus: { 3: window.BONUS_WORDS[3].length, 4: window.BONUS_WORDS[4].length, 5: window.BONUS_WORDS[5].length },
+    total: window.WORD_BANK_SIZE,
+    easy3: EASY_TARGET_3.length,
+    easy4: EASY_TARGET_4.length
+  })`);
+  assert.ok(counts.target[3] >= 320, `3-letter targets must reach 320+, got ${counts.target[3]}`);
+  assert.ok(counts.target[4] >= 500, `4-letter targets must reach 500+, got ${counts.target[4]}`);
+  assert.ok(counts.target[5] >= 400, `5-letter targets must reach 400+, got ${counts.target[5]}`);
+  assert.ok(counts.bonus[3] >= 650, `3-letter bonus dictionary must reach 650+, got ${counts.bonus[3]}`);
+  assert.ok(counts.bonus[4] >= 1450, `4-letter bonus dictionary must reach 1450+, got ${counts.bonus[4]}`);
+  assert.ok(counts.bonus[5] >= 1900, `5-letter bonus dictionary must reach 1900+, got ${counts.bonus[5]}`);
+  assert.ok(counts.total >= 4168, `total accepted dictionary must be at least 2x the 2,084 baseline, got ${counts.total}`);
+  assert.ok(counts.easy3 >= 100 && counts.easy4 >= 100,
+    `easy onboarding pools expanded generously (${counts.easy3}/${counts.easy4})`);
+});
+
+test('safety denylist: no offensive, political, violent, adult or sensitive roots exist in any word pool', () => {
+  const g = game();
+  const banned = [
+    'احمق', 'نادان', 'کور', 'لال', 'زشت', 'لوس', 'پست', 'کثیف', 'خسیس', 'فضول', 'مزخرف', 'مسخره', 'ناسزا',
+    'بدنام', 'بدبخت', 'ناپاک', 'ناچیز', 'تنبل', 'ترسو', 'مغرور', 'گستاخ', 'بیادب', 'بیشرم', 'بیفکر',
+    'نامرد', 'بدخو', 'ظالم', 'فاسد', 'رسوا', 'بدشکل', 'بدقول', 'چاق', 'چاقی', 'کثیفی',
+    'سیاست', 'سیاسی', 'وزیر', 'وزارت', 'حکومت', 'رهبر', 'رهبری', 'شورا', 'نظام', 'ارتش', 'سرباز', 'افسر',
+    'پلیس', 'ژنرال', 'سردار', 'ستوان', 'سرهنگ', 'جاسوس', 'شهید', 'امام',
+    'جنگ', 'نبرد', 'بمب', 'تفنگ', 'اسلحه', 'گلوله', 'شمشیر', 'مبارز', 'اسیر', 'حمله', 'دفاع', 'فرار',
+    'جرم', 'دزد', 'قاتل', 'زندان', 'خون', 'زخم', 'مرگ', 'زهر', 'مسموم', 'وحشت', 'وحشی', 'سپر', 'تیغ',
+    'چماق', 'مشت', 'موشک', 'لشکر', 'کمان', 'درنده',
+    'الکل', 'سیگار', 'معتاد', 'برهنه', 'پستان', 'همجنس', 'ناموس',
+    'شیطان', 'مذهب', 'مذهبی', 'اسلام', 'قرآن', 'رمضان', 'قبله', 'اذان', 'مسجد', 'معبد', 'منبر', 'تسبیح',
+    'مقدس', 'عمامه', 'محراب', 'مزار', 'زیارت', 'حلال', 'نماز', 'روزه', 'افطار', 'ایمان', 'دین', 'حجاب',
+    'پلیدی', 'مجنون', 'کمین'
+  ];
+  const unsafeRoots = [
+    'سیاس', 'جاسوس', 'بمب', 'تفنگ', 'اسلحه', 'گلوله', 'شمشیر', 'الکل', 'سیگار', 'قمار', 'شراب', 'فحش',
+    'ناسزا', 'مزخرف', 'مسخره', 'احمق', 'شیطان', 'شهید', 'مسجد', 'نماز', 'قرآن', 'مذهب', 'برهنه', 'پستان',
+    'ناموس', 'همجنس', 'وزارت', 'حکومت', 'سرباز', 'پلیس', 'ژنرال', 'زندان', 'قاتل', 'انقلاب', 'تحریم',
+    'ترور', 'کشتار', 'جنایت', 'رهبری', 'ارتش', 'اسلحه'
+  ];
+  const report = g.json(`(() => {
+    const norm = word => String(word).trim()
+      .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+      .replace(/\\u200c/g, '')
+      .replace(/آ/g, 'ا').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
+    const all = new Set();
+    for (const len of [3, 4, 5]) {
+      (window.TARGET_WORDS[len] || []).forEach(word => all.add(norm(word)));
+      (window.BONUS_WORDS[len] || []).forEach(word => all.add(norm(word)));
+    }
+    const banned = ${JSON.stringify(banned)}.map(norm);
+    const roots = ${JSON.stringify(unsafeRoots)};
+    return {
+      total: all.size,
+      bannedHits: banned.filter(word => all.has(word)),
+      rootHits: Array.from(all).filter(word => roots.some(root => word.indexOf(root) !== -1)),
+      newPoolHits: ['اوا', 'پلو', 'کاج', 'پژوهش'].filter(word => !all.has(norm(word)))
+    };
+  })()`);
+  assert.ok(report.total > 0);
+  assert.deepEqual(report.bannedHits, [], 'zero banned words in target or bonus pools');
+  assert.deepEqual(report.rootHits, [], 'zero unsafe/political/offensive roots in any pool');
+  assert.deepEqual(report.newPoolHits, [], 'expansion words are present');
+});
+
+test('Daily filler scoring stays pinned to the original 2,084-word dictionary', () => {
+  const g = game();
+  const info = g.json(`({
+    size: DAILY_COMPAT_DICT.size,
+    hasOld: ['ابر', 'کتاب', 'فنجان', 'باران'].map(word => DAILY_COMPAT_DICT.has(normalizeWord(word))),
+    hasNew: ['اوا', 'پلو', 'کاج', 'پژوهش'].map(word => DAILY_COMPAT_DICT.has(normalizeWord(word)))
+  })`);
+  assert.equal(info.size, 2084, 'frozen Daily dictionary is the pre-expansion campaign dictionary');
+  assert.deepEqual(info.hasOld, [true, true, true, true]);
+  assert.deepEqual(info.hasNew, [false, false, false, false]);
+
+  const compat = g.json(`(() => {
+    const matrix = [['و', 'ل', 'پ'], ['ژ', 'ژ', 'ژ']]; // RTL row reads پلو (post-expansion word)
+    dailyRuntime.active = true;
+    const frozen = scanDailyCompatMatrix(matrix).map(match => match.word);
+    const live = scanLetterMatrix(matrix).map(match => match.word);
+    dailyRuntime.active = false;
+    return { frozen, live };
+  })()`);
+  assert.deepEqual(compat.frozen, [], 'frozen Daily scan ignores post-expansion dictionary words');
+  assert.deepEqual(compat.live, ['پلو'], 'live scan still detects the expanded campaign dictionary');
 });
