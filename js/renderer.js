@@ -1381,6 +1381,14 @@ function getBoardMetrics() {
  * ======================================================================*/
 let boardLayoutCache = null;
 
+/* ── متریک‌های دقیقِ تخته‌ی کمپین (از computeBoardMetrics در ui-input.js) ──
+ * در حالت کمپین، قاب/بوم دقیقاً به اندازه‌ی شبکه‌ی کاشی‌ها (به‌علاوه‌ی حاشیه‌ی
+ * سایه‌ی اسپرایت‌ها) است؛ این آبجکت همان tile/gap/bleed محاسبه‌شده را نگه
+ * می‌دارد تا getBoardLayout بدون گرد کردن دوباره و بدون حاشیه‌ی اضافه، همان
+ * شبکه را بسازد. در چالش شبانه (کیپد مربعی قدیمی) و در آزمون‌های Node خالی
+ * می‌ماند و فرمول پایین دست‌نخورده اجرا می‌شود. */
+let boardMetricsCache = null;
+
 function getBoardLayout() {
   const nRows = getBoardRows() || 3;
   const nCols = getBoardCols() || 3;
@@ -1389,6 +1397,30 @@ function getBoardLayout() {
   const cached = boardLayoutCache;
   if (cached && cached.W === W && cached.H === H &&
       cached.rows === nRows && cached.cols === nCols && cached.gridSize === N) return cached;
+
+  // کمپین: اگر بوم دقیقاً همان اندازه‌ی محاسبه‌شده توسط computeBoardMetrics را
+  // دارد، همان کاشی/فاصله‌ی دقیق را برگردان (x/y فقط حاشیه‌ی سایه‌ی اسپرایت).
+  const exact = boardMetricsCache;
+  if (exact && exact.rows === nRows && exact.cols === nCols &&
+      exact.frameW === W && exact.frameH === H && exact.tile > 0) {
+    const tile = exact.tile;
+    const gap = exact.gap;
+    const pitch = tile + gap;
+    const spanX = tile * nCols + gap * (nCols - 1);
+    const spanY = tile * nRows + gap * (nRows - 1);
+    const layout = {
+      W, H, S: Math.max(W, H), pad: exact.bleed, gap, tile, pitch, gridSize: N,
+      rows: nRows, cols: nCols,
+      x: exact.bleed, y: exact.bleed,
+      span: spanX, spanX, spanY,
+      period: pitch * nCols,
+      periodX: pitch * nCols,
+      periodY: pitch * nRows,
+      exact: true
+    };
+    boardLayoutCache = layout;
+    return layout;
+  }
 
   const S = Math.min(W, H);
   const pad = S * BOARD_PAD_RATIO;

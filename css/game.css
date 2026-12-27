@@ -2395,3 +2395,73 @@ canvas#boardCanvas.canvas-shuffle-pop {
   #game-screen.is-daily-vault[data-vault-unlocked="2"] .vault-seam-leak,
   #game-screen.is-daily-vault[data-vault-unlocked="3"] .vault-seam-leak { animation: none !important; }
 }
+
+/* ============================================================================
+   CAMPAIGN — SPACE-FILLING BOARD & DYNAMIC WORD-SLOT PANEL
+   ----------------------------------------------------------------------------
+   Scoped to #game-screen:not(.daily-mode) so the Daily vault keypad stays
+   pixel-identical (its square well and compact plaques are untouched).
+   js/ui-input.js (computeBoardMetrics / applyGoalSlotLayout) writes the
+   proportional variables below; every size here is derived from them:
+
+     --tile-size   square tile edge in px (computed from the real stage box)
+     --tile-gap    gap between tiles (~10% of the tile)
+     --tile-bleed  transparent rim kept inside the canvas for tile drop-shadows
+     --tile-font   proportional glyph size (~0.52 of the tile)
+     --tile-radius proportional corner radius (~0.20 of the tile)
+     --board-cols / --board-rows  grid dimensions
+
+   The canvas itself is rendered by js/renderer.js from the same metrics, so
+   hit-testing, drag offsets and gravity animations always read the live
+   tile + gap (pitch) — no hard-coded tile pixel sizes anywhere.
+   ========================================================================== */
+#game-screen:not(.daily-mode) .board-frame {
+  width: calc(var(--board-cols, 3) * var(--tile-size, 72px) + (var(--board-cols, 3) - 1) * var(--tile-gap, 8px) + 2 * var(--tile-bleed, 8px));
+  height: calc(var(--board-rows, 3) * var(--tile-size, 72px) + (var(--board-rows, 3) - 1) * var(--tile-gap, 8px) + 2 * var(--tile-bleed, 8px));
+  aspect-ratio: auto;
+}
+
+/* — «واژه‌های پیدا شده»: one row for 1–3 words, two balanced rows for 4–5 — */
+#game-screen:not(.daily-mode) .obj-slots {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--slot-row-gap, 0px);
+}
+#game-screen:not(.daily-mode) .obj-slots .obj-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--slot-word-gap, 8px);
+  max-width: 100%;
+  direction: rtl;
+}
+#game-screen:not(.daily-mode) .obj-slots .obj-word {
+  gap: var(--slot-gap, 3px);
+  padding: var(--slot-word-pad, 3px);
+  border-radius: var(--slot-word-radius, 10px);
+}
+#game-screen:not(.daily-mode) .obj-slots .obj-slot {
+  width: var(--slot-w, 32px);
+  height: var(--slot-h, 36px);
+  font-size: var(--slot-font, 20px);
+  border-radius: var(--slot-radius, 8px);
+  box-shadow:
+    0 var(--slot-lip, 3px) 0 #BFA886,
+    0 calc(var(--slot-lip, 3px) + 2px) calc(var(--slot-lip, 3px) + 5px) rgba(7, 16, 41, .3),
+    inset 0 1px 0 #FFFFFF;
+}
+#game-screen:not(.daily-mode) .obj-slots .obj-slot.is-filled {
+  box-shadow:
+    0 var(--slot-lip, 3px) 0 #AD6507,
+    0 calc(var(--slot-lip, 3px) + 2px) calc(var(--slot-lip, 3px) + 6px) rgba(7, 16, 41, .32),
+    inset 0 1px 0 #FFF8D6;
+}
+#game-screen:not(.daily-mode) .obj-slots .obj-slot.obj-slot--clue:not(.is-filled) {
+  box-shadow:
+    0 var(--slot-lip, 3px) 0 #C98A2E,
+    0 calc(var(--slot-lip, 3px) + 2px) calc(var(--slot-lip, 3px) + 5px) rgba(7, 16, 41, .28),
+    inset 0 0 0 1px rgba(255, 244, 214, .85),
+    inset 0 1px 0 #FFFFFF;
+}

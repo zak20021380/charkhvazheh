@@ -213,15 +213,104 @@ function fillWordSlots(group, word, delay) {
   });
 }
 
-// ── اندازه‌ی قاب چوبی تخته از فضای عمودی باقی‌مانده ───────────────────
-//   خانه‌های کارت هدف اکنون اندازه‌ی ثابت و لمسی دارند (clamp در CSS) و
-//   خودشان در یک یا دو ردیف می‌نشینند؛ پس تخته باید بر اساس ارتفاع
-//   باقی‌مانده‌ی ستون بازی اندازه بگیرد تا قاب چوبی و سه دکمه‌ی قدرت
-//   هرگز بریده نشوند. ظرف بوم همیشه مربعِ دقیق می‌ماند (هندسه‌ی ۴×۴ چالش
-//   روزانه و مراحل مربعی دست‌نخورده) و روی تخته‌های مستطیلی، getBoardLayout
-//   شبکه‌ی rows×cols را با کاشی‌های مربعِ هم‌اندازه در مرکز همین ظرف می‌چیند.
-const BOARD_MAX_PX = 436;
-const BOARD_MIN_PX = 150;
+// ── اندازه‌ی قاب تخته از فضای واقعیِ صحنه ──────────────────────────────
+//   چالش شبانه (کیپد مربعی قدیمی) همان مسیر پیشین را دارد؛ کمپین اما تخته را
+//   طوری می‌چیند که شبکه‌ی کاشی‌ها (۲×۳ تا ۵×۵) هرچه بزرگ‌تر و متناسب، کل
+//   فضای بین کارت هدف و کرسی/داک را پر کند: بدون فضای مرده‌ی بالا/پایین/کنار.
+const BOARD_MAX_PX = 436;   // سقف قدیمیِ کیپد چالش شبانه
+const BOARD_MIN_PX = 150;   // کف قدیمیِ کیپد چالش شبانه
+
+/* ── کمپین: تخته‌ی پرمقیاس و متقارن (بدون فضای مرده) ─────────────────────
+ * اندازه‌ی کاشی همیشه مربعِ دقیق است و از فرمول زیر می‌آید:
+ *   tile = floor(min((availW - 2*bleed - (cols-1)*gap) / cols,
+ *                    (availH - 2*bleed - (rows-1)*gap) / rows))
+ * که availW/availH فضای واقعیِ صحنه پس از حاشیه‌ی امن کناری/عمودی است و
+ * bleed فقط جای سایه‌ی نرمِ اسپرایت‌های لبه را داخل بوم باز می‌کند تا سایه‌ی
+ * کاشی‌های بیرونی روی لبه‌ی بوم بریده نشود. */
+const BOARD_TILE_MAX = 116;   // سقف سخاوتمندانه؛ فقط روی نمایشگرهای خیلی بزرگ اثر دارد
+const BOARD_TILE_MIN = 4;
+const BOARD_SIDE_INSET_RATIO = 0.025;  // ~۹۵٪ پهنای صحنه؛ هم‌تراز با قاب کارت هدف
+const BOARD_V_INSET_RATIO = 0.018;
+const CAMPAIGN_BOARD_GAP_RATIO = 0.10;
+const CAMPAIGN_BOARD_BLEED_RATIO = 0.075;
+
+function clampBoardMetric(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+// حل‌کننده‌ی خالصِ چیدمان (فقط عدد، بدون DOM) تا هم computeBoardMetrics و هم
+// برنامه‌ریزِ سینی واژه‌ها از یک ریاضیِ واحد استفاده کنند.
+function solveCampaignBoard(stageW, stageH, rows, cols) {
+  if (!(stageW > 0) || !(stageH > 0) || !(rows > 0) || !(cols > 0)) return null;
+  const sideInset = clampBoardMetric(Math.round(stageW * BOARD_SIDE_INSET_RATIO), 7, 10);
+  const vInset = clampBoardMetric(Math.round(stageH * BOARD_V_INSET_RATIO), 4, 10);
+  const availW = Math.max(0, stageW - sideInset * 2);
+  const availH = Math.max(0, stageH - vInset * 2);
+  if (!(availW > 0) || !(availH > 0)) return null;
+
+  // تخمین اولیه (بدون bleed) ⇒ gap و bleed متناسب با همان اندازه
+  const estimate = Math.min(
+    (availW - (cols - 1) * 8) / cols,
+    (availH - (rows - 1) * 8) / rows
+  );
+  let gap = clampBoardMetric(Math.round(estimate * CAMPAIGN_BOARD_GAP_RATIO), 6, 12);
+  let bleed = clampBoardMetric(Math.round(estimate * CAMPAIGN_BOARD_BLEED_RATIO), 5, 9);
+  const fitTile = (g, b) => Math.floor(Math.min(
+    (availW - 2 * b - (cols - 1) * g) / cols,
+    (availH - 2 * b - (rows - 1) * g) / rows
+  ));
+  let tile = clampBoardMetric(fitTile(gap, bleed), BOARD_TILE_MIN, BOARD_TILE_MAX);
+  // اگر سقف ۱۱۶px فعال شد، فاصله/حاشیه را با خودِ کاشی نهایی هم‌مقیاس کن
+  const finalGap = clampBoardMetric(Math.round(tile * CAMPAIGN_BOARD_GAP_RATIO), 6, 12);
+  const finalBleed = clampBoardMetric(Math.round(tile * CAMPAIGN_BOARD_BLEED_RATIO), 5, 9);
+  if (finalGap !== gap || finalBleed !== bleed) {
+    gap = finalGap;
+    bleed = finalBleed;
+    tile = clampBoardMetric(fitTile(gap, bleed), BOARD_TILE_MIN, BOARD_TILE_MAX);
+  }
+  const spanX = cols * tile + (cols - 1) * gap;
+  const spanY = rows * tile + (rows - 1) * gap;
+  return {
+    rows, cols, tile, gap, bleed,
+    spanX, spanY,
+    frameW: spanX + 2 * bleed,
+    frameH: spanY + 2 * bleed,
+    availW, availH, sideInset, vInset
+  };
+}
+
+function isDailyLayout() {
+  return !!(gameScreenEl && gameScreenEl.classList && gameScreenEl.classList.contains('daily-mode'));
+}
+
+/* متریک‌های واقعیِ تخته‌ی کمپین را می‌سنجد، متغیرهای CSS متناسب را روی قاب
+ * می‌نویسد (--tile-size/--tile-gap/--tile-font/--tile-radius/--tile-bleed و
+ * ابعاد شبکه) و همان آبجکت را برای getBoardLayout کش می‌کند.
+ * در چالش شبانه (کیپد مربعی قدیمی) یا وقتی صحنه هنوز اندازه ندارد ⇒ null. */
+function computeBoardMetrics() {
+  const stage = document.querySelector('.board-stage');
+  const frame = boardFrameEl || document.querySelector('.board-frame');
+  if (!stage || !frame) return null;
+  if (isDailyLayout()) { boardMetricsCache = null; return null; }
+
+  const rows = Math.max(1, getBoardRows() || 3);
+  const cols = Math.max(1, getBoardCols() || 3);
+  const metrics = solveCampaignBoard(stage.clientWidth, stage.clientHeight, rows, cols);
+  if (!metrics) { boardMetricsCache = null; return null; }
+
+  const style = frame.style;
+  if (style && typeof style.setProperty === 'function') {
+    style.setProperty('--tile-size', `${metrics.tile}px`);
+    style.setProperty('--tile-gap', `${metrics.gap}px`);
+    style.setProperty('--tile-font', `${Math.round(metrics.tile * 0.52)}px`);
+    style.setProperty('--tile-radius', `${Math.round(metrics.tile * 0.20)}px`);
+    style.setProperty('--tile-bleed', `${metrics.bleed}px`);
+    style.setProperty('--board-cols', String(cols));
+    style.setProperty('--board-rows', String(rows));
+  }
+  boardMetricsCache = metrics;
+  return metrics;
+}
 
 function fitBoardFrame() {
   const stage = document.querySelector('.board-stage');
@@ -234,21 +323,224 @@ function fitBoardFrame() {
   const stageW = stage.clientWidth;
   const stageH = stage.clientHeight;
   if (!stageW || !stageH) return;
-
-  const size = Math.max(BOARD_MIN_PX, Math.floor(Math.min(stageW, stageH, BOARD_MAX_PX)));
-  if (frame.dataset.fitSize === String(size)) return;
-  frame.dataset.fitSize = String(size);
-  frame.style.setProperty('--frame-size', `${size}px`);
-
-  // کرسی سنگی زیر تخته: کمی پهن‌تر از قاب، اما هرگز پهن‌تر از صحنه
   const plinth = document.querySelector('.board-plinth');
-  if (plinth) plinth.style.width = `${Math.min(stageW, size + 44)}px`;
 
-  // اندازه‌ی قاب عوض شد ⇒ معیارهای بوم و مستطیل آن باید از نو خوانده شوند
+  // چالش شبانه: کیپد مربعیِ قدیمی دست‌نخورده (همان مسیر پیشین، بیت‌به‌بیت)
+  if (isDailyLayout()) {
+    boardMetricsCache = null;
+    const size = Math.max(BOARD_MIN_PX, Math.floor(Math.min(stageW, stageH, BOARD_MAX_PX)));
+    if (frame.dataset.fitSize === String(size)) return;
+    frame.dataset.fitSize = String(size);
+    frame.style.setProperty('--frame-size', `${size}px`);
+    if (plinth) plinth.style.width = `${Math.min(stageW, size + 44)}px`;
+    // اندازه‌ی قاب عوض شد ⇒ معیارهای بوم و مستطیل آن باید از نو خوانده شوند
+    invalidateBoardMetrics();
+    syncCanvasBackingStore();
+    refreshBoardRect();
+    wakeBoardLoop();
+    return;
+  }
+
+  // کمپین: قاب دقیقاً به اندازه‌ی شبکه (از متغیرهای CSS بالا) اندازه می‌گیرد
+  const metrics = computeBoardMetrics();
+  if (!metrics) return;
+  const stamp = `${metrics.rows}x${metrics.cols}:${metrics.tile}:${metrics.gap}:${metrics.bleed}`;
+  if (frame.dataset.fitSize === stamp) return;
+  frame.dataset.fitSize = stamp;
+  if (plinth) plinth.style.width = `${Math.min(stageW, metrics.frameW + 44)}px`;
+
   invalidateBoardMetrics();
   syncCanvasBackingStore();
   refreshBoardRect();
   wakeBoardLoop();
+}
+
+/* ── سینی واژه‌های هدف: اندازه‌ی پویا و چیدمان یک/دو ردیفه ───────────────
+ * جعبه‌های حروف بر اساس طول واژه‌های هدف و پهنای واقعیِ داخل کارت مقیاس
+ * می‌گیرند تا سینی همیشه پر، متوازن و خوانا باشد:
+ *   • ۱–۳ واژه: یک ردیف تمیز؛ جای هر خانه تا سقف ۴۶px باز می‌شود (مرحله‌ی
+ *     ۱ با یک واژه‌ی ۳ حرفی وسط‌چین و خوش‌اندازه می‌ماند، نه غول‌آسا).
+ *   • ۴–۵ واژه: دو ردیف متوازن؛ هیچ واژه‌ای هرگز بین دو ردیف شکسته نمی‌شود
+ *     و تقسیم بر اساس تعداد حروف (با ترجیح تعادل تعداد واژه‌ها) انجام می‌شود.
+ *   • اولویت با تخته است: اگر بزرگ‌کردن خانه‌ها تخته را بیش از ۳٫۵٪ کوچک‌تر
+ *     از بهترین حالت کند، اندازه‌ی خانه‌ها پله‌پله کم می‌شود تا تخته بزرگ بماند.
+ * اندازه‌ها با متغیرهای CSS روی #hudGoalSlots به CSS داده می‌شوند. */
+const GOAL_SLOT_MAX_PX = 46;        // سقف خانه‌ی تک‌ردیفی
+const GOAL_SLOT_MIN_PX = 22;        // کفِ راحتی برای ردیف تک‌واژه‌ای
+const GOAL_SLOT_MIN_TWO_ROW = 14;   // کفِ ردیف‌های دوتایی (فقط برای حفظ ارتفاع تخته)
+const GOAL_SLOT_BOARD_TOLERANCE = 0.035;
+const GOAL_SLOT_ONE_ROW = { gap: 3, wordGap: 8, wordPad: 3, rowGap: 0 };
+const GOAL_SLOT_TWO_ROWS = { gap: 2, wordGap: 5, wordPad: 2, rowGap: 5 };
+
+let goalSlotApplyKey = '';
+
+// تقسیم واژه‌ها به دو ردیف متوازن بدون شکستن هیچ واژه‌ای
+function splitGoalWordIndices(lengths) {
+  const n = lengths.length;
+  if (n <= 1) return [lengths.map((_, i) => i)];
+  const total = lengths.reduce((sum, len) => sum + len, 0);
+  let bestK = 1;
+  let bestScore = Infinity;
+  for (let k = 1; k < n; k++) {
+    const left = lengths.slice(0, k).reduce((sum, len) => sum + len, 0);
+    const right = total - left;
+    // تعادل تعداد حروف + جریمه‌ی کوچک برای اختلاف تعداد واژه‌ها (۳+۲ بهتر از ۴+۱)
+    const score = Math.abs(left - right) + Math.abs(k - (n - k)) * 0.5;
+    if (score < bestScore) { bestScore = score; bestK = k; }
+  }
+  return [
+    Array.from({ length: bestK }, (_, i) => i),
+    Array.from({ length: n - bestK }, (_, i) => i + bestK)
+  ];
+}
+
+// بیشترین پهنای خانه‌ی ممکن برای یک ردیف در پهنای موجود
+function goalRowSlotWidth(lengths, row, availW, spacing) {
+  const words = row.length;
+  const slots = row.reduce((sum, i) => sum + lengths[i], 0);
+  if (!words || !slots) return 0;
+  const overhead = words * (2 * spacing.wordPad + 2)
+    + Math.max(0, slots - words) * spacing.gap
+    + Math.max(0, words - 1) * spacing.wordGap;
+  return Math.floor((availW - overhead) / slots);
+}
+
+function makeGoalSlotPlan(rows, spacing, slotW, twoRows) {
+  const w = Math.max(8, Math.round(slotW));
+  return {
+    rows, spacing, twoRows, slotW: w,
+    slotH: Math.max(12, Math.round(w * 1.12)),
+    font: Math.max(12, Math.round(w * 0.62)),
+    lip: Math.max(2, Math.min(4, Math.round(w * 0.09))),
+    radius: Math.max(5, Math.min(10, Math.round(w * 0.26))),
+    wordRadius: Math.max(8, Math.min(12, Math.round(w * 0.28)))
+  };
+}
+
+function goalCardHeightFor(plan, chromeH) {
+  const spacing = plan.spacing;
+  const wordBoxH = plan.slotH + 2 * spacing.wordPad + 2;   // +2 = border 1px بالا/پایین
+  return chromeH + plan.rows.length * wordBoxH + (plan.rows.length - 1) * spacing.rowGap;
+}
+
+function planGoalSlotLayout(lengths, availW, stageW, stageBudget, chromeH, boardRows, boardCols) {
+  const twoRows = lengths.length >= 4;
+  const spacing = twoRows ? GOAL_SLOT_TWO_ROWS : GOAL_SLOT_ONE_ROW;
+  const rows = twoRows ? splitGoalWordIndices(lengths) : [lengths.map((_, i) => i)];
+  if (!(availW > 0) || !lengths.length) {
+    // DOM آزمون (بدون چیدمان واقعی): طرح خنثی، فقط برای ساختار درست ردیف‌ها
+    return makeGoalSlotPlan(rows, spacing, twoRows ? 20 : 32, twoRows);
+  }
+
+  const fit = Math.min(...rows.map(row => goalRowSlotWidth(lengths, row, availW, spacing)));
+  const preferred = makeGoalSlotPlan(rows, spacing, Math.min(GOAL_SLOT_MAX_PX, Math.max(8, fit)), twoRows);
+
+  if (!(stageW > 0) || !(stageBudget > 0) || !(boardRows > 0) || !(boardCols > 0)) return preferred;
+
+  const floorW = Math.min(preferred.slotW, twoRows ? GOAL_SLOT_MIN_TWO_ROW : GOAL_SLOT_MIN_PX);
+  if (floorW >= preferred.slotW) return preferred;
+
+  const tileFor = plan => {
+    const solved = solveCampaignBoard(stageW, stageBudget - goalCardHeightFor(plan, chromeH), boardRows, boardCols);
+    return solved ? solved.tile : 0;
+  };
+  const compact = makeGoalSlotPlan(rows, spacing, floorW, twoRows);
+  const bestTile = tileFor(compact);
+  if (!(bestTile > 0)) return preferred;
+  const tolerance = Math.max(2, Math.round(bestTile * GOAL_SLOT_BOARD_TOLERANCE));
+  for (let w = preferred.slotW; w >= floorW; w--) {
+    const candidate = makeGoalSlotPlan(rows, spacing, w, twoRows);
+    if (tileFor(candidate) >= bestTile - tolerance) return candidate;
+  }
+  return compact;
+}
+
+function clearGoalSlotVars() {
+  if (!goalSlotsEl) return;
+  const style = goalSlotsEl.style;
+  if (style && typeof style.removeProperty === 'function') {
+    ['--slot-w', '--slot-h', '--slot-font', '--slot-gap', '--slot-word-gap',
+      '--slot-word-pad', '--slot-row-gap', '--slot-lip', '--slot-radius', '--slot-word-radius'
+    ].forEach(name => style.removeProperty(name));
+  }
+  if (goalSlotsEl.classList) goalSlotsEl.classList.remove('obj-slots--stacked', 'obj-slots--single');
+  if (goalSlotsEl.dataset) delete goalSlotsEl.dataset.slotRows;
+}
+
+// گروه‌های واژه را (بدون بازسازی گره‌ها) داخل ردیف‌های .obj-row می‌چیند
+function regroupGoalRows(rowIndices) {
+  if (!goalSlotsEl) return;
+  const key = rowIndices.map(row => row.join(',')).join('|');
+  if (goalSlotsEl.dataset && goalSlotsEl.dataset.rowsKey === key) return;
+  const groups = Array.from(goalSlotsEl.querySelectorAll('.obj-word'));
+  if (!groups.length) return;
+  const rowEls = rowIndices.map((indices, index) => {
+    const row = document.createElement('span');
+    row.className = 'obj-row';
+    row.dataset.row = String(index);
+    indices.forEach(i => { if (groups[i]) row.appendChild(groups[i]); });
+    return row;
+  });
+  goalSlotsEl.innerHTML = '';
+  rowEls.forEach(row => goalSlotsEl.appendChild(row));
+  if (goalSlotsEl.dataset) goalSlotsEl.dataset.rowsKey = key;
+}
+
+// محاسبه و اعمال چیدمان سینی واژه‌ها برای مرحله‌ی جاری (کمپین). در چالش
+// شبانه فقط متغیرهای کمپین پاک می‌شوند و DOM/استایل کیپد دست‌نخورده می‌ماند.
+function applyGoalSlotLayout() {
+  if (!goalSlotsEl) return;
+  const daily = isDailyLayout();
+  const words = state.targetWords || [];
+  const rows = Math.max(1, getBoardRows() || 3);
+  const cols = Math.max(1, getBoardCols() || 3);
+  const key = `${daily ? 'd' : 'c'}|${words.join('|')}|${rows}x${cols}|${window.innerWidth}x${window.innerHeight}`;
+  if (key === goalSlotApplyKey) return;
+  goalSlotApplyKey = key;
+
+  if (daily || !words.length) {
+    clearGoalSlotVars();
+    return;
+  }
+
+  const stage = document.querySelector('.board-stage');
+  const card = goalCardEl || document.querySelector('.objective-card');
+  const slotsRect = goalSlotsEl.getBoundingClientRect ? goalSlotsEl.getBoundingClientRect() : null;
+  const cardRect = card && card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+  const availW = goalSlotsEl.clientWidth || 0;
+  const cardH = cardRect ? cardRect.height : 0;
+  const slotsH = slotsRect ? slotsRect.height : 0;
+  const chromeH = Math.max(0, cardH - slotsH);
+  const stageW = stage ? stage.clientWidth : 0;
+  const stageH = stage ? stage.clientHeight : 0;
+  // مجموع «ارتفاع صحنه + ارتفاع کارت» با تغییر ارتفاع کارت ثابت است (صحنه flex:1)
+  const stageBudget = stageW > 0 && stageH > 0 && cardH > 0 ? stageH + cardH : 0;
+
+  const plan = planGoalSlotLayout(words.map(word => word.length), availW, stageW, stageBudget, chromeH, rows, cols);
+
+  const style = goalSlotsEl.style;
+  if (style && typeof style.setProperty === 'function') {
+    style.setProperty('--slot-w', `${plan.slotW}px`);
+    style.setProperty('--slot-h', `${plan.slotH}px`);
+    style.setProperty('--slot-font', `${plan.font}px`);
+    style.setProperty('--slot-gap', `${plan.spacing.gap}px`);
+    style.setProperty('--slot-word-gap', `${plan.spacing.wordGap}px`);
+    style.setProperty('--slot-word-pad', `${plan.spacing.wordPad}px`);
+    style.setProperty('--slot-row-gap', `${plan.spacing.rowGap}px`);
+    style.setProperty('--slot-lip', `${plan.lip}px`);
+    style.setProperty('--slot-radius', `${plan.radius}px`);
+    style.setProperty('--slot-word-radius', `${plan.wordRadius}px`);
+  }
+  if (goalSlotsEl.classList) {
+    goalSlotsEl.classList.toggle('obj-slots--stacked', plan.twoRows);
+    goalSlotsEl.classList.toggle('obj-slots--single', !plan.twoRows);
+  }
+  if (goalSlotsEl.dataset) goalSlotsEl.dataset.slotRows = String(plan.rows.length);
+
+  regroupGoalRows(plan.rows);
+
+  // ارتفاع کارت ممکن است عوض شده باشد ⇒ قاب/بوم تخته دوباره جا می‌گیرند
+  fitBoardFrame();
 }
 
 // ساخت/همگام‌سازی گروه‌های خانه بر اساس واژه‌های هدف همین مرحله.
@@ -264,7 +556,9 @@ function buildObjectiveSlots() {
 
   if (rebuilt) {
     goalSlotsSignature = signature;
+    goalSlotApplyKey = '';   // DOM از نو ساخته شد ⇒ چیدمان پویا باید دوباره اعمال شود
     goalSlotsEl.innerHTML = '';
+    if (goalSlotsEl.dataset) goalSlotsEl.dataset.rowsKey = '';
 
     words.forEach(word => {
       const group = document.createElement('span');
@@ -278,8 +572,6 @@ function buildObjectiveSlots() {
       }
       goalSlotsEl.appendChild(group);
     });
-    // ارتفاع کارت با شمار ردیف‌ها تغییر می‌کند → تخته دوباره جا می‌گیرد
-    fitBoardFrame();
   }
 
   goalSlotsEl.querySelectorAll('.obj-word').forEach(group => {
@@ -309,6 +601,9 @@ function buildObjectiveSlots() {
       }
     }
   });
+
+  // اندازه‌ی پویای خانه‌ها + ردیف‌بندی + جاگیری مجدد تخته (کمپین)
+  applyGoalSlotLayout();
 }
 
 // روشن کردن حروف یک واژه در لحظه‌ی نشستن گوی طلایی روی گروهش
@@ -1635,6 +1930,7 @@ function bindEvents() {
   });
 
   window.addEventListener('resize', () => {
+    applyGoalSlotLayout();
     fitBoardFrame();
     resizeCanvas();
     markFxViewDirty();
@@ -1652,6 +1948,8 @@ function bindEvents() {
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       clearSpriteCaches();
+      goalSlotApplyKey = '';
+      applyGoalSlotLayout();
       fitBoardFrame();
       resizeCanvas();
     });
@@ -2431,6 +2729,8 @@ function showScreen(name) {
     viewEraIndex = chapterIndexOf(state.level);
     syncMenuHUD();
   } else {
+    applyGoalSlotLayout();
+    fitBoardFrame();
     resizeCanvas();
     invalidateFeedbackGeometry();
     positionToastLayer();
