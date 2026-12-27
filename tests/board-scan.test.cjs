@@ -241,14 +241,20 @@ for (const size of [4, 5]) {
 // قلک را پر می‌کند — حتی اگر واژه‌ی هدف همان مرحله نباشد.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the bonus bank is a curated global dictionary of 4,200+ everyday Persian words with an expanded 3-letter pool', () => {
+test('the bonus bank is a curated Amirza-grade dictionary of 1,800–2,800 everyday Persian words', () => {
   const g = game();
   const total = g.run('WORD_BANK_SIZE');
-  assert.ok(total >= 4200 && total <= 6000,
-    `curated word bank should hold 4200–6000 words, got ${total}`);
+  assert.ok(total >= 1800 && total <= 2800,
+    `curated word bank should hold 1800–2800 words, got ${total}`);
   const threeLetter = g.run('BONUS_WORDS[3].length');
-  assert.ok(threeLetter >= 650 && threeLetter <= 850,
-    `3-letter dictionary must stay curated at 650–850 words, got ${threeLetter}`);
+  assert.ok(threeLetter >= 420 && threeLetter <= 560,
+    `3-letter dictionary must stay curated at 420–560 words, got ${threeLetter}`);
+  const fourLetter = g.run('BONUS_WORDS[4].length');
+  assert.ok(fourLetter >= 600 && fourLetter <= 800,
+    `4-letter dictionary must stay curated at 600–800 words, got ${fourLetter}`);
+  const fiveLetter = g.run('BONUS_WORDS[5].length');
+  assert.ok(fiveLetter >= 620 && fiveLetter <= 820,
+    `5-letter dictionary must stay curated at 620–820 words, got ${fiveLetter}`);
 
   const everyday = [
     'فندک', 'آچار', 'چکمه', 'گیره', 'سینی', 'کارت', 'دکمه', 'قفسه',
@@ -3972,7 +3978,7 @@ test('every target and bonus word is clean Persian, normalized, correctly sized,
   assert.equal(report.bankSize, report.counts.BONUS[3] + report.counts.BONUS[4] + report.counts.BONUS[5]);
 });
 
-test('expanded vocabulary meets per-length target and bonus minimum thresholds', () => {
+test('curated vocabulary meets Amirza-grade target and bonus ranges (quality over bloat)', () => {
   const g = game();
   const counts = g.json(`({
     target: { 3: window.TARGET_WORDS[3].length, 4: window.TARGET_WORDS[4].length, 5: window.TARGET_WORDS[5].length },
@@ -3981,15 +3987,22 @@ test('expanded vocabulary meets per-length target and bonus minimum thresholds',
     easy3: EASY_TARGET_3.length,
     easy4: EASY_TARGET_4.length
   })`);
-  assert.ok(counts.target[3] >= 320, `3-letter targets must reach 320+, got ${counts.target[3]}`);
-  assert.ok(counts.target[4] >= 500, `4-letter targets must reach 500+, got ${counts.target[4]}`);
-  assert.ok(counts.target[5] >= 400, `5-letter targets must reach 400+, got ${counts.target[5]}`);
-  assert.ok(counts.bonus[3] >= 650, `3-letter bonus dictionary must reach 650+, got ${counts.bonus[3]}`);
-  assert.ok(counts.bonus[4] >= 1450, `4-letter bonus dictionary must reach 1450+, got ${counts.bonus[4]}`);
-  assert.ok(counts.bonus[5] >= 1900, `5-letter bonus dictionary must reach 1900+, got ${counts.bonus[5]}`);
-  assert.ok(counts.total >= 4168, `total accepted dictionary must be at least 2x the 2,084 baseline, got ${counts.total}`);
-  assert.ok(counts.easy3 >= 100 && counts.easy4 >= 100,
-    `easy onboarding pools expanded generously (${counts.easy3}/${counts.easy4})`);
+  assert.ok(counts.target[3] >= 250 && counts.target[3] <= 350,
+    `3-letter targets must stay in 250–350, got ${counts.target[3]}`);
+  assert.ok(counts.target[4] >= 450 && counts.target[4] <= 600,
+    `4-letter targets must stay in 450–600, got ${counts.target[4]}`);
+  assert.ok(counts.target[5] >= 350 && counts.target[5] <= 500,
+    `5-letter targets must stay in 350–500, got ${counts.target[5]}`);
+  assert.ok(counts.bonus[3] >= 420 && counts.bonus[3] <= 560,
+    `3-letter bonus dictionary must stay in 420–560, got ${counts.bonus[3]}`);
+  assert.ok(counts.bonus[4] >= 600 && counts.bonus[4] <= 800,
+    `4-letter bonus dictionary must stay in 600–800, got ${counts.bonus[4]}`);
+  assert.ok(counts.bonus[5] >= 620 && counts.bonus[5] <= 820,
+    `5-letter bonus dictionary must stay in 620–820, got ${counts.bonus[5]}`);
+  assert.ok(counts.total >= 1800 && counts.total <= 2800,
+    `total accepted dictionary must stay in 1800–2800, got ${counts.total}`);
+  assert.ok(counts.easy3 >= 100 && counts.easy3 <= 140 && counts.easy4 >= 100 && counts.easy4 <= 140,
+    `easy onboarding pools stay in 100–140 (${counts.easy3}/${counts.easy4})`);
 });
 
 test('safety denylist: no offensive, political, violent, adult or sensitive roots exist in any word pool', () => {
@@ -4037,6 +4050,41 @@ test('safety denylist: no offensive, political, violent, adult or sensitive root
   assert.deepEqual(report.bannedHits, [], 'zero banned words in target or bonus pools');
   assert.deepEqual(report.rootHits, [], 'zero unsafe/political/offensive roots in any pool');
   assert.deepEqual(report.newPoolHits, [], 'expansion words are present');
+});
+
+test('anti-archaic regression: literary, poetic, architectural and specialist words never return', () => {
+  const g = game();
+  const archaic = [
+    'چکامه', 'مقرنس', 'تیمچه', 'کجاوه', 'آبنوس', 'سپهر', 'رعشه', 'رتیل', 'سنج',
+    'چامه', 'کاشانه', 'هودج', 'فرجام', 'شکیب', 'نغمه', 'چنگک', 'درفش', 'ارغوان',
+    'پرند', 'دیبا', 'گنبدخانه'
+  ];
+  const blocklist = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'tools', 'wordbank', 'blocklist.txt'), 'utf8');
+  const norm = word => String(word).trim()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/\u200c/g, '')
+    .replace(/آ/g, 'ا').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
+  const blocked = new Set(blocklist.replace(/#.*$/gm, '').split(/\s+/).filter(Boolean).map(norm));
+  const notInBlocklist = archaic.filter(word => !blocked.has(norm(word)));
+  assert.deepEqual(notInBlocklist, [], 'every archaic word is locked in blocklist.txt');
+  const report = g.json(`(() => {
+    const norm = word => String(word).trim()
+      .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+      .replace(/\\u200c/g, '')
+      .replace(/آ/g, 'ا').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
+    const targetKeys = new Set([3, 4, 5].flatMap(len => (window.TARGET_WORDS[len] || []).map(norm)));
+    const bonusKeys = new Set([3, 4, 5].flatMap(len => (window.BONUS_WORDS[len] || []).map(norm)));
+    const words = ${JSON.stringify(archaic)};
+    return {
+      inTargets: words.filter(w => targetKeys.has(norm(w))),
+      inBonus: words.filter(w => bonusKeys.has(norm(w))),
+      inDict: words.filter(w => DICT_SET.has(norm(w)))
+    };
+  })()`);
+  assert.deepEqual(report.inTargets, [], 'no archaic/literary word is a Main Target');
+  assert.deepEqual(report.inBonus, [], 'no archaic/literary word is in the Bonus Vault');
+  assert.deepEqual(report.inDict, [], 'no archaic/literary word is in the active dictionary');
 });
 
 test('Daily filler scoring stays pinned to the original 2,084-word dictionary', () => {
