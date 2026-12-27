@@ -364,6 +364,9 @@ function fitBoardFrame() {
  *     و تقسیم بر اساس تعداد حروف (با ترجیح تعادل تعداد واژه‌ها) انجام می‌شود.
  *   • اولویت با تخته است: اگر بزرگ‌کردن خانه‌ها تخته را بیش از ۳٫۵٪ کوچک‌تر
  *     از بهترین حالت کند، اندازه‌ی خانه‌ها پله‌پله کم می‌شود تا تخته بزرگ بماند.
+ *   • ناحیه‌ی امن نیلوفر: پهنای usable همیشه پس از کم‌کردن padding-inline
+ *     واقعی سینی (گوشه‌های نیلوفر کارت) محاسبه می‌شود — هیچ پیل بیرونی
+ *     هرگز روی نیلوفرهای گوشه‌ی پایینی نمی‌نشیند (ابعاد در css/game.css).
  * اندازه‌ها با متغیرهای CSS روی #hudGoalSlots به CSS داده می‌شوند. */
 const GOAL_SLOT_MAX_PX = 46;        // سقف خانه‌ی تک‌ردیفی
 const GOAL_SLOT_MIN_PX = 22;        // کفِ راحتی برای ردیف تک‌واژه‌ای
@@ -410,7 +413,10 @@ function makeGoalSlotPlan(rows, spacing, slotW, twoRows) {
   return {
     rows, spacing, twoRows, slotW: w,
     slotH: Math.max(12, Math.round(w * 1.12)),
-    font: Math.max(12, Math.round(w * 0.62)),
+    // کف ۱۱px (نه ۱۲): در خانه‌های ریز (w≤۱۶) نقطه‌های ش/س/ت از سقف خانه
+    // بیرون می‌زدند و بریده می‌شدند (سرریز scroll در پروب پرشده‌ی ۳۲۰×۵۶۸)؛
+    // با ۱۱px ارتفاع حروف نقطه‌دار داخل جعبه می‌ماند و خوانایی حفظ می‌شود.
+    font: Math.max(11, Math.round(w * 0.62)),
     lip: Math.max(2, Math.min(4, Math.round(w * 0.09))),
     radius: Math.max(5, Math.min(10, Math.round(w * 0.26))),
     wordRadius: Math.max(8, Math.min(12, Math.round(w * 0.28)))
@@ -423,16 +429,21 @@ function goalCardHeightFor(plan, chromeH) {
   return chromeH + plan.rows.length * wordBoxH + (plan.rows.length - 1) * spacing.rowGap;
 }
 
-function planGoalSlotLayout(lengths, availW, stageW, stageBudget, chromeH, boardRows, boardCols) {
+// cornerClearancePx: مجموع padding-inline واقعی سینی (ناحیه‌ی امن نیلوفرهای
+// دو گوشه‌ی پایینی کارت، اندازه‌گیری‌شده از CSS در applyGoalSlotLayout).
+// پهنای قابل‌استفاده برای خانه‌ها همیشه از همین ناحیه‌ی امنِ باقی‌مانده حساب
+// می‌شود تا هیچ پیل بیرونی — در چیدمان یک‌ردیفه یا دورریفه — روی نیلوفرها ننشیند.
+function planGoalSlotLayout(lengths, availW, stageW, stageBudget, chromeH, boardRows, boardCols, cornerClearancePx) {
   const twoRows = lengths.length >= 4;
   const spacing = twoRows ? GOAL_SLOT_TWO_ROWS : GOAL_SLOT_ONE_ROW;
   const rows = twoRows ? splitGoalWordIndices(lengths) : [lengths.map((_, i) => i)];
-  if (!(availW > 0) || !lengths.length) {
+  const safeAvailW = availW - (cornerClearancePx > 0 ? cornerClearancePx : 0);
+  if (!(safeAvailW > 0) || !lengths.length) {
     // DOM آزمون (بدون چیدمان واقعی): طرح خنثی، فقط برای ساختار درست ردیف‌ها
     return makeGoalSlotPlan(rows, spacing, twoRows ? 20 : 32, twoRows);
   }
 
-  const fit = Math.min(...rows.map(row => goalRowSlotWidth(lengths, row, availW, spacing)));
+  const fit = Math.min(...rows.map(row => goalRowSlotWidth(lengths, row, safeAvailW, spacing)));
   const preferred = makeGoalSlotPlan(rows, spacing, Math.min(GOAL_SLOT_MAX_PX, Math.max(8, fit)), twoRows);
 
   if (!(stageW > 0) || !(stageBudget > 0) || !(boardRows > 0) || !(boardCols > 0)) return preferred;
@@ -516,7 +527,19 @@ function applyGoalSlotLayout() {
   // مجموع «ارتفاع صحنه + ارتفاع کارت» با تغییر ارتفاع کارت ثابت است (صحنه flex:1)
   const stageBudget = stageW > 0 && stageH > 0 && cardH > 0 ? stageH + cardH : 0;
 
-  const plan = planGoalSlotLayout(words.map(word => word.length), availW, stageW, stageBudget, chromeH, rows, cols);
+  // padding-inline واقعی سینی (همان ناحیه‌ی امن نیلوفرهای گوشه در CSS) از
+  // پهنای سینی کم می‌شود؛ در DOM ساختگی آزمون که getComputedStyle نیست،
+  // برنامه‌ریز با همان پهنای خامِ پیشین کار می‌کند (رفتار کهنه بی‌تغییر).
+  let cornerClearancePx = 0;
+  try {
+    if (typeof getComputedStyle === 'function') {
+      const slotsStyle = getComputedStyle(goalSlotsEl);
+      cornerClearancePx = (parseFloat(slotsStyle.paddingLeft) || 0)
+        + (parseFloat(slotsStyle.paddingRight) || 0);
+    }
+  } catch (err) { cornerClearancePx = 0; }
+
+  const plan = planGoalSlotLayout(words.map(word => word.length), availW, stageW, stageBudget, chromeH, rows, cols, cornerClearancePx);
 
   const style = goalSlotsEl.style;
   if (style && typeof style.setProperty === 'function') {

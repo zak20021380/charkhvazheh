@@ -1486,18 +1486,22 @@ canvas#boardCanvas.canvas-shuffle-pop {
 #game-screen .obj-clasp--tr { top: -5.5px; right: -5.5px; transform: scaleX(-1); }
 #game-screen .obj-clasp--bl { bottom: -5.5px; left: -5.5px; transform: scaleY(-1); }
 #game-screen .obj-clasp--br { bottom: -5.5px; right: -5.5px; transform: scale(-1, -1); }
-/* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی */
+/* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی: کوچک و چسبیده به گوشه
+   (از ۳۴×۲۶ در ۵px/۳px به ۲۸×۲۱ در ۳px/۲px) تا جعبه‌ی اشغال‌شده‌شان از لبه‌ی
+   padding فقط ۳۱px افقی و ۲۳px عمودی باشد؛ هنر SVG کامل و بدون برش می‌ماند
+   (نسبت دقیق ۴:۳ همان viewBox). ناحیه‌ی امن سینیِ کمپین در بلوک
+   :not(.daily-mode) پایینِ همین فایل (padding-inline: ۲۷px) ساخته شده است. */
 #game-screen .obj-corner {
   position: absolute;
-  bottom: 3px;
+  bottom: 2px;
   z-index: 0;
-  width: 34px;
-  height: 26px;
+  width: 28px;
+  height: 21px;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(7, 16, 41, .5));
 }
-#game-screen .obj-corner--l { left: 5px; transform: scaleX(-1); }
-#game-screen .obj-corner--r { right: 5px; }
+#game-screen .obj-corner--l { left: 3px; transform: scaleX(-1); }
+#game-screen .obj-corner--r { right: 3px; }
 #game-screen .obj-topline,
 #game-screen .obj-slots { position: relative; z-index: 1; }
 #game-screen .obj-topline {
@@ -2428,6 +2432,16 @@ canvas#boardCanvas.canvas-shuffle-pop {
   justify-content: center;
   align-items: center;
   gap: var(--slot-row-gap, 0px);
+  /* ناحیه‌ی امن گوشه‌های نیلوفر: هر نیلوفرِ پایینی از لبه‌ی padding کارت
+     ۳+۲۸=۳۱px به داخل می‌آید؛ padding-inline‌ سینی (۲۷px) + کمینه‌ی
+     padding-inline کارت (۱۰px در رسانه‌های کوتاه/باریک) یعنی لبه‌ی هر پیل
+     حداقل ۳۷px از همان لبه فاصله دارد ⇒ دست‌کم ۶px هوای خالی (۵٫۵px پس از
+     گردکردن زیرپیکسلی) تا جعبه‌ی کامل نیلوفر، در هر پهنا و هر دو چیدمان
+     یک/دو ردیفه. js/ui-input.js همین padding واقعی را از پهنای قابل‌استفاده
+     در planGoalSlotLayout کم می‌کند تا مقیاس‌زن سینی هرگز پیل بیرونی را روی
+     نیلوفرها نراند. روزانه (daily-mode) این قاعده را ندارد: نیلوفر آنجا
+     display:none است و کیپد گاوصندوق باید پیکسل‌به‌پیکسل دست‌نخورده بماند. */
+  padding-inline: 27px;
 }
 #game-screen:not(.daily-mode) .obj-slots .obj-row {
   display: flex;
