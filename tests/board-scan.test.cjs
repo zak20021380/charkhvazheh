@@ -1051,6 +1051,80 @@ test('hasProductiveTargetMove counts only target words, within the slide budget'
   assert.deepEqual(res, { one: true, bonusOnly: false, asTarget: true, twoWithOne: false, twoWithTwo: true });
 });
 
+for (const [name, start, end] of [['early', 2, 25], ['middle', 26, 60], ['late', 61, 100], ['Endless', 101, 110]]) {
+  test(`${name}: strict L-1 contiguous horizontal campaign silhouettes on distinct rows`, () => {
+    const g = game();
+    for (let level = start; level <= end; level++) for (const seed of [0, 1, 7, 24]) {
+      const result = g.json(`(() => {
+        lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+        const built = buildLevelBoard(${level}, ${seed});
+        return { built, audit: evaluateBoardReadability(built.cells, built.plantedTargets, 2),
+          matches: scanLetterMatrix(cellsToLetterMatrix(built.cells)).length };
+      })()`);
+      const { built, audit } = result;
+      assert.equal(result.matches, 0);
+      assert.equal(audit.adjacentDuplicatePairs, 0);
+      assert.equal(audit.oneSlideAtAGlanceCount, built.plantedTargets.length);
+      assert.ok(audit.atAGlanceCount >= (level <= 25 ? built.plantedTargets.length : 2));
+      const assign = (i, used) => i === audit.silhouettes.length || audit.silhouettes[i].fragments.some(f =>
+        !used.has(f.row) && assign(i + 1, new Set([...used, f.row])));
+      assert.ok(assign(0, new Set()), `L${level}/${seed}: distinct rows`);
+      for (const s of audit.silhouettes) for (const f of s.fragments) {
+        assert.equal(f.core.length, s.word.length - 1);
+        assert.ok(f.core === s.word.slice(0, -1) || f.core === s.word.slice(1));
+        assert.equal(built.cells[f.row].map(c => c.letter).reverse().join('').slice(f.start, f.start + f.core.length), f.core);
+      }
+    }
+  });
+}
+
+test('L-1 silhouettes reject gapped and reversed cores and accept a legal cyclic-row anchor', () => {
+  const g = game();
+  for (const row of [['د', 'ی', 'ژ', 'ر', 'ا'], ['ا', 'ر', 'ی', 'د', 'ژ']]) {
+    g.sandbox.testMatrix = [row, ['ژ', 'ژ', 'ژ', 'ژ', 'ژ']];
+    assert.equal(g.run(`evaluateBoardReadability(testMatrix.map(row => row.map(letter => ({letter}))), ['دریا'], 1).atAGlanceCount`), 0);
+  }
+  const cyclic = g.json(`evaluateBoardReadability([['ی','ر','د','ا']].map(row => row.map(letter => ({letter}))), ['دریا'], 1)`);
+  assert.equal(cyclic.oneSlideAtAGlanceCount, 1);
+});
+
+test('tutorial and 120 Daily dates remain byte-equivalent to HEAD behavior', () => {
+  const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
+  const root = path.resolve(__dirname, '..');
+  let originalScript = script;
+  for (const file of ['js/state.js', 'js/board-engine.js']) {
+    originalScript = originalScript.replace(fs.readFileSync(path.join(root, file), 'utf8'),
+      execFileSync('git', ['show', 'HEAD:' + file], { cwd: root, encoding: 'utf8', maxBuffer: 8e6 }));
+  }
+  // Both contexts have no browser/audio APIs; current game helper exposes its realm.
+  const current = game(), original = game();
+  const fresh = vm.createContext({ ...original.sandbox });
+  vm.runInContext(words, fresh); vm.runInContext(originalScript, fresh);
+  const baseline = code => JSON.parse(JSON.stringify(vm.runInContext(code, fresh)));
+  assert.deepEqual(current.json('buildLevelBoard(1, 0)'), baseline('buildLevelBoard(1, 0)'));
+  const dailyCode = `(() => {
+    const out = [];
+    for (let i = 0; i < 120; i++) {
+      const date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+      out.push({ date, targets: goldenTargetWordsFor(date), puzzle: goldenBuildPuzzle(date, goldenTargetWordsFor(date)) });
+    }
+    return out;
+  })()`;
+  assert.deepEqual(current.json(dailyCode), baseline(dailyCode));
+  for (const file of ['js/audio.js', 'index.html', 'words.js', ...fs.readdirSync(path.join(root, 'css')).map(f => 'css/' + f)]) {
+    if (!fs.statSync(path.join(root, file)).isFile()) continue;
+    // Respect Git's checkout line-ending conversion; compare canonical blob hashes.
+    const actual = execFileSync('git', ['hash-object', '--path=' + file, file], { cwd: root, encoding: 'utf8' }).trim();
+    const expected = execFileSync('git', ['rev-parse', 'HEAD:' + file], { cwd: root, encoding: 'utf8' }).trim();
+    assert.equal(actual, expected, file);
+  }
+});
+
+function legacyReadability(result) {
+  const { halfReadyCount, nearReadyCount, oneSlideFullClear, intactFragmentRatio, halfReadyWords, nearReadyWords } = result;
+  return { halfReadyCount, nearReadyCount, oneSlideFullClear, intactFragmentRatio, halfReadyWords, nearReadyWords };
+}
+
 test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit planted prefix', () => {
   const g = game();
   const result = g.json(`(() => {
@@ -1075,7 +1149,7 @@ test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit p
         queue: Array.from(queue), planted: Array.from(planted) };
     } finally { Math.random = random; createRng = rng; }
   })()`);
-  assert.deepEqual(result.first, {
+  assert.deepEqual(legacyReadability(result.first), {
     halfReadyCount: 1, nearReadyCount: 1, oneSlideFullClear: true,
     intactFragmentRatio: 2 / 3, halfReadyWords: ['کوه'], nearReadyWords: ['کوه']
   });
@@ -1084,7 +1158,7 @@ test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit p
   assert.deepEqual(result.wholeQueue.halfReadyWords, ['کوه']);
   assert.deepEqual(result.wholeQueue.nearReadyWords, ['کوه']);
   assert.equal(result.wholeQueue.intactFragmentRatio, 1 / 3, 'deferred words are not silently included in the prefix denominator');
-  assert.deepEqual(result.empty, {
+  assert.deepEqual(legacyReadability(result.empty), {
     halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
     intactFragmentRatio: 0, halfReadyWords: [], nearReadyWords: []
   });
@@ -1121,7 +1195,7 @@ test('evaluateBoardReadability full clear requires one shared slide, not separat
   const result = g.json(`evaluateBoardReadability(
     [['م', 'ه', 'ا'], ['و', 'ک', 'ه']].map(row => row.map(letter => ({ letter }))),
     ['ماه', 'کوه'], 1)`);
-  assert.deepEqual(result, {
+  assert.deepEqual(legacyReadability(result), {
     halfReadyCount: 2, nearReadyCount: 2, oneSlideFullClear: false,
     intactFragmentRatio: 2 / 3, halfReadyWords: ['ماه', 'کوه'], nearReadyWords: ['ماه', 'کوه']
   });
@@ -1146,11 +1220,11 @@ test('evaluateBoardReadability distinguishes one-slide half readiness from two-s
   assert.deepEqual(result.initialMatches, []);
   assert.deepEqual(result.firstMatches, [], 'the first slide is quiet');
   assert.ok(result.finalMatches.includes('کتاب'), 'the second slide completes the planted target');
-  assert.deepEqual(result.one, {
+  assert.deepEqual(legacyReadability(result.one), {
     halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
     intactFragmentRatio: 3 / 4, halfReadyWords: [], nearReadyWords: []
   });
-  assert.deepEqual(result.two, {
+  assert.deepEqual(legacyReadability(result.two), {
     halfReadyCount: 0, nearReadyCount: 1, oneSlideFullClear: false,
     intactFragmentRatio: 3 / 4, halfReadyWords: [], nearReadyWords: ['کتاب']
   });
@@ -1187,7 +1261,7 @@ test('evaluateBoardReadability rejects two-slide paths whose first slide forms a
     finally { scanLetterMatrix = scan; }
   })()`);
   assert.equal(result.clean.nearReadyCount, 1, 'the unmodified scanner finds a quiet two-slide path');
-  assert.deepEqual(result.blocked, {
+  assert.deepEqual(legacyReadability(result.blocked), {
     halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
     intactFragmentRatio: 3 / 4, halfReadyWords: [], nearReadyWords: []
   }, 'a bonus-forming intermediate board cannot be searched as though nothing shattered');
@@ -1353,12 +1427,11 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     assert.deepEqual(result.targetLengths, result.plan.lengths, `L${level} target lengths match plan`);
     assert.deepEqual(result.preformed, [], `L${level} has zero pre-formed target words`);
     assert.deepEqual(result.capBad, [], `L${level} respects the letter repeat cap`);
-    assert.ok(result.moves >= result.plan.minShifts && result.moves <= result.plan.maxShifts,
-      `L${level}/${nonce} applies only the planned shift budget`);
+    assert.equal(result.moves, 1, `L${level}/${nonce}: targeted endpoint shift replaces blind depth budget`);
     assert.equal(result.allMatches, 0, `L${level}/${nonce} has zero dictionary matches`);
     assert.equal(result.productive, true, `L${level}/${nonce} has a target-word move on turn 1`);
-    assert.equal(result.recordedAttempt, true, `L${level}/${nonce} retains an exact applied attempt`);
-    assert.equal(result.attemptBudgets, true, `L${level}/${nonce} never exceeds the budget on retries`);
+    assert.equal(result.recordedAttempt, false, `L${level}/${nonce}: campaign bypasses blind scramble sampling`);
+    assert.equal(result.attemptBudgets, true, `L${level}/${nonce}: no blind attempts are made`);
     assert.equal(result.legalMoves, true, `L${level}/${nonce} records legal shifts`);
     assert.equal(result.replayOk, true, `L${level}/${nonce} replays the exact recorded shifts`);
     if (level <= 32) assert.equal(result.unitMoves, true, `L${level}/${nonce} only unit slides`);
@@ -1871,7 +1944,7 @@ test('2-line hint plan shows step prefixes, suppresses intermediate bonus, advan
   assert.equal(g.run('state.inputLocked'), false);
 });
 
-test('Level 80 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move target plan and completes the promised target on step 2', () => {
+test('Level 80 explicit two-axis sandbox: Hint preserves its real 2-move target plan', () => {
   const g = game();
   g.run(`
     buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
@@ -1879,7 +1952,7 @@ test('Level 80 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move ta
     sound.enabled = false;
     let hintNonce = 0;
     for (; hintNonce < 240; hintNonce++) {
-      loadLevel(80, hintNonce);
+      loadLevel(80, hintNonce, { rows: 4, cols: 4, lengths: [4, 4, 4, 4], minShifts: 2, maxShifts: 3 });
       const candidate = findBestHintMove();
       if (candidate && candidate.plan.length === 2 && candidate.solvedCount === 1) break;
     }
@@ -1889,7 +1962,7 @@ test('Level 80 (4×4, 2–3 shift ROW+COL scramble): Hint finds a real 2-move ta
     window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
   `);
 
-  const boardInfo = g.json('({ targets: state.targetWords, level: state.level, moves: buildLevelBoard(80, 0).moves })');
+  const boardInfo = g.json('({ targets: state.targetWords, level: state.level, moves: buildLevelBoard(80, 0, { rows: 4, cols: 4, lengths: [4, 4, 4, 4], minShifts: 2, maxShifts: 3 }).moves })');
   assert.equal(boardInfo.level, 80);
   assert.ok(boardInfo.moves.some(m => m.axis === 'ROW') && boardInfo.moves.some(m => m.axis === 'COL'),
     'Level 80 board is scrambled with alternating ROW and COL shifts');
@@ -3755,6 +3828,27 @@ test('enforceQuietRefillBoard only adjusts newSlots and never mutates surviving 
   assert.equal(res.quiet, true, 'the board becomes quiet');
   assert.equal(res.survivorOnlyUntouched, true, 'a survivor-only match is never fixed by mutating survivors');
   assert.equal(res.survivorOnlyMatchRemains, true, 'the survivor-only match is left for the honest auto-reshuffle');
+});
+
+test('deferred refill prefers an L-1 horizontal silhouette when a fresh row permits it', () => {
+  const g = game();
+  const result = g.json(`(() => {
+    state.level = 48; state.targetWords = ['کتاب']; state.foundTargets = new Set();
+    const base = emptyCellMatrix(3, 4);
+    for (let r = 1; r < 3; r++) for (let c = 0; c < 4; c++) base[r][c] = { letter: 'ژ', isTarget: false };
+    const before = JSON.stringify(base);
+    const slots = Array.from({length: 4}, (_, c) => ({r: 0, c}));
+    const planned = planNewSlotsRefill(base, slots, { enforceCap: false });
+    return { planned: !!planned, baseUnchanged: before === JSON.stringify(base),
+      survivors: planned && planned.slice(1).every((row, i) => JSON.stringify(row) === JSON.stringify(base[i + 1])),
+      audit: planned && evaluateBoardReadability(planned, ['کتاب'], 2),
+      matches: planned && scanLetterMatrix(cellsToLetterMatrix(planned)).length };
+  })()`);
+  assert.equal(result.planned, true);
+  assert.equal(result.baseUnchanged, true);
+  assert.equal(result.survivors, true);
+  assert.equal(result.matches, 0);
+  assert.equal(result.audit.atAGlanceCount, 1);
 });
 
 test('an impossible survivor state triggers the honest free auto-reshuffle instead of silent mutation', () => {

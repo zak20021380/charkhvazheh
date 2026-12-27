@@ -1336,9 +1336,26 @@ function evaluateBoardReadability(cells, plantedTargets, maxSlides = 2) {
       }
     }
   }
-  const halfReadyWords = targets.filter((word, i) => fragments[i] >= word.length - 1 && oneSlide.has(word));
-  const nearReadyWords = targets.filter((word, i) => fragments[i] >= word.length - 1 && withinTwo.has(word));
+  // Only an exact prefix or suffix counts; an internal/gapped fragment cannot.
+  const silhouettes = targets.map(word => lines.flatMap((line, row) => {
+    const result = [];
+    for (const core of [word.slice(0, -1), word.slice(1)]) {
+      for (let start = 0; start + core.length <= cols; start++) {
+        if (line.slice(start, start + core.length) === core) result.push({ row, start, core });
+      }
+    }
+    return result;
+  }));
+  const halfReadyWords = targets.filter((word, i) => silhouettes[i].length && oneSlide.has(word));
+  const nearReadyWords = targets.filter((word, i) => silhouettes[i].length && withinTwo.has(word));
+  let adjacentDuplicatePairs = 0;
+  base.forEach(row => row.forEach((letter, c) => {
+    if (letter && c > 0 && letter === row[c - 1]) adjacentDuplicatePairs++;
+  }));
   return {
+    atAGlanceCount: nearReadyWords.length, atAGlanceWords: nearReadyWords.slice(),
+    oneSlideAtAGlanceCount: halfReadyWords.length, adjacentDuplicatePairs,
+    silhouettes: targets.map((word, i) => ({ word, fragments: silhouettes[i] })),
     halfReadyCount: halfReadyWords.length, nearReadyCount: nearReadyWords.length,
     halfReadyWords, nearReadyWords, oneSlideFullClear,
     intactFragmentRatio: targets.length ? fragments.reduce((sum, length, i) => sum + length / targets[i].length, 0) / targets.length : 0
@@ -1432,6 +1449,69 @@ function spawnBoardScore(cells, N, targetSet) {
   };
 }
 
+// Campaign construction: shift a shared endpoint column, never the readable core.
+// Fill only afterwards so filler cannot scatter the planted silhouettes.
+function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude) {
+  const { rows, cols, gridSize } = plan;
+  for (let attempt = 0; attempt < 512; attempt++) {
+    const rng = createRng(`${levelSeed(levelNum, nonce)}:glance:${attempt}`);
+    const targets = pickTargetWords(plan.lengths, rng, exclude, levelNum);
+    if (new Set(targets).size !== targets.length) continue;
+    const plantedTargets = targets.slice(0, rows);
+    const first = rng.int(2) === 0;
+    // Align either the first or last letter on one shared edge column.
+    const column = first ? cols - 1 : 0;
+    const cells = emptyCellMatrix(rows, cols);
+    const rowOrder = shuffleInPlace(Array.from({ length: rows }, (_, i) => i), rng);
+    plantedTargets.forEach((word, i) => {
+      const start = first ? cols - word.length : 0;
+      wordPositions('ROW', rowOrder[i], start, word.length).forEach((pos, k) => {
+        cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
+      });
+    });
+    const steps = rng.int(2) ? 1 : rows - 1;
+    shiftCells(cells, 'COL', column, steps);
+    // Reject only incompatible target selections, not blindly scrambled soup.
+    if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) continue;
+    const counts = {};
+    cells.forEach(row => row.forEach(cell => {
+      if (cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1;
+    }));
+    const needs = targetWordLetterNeeds(targets);
+    const goalLetters = new Set(targets.join(''));
+    const pool = CLEAN_FILLER_POOL.concat(RARE_FILLER_LETTERS.filter(ch => goalLetters.has(ch)));
+    let filled = true;
+    for (let r = 0; r < rows && filled; r++) for (let c = 0; c < cols; c++) {
+      if (cells[r][c].letter) continue;
+      const choices = shuffleInPlace(pool.slice(), rng).filter(ch =>
+        (counts[ch] || 0) < (rows * cols >= LETTER_CAP_MIN_CELLS ? letterRepeatCap(ch, needs) : 2) &&
+        !(c > 0 && cells[r][c - 1].letter === ch) &&
+        !(c + 1 < cols && cells[r][c + 1].letter === ch));
+      let chosen = '';
+      for (const ch of choices) {
+        cells[r][c] = { letter: ch, isTarget: false };
+        if (!refillCellCreatesMatch(cells, r, c)) { chosen = ch; break; }
+      }
+      if (!chosen) { filled = false; break; }
+      counts[chosen] = (counts[chosen] || 0) + 1;
+    }
+    if (!filled) continue;
+    const readability = evaluateBoardReadability(cells, plantedTargets, 1);
+    // All planted targets are stronger than the two-anchor late-tier minimum.
+    if (readability.oneSlideAtAGlanceCount !== plantedTargets.length) continue;
+    // Prefer zero doubles, including unrelated target endpoints beside a core.
+    let ugly = false;
+    cells.forEach(row => row.forEach((cell, c) => {
+      if (c && cell.letter === row[c - 1].letter) ugly = true;
+    }));
+    if (ugly) continue;
+    return { cells, targets, plantedTargets,
+      plantedOrientations: plantedTargets.map(word => ({ word, axis: 'ROW' })),
+      gridSize, rows, cols, moves: [{ axis: 'COL', index: column, steps }] };
+  }
+  throw new Error(`No quiet contiguous campaign board for level ${levelNum}`);
+}
+
 function buildLevelBoard(levelNum, nonce, options) {
   const opts = options || {};
   const basePlan = getLevelPlan(levelNum);
@@ -1484,6 +1564,14 @@ function buildLevelBoard(levelNum, nonce, options) {
     ? adjacentExclude.concat(cooldown)
     : adjacentExclude;
 
+  if (levelNum >= 2 && usesBasePlan && nRows === basePlan.rows && nCols === basePlan.cols && basePlan.gridSize != null) {
+    const built = buildGlanceCampaignBoard(levelNum, nonce, basePlan, cooldownExclude);
+    lastBuiltLevelNum = levelNum;
+    lastBuiltTargetWords = built.targets.slice();
+    return built;
+  }
+
+  // Explicit custom layouts retain their caller-supplied scramble budget.
   let cells = null;
   let targets = [];
   let plantedOrientations = [];

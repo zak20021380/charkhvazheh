@@ -1872,7 +1872,7 @@ function planNewSlotsRefill(baseCells, newSlots, options) {
   });
   const budget = { fills: 0, maxFills: Math.max(20, opts.maxFills || 80) };
 
-  const tryCandidate = (word, moveList) => {
+  const tryCandidate = (word, moveList, preferCore) => {
     if (budget.fills >= budget.maxFills) return null;
     const srcMap = new Array(nRows * nCols);
     for (let r = 0; r < nRows; r++) {
@@ -1895,6 +1895,18 @@ function planNewSlotsRefill(baseCells, newSlots, options) {
     for (let p = 0; p < placements.length; p++) {
       if (budget.fills >= budget.maxFills) return null;
       const positions = placements[p].positions;
+      if (preferCore) {
+        // Only a non-wrapping RTL prefix/suffix counts, never a gapped fragment.
+        const sources = positions.map(pos => srcMap[pos.r * nCols + pos.c]);
+        const contiguousCore = start => {
+          for (let k = start + 1; k < start + word.length - 1; k++) {
+            if (Math.floor(sources[k] / nCols) !== Math.floor(sources[k - 1] / nCols) ||
+                sources[k] % nCols !== sources[k - 1] % nCols - 1) return false;
+          }
+          return true;
+        };
+        if (!contiguousCore(0) && !contiguousCore(1)) continue;
+      }
       const req = new Map();
       let ok = true;
       for (let k = 0; k < word.length; k++) {
@@ -1955,18 +1967,25 @@ function planNewSlotsRefill(baseCells, newSlots, options) {
     return null;
   };
 
-  for (let w = 0; w < words.length; w++) {
-    for (let m = 0; m < moves.length; m++) {
-      const result = tryCandidate(words[w], [moves[m]]);
-      if (result) return result;
-    }
-  }
-  for (let w = 0; w < words.length; w++) {
-    for (let i = 0; i < moves.length; i++) {
-      for (let j = 0; j < moves.length; j++) {
-        if (moves[i].axis === moves[j].axis && moves[i].index === moves[j].index) continue;
-        const result = tryCandidate(words[w], [moves[i], moves[j]]);
+  const preferCore = !daily && state.level > 1;
+  const fallbackNodes = globalBudget.nodes;
+  for (let pass = preferCore ? 0 : 1; pass < 2; pass++) {
+    // Keep the original solvability budget available if a visible core cannot fit.
+    budget.fills = 0;
+    globalBudget.nodes = fallbackNodes;
+    for (let w = 0; w < words.length; w++) {
+      for (let m = 0; m < moves.length; m++) {
+        const result = tryCandidate(words[w], [moves[m]], pass === 0);
         if (result) return result;
+      }
+    }
+    for (let w = 0; w < words.length; w++) {
+      for (let i = 0; i < moves.length; i++) {
+        for (let j = 0; j < moves.length; j++) {
+          if (moves[i].axis === moves[j].axis && moves[i].index === moves[j].index) continue;
+          const result = tryCandidate(words[w], [moves[i], moves[j]], pass === 0);
+          if (result) return result;
+        }
       }
     }
   }
