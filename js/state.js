@@ -1314,24 +1314,48 @@ function evaluateBoardReadability(cells, plantedTargets, maxSlides = 2) {
   };
   const oneSlide = new Set(), withinTwo = new Set(), quiet = [];
   let oneSlideFullClear = false;
+  let maxTargetsPerSingleSlide = 0;
   const matches = scanLetterMatrix(base).length;
   if (matches === 0) {
     for (const move of moves) {
       const next = slide(base, move);
       const hits = scanLetterMatrix(next);
       const found = new Set(hits.map(hit => hit.word));
-      targets.forEach(word => { if (found.has(word)) oneSlide.add(word); });
+      let solvedCount = 0;
+      targets.forEach(word => {
+        if (found.has(word)) {
+          solvedCount++;
+          oneSlide.add(word);
+        }
+      });
+      if (solvedCount > maxTargetsPerSingleSlide) maxTargetsPerSingleSlide = solvedCount;
       if (targets.length && targets.every(word => found.has(word))) oneSlideFullClear = true;
       if (!hits.length) quiet.push(next);
     }
     oneSlide.forEach(word => withinTwo.add(word));
     const unresolved = targets.filter((word, i) => fragments[i] >= word.length - 1 && !oneSlide.has(word));
-    if (maxSlides > 1 && unresolved.length) {
+    if (maxSlides > 1 && unresolved.length && quiet.length) {
+      // Direct substring lookup per unresolved target on row (RTL) / column (top-down)
+      // lines is equivalent to a scanLetterMatrix hit for that specific word, and
+      // avoids allocating match objects across thousands of second-slide probes.
+      // Quiet first moves above still come exclusively from scanLetterMatrix.
+      const hasUnresolved = matrix => {
+        const pending = unresolved.filter(word => !withinTwo.has(word));
+        if (!pending.length) return true;
+        const rowsText = matrix.map(row => row.slice().reverse().join(''));
+        for (let c = 0; c < cols; c++) {
+          let colText = '';
+          for (let r = 0; r < rows; r++) colText += matrix[r][c];
+          rowsText.push(colText);
+        }
+        for (const word of pending) {
+          if (rowsText.some(line => line.includes(word))) withinTwo.add(word);
+        }
+        return unresolved.every(word => withinTwo.has(word));
+      };
       search: for (const matrix of quiet) {
         for (const move of moves) {
-          const found = new Set(scanLetterMatrix(slide(matrix, move)).map(hit => hit.word));
-          unresolved.forEach(word => { if (found.has(word)) withinTwo.add(word); });
-          if (unresolved.every(word => withinTwo.has(word))) break search;
+          if (hasUnresolved(slide(matrix, move))) break search;
         }
       }
     }
@@ -1358,6 +1382,7 @@ function evaluateBoardReadability(cells, plantedTargets, maxSlides = 2) {
     silhouettes: targets.map((word, i) => ({ word, fragments: silhouettes[i] })),
     halfReadyCount: halfReadyWords.length, nearReadyCount: nearReadyWords.length,
     halfReadyWords, nearReadyWords, oneSlideFullClear,
+    maxTargetsPerSingleSlide, initialMatches: matches,
     intactFragmentRatio: targets.length ? fragments.reduce((sum, length, i) => sum + length / targets[i].length, 0) / targets.length : 0
   };
 }
@@ -1449,67 +1474,444 @@ function spawnBoardScore(cells, N, targetSet) {
   };
 }
 
-// Campaign construction: shift a shared endpoint column, never the readable core.
-// Fill only afterwards so filler cannot scatter the planted silhouettes.
+function normShiftSteps(steps, span) {
+  return ((steps % span) + span) % span;
+}
+
+// Distinct-row assignment for L-1 silhouettes (pure backtracking on <=5 targets).
+function glanceHasDistinctCoreRows(silhouettes) {
+  const assign = (i, used) => i === silhouettes.length || silhouettes[i].fragments.some(f =>
+    !used.has(f.row) && assign(i + 1, new Set([...used, f.row])));
+  return assign(0, new Set());
+}
+
+// Candidate audit for the diversified L-1 campaign generator. Checks ground-truth
+// scanLetterMatrix single slides on every line and every offset, exact L-1 cores on
+// distinct rows, zero multi-target single slides, tier 1-/2-slide budgets, and quiet
+// two-slide paths (so every planted target stays readable and completable).
+function evaluateGlanceCandidate(cells, plantedTargets, allTargets, tier, unitOnly, unitSolveNeeded) {
+  const rows = cells.length, cols = cells[0].length;
+  const base = cellsToLetterMatrix(cells);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 1; c < cols; c++) {
+      if (base[r][c] && base[r][c] === base[r][c - 1]) return null;
+    }
+  }
+
+  const lines = base.map(row => row.slice().reverse().join(''));
+  const silhouettes = plantedTargets.map(word => {
+    const fragments = [];
+    for (let row = 0; row < rows; row++) {
+      for (const core of [word.slice(0, -1), word.slice(1)]) {
+        for (let start = 0; start + core.length <= cols; start++) {
+          if (lines[row].slice(start, start + core.length) === core) fragments.push({ row, start, core });
+        }
+      }
+    }
+    return { word, fragments };
+  });
+  for (const s of silhouettes) if (!s.fragments.length) return null;
+  if (!glanceHasDistinctCoreRows(silhouettes)) return null;
+
+  const moves = [];
+  for (let index = 0; index < rows; index++) {
+    for (let steps = 1; steps < cols; steps++) moves.push({ axis: 'ROW', index, steps });
+  }
+  for (let index = 0; index < cols; index++) {
+    for (let steps = 1; steps < rows; steps++) moves.push({ axis: 'COL', index, steps });
+  }
+
+  const plantedSet = new Set(plantedTargets);
+  const allSet = new Set(allTargets && allTargets.length ? allTargets : plantedTargets);
+  const oneSlideMoves = new Map(plantedTargets.map(word => [word, []]));
+  const quietMoves = [];
+  let maxTargetsPerSingleSlide = 0;
+  let unitSolveCount = 0;
+
+  for (const move of moves) {
+    const next = base.map(row => row.slice());
+    if (move.axis === 'ROW') {
+      for (let c = 0; c < cols; c++) next[move.index][(c + move.steps) % cols] = base[move.index][c];
+    } else {
+      for (let r = 0; r < rows; r++) next[(r + move.steps) % rows][move.index] = base[r][move.index];
+    }
+    const hits = scanLetterMatrix(next);
+    if (hits.length) {
+      const found = new Set(hits.map(hit => hit.word));
+      let solvedPlanted = 0, solvedAll = 0;
+      for (const word of plantedTargets) if (found.has(word)) solvedPlanted++;
+      for (const word of allSet) if (found.has(word)) solvedAll++;
+      if (solvedPlanted > maxTargetsPerSingleSlide) maxTargetsPerSingleSlide = solvedPlanted;
+      // Hard anti-multi-solve invariant: no single slide completes >1 target word.
+      if (solvedPlanted > 1 || solvedAll > 1) return null;
+      const span = move.axis === 'ROW' ? cols : rows;
+      const isUnit = move.steps === 1 || move.steps === span - 1;
+      for (const word of found) {
+        if (plantedSet.has(word)) {
+          oneSlideMoves.get(word).push(move);
+          if (isUnit) unitSolveCount++;
+        }
+      }
+    } else {
+      quietMoves.push({ move, next });
+    }
+  }
+  if (maxTargetsPerSingleSlide !== 1) return null;
+  if (unitSolveNeeded && unitSolveCount === 0) return null;
+
+  let oneCount = 0;
+  for (const word of plantedTargets) if (oneSlideMoves.get(word).length) oneCount++;
+  const twoCount = plantedTargets.length - oneCount;
+  if (tier === 'early' && twoCount !== 0) return null;
+  if (tier === 'mid' && oneCount < 2) return null;
+  if (tier === 'late' && !(oneCount >= 2 && twoCount >= 1)) return null;
+
+  // Every non-one-slide target must complete within 2 slides after a quiet first slide.
+  if (twoCount) {
+    const remaining = new Set(plantedTargets.filter(word => !oneSlideMoves.get(word).length));
+    outer: for (const q of quietMoves) {
+      for (const m2 of moves) {
+        const next = q.next.map(row => row.slice());
+        if (m2.axis === 'ROW') {
+          for (let c = 0; c < cols; c++) next[m2.index][(c + m2.steps) % cols] = q.next[m2.index][c];
+        } else {
+          for (let r = 0; r < rows; r++) next[(r + m2.steps) % rows][m2.index] = q.next[r][m2.index];
+        }
+        for (const word of Array.from(remaining)) {
+          if (letterMatrixHasWord(next, word)) remaining.delete(word);
+        }
+        if (!remaining.size) break outer;
+      }
+    }
+    if (remaining.size) return null;
+  }
+
+  return { oneCount, twoCount, maxTargetsPerSingleSlide, silhouettes };
+}
+
+// Pure helper for audits/tests/hints: exact slide sequences that complete `word`
+// (up to `limit` distinct paths). A second slide is only used after a fully quiet
+// first slide (zero dictionary matches), matching real shatter rules.
+function findTargetSlidePaths(cells, word, maxSlides = 2, limit = 12) {
+  const base = cellsToLetterMatrix(cells);
+  const rows = base.length, cols = rows ? base[0].length : 0;
+  const moves = [];
+  for (let index = 0; index < rows; index++) {
+    for (let steps = 1; steps < cols; steps++) moves.push({ axis: 'ROW', index, steps });
+  }
+  for (let index = 0; index < cols; index++) {
+    for (let steps = 1; steps < rows; steps++) moves.push({ axis: 'COL', index, steps });
+  }
+  const applyMove = (matrix, move) => {
+    const next = matrix.map(row => row.slice());
+    if (move.axis === 'ROW') {
+      for (let c = 0; c < cols; c++) next[move.index][(c + move.steps) % cols] = matrix[move.index][c];
+    } else {
+      for (let r = 0; r < rows; r++) next[(r + move.steps) % rows][move.index] = matrix[r][move.index];
+    }
+    return next;
+  };
+  const solves = matrix => letterMatrixHasWord(matrix, word);
+
+  const paths = [];
+  const quiet = [];
+  for (const move of moves) {
+    const next = applyMove(base, move);
+    if (solves(next)) {
+      paths.push([{ ...move }]);
+      if (paths.length >= limit) return paths;
+    } else if (scanLetterMatrix(next).length === 0) {
+      quiet.push({ move, matrix: next });
+    }
+  }
+  if (maxSlides <= 1) return paths;
+
+  for (const q of quiet) {
+    for (const m2 of moves) {
+      const next = applyMove(q.matrix, m2);
+      if (solves(next)) {
+        paths.push([{ ...q.move }, { ...m2 }]);
+        if (paths.length >= limit) return paths;
+      }
+    }
+  }
+  return paths;
+}
+
+// Campaign construction with "Spot-at-a-Glance" L-1 readability and per-target moves.
+// Every planted target keeps an exact L-1 horizontal prefix/suffix core on its own row,
+// while its missing endpoint is displaced diversely:
+//   - COL_V: missing letter shifted vertically in its own endpoint column (1-slide COL solve)
+//   - ROW_H: horizontal cyclic row wrap (1-slide ROW solve)
+//   - TWO:   missing letter shifted by 1 row + 1 column (2-slide solve; L36+ progression tiers)
+// Filler is placed afterwards with strict anti-match, letter-cap and no-double rules so
+// cores never move. Hard invariant on 100% of boards: maxTargetsPerSingleSlide === 1.
 function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude) {
   const { rows, cols, gridSize } = plan;
-  for (let attempt = 0; attempt < 512; attempt++) {
+  const P = Math.min(plan.lengths.length, rows);
+  const unitOnly = levelNum <= UNIT_SHIFT_MAX_LEVEL || plan.maxShifts === 1;
+  const unitSolveNeeded = plan.maxShifts === 1;
+  const tier = levelNum <= 35 ? 'early' : levelNum <= 60 ? 'mid' : 'late';
+
+  for (let attempt = 0; attempt < 640; attempt++) {
     const rng = createRng(`${levelSeed(levelNum, nonce)}:glance:${attempt}`);
     const targets = pickTargetWords(plan.lengths, rng, exclude, levelNum);
-    if (new Set(targets).size !== targets.length) continue;
-    const plantedTargets = targets.slice(0, rows);
-    const first = rng.int(2) === 0;
-    // Align either the first or last letter on one shared edge column.
-    const column = first ? cols - 1 : 0;
-    const cells = emptyCellMatrix(rows, cols);
+    if (targets.length !== plan.lengths.length) continue;
+    const plantedTargets = targets.slice(0, P);
+    if (new Set(plantedTargets).size !== P) continue;
+
     const rowOrder = shuffleInPlace(Array.from({ length: rows }, (_, i) => i), rng);
-    plantedTargets.forEach((word, i) => {
-      const start = first ? cols - word.length : 0;
-      wordPositions('ROW', rowOrder[i], start, word.length).forEach((pos, k) => {
-        cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
-      });
-    });
-    const steps = rng.int(2) ? 1 : rows - 1;
-    shiftCells(cells, 'COL', column, steps);
-    // Reject only incompatible target selections, not blindly scrambled soup.
+    let twoWanted = 0;
+    if (tier === 'mid') twoWanted = P >= 3 && rng() < 0.35 ? 1 : 0;
+    else if (tier === 'late') twoWanted = P >= 4 ? (rng() < 0.5 ? 2 : 1) : 1;
+    const idxOrder = shuffleInPlace(Array.from({ length: P }, (_, i) => i), rng);
+    const wantTwo = new Set(idxOrder.slice(0, twoWanted));
+    const colFirst = rng() < 0.5;
+    const axisBag = shuffleInPlace(plantedTargets.map((w, i) => ((i % 2 === 0) === colFirst ? 'COL' : 'ROW')), rng);
+    const prefKinds = plantedTargets.map((w, i) => (wantTwo.has(i) ? 'TWO' : axisBag[i]));
+
+    const cells = emptyCellMatrix(rows, cols);
+    const occupied = Array.from({ length: rows }, () => Array(cols).fill(false));
+    const avoidLetter = Array.from({ length: rows }, () => Array.from({ length: cols }, () => new Set()));
+    const s1Constraints = [];
+    const opts = [];
+    const usedSolveKeys = new Set();
+    const usedStartCounts = {};
+    let planOk = true;
+
+    for (let i = 0; i < P; i++) {
+      const w = plantedTargets[i], L = w.length, r = rowOrder[i];
+      const candidates = [];
+      const starts = shuffleInPlace(Array.from({ length: cols - L + 1 }, (_, s) => s), rng);
+      const dCols = unitOnly ? Array.from(new Set([1, rows - 1]))
+        : shuffleInPlace(Array.from({ length: rows - 1 }, (_, d) => d + 1), rng);
+      const dRows = unitOnly ? Array.from(new Set([1, cols - 1]))
+        : shuffleInPlace(Array.from({ length: cols - 1 }, (_, d) => d + 1), rng);
+
+      // 1) Column-displaced missing endpoint (solved by a column slide on cHome).
+      for (const start of starts) {
+        const pos = wordPositions('ROW', r, start, L);
+        for (const mIdx of [0, L - 1]) {
+          const coreKs = [];
+          for (let k = 0; k < L; k++) if (k !== mIdx) coreKs.push(k);
+          const cHome = pos[mIdx].c;
+          for (const d of dCols) {
+            if (d < 1 || d >= rows) continue;
+            const solveSteps = normShiftSteps(-d, rows);
+            if (!solveSteps) continue;
+            candidates.push({
+              kind: 'COL_V', mIdx, coreKs, start,
+              corePlaced: coreKs.map(k => pos[k]),
+              mPos: { r: (r + d) % rows, c: cHome },
+              mLetter: w[mIdx],
+              solve: [{ axis: 'COL', index: cHome, steps: solveSteps }],
+              solveKey: `COL:${cHome}:${solveSteps}`,
+              pen: (prefKinds[i] === 'COL' ? 0 : 4) + rng() * 4
+            });
+          }
+        }
+      }
+
+      // 2) Horizontal cyclic row wrap (solved by a row slide on the core row).
+      for (const start of starts) {
+        const pos = wordPositions('ROW', r, start, L);
+        for (const mIdx of [0, L - 1]) {
+          const coreKs = [];
+          for (let k = 0; k < L; k++) if (k !== mIdx) coreKs.push(k);
+          const coreWord = mIdx === 0 ? w.slice(1) : w.slice(0, L - 1);
+          for (const d of dRows) {
+            if (d < 1 || d >= cols) continue;
+            const scr = pos.map(p => ({ r, c: (p.c + d) % cols }));
+            const phys = Array(cols).fill('');
+            for (let k = 0; k < L; k++) phys[scr[k].c] = w[k];
+            const line = phys.slice().reverse().join('');
+            if (!line.includes(coreWord) || line.includes(w)) continue;
+            const solveSteps = normShiftSteps(-d, cols);
+            if (!solveSteps) continue;
+            candidates.push({
+              kind: 'ROW_H', mIdx, coreKs, start,
+              corePlaced: coreKs.map(k => scr[k]),
+              mPos: scr[mIdx],
+              mLetter: w[mIdx],
+              solve: [{ axis: 'ROW', index: r, steps: solveSteps }],
+              solveKey: `ROW:${r}:${solveSteps}`,
+              pen: (prefKinds[i] === 'ROW' ? 0 : 4) + rng() * 4
+            });
+          }
+        }
+      }
+
+      // 3) Two-slide displacement: missing letter offset by 1 row + 1 column.
+      if (tier !== 'early') {
+        for (const start of starts) {
+          const pos = wordPositions('ROW', r, start, L);
+          for (const mIdx of [0, L - 1]) {
+            const coreKs = [];
+            for (let k = 0; k < L; k++) if (k !== mIdx) coreKs.push(k);
+            const homeC = pos[mIdx].c;
+            const k2s = unitOnly ? Array.from(new Set([1, rows - 1]))
+              : shuffleInPlace(Array.from(new Set([1, rows - 1, 2, rows - 2])), rng);
+            const k1s = unitOnly ? Array.from(new Set([1, cols - 1]))
+              : shuffleInPlace(Array.from(new Set([1, cols - 1, 2, cols - 2])), rng);
+            for (const k2 of k2s) {
+              for (const k1 of k1s) {
+                if (!k2 || !k1 || k2 >= rows || k1 >= cols) continue;
+                const rM = normShiftSteps(r - k2, rows);
+                const cM = normShiftSteps(homeC - k1, cols);
+                if (rM === r || cM === homeC) continue;
+                const s1Steps = normShiftSteps(homeC - cM, cols);
+                const s2Steps = normShiftSteps(r - rM, rows);
+                if (!s1Steps || !s2Steps) continue;
+                candidates.push({
+                  kind: 'TWO', mIdx, coreKs, start,
+                  corePlaced: coreKs.map(k => pos[k]),
+                  mPos: { r: rM, c: cM },
+                  mLetter: w[mIdx],
+                  homeC,
+                  solve: [
+                    { axis: 'ROW', index: rM, steps: s1Steps },
+                    { axis: 'COL', index: homeC, steps: s2Steps }
+                  ],
+                  solveKey: `TWO:${rM}:${homeC}:${s1Steps}`,
+                  pen: (wantTwo.has(i) ? 0 : 18) + rng() * 4
+                });
+              }
+            }
+          }
+        }
+      }
+
+      for (const o of candidates) {
+        o.pen += (usedSolveKeys.has(o.solveKey) ? 40 : 0) + (usedStartCounts[o.start] || 0) * 2.5;
+      }
+      candidates.sort((a, b) => a.pen - b.pen);
+
+      let chosen = null;
+      let twoAlready = 0;
+      for (const x of opts) if (x.kind === 'TWO') twoAlready++;
+      for (const o of candidates) {
+        if (o.kind === 'TWO' && !wantTwo.has(i)) {
+          if (tier === 'mid') continue;
+          if (twoAlready >= twoWanted + 1) continue;
+        }
+        if (occupied[o.mPos.r][o.mPos.c]) continue;
+        let free = true;
+        for (const p of o.corePlaced) if (occupied[p.r][p.c]) { free = false; break; }
+        if (!free) continue;
+
+        // Place temporarily on the sparse board; skip if these letters already form
+        // any dictionary word (target or incidental) on their row or column.
+        for (let idx = 0; idx < o.corePlaced.length; idx++) {
+          const p = o.corePlaced[idx];
+          cells[p.r][p.c] = { letter: w[o.coreKs[idx]], isTarget: true };
+        }
+        cells[o.mPos.r][o.mPos.c] = { letter: o.mLetter, isTarget: true };
+        let sparseQuiet = true;
+        for (const p of o.corePlaced.concat([o.mPos])) {
+          if (refillCellCreatesMatch(cells, p.r, p.c)) { sparseQuiet = false; break; }
+        }
+        if (!sparseQuiet) {
+          for (const p of o.corePlaced) cells[p.r][p.c] = { letter: '', isTarget: false };
+          cells[o.mPos.r][o.mPos.c] = { letter: '', isTarget: false };
+          continue;
+        }
+        chosen = o;
+        break;
+      }
+      if (!chosen) { planOk = false; break; }
+
+      for (const p of chosen.corePlaced) occupied[p.r][p.c] = true;
+      occupied[chosen.mPos.r][chosen.mPos.c] = true;
+      opts.push(chosen);
+      usedSolveKeys.add(chosen.solveKey);
+      usedStartCounts[chosen.start] = (usedStartCounts[chosen.start] || 0) + 1;
+
+      // Soft letter-avoidance guide so filler does not hand out accidental 1-slide
+      // solves (especially for intended 2-slide targets) or cross-target shortcuts.
+      if (chosen.kind === 'TWO') {
+        s1Constraints.push({ row: chosen.solve[0].index, steps: chosen.solve[0].steps });
+        for (let c = 0; c < cols; c++) avoidLetter[r][c].add(chosen.mLetter);
+        for (let rr = 0; rr < rows; rr++) avoidLetter[rr][chosen.homeC].add(chosen.mLetter);
+      } else {
+        for (let c = 0; c < cols; c++) avoidLetter[r][c].add(chosen.mLetter);
+        if (chosen.kind === 'COL_V') {
+          for (let rr = 0; rr < rows; rr++) avoidLetter[rr][chosen.mPos.c].add(chosen.mLetter);
+        }
+      }
+    }
+    if (!planOk) continue;
     if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) continue;
-    const counts = {};
-    cells.forEach(row => row.forEach(cell => {
-      if (cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1;
-    }));
+
+    // Quiet filler fill (never overwrites a single core or displaced target letter).
     const needs = targetWordLetterNeeds(targets);
+    const counts = {};
+    cells.forEach(row => row.forEach(cell => { if (cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
     const goalLetters = new Set(targets.join(''));
     const pool = CLEAN_FILLER_POOL.concat(RARE_FILLER_LETTERS.filter(ch => goalLetters.has(ch)));
-    let filled = true;
-    for (let r = 0; r < rows && filled; r++) for (let c = 0; c < cols; c++) {
-      if (cells[r][c].letter) continue;
-      const choices = shuffleInPlace(pool.slice(), rng).filter(ch =>
-        (counts[ch] || 0) < (rows * cols >= LETTER_CAP_MIN_CELLS ? letterRepeatCap(ch, needs) : 2) &&
-        !(c > 0 && cells[r][c - 1].letter === ch) &&
-        !(c + 1 < cols && cells[r][c + 1].letter === ch));
-      let chosen = '';
-      for (const ch of choices) {
-        cells[r][c] = { letter: ch, isTarget: false };
-        if (!refillCellCreatesMatch(cells, r, c)) { chosen = ch; break; }
-      }
-      if (!chosen) { filled = false; break; }
-      counts[chosen] = (counts[chosen] || 0) + 1;
+    const capped = rows * cols >= LETTER_CAP_MIN_CELLS;
+    const rowS1 = new Map();
+    for (const s of s1Constraints) {
+      if (!rowS1.has(s.row)) rowS1.set(s.row, []);
+      rowS1.get(s.row).push(s.steps);
     }
-    if (!filled) continue;
-    const readability = evaluateBoardReadability(cells, plantedTargets, 1);
-    // All planted targets are stronger than the two-anchor late-tier minimum.
-    if (readability.oneSlideAtAGlanceCount !== plantedTargets.length) continue;
-    // Prefer zero doubles, including unrelated target endpoints beside a core.
-    let ugly = false;
-    cells.forEach(row => row.forEach((cell, c) => {
-      if (c && cell.letter === row[c - 1].letter) ugly = true;
-    }));
-    if (ugly) continue;
-    return { cells, targets, plantedTargets,
+    const s1RowQuiet = (row, steps) => {
+      const st = normShiftSteps(steps, cols);
+      const rc = [];
+      for (let c = cols - 1; c >= 0; c--) {
+        rc.push({ r: row, c, letter: cells[row][(c - st + cols) % cols].letter || '' });
+      }
+      return findWordsInLine(rc, 'ROW').length === 0;
+    };
+
+    let filled = true;
+    for (let r = 0; r < rows && filled; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (cells[r][c].letter) continue;
+        const capOf = ch => (capped ? letterRepeatCap(ch, needs) : 3);
+        const choices = shuffleInPlace(pool.slice(), rng).filter(ch =>
+          (counts[ch] || 0) < capOf(ch) &&
+          !(c > 0 && cells[r][c - 1].letter === ch) &&
+          !(c + 1 < cols && cells[r][c + 1].letter === ch));
+        if (!choices.length) { filled = false; break; }
+        const nonAvoid = choices.filter(ch => !avoidLetter[r][c].has(ch));
+        const ordered = nonAvoid.length ? nonAvoid.concat(choices.filter(ch => avoidLetter[r][c].has(ch))) : choices;
+        let chosenCh = '';
+        for (const ch of ordered) {
+          cells[r][c] = { letter: ch, isTarget: false };
+          if (refillCellCreatesMatch(cells, r, c)) { cells[r][c].letter = ''; continue; }
+          if (rowS1.has(r) && !rowS1.get(r).every(st => s1RowQuiet(r, st))) { cells[r][c].letter = ''; continue; }
+          chosenCh = ch;
+          break;
+        }
+        if (!chosenCh) { cells[r][c].letter = ''; filled = false; break; }
+        cells[r][c] = { letter: chosenCh, isTarget: false };
+        counts[chosenCh] = (counts[chosenCh] || 0) + 1;
+      }
+    }
+    if (!filled || scanLetterMatrix(cellsToLetterMatrix(cells)).length) continue;
+
+    const verdict = evaluateGlanceCandidate(cells, plantedTargets, targets, tier, unitOnly, unitSolveNeeded);
+    if (!verdict) continue;
+
+    // Recorded displacement sequence (inverse of each target's solving path) for
+    // scramble tracking / hint shortcuts. All steps normalized into 1..span-1.
+    const moves = [];
+    for (let i = P - 1; i >= 0; i--) {
+      const sol = opts[i].solve;
+      for (let s = sol.length - 1; s >= 0; s--) {
+        const m = sol[s], span = m.axis === 'ROW' ? cols : rows;
+        moves.push({ axis: m.axis, index: m.index, steps: normShiftSteps(-m.steps, span) });
+      }
+    }
+
+    return {
+      cells, targets, plantedTargets,
       plantedOrientations: plantedTargets.map(word => ({ word, axis: 'ROW' })),
-      gridSize, rows, cols, moves: [{ axis: 'COL', index: column, steps }] };
+      gridSize, rows, cols, moves
+    };
   }
-  throw new Error(`No quiet contiguous campaign board for level ${levelNum}`);
+  // Exhaustive caller falls back to the legacy quiet scramble builder (never throws).
+  return null;
 }
 
 function buildLevelBoard(levelNum, nonce, options) {
@@ -1566,9 +1968,11 @@ function buildLevelBoard(levelNum, nonce, options) {
 
   if (levelNum >= 2 && usesBasePlan && nRows === basePlan.rows && nCols === basePlan.cols && basePlan.gridSize != null) {
     const built = buildGlanceCampaignBoard(levelNum, nonce, basePlan, cooldownExclude);
-    lastBuiltLevelNum = levelNum;
-    lastBuiltTargetWords = built.targets.slice();
-    return built;
+    if (built) {
+      lastBuiltLevelNum = levelNum;
+      lastBuiltTargetWords = built.targets.slice();
+      return built;
+    }
   }
 
   // Explicit custom layouts retain their caller-supplied scramble budget.

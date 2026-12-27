@@ -1051,6 +1051,64 @@ test('hasProductiveTargetMove counts only target words, within the slide budget'
   assert.deepEqual(res, { one: true, bonusOnly: false, asTarget: true, twoWithOne: false, twoWithTwo: true });
 });
 
+function assertDistinctSilhouetteRows(assert, built, audit, label) {
+  assert.equal(audit.silhouettes.length, built.plantedTargets.length, `${label}: one silhouette entry per planted target`);
+  const assign = (i, used) => i === audit.silhouettes.length || audit.silhouettes[i].fragments.some(f =>
+    !used.has(f.row) && assign(i + 1, new Set([...used, f.row])));
+  assert.ok(assign(0, new Set()), `${label}: a distinct core row exists for each planted target`);
+  for (const s of audit.silhouettes) {
+    assert.ok(s.fragments.length > 0, `${label}/${s.word}: non-empty L-1 core`);
+    for (const f of s.fragments) {
+      assert.equal(f.core.length, s.word.length - 1);
+      assert.ok(f.core === s.word.slice(0, -1) || f.core === s.word.slice(1));
+      assert.equal(built.cells[f.row].map(c => c.letter).reverse().join('').slice(f.start, f.start + f.core.length), f.core);
+    }
+  }
+}
+
+function independentSingleSlideReport(g, built) {
+  g.sandbox.__inCells = built.cells;
+  g.sandbox.__inPlanted = built.plantedTargets;
+  g.sandbox.__inTargets = built.targets;
+  return g.json(`(() => {
+    const base = cellsToLetterMatrix(__inCells);
+    const rows = __inCells.length, cols = __inCells[0].length;
+    const movesByWord = new Map(__inPlanted.map(w => [w, []]));
+    let maxPerSlide = 0, maxAllPerSlide = 0, multiSlides = 0;
+    for (const axis of ['ROW', 'COL']) {
+      const lineCount = axis === 'ROW' ? rows : cols, span = axis === 'ROW' ? cols : rows;
+      for (let index = 0; index < lineCount; index++) for (let steps = 1; steps < span; steps++) {
+        const next = base.map(r => r.slice());
+        shiftCells(next, axis, index, steps);
+        const found = new Set(scanLetterMatrix(next).map(h => h.word));
+        let np = 0, na = 0;
+        for (const w of __inPlanted) if (found.has(w)) np++;
+        for (const w of __inTargets) if (found.has(w)) na++;
+        if (np > maxPerSlide) maxPerSlide = np;
+        if (na > maxAllPerSlide) maxAllPerSlide = na;
+        if (np > 1) multiSlides++;
+        for (const w of __inPlanted) if (found.has(w)) movesByWord.get(w).push({ axis, index, steps });
+      }
+    }
+    let sharedSlideCount = 0;
+    for (let i = 0; i < __inPlanted.length; i++) {
+      const a = new Set(movesByWord.get(__inPlanted[i]).map(m => m.axis + ':' + m.index + ':' + m.steps));
+      if (!a.size) continue;
+      for (let j = i + 1; j < __inPlanted.length; j++) {
+        const b = movesByWord.get(__inPlanted[j]);
+        if (!b.length) continue;
+        const bKeys = new Set(b.map(m => m.axis + ':' + m.index + ':' + m.steps));
+        for (const k of a) if (bKeys.has(k)) sharedSlideCount++;
+      }
+    }
+    return {
+      maxPerSlide, maxAllPerSlide, multiSlides, sharedSlideCount,
+      oneSlideWords: __inPlanted.filter(w => movesByWord.get(w).length),
+      movesByWord: Object.fromEntries(__inPlanted.map(w => [w, movesByWord.get(w)]))
+    };
+  })()`);
+}
+
 for (const [name, start, end] of [['early', 2, 25], ['middle', 26, 60], ['late', 61, 100], ['Endless', 101, 110]]) {
   test(`${name}: strict L-1 contiguous horizontal campaign silhouettes on distinct rows`, () => {
     const g = game();
@@ -1062,21 +1120,86 @@ for (const [name, start, end] of [['early', 2, 25], ['middle', 26, 60], ['late',
           matches: scanLetterMatrix(cellsToLetterMatrix(built.cells)).length };
       })()`);
       const { built, audit } = result;
+      const P = built.plantedTargets.length;
+      const oneCount = audit.oneSlideAtAGlanceCount;
       assert.equal(result.matches, 0);
       assert.equal(audit.adjacentDuplicatePairs, 0);
-      assert.equal(audit.oneSlideAtAGlanceCount, built.plantedTargets.length);
-      assert.ok(audit.atAGlanceCount >= (level <= 25 ? built.plantedTargets.length : 2));
-      const assign = (i, used) => i === audit.silhouettes.length || audit.silhouettes[i].fragments.some(f =>
-        !used.has(f.row) && assign(i + 1, new Set([...used, f.row])));
-      assert.ok(assign(0, new Set()), `L${level}/${seed}: distinct rows`);
-      for (const s of audit.silhouettes) for (const f of s.fragments) {
-        assert.equal(f.core.length, s.word.length - 1);
-        assert.ok(f.core === s.word.slice(0, -1) || f.core === s.word.slice(1));
-        assert.equal(built.cells[f.row].map(c => c.letter).reverse().join('').slice(f.start, f.start + f.core.length), f.core);
-      }
+      assert.equal(audit.maxTargetsPerSingleSlide, 1, `L${level}/${seed}: maxTargetsPerSingleSlide === 1`);
+      assert.equal(audit.oneSlideFullClear, false);
+      if (level <= 35) assert.equal(oneCount, P, `L${level}/${seed}: all planted targets are 1-slide AT_A_GLANCE`);
+      else if (level <= 60) assert.ok(oneCount >= 2, `L${level}/${seed}: at least 2 one-slide targets`);
+      else assert.ok(oneCount >= 2 && P - oneCount >= 1, `L${level}/${seed}: >=2 one-slide and >=1 two-slide targets`);
+      assert.equal(audit.atAGlanceCount, P, `L${level}/${seed}: 100% L-1 near-ready compliance`);
+      assertDistinctSilhouetteRows(assert, built, audit, `L${level}/${seed}`);
     }
   });
 }
+
+test('L2-100 and Endless forbid multi-target single slides, disjoint 1-slide solving slides, and verify exact paths', () => {
+  const g = game();
+  let rowSolvableTargets = 0, colSolvableTargets = 0, oneSlideTargetTotal = 0, twoSlideTargetTotal = 0;
+  for (let level = 2; level <= 110; level++) {
+    for (const seed of [0, 1, 7]) {
+      const built = g.json(`(() => {
+        lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+        return buildLevelBoard(${level}, ${seed});
+      })()`);
+      const audit = g.json(`evaluateBoardReadability(${JSON.stringify(built.cells)}, ${JSON.stringify(built.plantedTargets)}, 2)`);
+      const label = `L${level}/${seed}`;
+      assert.equal(audit.initialMatches, 0, `${label}: zero initial dictionary matches`);
+      assert.equal(audit.adjacentDuplicatePairs, 0, `${label}: zero adjacent duplicate pairs`);
+      assert.equal(audit.maxTargetsPerSingleSlide, 1, `${label}: readability maxTargetsPerSingleSlide === 1`);
+      assert.equal(audit.atAGlanceCount, built.plantedTargets.length, `${label}: 100% L-1 readability compliance`);
+      assertDistinctSilhouetteRows(assert, built, audit, label);
+
+      const indep = independentSingleSlideReport(g, built);
+      assert.equal(indep.maxPerSlide, 1, `${label}: independent exhaustive maxTargetsPerSingleSlide === 1`);
+      assert.equal(indep.maxAllPerSlide, 1, `${label}: no slide solves 2 words even including deferred queue targets`);
+      assert.equal(indep.multiSlides, 0, `${label}: zero multi-target slides on the entire board`);
+      assert.equal(indep.sharedSlideCount, 0, `${label}: 1-slide targets have pairwise disjoint solving slides`);
+
+      const P = built.plantedTargets.length, oneCount = audit.oneSlideAtAGlanceCount;
+      if (level <= 35) assert.equal(oneCount, P, `${label}: L2-35 all 1-slide`);
+      else if (level <= 60) assert.ok(oneCount >= 2, `${label}: L36-60 >=2 one-slide`);
+      else assert.ok(oneCount >= 2 && P - oneCount >= 1, `${label}: L61+ >=2 one-slide and >=1 two-slide`);
+      twoSlideTargetTotal += (P - oneCount);
+
+      // Replay real solver paths for every planted target via game shiftCells + scanner.
+      for (const word of built.plantedTargets) {
+        const maxSlides = audit.halfReadyWords.includes(word) ? 1 : 2;
+        const paths = g.json(`findTargetSlidePaths(${JSON.stringify(built.cells)}, ${JSON.stringify(word)}, ${maxSlides}, 4)`);
+        assert.ok(paths.length >= 1, `${label}/${word}: has a real ${maxSlides}-slide path`);
+        for (const path of paths) {
+          assert.ok(path.length === 1 || path.length === 2);
+          const replay = g.json(`(() => {
+            const m = ${JSON.stringify(built.cells)};
+            const steps = ${JSON.stringify(path)};
+            const grid = m.map(r => r.map(c => ({ ...c })));
+            shiftCells(grid, steps[0].axis, steps[0].index, steps[0].steps);
+            const midQuiet = steps.length === 1 || scanLetterMatrix(cellsToLetterMatrix(grid)).length === 0;
+            if (steps.length === 2) shiftCells(grid, steps[1].axis, steps[1].index, steps[1].steps);
+            const hits = scanLetterMatrix(cellsToLetterMatrix(grid)).map(h => h.word);
+            return { midQuiet, solved: hits.includes(${JSON.stringify(word)}) };
+          })()`);
+          assert.ok(replay.midQuiet, `${label}/${word}: two-slide intermediate board is quiet`);
+          assert.ok(replay.solved, `${label}/${word}: replaying path completes target`);
+        }
+      }
+
+      for (const word of audit.halfReadyWords) {
+        const ms = indep.movesByWord[word] || [];
+        const hasRow = ms.some(m => m.axis === 'ROW'), hasCol = ms.some(m => m.axis === 'COL');
+        if (hasRow) rowSolvableTargets++;
+        if (hasCol) colSolvableTargets++;
+        oneSlideTargetTotal++;
+      }
+    }
+  }
+  assert.ok(oneSlideTargetTotal > 600, `sampled plenty of 1-slide targets (${oneSlideTargetTotal})`);
+  assert.ok(rowSolvableTargets > oneSlideTargetTotal * 0.2, `row-slide solves well represented (${rowSolvableTargets}/${oneSlideTargetTotal})`);
+  assert.ok(colSolvableTargets > oneSlideTargetTotal * 0.2, `col-slide solves well represented (${colSolvableTargets}/${oneSlideTargetTotal})`);
+  assert.ok(twoSlideTargetTotal >= 150, `late levels include genuine 2-slide targets (${twoSlideTargetTotal})`);
+});
 
 test('L-1 silhouettes reject gapped and reversed cores and accept a legal cyclic-row anchor', () => {
   const g = game();
@@ -1300,8 +1423,10 @@ for (const [tier, levels] of [
       for (const orientation of built.plantedOrientations) {
         assert.deepEqual(Object.keys(orientation).sort(), ['axis', 'word']);
         assert.ok(['ROW', 'COL'].includes(orientation.axis), `${label}: valid initial axis`);
-        assert.ok(result.initialMatches.some(match => match.word === orientation.word && match.axis === orientation.axis),
-          `${label}/${orientation.word}: recorded orientation exists before the scramble`);
+        if (built.handcrafted) {
+          assert.ok(result.initialMatches.some(match => match.word === orientation.word && match.axis === orientation.axis),
+            `${label}/${orientation.word}: handcrafted orientation exists after inverse lesson moves`);
+        }
       }
       assert.deepEqual(result.spawnMatches, [], `${label}: spawn is quiet`);
       assert.ok(readability.halfReadyCount >= 1, `${label}: at least one planted half anchor`);
@@ -1309,6 +1434,13 @@ for (const [tier, levels] of [
       assert.equal(readability.nearReadyCount, readability.nearReadyWords.length);
       assert.ok(readability.nearReadyCount >= readability.halfReadyCount);
       assert.ok(readability.intactFragmentRatio >= 0 && readability.intactFragmentRatio <= 1);
+      if (!built.handcrafted) {
+        assert.equal(readability.maxTargetsPerSingleSlide, 1, `${label}: maxTargetsPerSingleSlide === 1`);
+        if (level <= 35) assert.equal(readability.halfReadyCount, prefix.length, `${label}: all planted targets half-ready`);
+        else assert.ok(readability.halfReadyCount >= 2, `${label}: at least two 1-slide AT_A_GLANCE anchors`);
+        if (level >= 61) assert.ok(readability.nearReadyCount > readability.halfReadyCount, `${label}: late level mixes 2-slide targets`);
+        assert.equal(readability.nearReadyCount, prefix.length, `${label}: all planted targets near-ready`);
+      }
       for (const word of readability.halfReadyWords) {
         assert.ok(prefix.includes(word), `${label}: half anchor is planted`);
         assert.ok(readability.nearReadyWords.includes(word), `${label}: half readiness implies near readiness`);
@@ -1375,14 +1507,22 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
       const capBad = built.rows * built.cols >= 12
         ? Object.keys(counts).filter(ch => counts[ch] > letterRepeatCap(ch, needs))
         : [];
-      const solved = cloneCells(built.cells);
-      for (let i = built.moves.length - 1; i >= 0; i--) {
-        const m = built.moves[i];
-        const span = m.axis === 'ROW' ? built.cols : built.rows;
-        shiftCells(solved, m.axis, m.index, (span - (m.steps % span)) % span);
-      }
-      const solvedWords = scanLetterMatrix(cellsToLetterMatrix(solved)).map(m => m.word);
       const expectedPlanted = built.targets.slice(0, Math.min(built.targets.length, built.rows));
+      const readability = evaluateBoardReadability(built.cells, expectedPlanted, 2);
+      const maxSlidesBudget = ${level <= 35 ? 1 : 2};
+      const pathReplayOk = expectedPlanted.every(word => {
+        const paths = findTargetSlidePaths(built.cells, word, maxSlidesBudget, 3);
+        if (!paths.length) return false;
+        return paths.every(path => {
+          const grid = cloneCells(built.cells);
+          for (let i = 0; i < path.length; i++) {
+            const m = path[i];
+            shiftCells(grid, m.axis, m.index, m.steps);
+            if (i < path.length - 1 && scanLetterMatrix(cellsToLetterMatrix(grid)).length) return false;
+          }
+          return scanLetterMatrix(cellsToLetterMatrix(grid)).some(h => h.word === word);
+        });
+      });
       return {
         plan,
         gridSize: N,
@@ -1393,13 +1533,10 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
         uniqueTargets: new Set(built.targets).size,
         preformed,
         allMatches: scanLetterMatrix(cellsToLetterMatrix(built.cells)).length,
+        maxTargetsPerSingleSlide: readability.maxTargetsPerSingleSlide,
         productive: hasProductiveTargetMove(built.cells, built.targets, ${level <= 35 ? 1 : 2}),
         unitSolves: countOneStepTargetSolves(built.cells, N, targetSet),
-        replayOk: (() => {
-          const replay = snapshotCells(solved);
-          for (const m of built.moves) shiftCells(replay, m.axis, m.index, m.steps);
-          return JSON.stringify(replay) === JSON.stringify(snapshotCells(built.cells));
-        })(),
+        pathReplayOk,
         recordedAttempt: scrambleAttempts.some(attempt => JSON.stringify(attempt) === JSON.stringify(built.moves)),
         attemptBudgets: scrambleAttempts.every(attempt => attempt.length >= plan.minShifts && attempt.length <= plan.maxShifts),
         legalMoves: built.moves.every(m => ['ROW', 'COL'].includes(m.axis) &&
@@ -1413,7 +1550,8 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
         }),
         capBad,
         moves: built.moves.length,
-        plantedOk: expectedPlanted.every(word => solvedWords.includes(word)),
+        plantedCount: expectedPlanted.length,
+        plantedOk: expectedPlanted.every(word => readability.atAGlanceWords.includes(word)),
         allCellsFilled: built.cells.length === built.rows &&
           built.cells.every(row => row.length === built.cols && row.every(cell => !!cell.letter))
       };
@@ -1427,17 +1565,19 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     assert.deepEqual(result.targetLengths, result.plan.lengths, `L${level} target lengths match plan`);
     assert.deepEqual(result.preformed, [], `L${level} has zero pre-formed target words`);
     assert.deepEqual(result.capBad, [], `L${level} respects the letter repeat cap`);
-    assert.equal(result.moves, 1, `L${level}/${nonce}: targeted endpoint shift replaces blind depth budget`);
+    assert.ok(result.moves >= result.plantedCount && result.moves <= 2 * result.plantedCount,
+      `L${level}/${nonce}: constructive displacement moves stay proportional to planted targets`);
+    assert.equal(result.maxTargetsPerSingleSlide, 1, `L${level}/${nonce} never multi-solves in one slide`);
     assert.equal(result.allMatches, 0, `L${level}/${nonce} has zero dictionary matches`);
     assert.equal(result.productive, true, `L${level}/${nonce} has a target-word move on turn 1`);
     assert.equal(result.recordedAttempt, false, `L${level}/${nonce}: campaign bypasses blind scramble sampling`);
     assert.equal(result.attemptBudgets, true, `L${level}/${nonce}: no blind attempts are made`);
     assert.equal(result.legalMoves, true, `L${level}/${nonce} records legal shifts`);
-    assert.equal(result.replayOk, true, `L${level}/${nonce} replays the exact recorded shifts`);
+    assert.equal(result.pathReplayOk, true, `L${level}/${nonce} every planted target has a verified quiet solving path`);
     if (level <= 32) assert.equal(result.unitMoves, true, `L${level}/${nonce} only unit slides`);
     if (unitSlideLevels.includes(level)) {
-      assert.equal(result.moves, 1, `L${level}/${nonce} uses exactly one move`);
-      assert.equal(result.unitMoves, true, `L${level}/${nonce} uses a unit slide`);
+      assert.ok(result.moves >= 1, `L${level}/${nonce} records displacement moves`);
+      assert.equal(result.unitMoves, true, `L${level}/${nonce} uses unit slides`);
       assert.ok(result.unitSolves > 0, `L${level}/${nonce} has a unit target solve`);
     }
     assert.equal(result.plantedOk, true, `L${level} plants the first min(targets, rows) words`);
