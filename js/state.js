@@ -991,13 +991,16 @@ function wordPositions(axis, index, start, len) {
 
 // واژه را در یک خط (ترجیحاً بدون تداخل حرفی) می‌نشاند؛ افقی فقط اگر word.length <= cols
 // و عمودی فقط اگر word.length <= rows — بدون هیچ خروج از مرز روی تخته‌ی مستطیلی.
-function placeWord(cells, N, word, rng) {
+function placeWord(cells, N, word, rng, orientation, placements) {
   const nRows = (Array.isArray(cells) && cells.length) || Number(N) || 0;
   const nCols = (nRows && cells[0] && cells[0].length) || Number(N) || 0;
   const lines = [];
   for (let r = 0; r < nRows; r++) lines.push({ axis: 'ROW', index: r });
-  for (let c = 0; c < nCols; c++) lines.push({ axis: 'COL', index: c });
+  if (orientation !== 'ROW') {
+    for (let c = 0; c < nCols; c++) lines.push({ axis: 'COL', index: c });
+  }
   shuffleInPlace(lines, rng);
+  if (orientation === 'PREFER_ROW') lines.sort((a, b) => (a.axis === 'COL') - (b.axis === 'COL'));
 
   const len = word.length;
 
@@ -1018,6 +1021,7 @@ function placeWord(cells, N, word, rng) {
         const pos = positions[k];
         cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
       }
+      if (placements) placements.push({ word, axis: line.axis });
       return true;
     }
   }
@@ -1153,6 +1157,81 @@ function hasProductiveTargetMove(cells, targets, maxSlides) {
   return quietAfterOne.some(matrix => moves.some(move => solves(scanLetterMatrix(slide(matrix, move)))));
 }
 
+// Pure, RNG-free audit of the explicitly planted words, never the deferred queue.
+// A second slide is legal only when the first slide leaves the whole board quiet.
+function evaluateBoardReadability(cells, plantedTargets, maxSlides = 2) {
+  const base = cellsToLetterMatrix(cells);
+  const rows = base.length, cols = base[0].length;
+  const targets = Array.from(new Set(plantedTargets));
+  const lines = base.map(row => row.slice().reverse().join(''));
+  const fragments = targets.map(word => {
+    for (let length = word.length; length > 0; length--) {
+      for (let start = 0; start + length <= word.length; start++) {
+        if (lines.some(line => line.includes(word.slice(start, start + length)))) return length;
+      }
+    }
+    return 0;
+  });
+  const moves = [];
+  for (let index = 0; index < rows; index++) {
+    for (let steps = 1; steps < cols; steps++) moves.push({ axis: 'ROW', index, steps });
+  }
+  for (let index = 0; index < cols; index++) {
+    for (let steps = 1; steps < rows; steps++) moves.push({ axis: 'COL', index, steps });
+  }
+  const slide = (matrix, move) => {
+    const next = matrix.map(row => row.slice());
+    if (move.axis === 'ROW') {
+      for (let c = 0; c < cols; c++) next[move.index][(c + move.steps) % cols] = matrix[move.index][c];
+    } else {
+      for (let r = 0; r < rows; r++) next[(r + move.steps) % rows][move.index] = matrix[r][move.index];
+    }
+    return next;
+  };
+  const oneSlide = new Set(), withinTwo = new Set(), quiet = [];
+  let oneSlideFullClear = false;
+  const matches = scanLetterMatrix(base).length;
+  if (matches === 0) {
+    for (const move of moves) {
+      const next = slide(base, move);
+      const hits = scanLetterMatrix(next);
+      const found = new Set(hits.map(hit => hit.word));
+      targets.forEach(word => { if (found.has(word)) oneSlide.add(word); });
+      if (targets.length && targets.every(word => found.has(word))) oneSlideFullClear = true;
+      if (!hits.length) quiet.push(next);
+    }
+    oneSlide.forEach(word => withinTwo.add(word));
+    const unresolved = targets.filter((word, i) => fragments[i] >= word.length - 1 && !oneSlide.has(word));
+    if (maxSlides > 1 && unresolved.length) {
+      search: for (const matrix of quiet) {
+        for (const move of moves) {
+          const found = new Set(scanLetterMatrix(slide(matrix, move)).map(hit => hit.word));
+          unresolved.forEach(word => { if (found.has(word)) withinTwo.add(word); });
+          if (unresolved.every(word => withinTwo.has(word))) break search;
+        }
+      }
+    }
+  }
+  const halfReadyWords = targets.filter((word, i) => fragments[i] >= word.length - 1 && oneSlide.has(word));
+  const nearReadyWords = targets.filter((word, i) => fragments[i] >= word.length - 1 && withinTwo.has(word));
+  return {
+    halfReadyCount: halfReadyWords.length, nearReadyCount: nearReadyWords.length,
+    halfReadyWords, nearReadyWords, oneSlideFullClear,
+    intactFragmentRatio: targets.length ? fragments.reduce((sum, length, i) => sum + length / targets[i].length, 0) / targets.length : 0
+  };
+}
+
+function campaignReadabilityPolicy(levelNum) {
+  const breather = levelNum === 60 || levelNum === 61 || levelNum === 81 || levelNum === 93;
+  return {
+    horizontalOnly: levelNum <= 34 || levelNum === 60 || levelNum === 61,
+    horizontalAnchor: levelNum <= 59 || breather,
+    requireHalf: levelNum <= 61 || breather,
+    requireNear: levelNum >= 62 && levelNum <= 75,
+    edgeBias: levelNum <= 20
+  };
+}
+
 // مراحل ۱ تا ۳۵: یک واژه‌ی هدف باید با یک لغزش حل شود؛ از ۳۶ با یک یا دو لغزش
 const ONE_SLIDE_MAX_LEVEL = 35;
 // تا این مرحله همه‌ی لغزش‌های برهم‌زدن تک‌گامی (±۱) هستند تا رد حروف دیده شود
@@ -1162,7 +1241,7 @@ const UNIT_SHIFT_MAX_LEVEL = 32;
 // بازه‌ی تعداد لغزش از طرح مرحله می‌آید (minShifts..maxShifts). روی تخته‌ی
 // مستطیلی rows/cols اختیاری ابعاد واقعی را می‌دهند: شاخص ردیف < rows و
 // گام ردیف ۱..cols-1؛ شاخص ستون < cols و گام ستون ۱..rows-1.
-function applyTwoAxisScramble(N, rng, applyMove, minShifts, maxShifts, rows, cols) {
+function applyTwoAxisScramble(N, rng, applyMove, minShifts, maxShifts, rows, cols, edgeBias) {
   const nRows = Math.max(1, Math.floor(Number(rows) || N));
   const nCols = Math.max(1, Math.floor(Number(cols) || N));
   if (minShifts == null || maxShifts == null) {
@@ -1174,7 +1253,10 @@ function applyTwoAxisScramble(N, rng, applyMove, minShifts, maxShifts, rows, col
   for (let i = 0; i < shiftCount; i++) {
     const lineCount = axis === 'ROW' ? nRows : nCols;
     const lineLen = axis === 'ROW' ? nCols : nRows;
-    applyMove(axis, rng.int(lineCount), lineLen > 1 ? 1 + rng.int(lineLen - 1) : 1);
+    const roll = rng.int(lineCount);
+    const index = edgeBias && axis === 'COL' && nCols === 3 && roll === 1
+      ? (i % 2 ? nCols - 1 : 0) : roll;
+    applyMove(axis, index, lineLen > 1 ? 1 + rng.int(lineLen - 1) : 1);
     axis = axis === 'ROW' ? 'COL' : 'ROW';
   }
 }
@@ -1263,6 +1345,8 @@ function buildLevelBoard(levelNum, nonce, options) {
 
   let cells = null;
   let targets = [];
+  let plantedOrientations = [];
+  const policy = campaignReadabilityPolicy(levelNum);
 
   // چند تلاش برای چیدن تمیز واژه‌ها؛ اعداد تصادفی هر تلاش مستقل است.
   // وقتی فهرست سرد شدن پر است، نخست با excluded کامل (~۱۵ مرحله) تلاش می‌کنیم
@@ -1285,11 +1369,14 @@ function buildLevelBoard(levelNum, nonce, options) {
       // برای واژه‌ی ۴ حرفی می‌بندد و پس از شکست‌های پیاپی، سرد شدن واژه‌ها کنار می‌رفت.
       const plantTargets = trialTargets.slice(0, Math.min(trialTargets.length, nRows))
         .sort((a, b) => b.length - a.length);
-      for (const word of plantTargets) {
-        if (!placeWord(trialCells, nCols, word, rng)) { ok = false; break; }
+      const placements = [];
+      for (let i = 0; i < plantTargets.length; i++) {
+        const orientation = policy.horizontalOnly || (policy.horizontalAnchor && i === 0)
+          ? 'ROW' : (levelNum <= 59 ? 'PREFER_ROW' : undefined);
+        if (!placeWord(trialCells, nCols, plantTargets[i], rng, orientation, placements)) { ok = false; break; }
       }
 
-      if (ok) { cells = trialCells; targets = trialTargets; }
+      if (ok) { cells = trialCells; targets = trialTargets; plantedOrientations = placements; }
     }
     if (cells) break;
   }
@@ -1315,6 +1402,7 @@ function buildLevelBoard(levelNum, nonce, options) {
       };
       if (!pickAllowed(cooldownExclude)) pickAllowed(adjacentExclude);
       if (i < nRows) {
+        plantedOrientations.push({ word, axis: 'ROW' });
         for (let k = 0; k < word.length && k < nCols; k++) {
           // چیدمان راست‌به‌چپ: حرف اول در راست‌ترین خانه
           cells[i][word.length - 1 - k] = { letter: word[k], isTarget: true };
@@ -1343,7 +1431,9 @@ function buildLevelBoard(levelNum, nonce, options) {
       targets = pickTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum);
       cells = emptyCellMatrix(nRows, nCols);
       const rowOrder = shuffleInPlace(Array.from({ length: nRows }, (_, i) => i), layoutRng);
+      plantedOrientations = [];
       targets.slice(0, nRows).forEach((word, i) => {
+        plantedOrientations.push({ word, axis: 'ROW' });
         const start = layoutRng.int(nCols - word.length + 1);
         wordPositions('ROW', rowOrder[i], start, word.length).forEach((pos, k) => {
           cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
@@ -1361,28 +1451,47 @@ function buildLevelBoard(levelNum, nonce, options) {
         const unitOnly = levelNum <= UNIT_SHIFT_MAX_LEVEL || plan.maxShifts === 1;
         applyMove(axis, index, unitOnly && unitSpan > 2
           ? (steps % 2 ? 1 : unitSpan - 1) : steps);
-      }, plan.minShifts, plan.maxShifts, nRows, nCols);
+      }, plan.minShifts, plan.maxShifts, nRows, nCols, policy.edgeBias);
+      const plantedTargets = targets.slice(0, nRows);
       const matches = scanLetterMatrix(cellsToLetterMatrix(cells)).length;
-      const productive = matches === 0 && hasProductiveTargetMove(cells, targets,
+      const productive = matches === 0 && hasProductiveTargetMove(cells, plantedTargets,
         levelNum <= ONE_SLIDE_MAX_LEVEL ? 1 : 2);
-      const score = matches * 2 + (productive ? 0 : 1);
-      if (!best || score < best.score) {
+      if (!productive) continue;
+      // Ordinary master stages retain the original first-valid candidate and RNG path.
+      const needsReadability = policy.requireHalf || policy.requireNear;
+      const readability = needsReadability
+        ? evaluateBoardReadability(cells, plantedTargets, policy.requireNear ? 2 : 1) : null;
+      const tierTargetMet = !needsReadability || (policy.requireHalf
+        ? readability.halfReadyCount >= 1 : readability.nearReadyCount >= 1);
+      const depthPreferred = !needsReadability || plan.maxShifts < 2 || plantedTargets.length < 2 ||
+        !readability.oneSlideFullClear;
+      const anchorPreferred = !needsReadability || (levelNum <= 20 && plan.maxShifts === 1
+        ? readability.halfReadyCount >= Math.min(2, plantedTargets.length)
+        : levelNum >= 21 && levelNum <= 59
+          ? readability.halfReadyCount <= (plantedTargets.length >= 3 ? 1 : 2) : true);
+      const score = (tierTargetMet ? 1000 : 0) + (depthPreferred ? 100 : 0) +
+        (anchorPreferred ? 10 : 0) + (readability ? readability.intactFragmentRatio : 0);
+      if (!best || score > best.score) {
         best = { score, cells: snapshotCells(cells), targets: targets.slice(),
+          plantedOrientations: plantedOrientations.map(placement => ({ ...placement })),
           moves: moves.map(move => ({ ...move })) };
       }
-      valid = productive;
+      valid = tierTargetMet && depthPreferred && anchorPreferred;
     }
   }
   if (!valid) {
+    if (!best) throw new Error(`No quiet productive board for level ${levelNum}`);
     cells = snapshotCells(best.cells);
     targets = best.targets.slice();
+    plantedOrientations = best.plantedOrientations;
     moves.length = 0;
     moves.push(...best.moves);
   }
   lastBuiltLevelNum = levelNum;
   lastBuiltTargetWords = targets.slice();
 
-  return { cells, targets, gridSize: N, rows: nRows, cols: nCols, moves };
+  return { cells, targets, plantedTargets: targets.slice(0, nRows), plantedOrientations,
+    gridSize: N, rows: nRows, cols: nCols, moves };
 }
 
 // ۵.۵ — بارگذاری یک مرحله روی تخته

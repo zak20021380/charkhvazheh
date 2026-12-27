@@ -1046,6 +1046,204 @@ test('hasProductiveTargetMove counts only target words, within the slide budget'
   assert.deepEqual(res, { one: true, bonusOnly: false, asTarget: true, twoWithOne: false, twoWithTwo: true });
 });
 
+test('evaluateBoardReadability is pure, RNG-free, and audits only the explicit planted prefix', () => {
+  const g = game();
+  const result = g.json(`(() => {
+    const cells = [['ا', 'م', 'ه'], ['ژ', 'ژ', 'ژ']].map(row =>
+      Object.freeze(row.map(letter => Object.freeze({ letter, isTarget: true }))));
+    Object.freeze(cells);
+    const queue = Object.freeze(['ماه', 'درخت']);
+    const planted = Object.freeze(queue.slice(0, 1));
+    state.targetWords = queue.slice();
+    const beforeCells = JSON.stringify(cells), beforeState = JSON.stringify(state);
+    const random = Math.random, rng = createRng;
+    let randomCalls = 0;
+    Math.random = createRng = () => { randomCalls++; throw new Error('readability must not use RNG'); };
+    try {
+      const first = evaluateBoardReadability(cells, planted);
+      const repeat = evaluateBoardReadability(cells, planted, 2);
+      const wholeQueue = evaluateBoardReadability(cells, queue, 2);
+      const empty = evaluateBoardReadability(cells, [], 2);
+      return { first, repeat, wholeQueue, empty, randomCalls,
+        cellsUnchanged: JSON.stringify(cells) === beforeCells,
+        stateUnchanged: JSON.stringify(state) === beforeState,
+        queue: Array.from(queue), planted: Array.from(planted) };
+    } finally { Math.random = random; createRng = rng; }
+  })()`);
+  assert.deepEqual(result.first, {
+    halfReadyCount: 1, nearReadyCount: 1, oneSlideFullClear: true,
+    intactFragmentRatio: 2 / 3, halfReadyWords: ['ماه'], nearReadyWords: ['ماه']
+  });
+  assert.deepEqual(result.repeat, result.first, 'default budget is two slides');
+  assert.equal(result.wholeQueue.oneSlideFullClear, false, 'an absent deferred word prevents full clear only when explicitly included');
+  assert.deepEqual(result.wholeQueue.halfReadyWords, ['ماه']);
+  assert.deepEqual(result.wholeQueue.nearReadyWords, ['ماه']);
+  assert.equal(result.wholeQueue.intactFragmentRatio, 1 / 3, 'deferred words are not silently included in the prefix denominator');
+  assert.deepEqual(result.empty, {
+    halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
+    intactFragmentRatio: 0, halfReadyWords: [], nearReadyWords: []
+  });
+  assert.equal(result.randomCalls, 0);
+  assert.equal(result.cellsUnchanged, true);
+  assert.equal(result.stateUnchanged, true);
+  assert.deepEqual(result.queue, ['ماه', 'درخت']);
+  assert.deepEqual(result.planted, ['ماه']);
+});
+
+test('evaluateBoardReadability requires a horizontal fragment in reading direction without edge wrap', () => {
+  const g = game();
+  for (const [letters, ratio] of [['انش', 1 / 3], ['ناژژش', 2 / 3], ['شژنا', 2 / 3]]) {
+    g.sandbox.testMatrix = placement(letters.length, 'ROW', 0, 0, letters).matrix;
+    const result = g.json(`evaluateBoardReadability(
+      testMatrix.map(row => row.map(letter => ({ letter }))), ['شنا'], 1)`);
+    assert.equal(result.intactFragmentRatio, ratio, `${letters}: only contiguous RTL fragments count`);
+    if (letters === 'انش') {
+      assert.equal(result.halfReadyCount, 0, 'reversed letters are not a half-ready word');
+      assert.deepEqual(result.halfReadyWords, []);
+    }
+  }
+  g.sandbox.testMatrix = placement(3, 'COL', 0, 0, 'شنا').matrix;
+  const vertical = g.json(`evaluateBoardReadability(
+    testMatrix.map(row => row.map(letter => ({ letter }))), ['شنا'], 1)`);
+  assert.equal(vertical.intactFragmentRatio, 1 / 3, 'an intact vertical word is not a horizontal fragment');
+  assert.equal(vertical.halfReadyCount, 0, 'a preformed board is not a playable half anchor');
+  assert.equal(vertical.nearReadyCount, 0);
+  assert.equal(vertical.oneSlideFullClear, false);
+});
+
+test('evaluateBoardReadability full clear requires one shared slide, not separate one-slide solves', () => {
+  const g = game();
+  const result = g.json(`evaluateBoardReadability(
+    [['ا', 'م', 'ه'], ['و', 'ک', 'ه']].map(row => row.map(letter => ({ letter }))),
+    ['ماه', 'کوه'], 1)`);
+  assert.deepEqual(result, {
+    halfReadyCount: 2, nearReadyCount: 2, oneSlideFullClear: false,
+    intactFragmentRatio: 2 / 3, halfReadyWords: ['ماه', 'کوه'], nearReadyWords: ['ماه', 'کوه']
+  });
+});
+
+test('evaluateBoardReadability distinguishes one-slide half readiness from two-slide near readiness', () => {
+  const g = game();
+  const result = g.json(`(() => {
+    const cells = [['ژ', 'ژ', 'ا', 'ت', 'ک'], ['ب', 'ژ', 'ژ', 'ژ', 'ژ']]
+      .map(row => row.map(letter => ({ letter })));
+    const first = cloneCells(cells);
+    shiftCells(first, 'ROW', 1, 1);
+    const final = cloneCells(first);
+    shiftCells(final, 'COL', 1, 1);
+    return { one: evaluateBoardReadability(cells, ['کتاب'], 1),
+      two: evaluateBoardReadability(cells, ['کتاب'], 2),
+      defaults: evaluateBoardReadability(cells, ['کتاب']),
+      initialMatches: scanLetterMatrix(cellsToLetterMatrix(cells)).map(m => m.word),
+      firstMatches: scanLetterMatrix(cellsToLetterMatrix(first)).map(m => m.word),
+      finalMatches: scanLetterMatrix(cellsToLetterMatrix(final)).map(m => m.word) };
+  })()`);
+  assert.deepEqual(result.initialMatches, []);
+  assert.deepEqual(result.firstMatches, [], 'the first slide is quiet');
+  assert.ok(result.finalMatches.includes('کتاب'), 'the second slide completes the planted target');
+  assert.deepEqual(result.one, {
+    halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
+    intactFragmentRatio: 3 / 4, halfReadyWords: [], nearReadyWords: []
+  });
+  assert.deepEqual(result.two, {
+    halfReadyCount: 0, nearReadyCount: 1, oneSlideFullClear: false,
+    intactFragmentRatio: 3 / 4, halfReadyWords: [], nearReadyWords: ['کتاب']
+  });
+  assert.deepEqual(result.defaults, result.two);
+});
+
+test('evaluateBoardReadability rejects two-slide paths whose first slide forms any dictionary word', () => {
+  const g = game();
+  const result = g.json(`(() => {
+    const cells = [['ژ', 'ژ', 'ا', 'ت', 'ک'], ['ب', 'ژ', 'ژ', 'ژ', 'ژ']]
+      .map(row => row.map(letter => ({ letter })));
+    const clean = evaluateBoardReadability(cells, ['کتاب'], 2);
+    const firstBoards = new Set();
+    for (const axis of ['ROW', 'COL']) {
+      const lines = axis === 'ROW' ? 2 : 5, span = axis === 'ROW' ? 5 : 2;
+      for (let index = 0; index < lines; index++) for (let steps = 1; steps < span; steps++) {
+        const next = cloneCells(cells);
+        shiftCells(next, axis, index, steps);
+        const matrix = cellsToLetterMatrix(next);
+        if (JSON.stringify(matrix) !== JSON.stringify(cellsToLetterMatrix(cells))) {
+          firstBoards.add(JSON.stringify(matrix));
+        }
+      }
+    }
+    const scan = scanLetterMatrix;
+    // Keep the real target scanner; inject a bonus at every intermediate board
+    // so no alternative quiet first slide can mask the regression.
+    scanLetterMatrix = matrix => {
+      const hits = scan(matrix);
+      return firstBoards.has(JSON.stringify(matrix))
+        ? hits.concat({ word: 'نان', axis: 'ROW', cells: [] }) : hits;
+    };
+    try { return { clean, blocked: evaluateBoardReadability(cells, ['کتاب'], 2) }; }
+    finally { scanLetterMatrix = scan; }
+  })()`);
+  assert.equal(result.clean.nearReadyCount, 1, 'the unmodified scanner finds a quiet two-slide path');
+  assert.deepEqual(result.blocked, {
+    halfReadyCount: 0, nearReadyCount: 0, oneSlideFullClear: false,
+    intactFragmentRatio: 3 / 4, halfReadyWords: [], nearReadyWords: []
+  }, 'a bonus-forming intermediate board cannot be searched as though nothing shattered');
+});
+
+for (const [tier, levels] of [
+  ['L1-20 horizontal onboarding', Array.from({ length: 20 }, (_, i) => i + 1)],
+  ['L21-34 horizontal progression', Array.from({ length: 14 }, (_, i) => i + 21)],
+  ['L35-59 primary horizontal anchor', Array.from({ length: 25 }, (_, i) => i + 35)],
+  ['L60/61/81/93 breathers', [60, 61, 81, 93]]
+]) {
+  test(`${tier}: planted metadata, half anchors, and deterministic builds`, () => {
+    const g = game();
+    for (const level of levels) for (const nonce of [0, 1, 7]) {
+      const build = () => g.json(`(() => {
+        lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+        const built = buildLevelBoard(${level}, ${nonce});
+        const initial = cloneCells(built.cells);
+        for (let i = built.moves.length - 1; i >= 0; i--) {
+          const move = built.moves[i], span = move.axis === 'ROW' ? built.cols : built.rows;
+          shiftCells(initial, move.axis, move.index, (span - move.steps % span) % span);
+        }
+        return { built, initialMatches: scanLetterMatrix(cellsToLetterMatrix(initial)),
+          spawnMatches: scanLetterMatrix(cellsToLetterMatrix(built.cells)),
+          readability: evaluateBoardReadability(built.cells, built.plantedTargets, 2) };
+      })()`);
+      const result = build();
+      const label = `L${level}/${nonce}`;
+      assert.deepEqual(build(), result, `${label}: reset recency and adjacent-level state before each repeat`);
+      const { built, readability } = result;
+      const prefix = built.targets.slice(0, Math.min(built.targets.length, built.rows));
+      assert.deepEqual(built.plantedTargets, prefix, `${label}: exact queue prefix, not longest-first placement order`);
+      assert.equal(built.plantedOrientations.length, prefix.length, `${label}: one initial orientation per planted word`);
+      assert.deepEqual(built.plantedOrientations.map(({ word }) => word).sort(), prefix.slice().sort(),
+        `${label}: orientation metadata excludes deferred targets`);
+      for (const orientation of built.plantedOrientations) {
+        assert.deepEqual(Object.keys(orientation).sort(), ['axis', 'word']);
+        assert.ok(['ROW', 'COL'].includes(orientation.axis), `${label}: valid initial axis`);
+        assert.ok(result.initialMatches.some(match => match.word === orientation.word && match.axis === orientation.axis),
+          `${label}/${orientation.word}: recorded orientation exists before the scramble`);
+      }
+      assert.deepEqual(result.spawnMatches, [], `${label}: spawn is quiet`);
+      assert.ok(readability.halfReadyCount >= 1, `${label}: at least one planted half anchor`);
+      assert.equal(readability.halfReadyCount, readability.halfReadyWords.length);
+      assert.equal(readability.nearReadyCount, readability.nearReadyWords.length);
+      assert.ok(readability.nearReadyCount >= readability.halfReadyCount);
+      assert.ok(readability.intactFragmentRatio >= 0 && readability.intactFragmentRatio <= 1);
+      for (const word of readability.halfReadyWords) {
+        assert.ok(prefix.includes(word), `${label}: half anchor is planted`);
+        assert.ok(readability.nearReadyWords.includes(word), `${label}: half readiness implies near readiness`);
+      }
+      if (level <= 34 || level === 60 || level === 61) {
+        assert.ok(built.plantedOrientations.every(({ axis }) => axis === 'ROW'), `${label}: horizontal-only initial layout`);
+      }
+      const primary = prefix.reduce((longest, word) => word.length > longest.length ? word : longest);
+      assert.ok(built.plantedOrientations.some(({ word, axis }) => word === primary && axis === 'ROW'),
+        `${label}: primary longest planted anchor starts horizontally`);
+    }
+  });
+}
+
 test('letter replacements prefer counts below two and relax only to three on exhaustion', () => {
   const g = game();
   assert.equal(g.run(`pickLetterWithinRepeatCap(() => 0, { 'ا': 2 }, { 'ا': 5 }, null) === 'ا'`), false);
