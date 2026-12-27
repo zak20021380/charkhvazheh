@@ -1,0 +1,155 @@
+/* ============================================================================
+ *  css/tutorial.css — آموزش تعاملی مرحله‌ی ۱ (js/tutorial.js)
+ *  قرص راهنما · ریل زرین · قاب فیروزه‌ای مقصد · مسیر و دست راهنما · قفل بوسترها
+ * ==========================================================================*/
+
+/* ── قرص راهنما: ردیف واقعی بین لوح واژه‌ها و تخته ───────────────────────── */
+#game-screen .tut-coach {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 9px 8px 0;
+  pointer-events: none;
+}
+#game-screen .tut-coach-pill {
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 13px;
+  direction: rtl;
+  white-space: nowrap;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: clamp(11px, 3.4vw, 14px);
+  font-weight: 800;
+  line-height: 1.6;
+  color: #FFF8EC;
+  background: linear-gradient(180deg, #16707C 0%, #0B3347 100%);
+  border: 1.5px solid #F5C249;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 #7A4A0C, 0 6px 14px rgba(30, 14, 4, .34), inset 0 1px 0 rgba(255, 255, 255, .22);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity .25s ease, transform .25s ease;
+}
+#game-screen .tut-coach-pill b { color: #FFE682; font-weight: 900; }
+#game-screen .tut-coach.is-on .tut-coach-pill { opacity: 1; transform: none; }
+
+/* ── لایه‌ی روی تخته (مختصات از getBoardLayout) ──────────────────────────── */
+#game-screen .board-stage.has-tutorial { z-index: 5; }   /* دست بالاتر از کرسی و داک */
+#game-screen .tut-layer {
+  position: absolute;
+  z-index: 6;
+  direction: ltr;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .28s ease, visibility 0s linear .28s;
+}
+#game-screen .tut-layer.is-on {
+  opacity: 1;
+  visibility: inherit;   /* صفحه‌ی بازی پنهان باشد، لایه هم پنهان می‌ماند */
+  transition: opacity .28s ease;
+}
+#game-screen .tut-layer > * {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+}
+#game-screen .tut-dim { background: rgba(22, 14, 44, .46); }
+#game-screen .tut-rail {
+  border: 2.5px solid #FFD65A;
+  box-shadow: 0 0 0 1px rgba(122, 74, 12, .7), 0 0 14px 3px rgba(255, 196, 46, .8), inset 0 0 12px rgba(255, 214, 90, .55);
+  animation: tutRail 1.5s ease-in-out infinite;
+}
+#game-screen .tut-target {
+  border: 2px dashed #5CFBE8;
+  box-shadow: 0 0 10px rgba(28, 224, 208, .65);
+}
+
+/* مسیر نورانی: از مبدأ می‌روید و به سر پیکان می‌رسد */
+#game-screen .tut-trail {
+  transform-origin: 0 50%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 190, 30, .15), rgba(255, 168, 20, .92));
+  box-shadow: 0 0 10px rgba(255, 196, 46, .75);
+}
+#game-screen .tut-trail::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translate(-25%, -50%);
+  border-style: solid;
+  border-width: 10px 0 10px 13px;
+  border-color: transparent transparent transparent #FFA814;
+  filter: drop-shadow(0 0 4px rgba(255, 224, 130, .95));
+}
+#game-screen .tut-trail b {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-top: 2px solid #FFFFFF;
+  border-right: 2px solid #FFFFFF;
+  transform: rotate(45deg);
+  opacity: .3;
+  animation: tutChevron 1.5s linear infinite;
+}
+#game-screen .tut-trail b:nth-child(1) { left: 22%; }
+#game-screen .tut-trail b:nth-child(2) { left: 46%; animation-delay: .18s; }
+#game-screen .tut-trail b:nth-child(3) { left: 70%; animation-delay: .36s; }
+
+#game-screen .tut-hand {
+  transform-origin: 36% 5%;
+  opacity: 0;
+  filter: drop-shadow(0 6px 5px rgba(30, 14, 4, .45));
+  animation: tutGlide 1.5s cubic-bezier(.45, 0, .3, 1) .2s infinite;
+}
+/* انگشت بازیکن روی تخته است ⇒ دست کنار می‌رود؛ پس از رها کردن نرم برمی‌گردد */
+#game-screen .tut-layer.is-touching .tut-hand { animation: none; }
+
+/* حرکت اشتباه: تپش ملایم روی پیکان راهنما */
+#game-screen .tut-layer.is-miss .tut-trail { animation: tutMiss .46s ease; }
+#game-screen .tut-layer.is-miss .tut-rail { animation: tutMiss .46s ease; }
+
+/* ── بوسترها در طول دو گام آموزش ─────────────────────────────────────────── */
+#game-screen .power-dock.is-tutorial-locked .power-btn {
+  opacity: .42;
+  filter: saturate(.4);
+  pointer-events: none;
+}
+
+@keyframes tutGlide {
+  0%   { opacity: 0; transform: translate(0, 0) scale(1.1); }
+  12%  { opacity: 1; transform: translate(0, 0) scale(1.1); }
+  24%  { opacity: 1; transform: translate(0, 0) scale(.94); }
+  68%  { opacity: 1; transform: translate(var(--tut-dx), var(--tut-dy)) scale(.94); }
+  82%  { opacity: 1; transform: translate(var(--tut-dx), var(--tut-dy)) scale(1.08); }
+  100% { opacity: 0; transform: translate(var(--tut-dx), var(--tut-dy)) scale(1.08); }
+}
+@keyframes tutRail {
+  0%, 100% { opacity: .82; }
+  50% { opacity: 1; }
+}
+@keyframes tutChevron {
+  0%, 100% { opacity: .3; }
+  30% { opacity: 1; }
+}
+@keyframes tutMiss {
+  0%, 100% { filter: none; scale: 1; }
+  40% { filter: brightness(1.55) saturate(1.3); scale: 1.07; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-screen .tut-rail,
+  #game-screen .tut-trail b { animation: none; }
+  #game-screen .tut-hand {
+    animation: none;
+    opacity: 1;
+    transform: translate(calc(var(--tut-dx) / 2), calc(var(--tut-dy) / 2));
+  }
+  #game-screen .tut-layer.is-touching .tut-hand { opacity: 0; }
+}

@@ -98,7 +98,7 @@ const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 //   · هر اندازه‌ی تازه با یک مرحله‌ی نفس‌گیر (واژه یا لغزش کمتر) آغاز می‌شود.
 //   · هر ردیف: [آخرین مرحله‌ی بازه، rows، cols، طول واژه‌ها، minShifts، maxShifts]
 const LEVEL_CURVE = [
-  [1,   2, 3, '3',     1, 1],   // آموزش ۵ ثانیه‌ای
+  [1,   2, 3, '33',    1, 1],   // آموزش تعاملی: تخته‌ی دست‌ساز (LEVEL_ONE_LESSON)
   [6,   2, 3, '33',    1, 1],
   [14,  3, 3, '33',    1, 1],   // آغاز ۳×۳ با ۳ خانه‌ی آزاد
   [17,  3, 3, '333',   1, 1],
@@ -140,6 +140,35 @@ const ENDLESS_CURVE = [
   [4, 5, '4445',  2, 3],
   [5, 5, '44545', 2, 3]
 ];
+
+// ۴.۱الف — مرحله‌ی ۱: تخته‌ی دست‌ساز آموزشی (ماتریس‌ها به ترتیب ستون کد: ۰ = چپِ دیداری)
+//   شروع:  ردیف بالا «م و ف»، ردیف پایین «ی ل ز» (خوانش راست‌به‌چپ)
+//   گام ۱: ستون چپ عمودی ⇒ «موز» بالا؛ ردیف پایین «ی ل ف» می‌شود
+//   گام ۲: پس از پر شدنِ آرامِ ردیف بالا («د ن ک»)، ردیف پایین یک خانه به چپ ⇒ «فیل»
+const LEVEL_ONE_LESSON = {
+  targets: ['موز', 'فیل'],
+  start: [['ف', 'و', 'م'], ['ز', 'ل', 'ی']],
+  afterFirst: [['ک', 'ن', 'د'], ['ف', 'ل', 'ی']],
+  // وارونِ این دو لغزش (به ترتیب معکوس) تخته را حل می‌کند
+  moves: [{ axis: 'ROW', index: 1, steps: 1 }, { axis: 'COL', index: 0, steps: 1 }]
+};
+
+function levelOneCells(matrix) {
+  const targetLetters = new Set(LEVEL_ONE_LESSON.targets.join(''));
+  return matrix.map(row => row.map(letter => ({ letter, isTarget: targetLetters.has(letter) })));
+}
+
+// پر شدنِ قطعی پس از «موز»: ردیف پایین دست‌نخورده می‌ماند و سه کاشی آرام بالا می‌نشینند.
+// هر وضعیت دیگری (بازی آزاد) ⇒ null و برنامه‌ریز عادیِ پر شدن اجرا می‌شود.
+function levelOneScriptedRefill(baseCells, newSlots, remaining) {
+  const [first, second] = LEVEL_ONE_LESSON.targets;
+  if (state.level !== 1 || state.targetWords.join('|') !== `${first}|${second}`) return null;
+  if (remaining.length !== 1 || remaining[0] !== second) return null;
+  if (baseCells.length !== 2 || newSlots.length !== 3 || !newSlots.every(slot => slot.r === 0)) return null;
+  const after = LEVEL_ONE_LESSON.afterFirst;
+  if (!baseCells[1].every((cell, c) => cell.letter === after[1][c])) return null;
+  return levelOneCells(after);
+}
 
 function getLevelPlan(levelNum) {
   const lv = Math.max(1, Math.floor(levelNum));
@@ -206,6 +235,8 @@ let state = {
   soundOn: true,
   hapticsEnabled: true,
   boardNonce: 0,
+  // آموزش تعاملی مرحله‌ی ۱ (js/tutorial.js) یک‌بار برای همیشه تمام شده است؟
+  tutorialL1Done: false,
   // واژه‌های هدف مرحله و پیشرفت آن
   targetWords: [],
   foundTargets: new Set(),
@@ -466,6 +497,9 @@ function loadSave() {
   if (typeof parsed.boardNonce === 'number' && parsed.boardNonce >= 0) {
     state.boardNonce = Math.floor(parsed.boardNonce);
   }
+  if (parsed.tutorialL1Done === true) {
+    state.tutorialL1Done = true;
+  }
   if (typeof parsed.levelScore === 'number' && parsed.levelScore >= 0) {
     state.levelScore = Math.floor(parsed.levelScore);
   }
@@ -548,6 +582,7 @@ function flushProgress() {
       vipLastClaimDate: typeof state.vipLastClaimDate === 'string' ? state.vipLastClaimDate : '',
       soundOn: state.soundOn,
       hapticsEnabled: state.hapticsEnabled,
+      tutorialL1Done: state.tutorialL1Done === true,
       boardNonce: real ? real.boardNonce : state.boardNonce,
       levelScore: real ? real.levelScore : state.levelScore,
       foundTargets: Array.from(real ? real.foundTargets : state.foundTargets),
@@ -1397,6 +1432,23 @@ function spawnBoardScore(cells, N, targetSet) {
 function buildLevelBoard(levelNum, nonce, options) {
   const opts = options || {};
   const basePlan = getLevelPlan(levelNum);
+  // مرحله‌ی ۱ کمپین همیشه همان تخته‌ی دست‌ساز است (مگر ابعاد/طرح صریحاً بازنویسی شده باشد)
+  if (levelNum === 1 && ['rows', 'cols', 'lengths', 'minShifts', 'maxShifts'].every(key => opts[key] == null)) {
+    const lessonTargets = LEVEL_ONE_LESSON.targets.slice();
+    lastBuiltLevelNum = 1;
+    lastBuiltTargetWords = lessonTargets.slice();
+    return {
+      cells: levelOneCells(LEVEL_ONE_LESSON.start),
+      targets: lessonTargets,
+      plantedTargets: lessonTargets.slice(),
+      plantedOrientations: lessonTargets.map(word => ({ word, axis: 'ROW' })),
+      gridSize: basePlan.gridSize,
+      rows: basePlan.rows,
+      cols: basePlan.cols,
+      moves: LEVEL_ONE_LESSON.moves.map(move => ({ ...move })),
+      handcrafted: true
+    };
+  }
   const dims = resolveBoardDimensions({
     rows: opts.rows != null ? opts.rows : basePlan.rows,
     cols: opts.cols != null ? opts.cols : basePlan.cols,
@@ -1586,6 +1638,8 @@ function loadLevel(levelNum, nonce, options) {
   // هر بارگذاری مرحله، زمینه‌ی لغزش بازیکنِ قبلی را پاک می‌کند تا اسکن تازه
   // هرگز به لغزش قدیمی متکی نباشد.
   if (typeof resetSlideContext === 'function') resetSlideContext();
+  // تخته‌ی تازه ⇒ هیچ لایه/قرص/قفلِ آموزشِ قبلی باقی نمی‌ماند (updateHUD دوباره می‌سازد)
+  if (typeof resetTutorial === 'function') resetTutorial();
   const built = buildLevelBoard(levelNum, nonce || 0, opts);
   // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنما در عمق ۳ ثبت می‌شود
   if (typeof rememberBoardScramble === 'function') {
@@ -1640,7 +1694,18 @@ function loadLevel(levelNum, nonce, options) {
       });
     }
     state.revealedClues = keptClues;
+    // ذخیره‌ی نسخه‌ی پیشین: هدفِ درسِ مرحله‌ی ۱ که هنوز یافته نشده نباید «قبلاً پاداش‌گرفته» بماند
+    if (built.handcrafted) {
+      LEVEL_ONE_LESSON.targets.forEach(word => {
+        if (!state.foundTargets.has(word)) state.claimedWords.delete(word);
+      });
+    }
     if (!sameStage) state.lastRevealedClueWord = null;
+    // ادامه‌ی مرحله‌ی ۱ از میانه‌ی آموزش: «موز» ساخته شده ⇒ همان تخته‌ی پس از پر شدن
+    if (built.handcrafted && sameStage && state.foundTargets.size === 1 &&
+        state.foundTargets.has(LEVEL_ONE_LESSON.targets[0])) {
+      state.grid = matrixToTileGrid(levelOneCells(LEVEL_ONE_LESSON.afterFirst));
+    }
   } else {
     state.foundTargets = new Set();
     state.levelScore = 0;

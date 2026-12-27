@@ -926,7 +926,7 @@ test('finding a word manually after clue reveals works normally and transitions 
 
 // [first, last, 'rows×cols', target lengths, 'min max'] — written out independently of js/state.js
 const CURVE = [
-  [1, 1, '2x3', '3', '11'], [2, 6, '2x3', '33', '11'],
+  [1, 1, '2x3', '33', '11'], [2, 6, '2x3', '33', '11'],
   [7, 14, '3x3', '33', '11'], [15, 17, '3x3', '333', '11'], [18, 20, '3x3', '333', '12'],
   [21, 23, '3x3', '333', '12'], [24, 25, '3x3', '333', '22'],
   [26, 29, '3x4', '34', '11'], [30, 30, '3x4', '44', '11'], [31, 32, '3x4', '44', '12'],
@@ -965,8 +965,7 @@ test('level milestones: every new grid size debuts where promised', () => {
     const p = g.json(`getLevelPlan(${level})`);
     return `${p.rows}x${p.cols} [${p.lengths}]`;
   };
-  assert.equal(at(1), '2x3 [3]');
-  for (let level = 2; level <= 6; level++) assert.equal(at(level), '2x3 [3,3]');
+  for (let level = 1; level <= 6; level++) assert.equal(at(level), '2x3 [3,3]');
   assert.equal(at(7), '3x3 [3,3]');
   assert.equal(at(26), '3x4 [3,4]');
   assert.equal(at(34), '3x4 [3,3,4]');
@@ -1264,8 +1263,9 @@ test('letter replacements prefer counts below two and relax only to three on exh
 
 test('buildLevelBoard plants multi-wave targets safely at all 120 levels and multiple nonces', () => {
   const g = game();
-  const milestones = Array.from({ length: 120 }, (_, i) => i + 1);
-  const unitSlideLevels = [1, 2, 7, 8, 26, 27, 60, 61, 81];
+  // Level 1 is handcrafted (no scramble attempts); its own tests are at the end of this file.
+  const milestones = Array.from({ length: 119 }, (_, i) => i + 2);
+  const unitSlideLevels = [2, 7, 8, 26, 27, 60, 61, 81];
   g.run(`const realInitialScramble = applyTwoAxisScramble;
     let scrambleAttempts = []; let sweepLevel = 0;
     applyTwoAxisScramble = (N, rng, applyMove, min, max, rows, cols) => {
@@ -4060,4 +4060,135 @@ test('Daily filler scoring stays pinned to the original 2,084-word dictionary', 
   })()`);
   assert.deepEqual(compat.frozen, [], 'frozen Daily scan ignores post-expansion dictionary words');
   assert.deepEqual(compat.live, ['پلو'], 'live scan still detects the expanded campaign dictionary');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// مرحله‌ی ۱: تخته‌ی دست‌ساز و آموزش تعاملی دو گامی
+// ─────────────────────────────────────────────────────────────────────────────
+
+function lessonGame() {
+  const g = game();
+  g.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; syncMenuHUD = () => {};
+    loadLevel(1, 0);
+    globalThis.lines = () => state.grid.map(row => row.map(t => t.letter).reverse().join(''));
+    // drag real pointer handlers from the centre of cell (r, c) by whole-tile multiples
+    globalThis.drag = (r, c, dx, dy) => {
+      refreshBoardRect();
+      const L = getBoardLayout();
+      const x = L.x + c * L.pitch + L.tile / 2, y = L.y + r * L.pitch + L.tile / 2;
+      onPointerDown({ clientX: x, clientY: y });
+      onPointerMove({ type: 'mousemove', clientX: x + dx * L.pitch, clientY: y + dy * L.pitch });
+      onPointerUp();
+    };`);
+  g.settle = () => { for (let i = 0; i < 400; i++) g.frame(50); };
+  return g;
+}
+
+test('level 1 is the handcrafted two-word board with no preformed match', () => {
+  const g = lessonGame();
+  for (const nonce of [0, 1, 9]) {
+    const built = g.json(`buildLevelBoard(1, ${nonce})`);
+    assert.deepEqual(built.targets, ['موز', 'فیل']);
+    assert.deepEqual([built.rows, built.cols], [2, 3]);
+    assert.deepEqual(built.cells.map(row => row.map(c => c.letter).reverse().join('')), ['موف', 'یلز']);
+  }
+  assert.deepEqual(g.json('findAllBoardMatches()'), []);
+  assert.deepEqual(g.json("['موز', 'فیل', 'موف', 'یلز', 'یلف'].map(w => DICT_SET.has(w))"),
+    [true, true, false, false, false]);
+  // The only target on turn 1 is موز (visual-left column = code column 0). The middle column also
+  // spells the bonus word یوز; the guided lock keeps it out of reach during the lesson.
+  const solving = g.json(`(() => {
+    const built = buildLevelBoard(1, 0), out = [];
+    for (const [axis, lines, span] of [['ROW', 2, 3], ['COL', 3, 2]]) {
+      for (let index = 0; index < lines; index++) for (let k = 1; k < span; k++) {
+        const cells = snapshotCells(built.cells);
+        shiftCells(cells, axis, index, k);
+        const words = scanLetterMatrix(cellsToLetterMatrix(cells)).map(m => m.word);
+        if (words.length) out.push([axis, index, words.join()]);
+      }
+    }
+    return out;
+  })()`);
+  assert.deepEqual(solving, [['COL', 0, 'موز'], ['COL', 1, 'یوز']]);
+});
+
+for (const direction of [-1, 1]) {
+  test(`level 1 guided flow: column slide ${direction < 0 ? 'up' : 'down'} makes موز, row slide left makes فیل`, () => {
+    const g = lessonGame();
+    assert.deepEqual(g.json('(({ number, axis, index, sign }) => ({ number, axis, index, sign }))(getTutorialStep())'),
+      { number: 1, axis: 'COL', index: 0, sign: -1 });
+    g.run('globalThis.bottom = state.grid[1].slice();');
+    g.run(`drag(${direction < 0 ? 1 : 0}, 0, 0, ${direction});`);
+    g.settle();
+
+    assert.deepEqual(g.json('[...state.foundTargets]'), ['موز']);
+    assert.deepEqual(g.json('lines()'), ['دنک', 'یلف'], 'quiet refill above an intact bottom row');
+    assert.equal(g.run('state.grid[1][1] === bottom[1] && state.grid[1][2] === bottom[2]'), true,
+      'untouched bottom tiles are the very same objects');
+    assert.equal(g.run('state.mode'), 'IDLE');
+    assert.deepEqual(g.json('findAllBoardMatches()'), []);
+    assert.deepEqual(g.json(`['دنک', 'نکد', 'کدن'].filter(w => DICT_SET.has(w))`), [],
+      'no rotation of the refill row spells a word');
+
+    assert.equal(g.run('tutorialText(getTutorialStep())'), 'حالا ردیف پایین را به چپ بکش تا «فیل» ساخته شود');
+    g.run('drag(1, 2, -1, 0);');
+    g.settle();
+    assert.deepEqual(g.json('[...state.foundTargets]'), ['موز', 'فیل']);
+    assert.equal(g.run('state.tutorialL1Done'), true);
+    assert.equal(g.run('getTutorialStep()'), null);
+  });
+}
+
+test('level 1 guided lock bounces every wrong slide in both steps without touching the board', () => {
+  const g = lessonGame();
+  assert.equal(g.run('tutorialText(getTutorialStep())'), 'ستون چپ را بالا بکش تا «موز» ساخته شود');
+  const rejected = moves => {
+    const before = g.json('lines()');
+    const found = g.json('[...state.foundTargets]');
+    for (const move of moves) {
+      g.run(`drag(${move.join(', ')});`);
+      g.settle();
+      assert.deepEqual(g.json('lines()'), before, `drag ${move}`);
+      assert.deepEqual(g.json('[...state.foundTargets]'), found);
+      assert.equal(g.run('state.mode'), 'IDLE');
+    }
+  };
+  // [row, col, dx, dy] in tiles: other columns, both rows, long drags, tiny nudges
+  rejected([[0, 1, 0, 1], [1, 2, 0, -1], [0, 0, 1, 0], [1, 1, -2, 0], [0, 2, -1, 0], [1, 0, 0, -0.2]]);
+  g.run('drag(1, 0, 0, -0.4);');   // a short swipe of the right column is enough
+  g.settle();
+  assert.deepEqual(g.json('[...state.foundTargets]'), ['موز']);
+  rejected([[1, 1, 1, 0], [1, 0, 2, 0], [0, 1, -1, 0], [1, 0, 0, -1], [0, 2, 0, 1], [1, 1, -0.2, 0]]);
+  g.run('drag(1, 0, -3, 0);');     // over-dragging the right way still lands exactly one tile
+  g.settle();
+  assert.deepEqual(g.json('[...state.foundTargets]'), ['موز', 'فیل']);
+});
+
+test('level 1 tutorial is campaign-only, one-time, persisted and resumes mid-way after reload', () => {
+  const g = lessonGame();
+  assert.equal(g.run('getTutorialStep().number'), 1);
+  assert.equal(g.run('state.practiceLevel = 1; const p = getTutorialStep(); state.practiceLevel = null; p'), null);
+  assert.equal(g.run('dailyRuntime.active = true; const d = getTutorialStep(); dailyRuntime.active = false; d'), null);
+
+  g.run(`state.foundTargets = new Set(['موز']); state.claimedWords = new Set(['موز']);
+    loadLevel(1, 0, { keepProgress: true });`);
+  assert.deepEqual(g.json('lines()'), ['دنک', 'یلف']);
+  assert.equal(g.run('getTutorialStep().number'), 2);
+  g.run(`state.foundTargets = new Set(); state.claimedWords = new Set(['موز']);
+    loadLevel(1, 0, { keepProgress: true });`);
+  assert.equal(g.run("state.claimedWords.has('موز')"), false, 'an old save cannot block a lesson target');
+  g.run('loadLevel(1, 1);');
+  assert.equal(g.run('getTutorialStep().number'), 1, 'a fresh launch restarts the lesson');
+  assert.deepEqual(g.json('lines()'), ['موف', 'یلز']);
+
+  g.run(`globalThis.disk = {};
+    localStorage.setItem = (key, value) => { disk[key] = value; };
+    localStorage.getItem = key => disk[key] || null;
+    state.tutorialL1Done = true; flushProgress(); state.tutorialL1Done = false; loadSave();`);
+  assert.equal(g.run('state.tutorialL1Done'), true);
+  assert.equal(g.run('getTutorialStep()'), null);
+  assert.deepEqual(g.json('buildLevelBoard(1, 0).targets'), ['موز', 'فیل'], 'the board itself stays');
+
+  g.run('state.tutorialL1Done = false; loadLevel(2, 0);');
+  assert.equal(g.run('getTutorialStep()'), null);
 });

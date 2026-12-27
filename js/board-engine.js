@@ -286,6 +286,7 @@ function lockBoardInput() {
   state.drag.axis = null;
   state.drag.index = -1;
   state.drag.offsetPx = 0;
+  if (typeof syncTutorial === 'function') syncTutorial();
 }
 
 function unlockBoardInput() {
@@ -2290,7 +2291,12 @@ function applyGravityAndRefill(onSettled, options) {
       survivors.every(item => plan[item.r] && plan[item.r][item.c] &&
         plan[item.r][item.c].letter === item.tile.letter);
     try {
-      const candidate = planNewSlotsRefill(baseCells, newSlots, { quiet: !!opts.quiet, daily });
+      // مرحله‌ی ۱: پر شدنِ دست‌ساز پس از «موز» (js/state.js)
+      const scripted = !daily && typeof levelOneScriptedRefill === 'function'
+        ? levelOneScriptedRefill(baseCells, newSlots, remainingTargets) : null;
+      if (scripted) planned = scripted;
+      const candidate = scripted ? null
+        : planNewSlotsRefill(baseCells, newSlots, { quiet: !!opts.quiet, daily });
       if (candidate && survivorsUnchanged(candidate)) {
         const beforeLetters = cellsToLetterMatrix(candidate);
         const quieted = enforceQuietRefillBoard(candidate, newSlots);

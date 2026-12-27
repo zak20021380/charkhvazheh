@@ -69,6 +69,7 @@ function onPointerDown(e) {
   state.drag.index = -1;
   state.drag.offsetPx = 0;
   state.drag.lastTickStep = 0;
+  if (typeof syncTutorial === 'function') syncTutorial();   // دست راهنما کنار می‌رود
 }
 
 function onPointerMove(e) {
@@ -83,7 +84,10 @@ function onPointerMove(e) {
   // قفل کردن محور حرکت پس از عبور از آستانه ۸ پیکسل
   if (!state.drag.axis) {
     if (Math.hypot(dx, dy) < 8) return;
-    if (Math.abs(dx) >= Math.abs(dy)) {
+    // آموزش مرحله‌ی ۱: لغزشِ کمی کج روی خطِ درست هم همان محورِ درست شمرده می‌شود
+    const guided = typeof tutorialDragAxis === 'function'
+      ? tutorialDragAxis(dx, dy, state.drag.row, state.drag.col) : null;
+    if (guided ? guided === 'ROW' : Math.abs(dx) >= Math.abs(dy)) {
       state.drag.axis = 'ROW';
       state.drag.index = state.drag.row;
     } else {
@@ -97,7 +101,9 @@ function onPointerMove(e) {
   }
 
   const pitch = getBoardLayout().pitch;
-  state.drag.offsetPx = state.drag.axis === 'ROW' ? dx : dy;
+  const raw = state.drag.axis === 'ROW' ? dx : dy;
+  state.drag.offsetPx = typeof tutorialDragOffset === 'function'
+    ? tutorialDragOffset(state.drag.axis, state.drag.index, raw) : raw;
   wakeBoardLoop();
 
   // پخش صدای تیک چوبی هر بار که کاشی از مرز شبکه عبور می‌کند
@@ -114,12 +120,15 @@ function onPointerUp() {
 
   if (!state.drag.axis) {
     state.mode = 'IDLE';
+    if (typeof syncTutorial === 'function') syncTutorial();
     return;
   }
 
   // محاسبه تعداد خانه‌های جابجایی و انیمیشن Ease-Out Snap
   const pitch = getBoardLayout().pitch;
-  const shiftSteps = Math.round(state.drag.offsetPx / pitch);
+  const shiftSteps = typeof tutorialSnapSteps === 'function'
+    ? tutorialSnapSteps(state.drag.axis, state.drag.index, state.drag.offsetPx, pitch)
+    : Math.round(state.drag.offsetPx / pitch);
   const targetPx = shiftSteps * pitch;
   const startPx = state.drag.offsetPx;
   const swipeAxis = state.drag.axis;
@@ -165,6 +174,7 @@ function onPointerUp() {
         resolveBoardScan(false);
       } else {
         state.mode = 'IDLE';
+        if (typeof syncTutorial === 'function') syncTutorial();
       }
     }
   }
@@ -703,6 +713,7 @@ function updateHUD() {
 
   updatePowerStates();
   syncMenuHUD();
+  if (typeof syncTutorial === 'function') syncTutorial();
 }
 
 // حالت بصری «سکه کافی نیست» برای دکمه‌های قدرت (فقط ظاهری، منطق بازی دست‌نخورده)
@@ -2761,6 +2772,7 @@ function showScreen(name) {
     wakeBoardLoop();
   }
   updateComboUI();
+  if (typeof syncTutorial === 'function') syncTutorial();
 }
 
 // ذرات طلایی معلق پس‌زمینه منو
