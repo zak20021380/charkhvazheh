@@ -196,7 +196,7 @@ for (const size of [4, 5]) {
           : { r: start === 0 ? 3 : 0, c: size - 1 };
         matrix[extra.r][extra.c] = 'ا';
         g.sandbox.testMatrix = matrix;
-        g.run(`gridSize = ${size}; state.targetWords = ['شنا', 'کوه'];
+        g.run(`gridSize = ${size}; state.targetWords = ['شنا'];
           state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
           const originalGravity = applyGravityAndRefill;
           applyGravityAndRefill = (...args) => {
@@ -1952,8 +1952,9 @@ function vaultGame() {
     rememberTargetWords = () => {};
     syncMenuHUD = () => {};
     royalRefreshMedallion = () => {};
+    planNewSlotsRefill = cells => cells.map(row => row.map(cell => ({ ...cell, letter: cell.letter || 'ژ' })));
     planSolvableRefill = cells => cells.map(row => row.map(cell => ({ ...cell, letter: cell.letter || 'ژ' })));
-    globalThis.__originals = { checkLevelCompletion, planSolvableRefill, flushProgress: __realFlush };
+    globalThis.__originals = { checkLevelCompletion, planNewSlotsRefill, planSolvableRefill, flushProgress: __realFlush };
   `);
 
   function runTimersUntil(target) {
@@ -3488,6 +3489,8 @@ function preservationGame(targets) {
 test('surviving tiles are preserved untouched when every remaining target is still on the board', () => {
   const g = preservationGame(['کوه', 'باد']);
   assert.equal(g.run('__planned'), 0, 'the full refill planner never runs');
+  assert.equal(g.run('lastRefillAutoReshuffled'), false, 'no auto-reshuffle is needed');
+  assert.equal(g.run('lastRefillSilentMutations'), 0, 'zero silent survivor mutations');
   assert.equal(g.run('__survivors.every(tile => state.grid.flat().includes(tile))'), true);
   assert.deepEqual(g.json('__survivors.map(tile => tile.letter)'), g.json('__letters'), 'no letter was rewritten');
   assert.equal(g.run('__survivors.every(tile => !tile.morph)'), true);
@@ -3496,9 +3499,140 @@ test('surviving tiles are preserved untouched when every remaining target is sti
   assert.equal(g.run(`hasProductiveTargetMove(state.grid, ['باد'], 1)`), true, 'the planned next word survives');
 });
 
-test('the full planner still runs when a deferred target has to be introduced', () => {
+test('a deferred target whose missing letters fit in newSlots is introduced without touching survivors', () => {
   const g = preservationGame(['کوه', 'باد', 'سیب']);
-  assert.equal(g.run('__planned'), 1);
+  assert.equal(g.run('__planned'), 0, 'the full-board planner is not needed');
+  assert.equal(g.run('lastRefillAutoReshuffled'), false, 'no auto-reshuffle is needed');
+  assert.equal(g.run('lastRefillSilentMutations'), 0, 'zero silent survivor mutations');
+  assert.equal(g.run('__survivors.every(tile => state.grid.flat().includes(tile))'), true);
+  assert.deepEqual(g.json('__survivors.map(tile => tile.letter)'), g.json('__letters'),
+    'surviving tiles keep their exact letters');
+  assert.equal(g.run('__survivors.every(tile => !tile.morph)'), true);
+  const newLetters = g.json('state.grid.flat().filter(tile => !__survivors.includes(tile)).map(tile => tile.letter)');
+  assert.ok(newLetters.includes('س') && newLetters.includes('ی'),
+    'missing letters of the deferred target enter through newSlots');
+  assert.deepEqual(g.scan(g.json('boardLetterMatrix()')).map(m => m.word), [], 'settled board is quiet');
+  assert.equal(g.run(`hasProductiveTargetMove(state.grid, ['باد', 'سیب'], 2)`), true,
+    'a remaining target is reachable cleanly');
+});
+
+test('enforceQuietRefillBoard only adjusts newSlots and never mutates surviving tiles', () => {
+  const g = game();
+  const res = g.json(`(() => {
+    const cells = emptyCellMatrix(3, 3);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells[r][c] = { letter: 'ژ', isTarget: false };
+    // «ابر» right-to-left on row 0: col2=ا (survivor), col1=ب (newSlot), col0=ر (survivor)
+    cells[0][2] = { letter: 'ا', isTarget: false };
+    cells[0][1] = { letter: 'ب', isTarget: false };
+    cells[0][0] = { letter: 'ر', isTarget: false };
+    const newSlots = [{ r: 0, c: 1 }];
+    const before = cells.map(row => row.map(cell => cell.letter));
+    const out = enforceQuietRefillBoard(cells, newSlots);
+    const survivorSame = out.every((row, r) => row.every((cell, c) =>
+      (r === 0 && c === 1) || cell.letter === before[r][c]));
+    const newSlotChanged = out[0][1].letter !== before[0][1];
+    const quiet = scanLetterMatrix(cellsToLetterMatrix(out)).length === 0;
+
+    // A match made only of survivors cannot be fixed without touching them.
+    const cells2 = emptyCellMatrix(3, 3);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells2[r][c] = { letter: 'ژ', isTarget: false };
+    cells2[0][2] = { letter: 'ا', isTarget: false };
+    cells2[0][1] = { letter: 'ب', isTarget: false };
+    cells2[0][0] = { letter: 'ر', isTarget: false };
+    cells2[1][0] = { letter: 'ژ', isTarget: false };
+    const before2 = cells2.map(row => row.map(cell => cell.letter));
+    const out2 = enforceQuietRefillBoard(cells2, [{ r: 1, c: 0 }]);
+    const survivorOnlyUntouched = out2.every((row, r) => row.every((cell, c) => cell.letter === before2[r][c]));
+    const survivorOnlyMatchRemains = scanLetterMatrix(cellsToLetterMatrix(out2)).some(m => m.word === 'ابر');
+    return { survivorSame, newSlotChanged, quiet, survivorOnlyUntouched, survivorOnlyMatchRemains };
+  })()`);
+  assert.equal(res.survivorSame, true, 'surviving cells keep their exact letters');
+  assert.equal(res.newSlotChanged, true, 'the newSlot letter is adjusted to break the match');
+  assert.equal(res.quiet, true, 'the board becomes quiet');
+  assert.equal(res.survivorOnlyUntouched, true, 'a survivor-only match is never fixed by mutating survivors');
+  assert.equal(res.survivorOnlyMatchRemains, true, 'the survivor-only match is left for the honest auto-reshuffle');
+});
+
+test('an impossible survivor state triggers the honest free auto-reshuffle instead of silent mutation', () => {
+  const g = game();
+  // Clearing «کوه» on row 1 makes the untouched survivors in column 0 compact
+  // into a preformed vertical «ابر» — impossible to fix from newSlots alone.
+  g.sandbox.testMatrix = [
+    ['ا', 'ژ', 'ژ', 'ژ'],
+    ['ه', 'و', 'ک', 'ژ'],
+    ['ب', 'ژ', 'ژ', 'ژ'],
+    ['ر', 'ژ', 'ژ', 'ژ']
+  ];
+  g.run(`setBoardDimensions(4, 4); gridSize = 4;
+    planSolvableRefill = __originals.planSolvableRefill;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه', 'باد']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
+    window.__shufflePulses = 0; pulseBoardShuffle = () => { window.__shufflePulses++; };
+    globalThis.__survivors = state.grid.flatMap((row, r) => row.filter((t, c) => !(r === 1 && c < 3)));
+    globalThis.__survivorLetters = __survivors.map(tile => tile.letter);
+    const realGravity = applyGravityAndRefill;
+    applyGravityAndRefill = (...args) => {
+      const result = realGravity(...args);
+      globalThis.__morphAfterRefill = __survivors.every(tile => tile.morph > 0);
+      return result;
+    };`);
+  g.run('resolveBoardScan();');
+  settleAllFrames(g);
+
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کوه']);
+  assert.equal(g.run('lastRefillAutoReshuffled'), true, 'honest auto-reshuffle ran');
+  assert.equal(g.run('lastRefillMode'), 'autoReshuffle');
+  assert.equal(g.run('state.coins'), 100, 'auto-reshuffle is free (0 coins deducted)');
+  assert.deepEqual(g.json('window.__toasts'), [{ msg: 'چینش خودکار تخته', type: 'info' }],
+    'the player sees the explicit auto-reshuffle notice');
+  assert.equal(g.run('window.__shufflePulses'), 1, 'the board-shuffle visual feedback fires');
+  assert.equal(g.run('__morphAfterRefill'), true, 'reshuffled tiles glow visibly');
+  assert.equal(g.run('__survivors.every(tile => state.grid.flat().includes(tile))'), true,
+    'survivor tile objects are still on the board');
+  assert.notDeepEqual(g.json('__survivors.map(tile => tile.letter)'), g.json('__survivorLetters'),
+    'the visible reshuffle rearranges letters instead of silently mutating one survivor');
+  assert.deepEqual(g.scan(g.json('boardLetterMatrix()')).map(m => m.word), [], 'settled board is quiet');
+  assert.equal(g.run(`hasProductiveTargetMove(state.grid, ['باد'], 2)`), true,
+    'the remaining target is reachable cleanly');
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
+});
+
+test('a deferred target needing more letters than newSlots can hold triggers the free auto-reshuffle', () => {
+  const g = game();
+  g.sandbox.testMatrix = [
+    ['ژ', 'ژ', 'ژ', 'ژ'],
+    ['ژ', 'ژ', 'ژ', 'ژ'],
+    ['ه', 'و', 'ک', 'ژ']
+  ];
+  g.run(`setBoardDimensions(3, 4); gridSize = 4;
+    planSolvableRefill = __originals.planSolvableRefill;
+    state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
+    state.coins = 100; state.levelScore = 0;
+    state.targetWords = ['کوه', 'کتاب']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
+    window.__shufflePulses = 0; pulseBoardShuffle = () => { window.__shufflePulses++; };`);
+  g.run('resolveBoardScan();');
+  settleAllFrames(g);
+
+  assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کوه']);
+  assert.equal(g.run('lastRefillAutoReshuffled'), true, 'capacity-impossible refill falls back honestly');
+  assert.equal(g.run('state.coins'), 100, 'auto-reshuffle is free');
+  assert.deepEqual(g.json('window.__toasts'), [{ msg: 'چینش خودکار تخته', type: 'info' }]);
+  assert.equal(g.run('window.__shufflePulses'), 1);
+  assert.deepEqual(g.scan(g.json('boardLetterMatrix()')).map(m => m.word), [], 'settled board is quiet');
+  assert.equal(g.run(`hasProductiveTargetMove(state.grid, ['کتاب'], 2)`), true,
+    'the deferred 4-letter target is reachable');
+  assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
 });
 
 test('the Daily Challenge refill keeps its deterministic planner and never takes the preserving path', () => {
@@ -3506,9 +3640,59 @@ test('the Daily Challenge refill keeps its deterministic planner and never takes
   g.run(`dailyRuntime.active = true; onDailyCascadeSettled = () => {};
     globalThis.__preserved = 0;
     planPreservedRefill = () => { __preserved++; return null; };
+    state.foundTargets = new Set(['شاه']);
+    state.claimedWords = new Set(['شاه']);
     state.grid[0][0] = null;
     applyGravityAndRefill();`);
   assert.equal(g.run('__preserved'), 0);
+  assert.equal(g.run('lastRefillAutoReshuffled'), false);
+  assert.equal(g.run('lastRefillMode'), 'newSlots');
+});
+
+test('Daily refill uses the same zero-silent-mutation rule and stays deterministic', () => {
+  const g = game();
+  const runOnce = (seed, matrix, cleared, targets, found) => g.json(`(() => {
+    setBoardDimensions(4, 4); gridSize = 4;
+    dailyRuntime.active = true; goldenRefillRng = null;
+    onDailyCascadeSettled = () => {};
+    planSolvableRefill = __originals.planSolvableRefill;
+    state.targetWords = ${JSON.stringify(targets)};
+    state.foundTargets = new Set(${JSON.stringify(found)});
+    state.claimedWords = new Set(${JSON.stringify(found)});
+    state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
+    state.grid = ${JSON.stringify(matrix)}.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    ${cleared.map(([r, c]) => `state.grid[${r}][${c}] = null;`).join(' ')}
+    Math.random = createRng(${JSON.stringify(seed)});
+    const survivors = state.grid.flat().filter(Boolean);
+    const before = survivors.map(tile => tile.letter);
+    applyGravityAndRefill();
+    return {
+      auto: lastRefillAutoReshuffled,
+      board: boardLetterMatrix(),
+      survivorSame: survivors.every((tile, i) => tile.letter === before[i]),
+      quiet: scanLetterMatrix(boardLetterMatrix()).map(match => match.word),
+      solvable: hasProductiveTargetMove(state.grid,
+        state.targetWords.filter(word => !state.foundTargets.has(word)), 2)
+    };
+  })()`);
+
+  const normalMatrix = [['ژ', 'د', 'ژ', 'ژ'], ['ژ', 'ژ', 'ا', 'ب'], ['ژ', 'ه', 'و', 'ک'], ['ژ', 'ژ', 'ژ', 'ژ']];
+  const a = runOnce('daily-normal', normalMatrix, [[2, 1], [2, 2], [2, 3]], ['کوه', 'باد'], ['کوه']);
+  const b = runOnce('daily-normal', normalMatrix, [[2, 1], [2, 2], [2, 3]], ['کوه', 'باد'], ['کوه']);
+  assert.equal(a.auto, false, 'Daily resolves via newSlots when possible');
+  assert.equal(a.survivorSame, true, 'Daily normal refill never rewrites surviving letters');
+  assert.deepEqual(a.board, b.board, 'Daily normal refill is deterministic for the same seed');
+  assert.deepEqual(a.quiet, [], 'Daily settled board is quiet');
+  assert.equal(a.solvable, true, 'Daily remaining target is reachable cleanly');
+
+  const impossibleMatrix = [['ا', 'ژ', 'ژ', 'ژ'], ['ه', 'و', 'ک', 'ژ'], ['ب', 'ژ', 'ژ', 'ژ'], ['ر', 'ژ', 'ژ', 'ژ']];
+  const c = runOnce('daily-fallback', impossibleMatrix, [[1, 0], [1, 1], [1, 2]], ['کوه', 'باد'], []);
+  const d = runOnce('daily-fallback', impossibleMatrix, [[1, 0], [1, 1], [1, 2]], ['کوه', 'باد'], []);
+  assert.equal(c.auto, true, 'Daily uses the honest auto-reshuffle fallback when newSlots alone is impossible');
+  assert.deepEqual(c.board, d.board, 'Daily auto-reshuffle is deterministic for the same seed');
+  assert.deepEqual(c.quiet, [], 'Daily fallback board is quiet');
+  assert.equal(c.solvable, true, 'Daily fallback leaves a solvable board');
 });
 
 test('filler avoids a letter that would let one slide form a bonus word, unless it is a target', () => {

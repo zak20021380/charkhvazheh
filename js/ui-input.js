@@ -1313,7 +1313,7 @@ const ACTION_TOAST_ICONS = {
 function actionToastKind(message) {
   const text = String(message || '');
   if (/کشف واژه|کشف حرف|آشکارسازی|آذرخش/.test(text)) return 'reveal';
-  if (/بُر|بر زد|بازچینی|کاشی‌ها|چینش مجدد/.test(text)) return 'shuffle';
+  if (/بُر|بر زد|بازچینی|کاشی‌ها|چینش مجدد|چینش خودکار/.test(text)) return 'shuffle';
   return 'gold';
 }
 

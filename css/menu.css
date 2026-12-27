@@ -646,10 +646,10 @@
    ۰٫۳۵ ثانیه در هم ذوب شوند؛ border-color و box-shadow و opacity هم با
    همان منحنی نرم خودشان ترنزیشن می‌شوند. بدون filter و بدون backdrop-filter.
    ================================================================ */
-@property --era-bg-top { syntax: '<color>'; inherits: true; initial-value: rgba(24, 58, 128, 0.56); }
-@property --era-bg-bottom { syntax: '<color>'; inherits: true; initial-value: rgba(14, 34, 78, 0.74); }
-@property --era-glow { syntax: '<color>'; inherits: true; initial-value: rgba(36, 212, 230, 0.28); }
-@property --era-glow-2 { syntax: '<color>'; inherits: true; initial-value: rgba(245, 194, 73, 0.16); }
+@property --era-bg-top { syntax: '<color>'; inherits: true; initial-value: #132A63; }
+@property --era-bg-bottom { syntax: '<color>'; inherits: true; initial-value: #091536; }
+@property --era-glow { syntax: '<color>'; inherits: true; initial-value: rgba(36, 212, 230, 0.24); }
+@property --era-glow-2 { syntax: '<color>'; inherits: true; initial-value: rgba(245, 194, 73, 0.14); }
 @property --era-bar-start { syntax: '<color>'; inherits: true; initial-value: #FFF3AD; }
 @property --era-bar-mid { syntax: '<color>'; inherits: true; initial-value: #F7C038; }
 @property --era-bar-end { syntax: '<color>'; inherits: true; initial-value: #CF7D0A; }
@@ -700,22 +700,22 @@
   flex-direction: column;
   align-items: center;
   gap: var(--card-gap);
-  /* توکن‌های پایه = دوران دوم (لاجورد شفاف پارسه و زر کهن) */
+  /* توکن‌های پایه = دوران دوم (لاجورد و زر کهن هخامنشی، دست‌نخورده) */
   --era-ease: 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  --era-bg-top: rgba(24, 58, 128, 0.56);
-  --era-bg-bottom: rgba(14, 34, 78, 0.74);
-  --era-glow: rgba(36, 212, 230, 0.28);
-  --era-glow-2: rgba(245, 194, 73, 0.16);
+  --era-bg-top: #132A63;
+  --era-bg-bottom: #091536;
+  --era-glow: rgba(36, 212, 230, 0.24);
+  --era-glow-2: rgba(245, 194, 73, 0.14);
   --era-rim: #F5C249;
   --era-rim-dark: #8F5B12;
   --era-rim-hi: #FFF0A6;
-  --era-inner-line: rgba(255, 226, 150, 0.42);
+  --era-inner-line: rgba(232, 184, 75, 0.3);
   --era-ring: #17B8C9;
   --era-ring-base: #0C1C45;
-  --era-ring-glow: rgba(245, 194, 73, 0.58);
-  --era-ring-inner: rgba(32, 213, 230, 0.42);
+  --era-ring-glow: rgba(245, 194, 73, 0.45);
+  --era-ring-inner: rgba(32, 213, 230, 0.35);
   --era-frame-border: #F5C249;
-  --era-bar-bg: rgba(8, 18, 46, 0.42);
+  --era-bar-bg: #060E24;
   --era-bar-border: #D4A138;
   --era-bar-start: #FFF3AD;
   --era-bar-mid: #F7C038;
@@ -727,7 +727,6 @@
   --era-dot-border: #FFF6D6;
   --era-dot-glow: rgba(255, 210, 76, 0.7);
   --era-dot-idle: rgba(245, 194, 73, 0.55);
-  --era-nav-border: #F7C952;
   --era-title: #FFE46B;
   --era-title-shadow: #071029;
   --era-title-glow: rgba(255, 210, 76, 0.35);
@@ -737,21 +736,20 @@
   --era-lotus-accent: #F5C249;
   --era-motif-color: #E8C472;
   --era-motif-opacity: 0;
-  --era-lock-bg: rgba(10, 14, 30, 0.54);
-  --era-lock-border: rgba(255, 226, 150, 0.72);
-  --era-lock-text: #FFF0C2;
-  /* سطح شیشه‌ای جواهرنشان روی .era-surface می‌نشیند؛ خود کارت شفاف است تا
-     نور گرم پس‌زمینه از درون قوس عبور کند. */
-  background: transparent;
-  /* قاب سه‌بعدی فلز گران‌بها و شیشه‌ی حکاکی‌شده */
+  --era-lock-bg: rgba(7, 16, 41, 0.66);
+  --era-lock-border: rgba(245, 194, 73, 0.7);
+  --era-lock-text: #FFE49A;
+  /* سطح جواهری روی .era-surface می‌نشیند؛ خود کارت شفاف است تا لایه‌ی
+     سطح و نقش‌مایه‌ها بدون تغییر چیدمان داخل قاب قوس بنشینند. */
+  background-color: transparent;
+  /* قاب سه‌بعدی زر چکش‌خورده و سنگ حکاکی‌شده */
   border: 3px solid var(--era-rim);
   box-shadow:
-    0 10px 26px rgba(5, 10, 28, 0.42),
+    0 8px 24px rgba(5, 10, 28, 0.65),
     0 4px 0 var(--era-rim-dark),
-    0 0 20px var(--era-glow),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
-    inset 0 0 24px rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 var(--era-rim-hi);
   transition:
+    background-color var(--era-ease),
     border-color var(--era-ease),
     box-shadow var(--era-ease),
     --era-bg-top var(--era-ease),
@@ -776,26 +774,21 @@
   pointer-events: none;
   border-radius: calc(var(--card-arch) - 5px) calc(var(--card-arch) - 5px) 15px 15px;
   border: 1px solid var(--era-inner-line);
-  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 14px rgba(5, 10, 28, 0.5);
   transition: border-color var(--era-ease);
 }
 
-/* لایه‌ی سطح شیشه‌ی جواهری (کاملاً absolute ⇒ صفر تغییر چیدمان):
-   گرادیان نیمه‌شفاف جواهر + هاله‌ی رنگی + درخشش مورب شیشه + هایلایت لبه‌ی بالا */
+/* لایه‌ی سطح جواهری (کاملاً absolute ⇒ صفر تغییر چیدمان):
+   گرادیان شعاعی هاله‌ی دوران درست پشت پرتره + سطح سنگ جواهر عمیق */
 .era-surface {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   border-radius: calc(var(--card-arch) - 3px) calc(var(--card-arch) - 3px) 17px 17px;
-  background-color: transparent;
-  background-image:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 38%, transparent 62%),
-    radial-gradient(circle at 50% 26%, var(--era-glow) 0%, var(--era-glow-2) 36%, rgba(0, 0, 0, 0) 68%),
-    linear-gradient(180deg, var(--era-bg-top) 0%, var(--era-bg-bottom) 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
-    inset 0 0 24px rgba(255, 255, 255, 0.08);
+  background-color: var(--era-bg-bottom);
+  background-image: radial-gradient(circle at 50% 28%, var(--era-glow) 0%, var(--era-glow-2) 36%, var(--era-bg-top) 68%, var(--era-bg-bottom) 100%);
+  transition: background-color var(--era-ease);
 }
 
 /* نقش‌مایه‌های باستانی در پس‌زمینه‌ی کارت: فقط opacity و color */
@@ -826,41 +819,40 @@
    ۱) دیاکو • دوران مادها — عقیقِ هگمتانه و برنز (Carnelian & Warm Bronze)
    گرمای آغاز سفر، برنز باستانی و فیروزه‌ی زاگرسی */
 .era-card[data-era="1"] {
-  --era-bg-top: rgba(92, 38, 28, 0.58);
-  --era-bg-bottom: rgba(54, 20, 16, 0.74);
-  --era-glow: rgba(245, 172, 78, 0.30);
-  --era-glow-2: rgba(196, 84, 40, 0.18);
-  --era-rim: #E8B45E;
-  --era-rim-dark: #6E3B12;
-  --era-rim-hi: #FFE9BC;
-  --era-inner-line: rgba(255, 220, 160, 0.42);
-  --era-ring: #F5B24C;
-  --era-ring-base: #2C140D;
-  --era-ring-glow: rgba(245, 178, 76, 0.62);
-  --era-ring-inner: rgba(245, 178, 76, 0.42);
-  --era-frame-border: #F2BE68;
-  --era-bar-bg: rgba(34, 12, 10, 0.42);
-  --era-bar-border: #D49A44;
-  --era-bar-start: #FFE6A3;
-  --era-bar-mid: #F5B142;
+  --era-bg-top: #2b1512;
+  --era-bg-bottom: #1b0c0a;
+  --era-glow: rgba(240, 168, 72, 0.24);
+  --era-glow-2: rgba(196, 92, 40, 0.16);
+  --era-rim: #E2A84E;
+  --era-rim-dark: #784214;
+  --era-rim-hi: #FFE7B5;
+  --era-inner-line: rgba(226, 168, 78, 0.32);
+  --era-ring: #F0A848;
+  --era-ring-base: #2B120D;
+  --era-ring-glow: rgba(240, 168, 72, 0.5);
+  --era-ring-inner: rgba(240, 168, 72, 0.32);
+  --era-frame-border: #F6C370;
+  --era-bar-bg: #170907;
+  --era-bar-border: #D99A3E;
+  --era-bar-start: #FFE7A3;
+  --era-bar-mid: #F5B040;
   --era-bar-end: #C96A14;
-  --era-bar-shadow: rgba(128, 66, 6, 0.4);
-  --era-bar-glow: rgba(245, 177, 66, 0.55);
-  --era-dot-start: #FFE092;
-  --era-dot-end: #E08A1A;
+  --era-bar-shadow: rgba(143, 82, 4, 0.35);
+  --era-bar-glow: rgba(245, 176, 64, 0.55);
+  --era-dot-start: #FFD98A;
+  --era-dot-end: #E08618;
   --era-dot-border: #FFF1CC;
   --era-dot-glow: rgba(240, 168, 72, 0.7);
-  --era-dot-idle: rgba(221, 165, 82, 0.55);
-  --era-nav-border: #F2BE68;
+  --era-dot-idle: rgba(240, 168, 72, 0.55);
   --era-title: #FFE46B;
   --era-title-shadow: #1B0C0A;
-  --era-title-glow: rgba(255, 210, 76, 0.32);
+  --era-title-glow: rgba(255, 210, 76, 0.35);
   --era-progress-text: #FFE49A;
   --era-lotus-hi: #F7BE4A;
   --era-lotus-lo: #18B8C4;
-  --era-lotus-accent: #F0B44C;
-  --era-motif-color: #F5C078;
-  --era-motif-opacity: 0.17;
+  --era-lotus-accent: #F5C249;
+  --era-motif-color: #F0B464;
+  --era-motif-opacity: 0.14;
 }
 
 /* ۲) کوروش بزرگ • دوران هخامنشی — لاجوردِ پارسه و زر (Imperial Lapis & Antique Gold)
@@ -870,132 +862,179 @@
    ۳) انوشیروان دادگر • دوران ساسانی — ارغوانِ تیسفون و مروارید
    (Royal Amethyst & Champagne Pearl) */
 .era-card[data-era="3"] {
-  --era-bg-top: rgba(68, 34, 108, 0.56);
-  --era-bg-bottom: rgba(38, 18, 64, 0.74);
-  --era-glow: rgba(190, 136, 230, 0.30);
-  --era-glow-2: rgba(240, 216, 164, 0.16);
-  --era-rim: #E6CF9A;
+  --era-bg-top: #241236;
+  --era-bg-bottom: #140921;
+  --era-glow: rgba(181, 126, 220, 0.25);
+  --era-glow-2: rgba(232, 205, 148, 0.1);
+  --era-rim: #DCC38C;
   --era-rim-dark: #6E5628;
-  --era-rim-hi: #FFF7E2;
-  --era-inner-line: rgba(240, 222, 184, 0.42);
-  --era-ring: #C08BE8;
-  --era-ring-base: #1A0A29;
-  --era-ring-glow: rgba(192, 139, 232, 0.58);
-  --era-ring-inner: rgba(192, 139, 232, 0.4);
-  --era-frame-border: #E8D1A0;
-  --era-bar-bg: rgba(24, 10, 40, 0.42);
-  --era-bar-border: #CDB17A;
-  --era-bar-start: #FDF2DC;
-  --era-bar-mid: #D4A8F2;
+  --era-rim-hi: #FFF6DF;
+  --era-inner-line: rgba(220, 195, 140, 0.3);
+  --era-ring: #B57EDC;
+  --era-ring-base: #1B0B2A;
+  --era-ring-glow: rgba(181, 126, 220, 0.5);
+  --era-ring-inner: rgba(181, 126, 220, 0.34);
+  --era-frame-border: #E6CE96;
+  --era-bar-bg: #10061A;
+  --era-bar-border: #C9AC74;
+  --era-bar-start: #FBEFD6;
+  --era-bar-mid: #D8B4F0;
   --era-bar-end: #9B63CF;
-  --era-bar-shadow: rgba(88, 48, 130, 0.35);
+  --era-bar-shadow: rgba(90, 50, 130, 0.35);
   --era-bar-glow: rgba(181, 126, 220, 0.55);
-  --era-dot-start: #FBF0D8;
+  --era-dot-start: #FBEFD6;
   --era-dot-end: #B57EDC;
-  --era-dot-border: #FFF8EA;
-  --era-dot-glow: rgba(181, 126, 220, 0.72);
-  --era-dot-idle: rgba(220, 195, 140, 0.5);
-  --era-nav-border: #E6CF9A;
+  --era-dot-border: #FFF6E4;
+  --era-dot-glow: rgba(181, 126, 220, 0.7);
+  --era-dot-idle: rgba(220, 195, 140, 0.55);
   --era-title: #FFE46B;
   --era-title-shadow: #140921;
-  --era-title-glow: rgba(212, 168, 242, 0.32);
-  --era-progress-text: #F7E8C8;
-  --era-lotus-hi: #F6E7CB;
+  --era-title-glow: rgba(216, 180, 254, 0.35);
+  --era-progress-text: #F3E3C8;
+  --era-lotus-hi: #F3E3C8;
   --era-lotus-lo: #B57EDC;
   --era-lotus-accent: #E8CFA0;
-  --era-motif-color: #F0DAB4;
-  --era-motif-opacity: 0.16;
+  --era-motif-color: #E8CFA0;
+  --era-motif-opacity: 0.13;
 }
 
 /* ────────────────────────────────────────────────────────────────
    ۴) نادرشاه افشار • دوران افشاریه — یاقوتِ رزم و فولاد
    (Crimson Ruby & Forged Steel): قاب زر آتشین + خط درونی فولادی خنک */
 .era-card[data-era="4"] {
-  --era-bg-top: rgba(94, 26, 40, 0.56);
-  --era-bg-bottom: rgba(52, 14, 22, 0.74);
-  --era-glow: rgba(232, 92, 110, 0.30);
-  --era-glow-2: rgba(160, 180, 204, 0.16);
-  --era-rim: #F5BC58;
+  --era-bg-top: #2c1016;
+  --era-bg-bottom: #18080c;
+  --era-glow: rgba(224, 82, 99, 0.24);
+  --era-glow-2: rgba(148, 168, 192, 0.12);
+  --era-rim: #F0B44C;
   --era-rim-dark: #7C2D12;
   --era-rim-hi: #FFF1C2;
-  --era-inner-line: rgba(190, 210, 232, 0.48);
-  --era-ring: #EC5A6C;
-  --era-ring-base: #2C3544;
-  --era-ring-glow: rgba(236, 90, 108, 0.6);
-  --era-ring-inner: rgba(236, 90, 108, 0.4);
+  --era-inner-line: rgba(148, 168, 192, 0.34);
+  --era-ring: #E05263;
+  --era-ring-base: #1E222B;
+  --era-ring-glow: rgba(224, 82, 99, 0.52);
+  --era-ring-inner: rgba(224, 82, 99, 0.34);
   --era-frame-border: #F0B44C;
-  --era-bar-bg: rgba(32, 8, 12, 0.42);
+  --era-bar-bg: #140509;
   --era-bar-border: #D99A44;
-  --era-bar-start: #FFC978;
-  --era-bar-mid: #D63248;
-  --era-bar-end: #8F1026;
-  --era-bar-shadow: rgba(120, 20, 40, 0.38);
+  --era-bar-start: #FFE2A0;
+  --era-bar-mid: #E05263;
+  --era-bar-end: #A31632;
+  --era-bar-shadow: rgba(120, 20, 40, 0.35);
   --era-bar-glow: rgba(224, 82, 99, 0.55);
-  --era-dot-start: #FFD074;
-  --era-dot-end: #D93A4E;
+  --era-dot-start: #FFD98A;
+  --era-dot-end: #E05263;
   --era-dot-border: #FFF0D4;
   --era-dot-glow: rgba(224, 82, 99, 0.72);
-  --era-dot-idle: rgba(168, 192, 220, 0.5);
-  --era-nav-border: #F5BC58;
+  --era-dot-idle: rgba(240, 180, 76, 0.55);
   --era-title: #FFE46B;
   --era-title-shadow: #18080C;
-  --era-title-glow: rgba(224, 82, 99, 0.38);
+  --era-title-glow: rgba(224, 82, 99, 0.35);
   --era-progress-text: #FFE2A0;
-  --era-lotus-hi: #F6C65B;
+  --era-lotus-hi: #F4C15D;
   --era-lotus-lo: #D63A52;
   --era-lotus-accent: #F5C249;
-  --era-motif-color: #F7CF8A;
-  --era-motif-opacity: 0.16;
+  --era-motif-color: #F5C87E;
+  --era-motif-opacity: 0.12;
 }
 
 /* ────────────────────────────────────────────────────────────────
    ۵) کریم‌خان زند • دوران زندیه — زمردِ شیراز و طلا
    (Shiraz Emerald & Bright Gold) */
 .era-card[data-era="5"] {
-  --era-bg-top: rgba(20, 74, 62, 0.56);
-  --era-bg-bottom: rgba(11, 44, 36, 0.74);
-  --era-glow: rgba(58, 220, 162, 0.28);
-  --era-glow-2: rgba(245, 194, 73, 0.16);
-  --era-rim: #FFD466;
+  --era-bg-top: #0e2b24;
+  --era-bg-bottom: #071814;
+  --era-glow: rgba(52, 211, 153, 0.23);
+  --era-glow-2: rgba(245, 194, 73, 0.12);
+  --era-rim: #FFCF5C;
   --era-rim-dark: #8A5A10;
   --era-rim-hi: #FFF8D8;
-  --era-inner-line: rgba(255, 226, 150, 0.42);
-  --era-ring: #3FE0A6;
+  --era-inner-line: rgba(255, 207, 92, 0.32);
+  --era-ring: #34D399;
   --era-ring-base: #06231B;
-  --era-ring-glow: rgba(63, 224, 166, 0.58);
-  --era-ring-inner: rgba(63, 224, 166, 0.4);
+  --era-ring-glow: rgba(52, 211, 153, 0.5);
+  --era-ring-inner: rgba(52, 211, 153, 0.35);
   --era-frame-border: #FFCF5C;
-  --era-bar-bg: rgba(6, 28, 22, 0.42);
+  --era-bar-bg: #04120E;
   --era-bar-border: #E0B445;
   --era-bar-start: #FFF0A8;
-  --era-bar-mid: #4AE0A8;
+  --era-bar-mid: #34D399;
   --era-bar-end: #159A6C;
-  --era-bar-shadow: rgba(10, 90, 60, 0.38);
-  --era-bar-glow: rgba(52, 211, 153, 0.5);
+  --era-bar-shadow: rgba(10, 90, 60, 0.35);
+  --era-bar-glow: rgba(52, 211, 153, 0.55);
   --era-dot-start: #FFE88A;
   --era-dot-end: #34D399;
   --era-dot-border: #FFF8DC;
   --era-dot-glow: rgba(52, 211, 153, 0.7);
   --era-dot-idle: rgba(255, 207, 92, 0.55);
-  --era-nav-border: #FFD466;
   --era-title: #FFE46B;
   --era-title-shadow: #071814;
-  --era-title-glow: rgba(52, 211, 153, 0.3);
+  --era-title-glow: rgba(52, 211, 153, 0.35);
   --era-progress-text: #FFF0A8;
-  --era-lotus-hi: #F5DC7E;
+  --era-lotus-hi: #F0D98A;
   --era-lotus-lo: #34D399;
   --era-lotus-accent: #FFD86B;
-  --era-motif-color: #A6F0D6;
-  --era-motif-opacity: 0.16;
+  --era-motif-color: #8CEBC8;
+  --era-motif-opacity: 0.14;
 }
 
 /* ── پیش‌نمایش دوران قفل‌شده (.is-locked) ────────────────────────────
-   شیشه‌ی جواهری و روشنایی پس‌زمینه دست‌نخورده می‌ماند؛ فقط مدالیون
-   پرتره/قفل نرم‌تر می‌شود و نشان قفل روی دکمه‌ی «انتخاب مرحله» می‌نشیند. */
+   هویت رنگی سنگ جواهر (سطح کارت) recognizable می‌ماند، اما درخشش، قاب،
+   حلقه‌ی پرتره، نوار پیشرفت، نقطه‌ها و نقش‌مایه به برنز مات و خاموش
+   تبدیل می‌شوند تا دوران‌های باز vividly زنده بمانند. */
 .era-card.is-locked {
-  --era-lock-bg: rgba(10, 14, 30, 0.56);
-  --era-lock-border: rgba(255, 226, 150, 0.78);
-  --era-lock-text: #FFF0C2;
+  --era-rim: #BDA065;
+  --era-rim-dark: #5A4120;
+  --era-rim-hi: #EAD6AE;
+  --era-inner-line: rgba(189, 160, 101, 0.3);
+  --era-ring: #B48E58;
+  --era-ring-base: #171210;
+  --era-ring-glow: rgba(180, 142, 88, 0.14);
+  --era-ring-inner: rgba(180, 142, 88, 0.1);
+  --era-frame-border: #C49B62;
+  --era-bar-start: #EBD7A6;
+  --era-bar-mid: #B9945B;
+  --era-bar-end: #826035;
+  --era-bar-shadow: rgba(90, 65, 32, 0.35);
+  --era-bar-glow: rgba(190, 150, 90, 0.22);
+  --era-dot-start: #E2C996;
+  --era-dot-end: #9A7745;
+  --era-dot-border: #F1E2BE;
+  --era-dot-glow: rgba(190, 150, 90, 0.28);
+  --era-dot-idle: rgba(189, 160, 101, 0.5);
+  --era-title: #F5DE94;
+  --era-title-shadow: #140F0A;
+  --era-title-glow: rgba(210, 180, 120, 0.28);
+  --era-progress-text: #EAD6AE;
+  --era-motif-opacity: 0.065;
+  --era-lock-bg: rgba(12, 10, 8, 0.68);
+  --era-lock-border: rgba(183, 155, 114, 0.7);
+  --era-lock-text: #EAD6AE;
+}
+.era-card[data-era="1"].is-locked {
+  --era-glow: rgba(175, 120, 70, 0.13);
+  --era-glow-2: rgba(170, 140, 90, 0.08);
+  --era-motif-color: #D9B07A;
+}
+.era-card[data-era="2"].is-locked {
+  --era-glow: rgba(110, 150, 180, 0.12);
+  --era-glow-2: rgba(170, 140, 90, 0.08);
+  --era-motif-color: #E8C472;
+}
+.era-card[data-era="3"].is-locked {
+  --era-glow: rgba(150, 110, 178, 0.13);
+  --era-glow-2: rgba(185, 160, 120, 0.08);
+  --era-motif-color: #D8C4A0;
+}
+.era-card[data-era="4"].is-locked {
+  --era-glow: rgba(175, 82, 94, 0.13);
+  --era-glow-2: rgba(130, 140, 158, 0.08);
+  --era-motif-color: #D9B48A;
+}
+.era-card[data-era="5"].is-locked {
+  --era-glow: rgba(70, 152, 118, 0.13);
+  --era-glow-2: rgba(175, 148, 82, 0.08);
+  --era-motif-color: #A8C8B4;
 }
 /* کتیبه‌ی خط میخی زرین روی پایه‌ی لوح (میان دو پیچک نیلوفر) */
 .era-filigree {
@@ -1154,12 +1193,9 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
-  color: #FFF6DC;
-  text-shadow: 0 1px 2px rgba(5, 10, 28, 0.55);
-  background-color: rgba(15, 23, 42, 0.38);
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 68%);
-  border: 1px solid rgba(255, 226, 150, 0.48);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(5, 10, 28, 0.18);
+  color: #FFF8E8;
+  background: rgba(8, 12, 28, 0.42);
+  border: 1px solid rgba(255, 226, 150, 0.42);
 }
 
 /* گیج پیشرفت زر چکش‌خورده‌ی سلطنتی + برچسب متنی زیر آن (بدون هیچ هم‌پوشانی).
@@ -1268,14 +1304,14 @@
   display: grid;
   place-items: center;
   color: #FFE49A;
-  background-color: rgba(15, 23, 42, 0.38);
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 68%);
-  border: 1.5px solid var(--era-nav-border);
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 1.5px solid #F7C952;
   box-shadow:
-    0 2px 0 rgba(7, 16, 41, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    0 2px 0 #071029,
+    inset 0 1px 0 rgba(255, 246, 205, 0.45),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35);
   /* کم‌رنگی حالت غیرفعال بلافاصله اعمال می‌شود (بدون transition روی opacity/filter) */
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color var(--era-ease);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 /* ‎<‎ در سمت چپ به چپ اشاره می‌کند؛ ‎>‎ در سمت راست با آینه‌ای‌شدن به راست */
 .era-nav--prev { order: 0; }
@@ -1284,14 +1320,14 @@
 .era-nav--next svg { transform: scaleX(-1); }
 .era-nav:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(7, 16, 41, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 1px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.4);
 }
 /* کم‌رنگ/غیرفعال در فصل اول (‎<‎) و فصل پنجم (‎>‎) */
 .era-nav:disabled,
 .era-nav.is-disabled {
   opacity: 0.35;
   filter: saturate(0.35);
-  box-shadow: 0 1px 0 rgba(7, 16, 41, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 1px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.25);
   cursor: default;
 }
 .era-nav:focus-visible {
@@ -1333,15 +1369,10 @@
   font-size: 11.5px;
   font-weight: 800;
   color: #FFE49A;
-  text-shadow: 0 1px 2px rgba(5, 10, 28, 0.55);
-  background-color: rgba(15, 23, 42, 0.38);
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 68%);
-  border: 1.5px solid var(--era-rim);
-  box-shadow:
-    0 2px 0 rgba(7, 16, 41, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 4px 10px rgba(5, 10, 28, 0.2);
-  transition: transform 0.12s ease, filter 0.12s ease, border-color var(--era-ease), box-shadow var(--era-ease);
+  background: linear-gradient(180deg, #1B3B82 0%, #0C1C45 100%);
+  border: 1.5px solid #F5C249;
+  box-shadow: 0 2px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.3);
+  transition: transform 0.12s ease, filter 0.12s ease;
 }
 .stage-pill:active { transform: translateY(1px); filter: brightness(1.15); }
 .stage-pill svg { width: 12px; height: 12px; transform: rotate(-90deg); }
@@ -2841,6 +2872,8 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   .era-lock span,
   .era-bar,
   .era-bar > i,
+  .era-dot,
+  .era-nav,
   .era-progress-txt,
   .era-title,
   .stage-pill,

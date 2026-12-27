@@ -1551,16 +1551,574 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   return cells;
 }
 
+// ── Zero-Silent-Mutation refill state (for tests/audit) ────────────────────
+let lastRefillAutoReshuffled = false;
+let lastRefillMode = 'newSlots';
+let lastRefillPlanMs = 0;
+let lastRefillSilentMutations = 0;
+let lastNewSlotsRefillMoves = [];
+let lastNewSlotsRefillWord = '';
+let lastNewSlotsFillNodes = 0;
+let lastNewSlotsFillCalls = 0;
+
+function refillNewSlotKeySet(newSlots) {
+  const keys = new Set();
+  (newSlots || []).forEach(slot => keys.add(`${slot.r}.${slot.c}`));
+  return keys;
+}
+
+// واژه‌های ازپیش‌آماده‌ای که فقط از کاشی‌های بازمانده ساخته شده‌اند و با
+// پر کردن خانه‌های تازه از بین نمی‌روند.
+function refillSurvivorOnlyMatches(baseCells, newKeys) {
+  const probe = cloneCells(baseCells);
+  newKeys.forEach(key => {
+    const parts = key.split('.');
+    const r = Number(parts[0]);
+    const c = Number(parts[1]);
+    if (probe[r] && probe[r][c]) probe[r][c] = { letter: '', isTarget: false };
+  });
+  return scanLetterMatrix(cellsToLetterMatrix(probe));
+}
+
+// حروف لازم برای همه‌ی هدف‌های حل‌نشده (شامل هدف‌های به‌تعویق‌افتاده) و
+// کمبود آن‌ها نسبت به حروف ثابتِ بازمانده.
+function refillMissingLetterCounts(baseCells, newKeys, remaining) {
+  const needed = {};
+  (remaining || []).forEach(word => {
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i];
+      needed[ch] = (needed[ch] || 0) + 1;
+    }
+  });
+  const have = {};
+  for (let r = 0; r < baseCells.length; r++) {
+    for (let c = 0; c < baseCells[r].length; c++) {
+      if (newKeys.has(`${r}.${c}`)) continue;
+      const cell = baseCells[r][c];
+      if (cell && cell.letter) have[cell.letter] = (have[cell.letter] || 0) + 1;
+    }
+  }
+  const missing = {};
+  let missingTotal = 0;
+  Object.keys(needed).forEach(ch => {
+    const gap = needed[ch] - (have[ch] || 0);
+    if (gap > 0) {
+      missing[ch] = gap;
+      missingTotal += gap;
+    }
+  });
+  return { needed, have, missing, missingTotal };
+}
+
+function refillCellCreatesMatch(cells, r, c) {
+  const nRows = cells.length;
+  const nCols = cells[0] ? cells[0].length : 0;
+  const rowLine = [];
+  for (let cc = nCols - 1; cc >= 0; cc--) {
+    const cell = cells[r] && cells[r][cc];
+    rowLine.push({ r, c: cc, letter: cell && cell.letter ? cell.letter : '' });
+  }
+  if (findWordsInLine(rowLine, 'ROW').length) return true;
+  const colLine = [];
+  for (let rr = 0; rr < nRows; rr++) {
+    const cell = cells[rr] && cells[rr][c];
+    colLine.push({ r: rr, c, letter: cell && cell.letter ? cell.letter : '' });
+  }
+  return findWordsInLine(colLine, 'COL').length > 0;
+}
+
+function refillShuffleList(list, rand) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  return list;
+}
+
+// پر کردن فقط خانه‌های تازه با حروف کمبودِ هدف‌ها + پرکننده‌ی تمیز، بدون
+// ساختن هیچ واژه‌ی ازپیش‌آماده. خانه‌های ثابت (بازمانده‌ها) هرگز تغییر نمی‌کنند.
+function tryFillNewSlotsQuietly(baseCells, newSlots, req, missingCounts, refillRand, options) {
+  const opts = options || {};
+  const nRows = baseCells.length;
+  const nCols = baseCells[0] ? baseCells[0].length : 0;
+  if (!nRows || !nCols) return null;
+  const slots = (newSlots || []).map(slot => ({ r: slot.r, c: slot.c }));
+  const slotKeys = refillNewSlotKeySet(slots);
+  const reqMap = req instanceof Map ? req : new Map();
+  const needs = opts.needs || targetWordLetterNeeds(state.targetWords);
+  const enforceCap = opts.enforceCap !== false;
+  const maxAttempts = Math.max(1, opts.maxAttempts || 3);
+  const nodeBudget = Math.max(50, opts.nodeBudget || 600);
+  const globalBudget = opts.globalBudget || null;
+  lastNewSlotsFillCalls += 1;
+
+  const base = cloneCells(baseCells);
+  slots.forEach(slot => { base[slot.r][slot.c] = { letter: '', isTarget: false }; });
+  const reqCounts = {};
+  let reqOk = true;
+  reqMap.forEach((ch, key) => {
+    const parts = key.split('.');
+    const r = Number(parts[0]);
+    const c = Number(parts[1]);
+    base[r][c] = { letter: ch, isTarget: false };
+    reqCounts[ch] = (reqCounts[ch] || 0) + 1;
+    if (reqOk && refillCellCreatesMatch(base, r, c)) reqOk = false;
+  });
+  if (!reqOk) return null;
+
+  const need = {};
+  let needTotal = 0;
+  Object.keys(missingCounts || {}).forEach(ch => {
+    const gap = missingCounts[ch] - (reqCounts[ch] || 0);
+    if (gap > 0) { need[ch] = gap; needTotal += gap; }
+  });
+  const freeSlots = slots.filter(slot => !reqMap.has(`${slot.r}.${slot.c}`));
+  if (needTotal > freeSlots.length) return null;
+
+  const startCounts = {};
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      const key = `${r}.${c}`;
+      if (slotKeys.has(key)) continue;
+      const cell = baseCells[r][c];
+      if (cell && cell.letter) startCounts[cell.letter] = (startCounts[cell.letter] || 0) + 1;
+    }
+  }
+  Object.keys(reqCounts).forEach(ch => {
+    startCounts[ch] = (startCounts[ch] || 0) + reqCounts[ch];
+  });
+
+  const pool = [];
+  const seenPool = new Set();
+  Object.keys(need).forEach(ch => { if (!seenPool.has(ch)) { seenPool.add(ch); pool.push(ch); } });
+  CLEAN_FILLER_POOL.forEach(ch => { if (!seenPool.has(ch)) { seenPool.add(ch); pool.push(ch); } });
+  RARE_FILLER_LETTERS.forEach(ch => { if (!seenPool.has(ch)) { seenPool.add(ch); pool.push(ch); } });
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const order = freeSlots.slice();
+    if (attempt > 0) refillShuffleList(order, refillRand);
+    const cells = cloneCells(base);
+    const counts = {};
+    Object.keys(startCounts).forEach(ch => { counts[ch] = startCounts[ch]; });
+    const needRemaining = {};
+    Object.keys(need).forEach(ch => { needRemaining[ch] = need[ch]; });
+    let needLeft = needTotal;
+    const budget = { nodes: nodeBudget };
+
+    const assign = index => {
+      if (budget.nodes <= 0 || (globalBudget && globalBudget.nodes <= 0)) return false;
+      if (index >= order.length) {
+        if (needLeft !== 0) return false;
+        if (typeof opts.intermediateCheck === 'function' && !opts.intermediateCheck(cells)) return false;
+        return true;
+      }
+      const slot = order[index];
+      const neededNow = Object.keys(needRemaining).filter(ch => needRemaining[ch] > 0);
+      const candidates = neededNow.slice();
+      for (let i = 0; i < pool.length; i++) {
+        const ch = pool[i];
+        if (candidates.indexOf(ch) === -1) candidates.push(ch);
+      }
+      if (attempt > 0) refillShuffleList(candidates, refillRand);
+      const slotsAfter = order.length - index - 1;
+      for (let i = 0; i < candidates.length; i++) {
+        const ch = candidates[i];
+        const consumesNeed = (needRemaining[ch] || 0) > 0;
+        const nextNeedLeft = needLeft - (consumesNeed ? 1 : 0);
+        if (nextNeedLeft > slotsAfter) continue;
+        if (enforceCap) {
+          const cap = letterRepeatCap(ch, needs);
+          if ((counts[ch] || 0) + 1 > cap) continue;
+        }
+        budget.nodes -= 1;
+        lastNewSlotsFillNodes += 1;
+        if (globalBudget) globalBudget.nodes -= 1;
+        if (budget.nodes <= 0 || (globalBudget && globalBudget.nodes <= 0)) return false;
+        cells[slot.r][slot.c] = { letter: ch, isTarget: false };
+        counts[ch] = (counts[ch] || 0) + 1;
+        if (consumesNeed) {
+          needRemaining[ch] -= 1;
+          needLeft -= 1;
+        }
+        if (!refillCellCreatesMatch(cells, slot.r, slot.c) && assign(index + 1)) return true;
+        if (consumesNeed) {
+          needRemaining[ch] += 1;
+          needLeft += 1;
+        }
+        counts[ch] -= 1;
+        cells[slot.r][slot.c] = { letter: '', isTarget: false };
+      }
+      return false;
+    };
+
+    if (assign(0)) return cells;
+  }
+  return null;
+}
+
+function refillMovesForBoard(nRows, nCols) {
+  const moves = [];
+  for (let r = 0; r < nRows; r++) {
+    for (let steps = 1; steps < nCols; steps++) moves.push({ axis: 'ROW', index: r, steps });
+  }
+  for (let c = 0; c < nCols; c++) {
+    for (let steps = 1; steps < nRows; steps++) moves.push({ axis: 'COL', index: c, steps });
+  }
+  return moves;
+}
+
+function refillInverseSourceCell(r, c, moves, nRows, nCols) {
+  let rr = r;
+  let cc = c;
+  for (let i = moves.length - 1; i >= 0; i--) {
+    const m = moves[i];
+    if (m.axis === 'ROW' && rr === m.index) {
+      cc = ((cc - m.steps) % nCols + nCols) % nCols;
+    } else if (m.axis === 'COL' && cc === m.index) {
+      rr = ((rr - m.steps) % nRows + nRows) % nRows;
+    }
+  }
+  return { r: rr, c: cc };
+}
+
+function refillWordPlacements(word, nRows, nCols) {
+  const placements = [];
+  const L = word.length;
+  if (L > nCols && L > nRows) return placements;
+  if (L <= nCols) {
+    for (let r = 0; r < nRows; r++) {
+      for (let start = 0; start + L <= nCols; start++) {
+        placements.push({ axis: 'ROW', line: r, start, positions: wordPositions('ROW', r, start, L) });
+      }
+    }
+  }
+  if (L <= nRows) {
+    for (let c = 0; c < nCols; c++) {
+      for (let start = 0; start + L <= nRows; start++) {
+        placements.push({ axis: 'COL', line: c, start, positions: wordPositions('COL', c, start, L) });
+      }
+    }
+  }
+  return placements;
+}
+
+// برنامه‌ریز «فقط خانه‌های تازه»: بازمانده‌ها قفل‌اند؛ همه‌ی حروف کمبودِ
+// هدف‌های باقی‌مانده (حتی هدف‌های به‌تعویق‌افتاده) داخل newSlots می‌نشینند،
+// تخته صفر واژه‌ی ازپیش‌آماده می‌شود و دست‌کم یک هدف با ۱ یا ۲ لغزش تمیز
+// قابل حل است. اگر ممکن نباشد null برمی‌گرداند تا چینش خودکار اجرا شود.
+function planNewSlotsRefill(baseCells, newSlots, options) {
+  const opts = options || {};
+  const nRows = Array.isArray(baseCells) ? baseCells.length : 0;
+  const nCols = nRows && Array.isArray(baseCells[0]) ? baseCells[0].length : 0;
+  lastNewSlotsRefillMoves = [];
+  lastNewSlotsRefillWord = '';
+  lastNewSlotsFillNodes = 0;
+  lastNewSlotsFillCalls = 0;
+  lastRefillScrambleMoves = [];
+  if (!nRows || !nCols) return null;
+
+  const newKeys = refillNewSlotKeySet(newSlots);
+  const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
+  const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
+  const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (newKeys.has(`${r}.${c}`)) continue;
+      if (!baseCells[r][c] || !baseCells[r][c].letter) return null;
+    }
+  }
+  if (refillSurvivorOnlyMatches(baseCells, newKeys).length) return null;
+
+  const { missing, missingTotal } = refillMissingLetterCounts(baseCells, newKeys, remaining);
+  if (missingTotal > newKeys.size) return null;
+  const needs = targetWordLetterNeeds(state.targetWords);
+  const globalBudget = { nodes: Math.max(500, opts.maxNodes || 800) };
+
+  if (!remaining.length) {
+    const filled = tryFillNewSlotsQuietly(baseCells, newSlots, new Map(), missing, refillRand, {
+      enforceCap: true, needs, maxAttempts: 4, nodeBudget: 900, globalBudget
+    }) || tryFillNewSlotsQuietly(baseCells, newSlots, new Map(), missing, refillRand, {
+      enforceCap: false, needs, maxAttempts: 4, nodeBudget: 900, globalBudget
+    });
+    if (!filled) return null;
+    if (scanLetterMatrix(cellsToLetterMatrix(filled)).length) return null;
+    return filled;
+  }
+
+  if (!newKeys.size) {
+    if (scanLetterMatrix(cellsToLetterMatrix(baseCells)).length) return null;
+    if (hasProductiveTargetMove(baseCells, remaining, 2)) return cloneCells(baseCells);
+    return null;
+  }
+
+  const moves = refillMovesForBoard(nRows, nCols);
+  const words = remaining
+    .filter(word => word.length <= Math.max(nRows, nCols))
+    .slice()
+    .sort((a, b) => a.length - b.length);
+  const placementCache = new Map();
+  const getPlacements = word => {
+    if (!placementCache.has(word)) placementCache.set(word, refillWordPlacements(word, nRows, nCols));
+    return placementCache.get(word);
+  };
+  const newSlotFlags = new Array(nRows * nCols).fill(false);
+  newKeys.forEach(key => {
+    const parts = key.split('.');
+    newSlotFlags[Number(parts[0]) * nCols + Number(parts[1])] = true;
+  });
+  const budget = { fills: 0, maxFills: Math.max(20, opts.maxFills || 80) };
+
+  const tryCandidate = (word, moveList) => {
+    if (budget.fills >= budget.maxFills) return null;
+    const srcMap = new Array(nRows * nCols);
+    for (let r = 0; r < nRows; r++) {
+      for (let c = 0; c < nCols; c++) {
+        const src = refillInverseSourceCell(r, c, moveList, nRows, nCols);
+        srcMap[r * nCols + c] = src.r * nCols + src.c;
+      }
+    }
+    const placements = getPlacements(word);
+    const intermediateCheck = moveList.length > 1
+      ? cells => {
+          const matrix = cellsToLetterMatrix(cells);
+          const mid = shiftLetterMatrix(matrix, moveList[0].axis, moveList[0].index, 1, moveList[0].steps);
+          const midMatches = scanLetterMatrix(mid);
+          if (!midMatches.length) return true;
+          return midMatches.every(match => remaining.indexOf(match.word) !== -1);
+        }
+      : null;
+
+    for (let p = 0; p < placements.length; p++) {
+      if (budget.fills >= budget.maxFills) return null;
+      const positions = placements[p].positions;
+      const req = new Map();
+      let ok = true;
+      for (let k = 0; k < word.length; k++) {
+        const finalPos = positions[k];
+        const srcIdx = srcMap[finalPos.r * nCols + finalPos.c];
+        const key = `${Math.floor(srcIdx / nCols)}.${srcIdx % nCols}`;
+        if (newSlotFlags[srcIdx]) {
+          const existing = req.get(key);
+          if (existing && existing !== word[k]) { ok = false; break; }
+          req.set(key, word[k]);
+        } else {
+          const sr = Math.floor(srcIdx / nCols);
+          const sc = srcIdx % nCols;
+          const cell = baseCells[sr] && baseCells[sr][sc];
+          if (!cell || cell.letter !== word[k]) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+
+      const reqCounts = {};
+      req.forEach(ch => { reqCounts[ch] = (reqCounts[ch] || 0) + 1; });
+      const slotsLeft = newKeys.size - req.size;
+      let missingRemaining = 0;
+      Object.keys(missing).forEach(ch => {
+        const gap = missing[ch] - (reqCounts[ch] || 0);
+        if (gap > 0) missingRemaining += gap;
+      });
+      if (missingRemaining > slotsLeft) continue;
+
+      const capPasses = moveList.length > 1 ? 1 : 2;
+      for (let capPass = 0; capPass < capPasses; capPass++) {
+        if (budget.fills >= budget.maxFills) return null;
+        budget.fills += 1;
+        const filled = tryFillNewSlotsQuietly(baseCells, newSlots, req, missing, refillRand, {
+          enforceCap: capPass === 0,
+          needs,
+          maxAttempts: moveList.length > 1 ? 1 : 2,
+          nodeBudget: moveList.length > 1 ? 160 : 700,
+          globalBudget,
+          intermediateCheck
+        });
+        if (!filled) continue;
+        if (scanLetterMatrix(cellsToLetterMatrix(filled)).length) continue;
+        if (!lettersCoverWords(filled, remaining)) continue;
+        let after = cellsToLetterMatrix(filled);
+        for (let i = 0; i < moveList.length; i++) {
+          const m = moveList[i];
+          after = shiftLetterMatrix(after, m.axis, m.index, 1, m.steps);
+        }
+        if (!letterMatrixHasWord(after, word)) continue;
+        if (intermediateCheck && !intermediateCheck(filled)) continue;
+        lastNewSlotsRefillMoves = moveList.map(m => ({ axis: m.axis, index: m.index, steps: m.steps }));
+        lastNewSlotsRefillWord = word;
+        lastRefillScrambleMoves = [];
+        return filled;
+      }
+    }
+    return null;
+  };
+
+  for (let w = 0; w < words.length; w++) {
+    for (let m = 0; m < moves.length; m++) {
+      const result = tryCandidate(words[w], [moves[m]]);
+      if (result) return result;
+    }
+  }
+  for (let w = 0; w < words.length; w++) {
+    for (let i = 0; i < moves.length; i++) {
+      for (let j = 0; j < moves.length; j++) {
+        if (moves[i].axis === moves[j].axis && moves[i].index === moves[j].index) continue;
+        const result = tryCandidate(words[w], [moves[i], moves[j]]);
+        if (result) return result;
+      }
+    }
+  }
+  return null;
+}
+
+function isNewSlotsRefillPlanValid(planned, baseCells, newSlots, remaining) {
+  const nRows = baseCells.length;
+  const nCols = baseCells[0] ? baseCells[0].length : 0;
+  if (!Array.isArray(planned) || planned.length !== nRows) return false;
+  const newKeys = refillNewSlotKeySet(newSlots);
+  for (let r = 0; r < nRows; r++) {
+    if (!Array.isArray(planned[r]) || planned[r].length !== nCols) return false;
+    for (let c = 0; c < nCols; c++) {
+      const cell = planned[r][c];
+      if (!cell || !cell.letter) return false;
+      if (!newKeys.has(`${r}.${c}`)) {
+        const base = baseCells[r][c];
+        if (!base || base.letter !== cell.letter) return false;
+      }
+    }
+  }
+  if (scanLetterMatrix(cellsToLetterMatrix(planned)).length) return false;
+  if (!lettersCoverWords(planned, remaining)) return false;
+  if (!remaining.length) return true;
+  if (Array.isArray(lastNewSlotsRefillMoves) && lastNewSlotsRefillMoves.length && lastNewSlotsRefillWord) {
+    let matrix = cellsToLetterMatrix(planned);
+    for (let i = 0; i < lastNewSlotsRefillMoves.length; i++) {
+      const m = lastNewSlotsRefillMoves[i];
+      matrix = shiftLetterMatrix(matrix, m.axis, m.index, 1, m.steps);
+    }
+    if (letterMatrixHasWord(matrix, lastNewSlotsRefillWord)) return true;
+  }
+  return hasProductiveTargetMove(planned, remaining, 2);
+}
+
+function refillPlanSolvableByMoves(planned, remaining, moves, nRows, nCols) {
+  if (!remaining.length) return true;
+  if (Array.isArray(moves) && moves.length) {
+    let matrix = cellsToLetterMatrix(planned);
+    for (let i = moves.length - 1; i >= 0; i--) {
+      const m = moves[i];
+      matrix = shiftLetterMatrix(matrix, m.axis, m.index, -1, m.steps);
+    }
+    if (remaining.some(word => letterMatrixHasWord(matrix, word))) return true;
+  }
+  return hasProductiveTargetMove(planned, remaining, 2);
+}
+
+function repairAutoReshuffleCoverage(planned, remaining, refillRand, needs) {
+  const nRows = planned.length;
+  const nCols = planned[0] ? planned[0].length : 0;
+  const fixed = cloneCells(planned);
+  const adjustableSlots = [];
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (fixed[r][c] && fixed[r][c].isTarget) continue;
+      fixed[r][c] = { letter: '', isTarget: false };
+      adjustableSlots.push({ r, c });
+    }
+  }
+  if (!adjustableSlots.length) return null;
+  const adjustableKeys = refillNewSlotKeySet(adjustableSlots);
+  const { missing } = refillMissingLetterCounts(fixed, adjustableKeys, remaining);
+  const globalBudget = { nodes: 4000 };
+  const filled = tryFillNewSlotsQuietly(fixed, adjustableSlots, new Map(), missing, refillRand, {
+    enforceCap: true, needs, maxAttempts: 4, nodeBudget: 1200, globalBudget
+  }) || tryFillNewSlotsQuietly(fixed, adjustableSlots, new Map(), missing, refillRand, {
+    enforceCap: false, needs, maxAttempts: 4, nodeBudget: 1200, globalBudget
+  });
+  if (!filled) return null;
+  if (scanLetterMatrix(cellsToLetterMatrix(filled)).length) return null;
+  if (!lettersCoverWords(filled, remaining)) return null;
+  return filled;
+}
+
+// چینش خودکارِ کامل برای حالت‌های ناممکن: تخته‌ی آرام، پوشش‌دهنده‌ی حروف
+// هدف‌های باقی‌مانده (وقتی ظرفیت اجازه دهد) و حل‌پذیر.
+function planAutoReshuffleBoard(baseCells, newSlots, quiet) {
+  const nRows = Array.isArray(baseCells) ? baseCells.length : 0;
+  const nCols = nRows && Array.isArray(baseCells[0]) ? baseCells[0].length : 0;
+  if (!nRows || !nCols) return null;
+  lastRefillScrambleMoves = [];
+  const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
+  const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
+  const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+  const allSlots = [];
+  for (let r = 0; r < nRows; r++) for (let c = 0; c < nCols; c++) allSlots.push({ r, c });
+  const emptyBase = emptyCellMatrix(nRows, nCols);
+  const needs = targetWordLetterNeeds(state.targetWords);
+  const totalNeeded = remaining.reduce((sum, word) => sum + word.length, 0);
+  const requireFullCoverage = totalNeeded <= nRows * nCols;
+
+  const validate = planned => {
+    if (!planned) return false;
+    if (scanLetterMatrix(cellsToLetterMatrix(planned)).length) return false;
+    if (requireFullCoverage && remaining.length && !lettersCoverWords(planned, remaining)) return false;
+    if (remaining.length && !refillPlanSolvableByMoves(planned, remaining, lastRefillScrambleMoves, nRows, nCols)) return false;
+    return true;
+  };
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    let planned = null;
+    try {
+      planned = planSolvableRefill(emptyBase, allSlots, true);
+    } catch (err) {
+      planned = null;
+    }
+    if (!planned) continue;
+    fillEmptyPlannedCells(planned, nCols, refillRand, remaining);
+    if (requireFullCoverage && remaining.length && !lettersCoverWords(planned, remaining)) {
+      const repaired = repairAutoReshuffleCoverage(planned, remaining, refillRand, needs);
+      if (repaired) planned = repaired;
+    }
+    planned = enforceQuietRefillBoard(planned, allSlots);
+    if (validate(planned)) return planned;
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let planned = null;
+    try {
+      planned = planSolvableRefill(baseCells, allSlots, true);
+    } catch (err) {
+      planned = null;
+    }
+    if (!planned) continue;
+    fillEmptyPlannedCells(planned, nCols, refillRand, remaining);
+    if (requireFullCoverage && remaining.length && !lettersCoverWords(planned, remaining)) {
+      const repaired = repairAutoReshuffleCoverage(planned, remaining, refillRand, needs);
+      if (repaired) planned = repaired;
+    }
+    planned = enforceQuietRefillBoard(planned, allSlots);
+    if (validate(planned)) return planned;
+  }
+
+  lastRefillScrambleMoves = [];
+  const fallback = emptyCellMatrix(nRows, nCols);
+  fillEmptyPlannedCells(fallback, nCols, refillRand, remaining);
+  enforceQuietRefillBoard(fallback, allSlots);
+  return fallback;
+}
+
 // تضمین قطعی «تخته‌ی آرام» پس از پر شدن: هیچ واژه‌ی فعالِ ازپیش‌آماده‌ای
-// (هدفِ حل‌نشده یا خزانه‌ی ثبت‌نشده) نباید روی تخته‌ی نشست‌شده باقی بماند.
-// مسیر عادی planSolvableRefill خودش تخته‌ی صفر-واژه تحویل می‌دهد؛ این تور
-// ایمنی فقط مسیر پشتیبان/پرکردن ساده را پاک‌سازی می‌کند و حروف کاشته‌شده‌ی
-// واژه‌های هدف (isTarget) را دست نمی‌زند.
+// نباید روی تخته‌ی نشست‌شده باقی بماند. این تور ایمنی فقط اجازه‌ی تغییر
+// حروف خانه‌های تازه (newSlots) را دارد و هرگز کاشی بازمانده را دست نمی‌زند؛
+// اگر واژه‌ای فقط از بازمانده‌ها ساخته شده باشد، دست‌نخورده می‌ماند تا
+// applyGravityAndRefill چینش خودکار را اجرا کند.
 function enforceQuietRefillBoard(cells, newSlots) {
   const nRows = Array.isArray(cells) ? cells.length : 0;
   const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : 0;
   if (!nRows || !nCols) return cells;
   const newKeys = new Set((newSlots || []).map(slot => `${slot.r}.${slot.c}`));
+  if (!newKeys.size) return cells;
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
   const activeMatches = () => scanLetterMatrix(cellsToLetterMatrix(cells)).filter(match => {
     // در چالش شبانه واژه‌های خزانه هرگز فعال نمی‌شوند و هدف‌های یافته‌شده هم
@@ -1579,11 +2137,7 @@ function enforceQuietRefillBoard(cells, newSlots) {
       const onBoard = match.cells.every((pos, k) =>
         cells[pos.r] && cells[pos.r][pos.c] && cells[pos.r][pos.c].letter === match.word[k]);
       if (!onBoard) continue;
-      const candidates = match.cells.slice().sort((a, b) => {
-        const an = newKeys.has(`${a.r}.${a.c}`) ? 0 : 1;
-        const bn = newKeys.has(`${b.r}.${b.c}`) ? 0 : 1;
-        return an - bn;
-      });
+      const candidates = match.cells.filter(pos => newKeys.has(`${pos.r}.${pos.c}`));
       let fixed = false;
       for (const pos of candidates) {
         const cell = cells[pos.r][pos.c];
@@ -1723,39 +2277,104 @@ function applyGravityAndRefill(onSettled, options) {
       for (let r = writeRow; r >= 0; r--) newSlots.push({ r, c });
     }
 
-    // ۲) برنامه‌ریزی حروف: نخست بدون دست‌زدن به بازمانده‌ها؛ وگرنه واژه‌های هدفِ
-    //    باقی‌مانده دوباره کاشته می‌شوند (چالش شبانه همیشه مسیر قطعی خودش)
+    // ۲) برنامه‌ریزی حروف: نخست فقط خانه‌های تازه (newSlots) پر می‌شوند و
+    //    حروف کاشی‌های بازمانده ۱۰۰٪ دست‌نخورده می‌مانند. تنها اگر این کار
+    //    ناممکن باشد، چینش خودکارِ آشکار و رایگان اجرا می‌شود.
     const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-    let planned;
+    const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+    const remainingTargets = state.targetWords.filter(word => !state.foundTargets.has(word));
+    const planStart = performance.now();
+    let planned = null;
+    let autoReshuffled = false;
+    const survivorsUnchanged = plan => Array.isArray(plan) && plan.length === nRows &&
+      survivors.every(item => plan[item.r] && plan[item.r][item.c] &&
+        plan[item.r][item.c].letter === item.tile.letter);
     try {
-      planned = (!daily && planPreservedRefill(baseCells)) ||
-        planSolvableRefill(baseCells, newSlots, !!opts.quiet);
+      const candidate = planNewSlotsRefill(baseCells, newSlots, { quiet: !!opts.quiet, daily });
+      if (candidate && survivorsUnchanged(candidate)) {
+        const beforeLetters = cellsToLetterMatrix(candidate);
+        const quieted = enforceQuietRefillBoard(candidate, newSlots);
+        const afterLetters = cellsToLetterMatrix(quieted);
+        let quietChanged = false;
+        for (let r = 0; r < nRows && !quietChanged; r++) {
+          for (let c = 0; c < nCols; c++) {
+            if (beforeLetters[r][c] !== afterLetters[r][c]) { quietChanged = true; break; }
+          }
+        }
+        if (!quietChanged || isNewSlotsRefillPlanValid(quieted, baseCells, newSlots, remainingTargets)) {
+          planned = quieted;
+        }
+      }
     } catch (err) {
-      console.error('[چرخ‌واژه] برنامه‌ریزی پر شدن ناموفق بود؛ پر کردن ساده‌ی تخته:', err);
-      planned = cloneCells(baseCells);
+      console.error('[چرخ‌واژه] برنامه‌ریزی پر شدن ناموفق بود؛ چینش خودکار تخته:', err);
+      planned = null;
     }
-    if (!Array.isArray(planned) || planned.length !== nRows) {
-      planned = cloneCells(baseCells);
+    if (!planned) {
+      autoReshuffled = true;
+      try {
+        planned = planAutoReshuffleBoard(baseCells, newSlots, !!opts.quiet);
+      } catch (err) {
+        console.error('[چرخ‌واژه] چینش خودکار تخته ناموفق بود؛ پر کردن ساده‌ی خانه‌های تازه:', err);
+        planned = null;
+      }
+      if (!planned) {
+        planned = cloneCells(baseCells);
+        newSlots.forEach(slot => {
+          if (!planned[slot.r][slot.c] || !planned[slot.r][slot.c].letter) {
+            planned[slot.r][slot.c] = {
+              letter: pickCleanFillerLetter(refillRand, [], remainingTargets),
+              isTarget: false
+            };
+          }
+        });
+      }
     }
-    fillEmptyPlannedCells(planned, nCols, Math.random, []);
-    // آخرین تور ایمنی: تخته‌ی نشست‌شده باید ۱۰۰٪ آرام باشد (صفر واژه‌ی
-    // ازپیش‌آماده) تا سقوط/پر شدن هرگز آبشار خودکار نسازد.
-    planned = enforceQuietRefillBoard(planned, newSlots);
+    lastRefillPlanMs = performance.now() - planStart;
+    lastRefillAutoReshuffled = autoReshuffled;
+    lastRefillMode = autoReshuffled ? 'autoReshuffle' : 'newSlots';
+    lastRefillSilentMutations = 0;
+
+    // خانه‌های تازه‌ی هر مسیر باید حرف داشته باشند؛ هرگز خانه‌ی بازمانده را
+    // در مسیر عادی بازنویسی نمی‌کنیم.
+    newSlots.forEach(slot => {
+      if (!planned[slot.r] || !planned[slot.r][slot.c] || !planned[slot.r][slot.c].letter) {
+        if (!planned[slot.r]) planned[slot.r] = [];
+        planned[slot.r][slot.c] = {
+          letter: pickCleanFillerLetter(refillRand, [], remainingTargets),
+          isTarget: false
+        };
+      }
+    });
     const letters = cellsToLetterMatrix(planned);
 
-    survivors.forEach(item => {
-      const next = letters[item.r][item.c];
-      if (item.tile.letter !== next) {
+    if (autoReshuffled) {
+      // چینش خودکارِ آشکار: همه‌ی کاشی‌ها با درخشش کوتاه جابه‌جا می‌شوند؛
+      // رایگان است و هیچ سکه‌ای کم نمی‌شود.
+      survivors.forEach(item => {
+        const next = letters[item.r][item.c];
         item.tile.letter = next;
+        item.tile.isTarget = !!(planned[item.r][item.c] && planned[item.r][item.c].isTarget);
         item.tile.morph = 1;
-      }
-      item.tile.isTarget = !!(planned[item.r][item.c] && planned[item.r][item.c].isTarget);
-    });
+      });
+      try {
+        if (typeof showToast === 'function') showToast('چینش خودکار تخته', 'info');
+      } catch (err) { /* نمایش نوتیفیکیشن نباید جریان بازی را متوقف کند */ }
+      try {
+        if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
+      } catch (err) { /* افکت بصری اختیاری است */ }
+    } else {
+      // مسیر عادی: حرف کاشی‌های بازمانده هرگز عوض نمی‌شود.
+      survivors.forEach(item => {
+        item.tile.isTarget = !!(planned[item.r][item.c] && planned[item.r][item.c].isTarget);
+        item.tile.morph = 0;
+      });
+    }
 
     // ۳) کاشی‌های تازه از بالای لبه‌ی بالایی تخته (y < 0) وارد می‌شوند
     newSlots.forEach(slot => {
       const tile = createTile(letters[slot.r][slot.c], slot.r, slot.c);
       tile.isTarget = !!(planned[slot.r][slot.c] && planned[slot.r][slot.c].isTarget);
+      if (autoReshuffled) tile.morph = 1;
       tile.yOffset = -(slot.r + 1) * pitch;
       tile.dropFrom = tile.yOffset;
       tile.dropDelay = DROP_NEW_DELAY_MS + colDelay(slot.c);
