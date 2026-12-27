@@ -283,6 +283,97 @@
   .victory-coin-banner { animation: none; }
 }
 
+/* Royal victory: deliberately scoped so shared modal/menu skins never change. */
+#victoryModal { padding: 16px; overflow: hidden; }
+#victoryModal .victory-card {
+  --victory-gem: #e8b64b;
+  position: relative; isolation: isolate; overflow: hidden;
+  width: min(100%, 374px); max-height: calc(100dvh - 32px);
+  padding: 24px 22px 22px; border: 2px solid #e5bd64; border-radius: 28px;
+  background: radial-gradient(ellipse at 50% 16%, #25385c 0%, #101c38 52%, #080f24 100%);
+  box-shadow: inset 0 0 0 3px #11192a, inset 0 0 0 4px #9b7436,
+    inset 0 0 28px #d6aa3420, 0 0 30px #efbf4933, 0 18px 60px #020615aa;
+}
+#victoryModal .victory-card::before {
+  content: ''; position: absolute; inset: 8px; border: 1px solid #dcb66855;
+  border-radius: 20px; pointer-events: none; z-index: -1;
+  background: repeating-conic-gradient(from 45deg, #e8c78005 0deg 90deg, transparent 90deg 180deg) 0 0 / 28px 28px;
+}
+#victoryModal .victory-card::after {
+  content: ''; position: absolute; inset: 13px; pointer-events: none;
+  background: radial-gradient(circle at 0 0, #65ecdc 0 3px, #bd913f 4px 5px, transparent 6px),
+    radial-gradient(circle at 100% 0, #65ecdc 0 3px, #bd913f 4px 5px, transparent 6px),
+    radial-gradient(circle at 0 100%, #65ecdc 0 3px, #bd913f 4px 5px, transparent 6px),
+    radial-gradient(circle at 100% 100%, #65ecdc 0 3px, #bd913f 4px 5px, transparent 6px);
+}
+#victoryModal[data-tier="2"] .victory-card { --victory-gem: #27c8b2; }
+#victoryModal[data-tier="3"] .victory-card { --victory-gem: #8bf5f1; }
+#victoryModal .victory-crown { opacity: 0; }
+#victoryModal[data-tier="3"] .victory-crown { opacity: 1; }
+#victoryModal[data-tier="1"] .crest-medallion { filter: drop-shadow(0 3px 8px #e0a42a55); }
+#victoryModal[data-tier="3"] .crest-medallion { filter: drop-shadow(0 3px 12px #5ce6d477); }
+#victoryModal .victory-crest { width: 152px; height: 146px; margin: 0 auto 8px; }
+#victoryModal .crest-medallion { width: 130px; height: 130px; }
+#victoryModal .crest-stars { top: 0; }
+#victoryModal .victory-crest::after {
+  content: ''; position: absolute; inset: 22px 16px 6px; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(120deg, transparent 40%, #fff7ce77 49%, transparent 58%);
+  animation: royalMedalShine 5s ease-in-out infinite;
+}
+#victoryModal .victory-rank { margin-bottom: 8px; padding: 4px 14px; color: #ffe6a5; background: #162c3a; }
+#victoryModal .victory-eyebrow { color: #9fb6c9; font-size: 11px; line-height: 22px; letter-spacing: .3px; }
+#victoryModal #victoryTitle { font-size: 27px; line-height: 1.5; color: #fff0bd; margin: 2px 0 6px; text-shadow: 0 2px 8px #e5b54844; }
+#victoryModal .victory-praise { color: #d6e4ee; font-size: 12px; line-height: 1.9; min-height: 46px; margin-bottom: 14px; text-wrap: balance; }
+#victoryModal .victory-coin-banner { max-width: 100%; overflow: hidden; padding: 9px 16px; margin-bottom: 14px; }
+#victoryModal .victory-coin-banner::after { box-shadow: none; inset: -50% -30%; background: linear-gradient(115deg, transparent 40%, #ffffff77 50%, transparent 60%); animation: royalSweep 5s ease-in-out infinite; }
+#victoryModal .is-prestige { background: linear-gradient(180deg, #173d4a, #112637); border-color: #70c7ba; box-shadow: inset 0 1px 0 #b4eee444; }
+#victoryModal .is-prestige .victory-coin-ic { display: none; }
+#victoryModal .is-prestige #victoryCoins { font-size: 12px; color: #e1fff3; }
+#victoryModal .sum-pill { background: linear-gradient(180deg, #23324c, #111e37); border: 1px solid #bba06266; box-shadow: inset 0 1px 0 #ffe7b377, 0 4px 8px #020a1866; padding: 10px 3px; }
+#victoryModal .sum-label { font-size: 9px; line-height: 1.6; }
+#victoryModal .sum-value { font-size: 16px; line-height: 1.5; }
+#victoryModal #nextLevelBtn { position: relative; overflow: hidden; border: 1px solid #fff0b7; background: linear-gradient(180deg, #fff0b0, #efbc51 55%, #d69425); color: #442706; box-shadow: 0 4px 0 #926018, inset 0 1px 0 #fff8d6; min-height: 48px; }
+#victoryModal #nextLevelBtn::after { content: ''; position: absolute; inset: -50% -30%; background: linear-gradient(115deg, transparent 40%, #ffffff88 50%, transparent 60%); animation: royalSweep 5s ease-in-out 1s infinite; pointer-events: none; }
+#victoryModal #nextLevelBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #926018; }
+#victoryModal #nextLevelBtn:focus-visible { outline: 2px solid #7df3dc; outline-offset: 5px; }
+#victoryModal .victory-motes { position: absolute; inset: 16px 20px auto; height: 180px; pointer-events: none; }
+#victoryModal .victory-motes i { position: absolute; left: 8%; top: 30%; width: 3px; height: 3px; background: #ffe3a0; border-radius: 1px; opacity: .6; animation: royalMote 4s ease-in-out infinite alternate; }
+#victoryModal .victory-motes i:nth-child(2n) { left: 88%; top: 55%; animation-delay: -.8s; }
+#victoryModal .victory-motes i:nth-child(3n) { left: 22%; top: 76%; animation-delay: -1.6s; }
+#victoryModal .victory-motes i:nth-child(4n) { left: 75%; top: 17%; animation-delay: -2.4s; }
+#victoryModal .victory-motes i:nth-child(5n) { left: 14%; top: 12%; animation-delay: -3.2s; }
+#victoryModal .victory-motes i:nth-child(7n) { left: 85%; top: 83%; }
+#victoryModal[data-tier="3"] .victory-motes i { width: 4px; height: 4px; box-shadow: 0 0 6px #fff1b2; }
+#victoryModal.is-open .victory-card { animation: royalVictoryPop 450ms cubic-bezier(.22,1.2,.4,1) both; }
+#victoryModal.is-open :is(.victory-crest, .victory-rank, .victory-eyebrow, #victoryTitle, .victory-praise, .stage-summary, #nextLevelBtn) { animation: royalVictoryReveal 450ms ease both; }
+#victoryModal.is-open .victory-rank { animation-delay: 100ms; }
+#victoryModal.is-open :is(.victory-eyebrow, #victoryTitle) { animation-delay: 160ms; }
+#victoryModal.is-open .victory-praise { animation-delay: 220ms; }
+#victoryModal.is-open .stage-summary { animation-delay: 280ms; }
+#victoryModal.is-open #nextLevelBtn { animation-delay: 340ms; }
+@keyframes royalVictoryPop { from { opacity: 0; transform: scale(.92) translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes royalVictoryReveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes royalSweep { 0%, 65% { transform: translateX(-90%); opacity: 0; } 75% { opacity: .8; } 100% { transform: translateX(90%); opacity: 0; } }
+@keyframes royalMedalShine { 0%, 60% { transform: translateX(-55%); opacity: 0; } 75% { opacity: .8; } 100% { transform: translateX(55%); opacity: 0; } }
+@keyframes royalMote { from { transform: translateY(4px) rotate(0); opacity: .2; } to { transform: translateY(-12px) rotate(120deg); opacity: .85; } }
+@media (max-height: 660px) {
+  #victoryModal .victory-card { padding: 18px 18px 18px; }
+  #victoryModal .victory-crest { width: 128px; height: 118px; margin-bottom: 4px; }
+  #victoryModal .crest-medallion { width: 108px; height: 108px; }
+  #victoryModal .victory-rank { margin-bottom: 4px; }
+  #victoryModal #victoryTitle { font-size: 24px; margin-bottom: 3px; }
+  #victoryModal .victory-praise { font-size: 11px; min-height: 42px; margin-bottom: 10px; }
+  #victoryModal .victory-coin-banner { padding: 7px 12px; margin-bottom: 10px; }
+  #victoryModal .stage-summary { margin-bottom: 10px; }
+  #victoryModal .sum-pill { padding: 7px 2px; }
+  #victoryModal .victory-chest-row { padding: 5px 8px; margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #victoryModal, #victoryModal *, #victoryModal *::before, #victoryModal *::after { animation: none !important; transition: none !important; }
+  #victoryModal .crest-star { opacity: 1; transform: none; }
+  #victoryModal .victory-crest::after, #victoryModal #nextLevelBtn::after, #victoryModal .victory-coin-banner::after { opacity: 0; }
+}
+
 /* ================================================================
    GLASSMORPHIC MODALS (settings / piggy)
    ================================================================ */

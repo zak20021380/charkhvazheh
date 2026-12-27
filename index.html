@@ -1774,7 +1774,8 @@
 
     <!-- LEVEL VICTORY MODAL — جشن سلطنتی ایرانی (شمسه و سه ستون طلایی) -->
     <div id="victoryModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
-      <div class="persian-card modal-card victory-card w-full max-w-sm rounded-3xl p-6 text-center border-2 border-amber-300/60 shadow-2xl animate-[popIn_0.3s_ease]">
+      <div class="persian-card modal-card victory-card w-full max-w-sm rounded-3xl text-center" role="dialog" aria-modal="true" aria-labelledby="victoryTitle" aria-describedby="victoryPraise">
+        <div class="victory-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
         <!-- نشان پیروزی: هاله‌ی خورشیدی چرخان + شمسه‌ی هشت‌پرِ زرین با مینای فیروزه‌ای و سه ستون -->
         <div class="victory-crest" aria-hidden="true">
@@ -1842,6 +1843,12 @@
             <circle cx="60" cy="60" r="10.5" fill="url(#vcGold)" stroke="#FFF3C4" stroke-width="1"/>
             <circle cx="60" cy="60" r="4.8" fill="url(#vcEnamel)" stroke="#FFE082" stroke-width="0.8"/>
             <circle cx="58.4" cy="58" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/>
+            <g class="victory-jewel">
+              <path d="M60 43 73 54 60 77 47 54Z" fill="var(--victory-gem)" stroke="#FFF3C4" stroke-width="1.2"/>
+              <path d="M60 43 60 77 47 54Z" fill="#FFFFFF" opacity=".25"/>
+              <path d="M47 54H73L60 60Z" fill="#FFFFFF" opacity=".55"/>
+            </g>
+            <path class="victory-crown" d="M45 30 42 17 53 23 60 12 67 23 78 17 75 30Z" fill="url(#vcGold)" stroke="#FFF3C4" stroke-width="1.2"/>
             <!-- بازتاب نور روی مینا -->
             <ellipse cx="50" cy="48" rx="12" ry="7" transform="rotate(-30 50 48)" fill="#FFFFFF" fill-opacity="0.14"/>
           </svg>
@@ -1866,13 +1873,13 @@
         </div>
 
         <!-- نشان رتبه‌ی بازیکن (بر اساس عملکرد مرحله) -->
-        <div id="victoryRankBadge" class="victory-rank">✨ استاد چرخ‌واژه</div>
-
-        <h2 id="victoryTitle" class="text-2xl font-black text-amber-300 mb-1">مرحله ۱ تکمیل شد!</h2>
+        <div id="victoryRankBadge" class="victory-rank">✨ پیروزِ میدان</div>
+        <div id="victoryEyebrow" class="victory-eyebrow">مرحله ۱ • فتح شد</div>
+        <h2 id="victoryTitle" class="text-2xl font-black text-amber-300 mb-1">محشر کردی!</h2>
         <p id="victoryPraise" class="victory-praise"></p>
 
         <!-- بنر قهرمانانه‌ی پاداش سکه -->
-        <div class="victory-coin-banner">
+        <div id="victoryRewardPill" class="victory-coin-banner">
           <svg class="victory-coin-ic" aria-hidden="true"><use href="#icoCoin"/></svg>
           <span id="victoryCoins">+۳۵ سکه</span>
           <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک زرّین ضرب شده باشد -->

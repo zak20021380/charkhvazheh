@@ -2691,6 +2691,7 @@ function triggerRevealWord() {
   }
   state.revealedClues[key] = already.concat(picks).sort((a, b) => a - b).slice(0, maxTotal);
   state.lastRevealedClueWord = key;
+  if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
   flushProgress();   // حروف راهنمای تازه و سکه‌ی کسرشده بی‌درنگ روی دیسک می‌نشینند
 
   // فقط خانه‌های تازه‌روشده‌ی همان واژه در سینی هدف روشن و جشن می‌شوند؛
@@ -3776,6 +3777,7 @@ function triggerHint() {
   flushProgress();
 
   setActiveHint(move);
+  if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
 }
 
 // سازگاری: نام قدیمی همان جست‌وجوی کاملِ چندگامی را برمی‌گرداند
@@ -4103,6 +4105,7 @@ function triggerShuffle() {
   }
 
   state.coins -= SHUFFLE_COST;
+  if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
   clearActiveHint();
   sound.playSnap();
   triggerHaptic('medium');   // استفاده از قدرت کمکی

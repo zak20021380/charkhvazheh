@@ -101,7 +101,8 @@ function game(saved = null) {
     setTimeout: (fn, delay) => schedule(fn, delay, false),
     setInterval: (fn, delay) => schedule(fn, delay, true),
     clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
-    requestAnimationFrame() {}, addEventListener() {},
+    requestAnimationFrame() {}, cancelAnimationFrame() {}, addEventListener() {},
+    matchMedia: () => ({ matches: true }), // Deterministic final count; browser harness covers animation.
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) }
   };
   sandbox.window = sandbox;
@@ -907,6 +908,33 @@ test('VIP multiplies the campaign stage reward by 1.5 (rounded) and flags the vi
   const practice = game();
   practice.run(`activateVip(30); state.practiceLevel = 7; ${solve(5)}`);
   assert.equal(practice.run('state.coins'), 150);
+});
+
+test('victory presentation tiers, copy rotation, and zero-coin highlights stay presentation-only', () => {
+  const g = game();
+  for (const [level, bonus, assistanceUsed, tier] of [[4, 0, 1, 1], [4, 0, 0, 2], [4, 1, 0, 3], [5, 0, 0, 3], [5, 2, 1, 1]]) {
+    const fixture = JSON.stringify({ level, bonus, assistanceUsed, reward: 0 });
+    let previous;
+    for (let i = 0; i < 20; i++) {
+      const result = g.json(`selectVictoryPresentation(${fixture})`);
+      assert.equal(result.tier, tier);
+      assert.equal(result.hasCoins, false);
+      for (const key of ['headline', 'rank', 'praise', 'highlight']) assert.ok(result[key].trim());
+      if (previous) for (const key of ['headline', 'rank', 'praise']) assert.notEqual(result[key], previous[key]);
+      previous = result;
+    }
+  }
+  assert.equal(g.run('selectVictoryPresentation({level: 4, bonus: 0, assistanceUsed: 0, reward: 16}).hasCoins'), true);
+  g.run(`pendingVictoryAssistance = 0;
+    pendingVictory = {level: 4, reward: 0, bonus: 0, score: 250, solved: 2, total: 2}; openVictoryModal();`);
+  assert.equal(g.elements.get('victoryCoins').textContent, '⚡ حلِ خالص بدون راهنما');
+  assert.equal(g.elements.get('victoryRewardPill').classList.contains('is-prestige'), true);
+  assert.equal(g.elements.get('sumScore').textContent, '۲۵۰');
+  assert.equal(g.elements.get('victoryModal').dataset.tier, 2);
+  g.run('victoryAssistanceUsed = 3; loadLevel(4, 0);');
+  assert.equal(g.run('victoryAssistanceUsed'), 0);
+  g.run('loadLevel(4, 0, {keepProgress: true});');
+  assert.equal(g.run('victoryAssistanceUsed'), 1, 'unknown resumed history never claims a clean clear');
 });
 
 test('a free reveal is consumed before the 40-coin cost and the dock pill switches to «رایگان (N)»', () => {

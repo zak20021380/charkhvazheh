@@ -771,6 +771,39 @@ let victoryTimer = null;
 let pendingVictory = null;
 let finaleFinished = false;
 
+// Presentation-only, session-local assistance history; never serialized into game saves.
+let victoryAssistanceUsed = 0;
+let pendingVictoryAssistance = 0;
+const loadLevelForVictoryPresentation = loadLevel;
+loadLevel = function (level, nonce, options) {
+  const result = loadLevelForVictoryPresentation.apply(this, arguments);
+  // A resumed stage has incomplete session history: do not claim an unassisted clear.
+  victoryAssistanceUsed = options && options.keepProgress ? 1 : 0;
+  return result;
+};
+function noteVictoryAssistance() {
+  victoryAssistanceUsed += 1;
+}
+let victoryCountFrames = [];
+function stopVictoryCounts() {
+  victoryCountFrames.forEach(cancelAnimationFrame);
+  victoryCountFrames = [];
+}
+function animateVictoryCount(element, value, coins = false) {
+  const format = n => coins ? `+${toPersianNum(n)} سکه` : toPersianNum(n);
+  // Start positive rewards at one: even the first animation frame must never show +۰.
+  const first = coins ? 1 : 0;
+  element.textContent = format(prefersReducedMotion() ? value : first);
+  if (prefersReducedMotion()) return;
+  const start = performance.now();
+  const tick = now => {
+    const progress = Math.min(1, (now - start) / 720);
+    element.textContent = format(Math.round(first + (value - first) * (1 - Math.pow(1 - progress, 3))));
+    if (progress < 1) victoryCountFrames.push(requestAnimationFrame(tick));
+  };
+  victoryCountFrames.push(requestAnimationFrame(tick));
+}
+
 // احترام به تنظیم «کاهش حرکت» سیستم‌عامل
 // (MediaQueryList یک‌بار ساخته می‌شود: boardMotionActive هر فریم آن را می‌پرسد)
 let reducedMotionQuery = null;
@@ -833,6 +866,7 @@ function checkLevelCompletion() {
     bonus: state.stageBonusWords.length,
     score: state.levelScore
   };
+  pendingVictoryAssistance = victoryAssistanceUsed;
 
   // ۱) قفل ورودی تخته: در مکث جشن هیچ لغزش اضافه‌ای پذیرفته نمی‌شود
   state.mode = 'VICTORY_WAIT';
@@ -885,51 +919,40 @@ function checkLevelCompletion() {
   scheduleVictoryFinale();
 }
 
-// ستایش‌های فارسیِ متناسب با عملکرد بازیکن؛ هر دسته لحن خودش را دارد:
-// واژه‌های اضافه‌ی زیاد → نبوغ واژگانی، امتیاز بالا → تیزی ذهن، پاک‌سازی معمولی → تسلط.
-const VICTORY_PRAISE = {
-  bonus: [
-    'ذهن تیزبین تو هیچ واژه‌ای رو از قلم ننداخت؛ فراتر از انتظار درخشیدی!',
-    'هوش کلامی فوق‌العاده‌ای داری؛ واژه‌های پنهان مثل آهنربا جذبت می‌شن!',
-    'کمتر کسی با این دقت سراغ واژه‌های اضافه می‌ره؛ واقعاً تحسین‌برانگیزه!',
-    'دایره واژگان و سرعت کشف تو توی این مرحله بی‌نظیر بود!'
-  ],
-  highScore: [
-    'تمرکز و سرعت عملت فوق‌العاده‌ست؛ چیدمان حروف رو مثل یک استاد واقعی خوندی!',
-    'الگوی ذهنی‌ت بی‌نقص کار می‌کنه؛ در کمترین زمان بهترین واژه‌ها رو شکار کردی!',
-    'هوش تحلیلی و دقت بالات این مرحله رو به یک نمایش درخشان تبدیل کرد!'
-  ],
-  clean: [
-    'دقت و هوشمندی‌ت توی پیدا کردن واژه‌ها واقعاً چشم‌گیره؛ یک قدم بزرگ جلو افتادی!',
-    'ذهن خلاق تو از دل حروف پراکنده نظم ساخت؛ کارت بی‌نقص بود!',
-    'تسلطت روی واژه‌های فارسی واقعاً تحسین‌برانگیزه؛ آماده‌ی چالش بعدی هستی!',
-    'نگاه تیزبین و تمرکز بالات این مرحله رو به سادگی فتح کرد!',
-    'هر مرحله با هوشمندی بیشتری جلو می‌ری؛ این پیروزی کاملاً حق تو بود!'
-  ]
+// Short, conversational praise tied only to facts captured for this stage.
+const VICTORY_COPY = {
+  headlines: ['عجب ذهنِ تیزی!', 'محشر کردی!', 'شاهکار بود!', 'ترکوندی!', 'واقعاً خاصّی!'],
+  ranks: {
+    1: ['🌟 واژه‌شناسِ کاربلد', '🔥 خوش‌فکر و باهوش', '✨ پیروزِ میدان'],
+    2: ['⚡ تیزهوشِ درجه‌یک', '🎯 چشمِ تیزبین', '✨ خاص و حرفه‌ای'],
+    3: ['👑 نابغه‌ی بی‌رقیب', '💎 ذهنِ الماسی', '🦁 سلطانِ واژه‌ها', '🌟 مغزِ متفکر']
+  },
+  onboarding: ['همون اولِ کار نشون دادی چه ذهنِ تیزی داری؛ بزن بریم بعدی!', 'چه شروعِ خوبی! قلقِ کلمه‌ها دستته؛ بریم سراغ بعدی؟'],
+  clean: ['حتی یه راهنما هم نزدی؟ دقتت یه لول دیگه‌ست!', 'بدون کمک و این‌قدر شیک؟ دمت گرم، عالی جمعش کردی!', 'بی‌سروصدا و بدون یه دونه کمک، همه رو پیدا کردی!'],
+  bonus: ['معما رو زدی، کلمه‌های مخفی رو هم شکار کردی! چشمات راداره!', 'عجب دایره لغاتی! کلمه‌های اضافه هم از چشمت دور نموندن.', 'هیچ کلمه‌ای از زیرِ چشمت درنمی‌ره؛ واقعاً تیزبینی!'],
+  milestone: ['یه فتحِ تازه توی مسیرت! هر چی جلوتر می‌ری، بیشتر می‌درخشی.', 'این مرحله هم مالِ تو شد؛ دقت و پشتکارت دیدنیه!'],
+  general: ['خیلی شیک جمعش کردی؛ معلومه قلقِ کلمه‌ها دستته!', 'خوش‌فکر و پیگیر، تا آخرش رفتی؛ دمت گرم!', 'کلمه‌ها رو یکی‌یکی پیدا کردی؛ آماده‌ای بعدی رو هم بترکونی؟']
 };
-let lastVictoryQuotePool = null;
-let lastVictoryQuoteIndex = -1;
-
-// انتخاب ستایش بدون تکرار پشت‌سرهم: اگر دسته همان دسته‌ی قبلی باشد،
-// جمله‌ی قبلی کنار گذاشته می‌شود تا دو مرحله‌ی پیاپی هم‌متن نباشند.
-function pickVictoryPraise({ bonusCount, levelScore, level }) {
-  const pool = bonusCount >= 2 ? VICTORY_PRAISE.bonus
-    : levelScore >= 600 ? VICTORY_PRAISE.highScore
-    : VICTORY_PRAISE.clean;
+const lastVictoryCopy = {};
+function rotateVictoryCopy(key, pool) {
   let index = Math.floor(Math.random() * pool.length);
-  if (pool === lastVictoryQuotePool && index === lastVictoryQuoteIndex) {
-    index = (index + 1) % pool.length;
-  }
-  lastVictoryQuotePool = pool;
-  lastVictoryQuoteIndex = index;
-  return pool[index];
+  if (pool[index] === lastVictoryCopy[key]) index = (index + 1) % pool.length;
+  return (lastVictoryCopy[key] = pool[index]);
 }
-
-// نشان رتبه‌ی مرحله: عنوان طلایی متناسب با کیفیت عملکرد
-function victoryRankTitle(bonusCount, levelScore) {
-  if (bonusCount >= 2) return '👑 نابغه واژه‌ها';
-  if (levelScore >= 600) return '⚡ ذهن تیزبین';
-  return '✨ استاد چرخ‌واژه';
+function selectVictoryPresentation(summary) {
+  const clean = summary.assistanceUsed === 0;
+  const tier = clean ? (summary.bonus >= 1 || summary.level % 5 === 0 ? 3 : 2) : 1;
+  const category = summary.level === 1 ? 'onboarding' : summary.bonus >= 1 ? 'bonus'
+    : clean ? 'clean' : summary.level % 5 === 0 || summary.level >= 30 ? 'milestone' : 'general';
+  return {
+    tier,
+    headline: rotateVictoryCopy('headline', VICTORY_COPY.headlines),
+    rank: rotateVictoryCopy('rank', VICTORY_COPY.ranks[tier]),
+    praise: rotateVictoryCopy('praise', VICTORY_COPY[category]),
+    highlight: clean ? '⚡ حلِ خالص بدون راهنما' : summary.bonus >= 1
+      ? '💎 شکارچیِ واژه‌های مخفی' : '✨ خوش‌فکر و پیروز',
+    hasCoins: summary.reward > 0
+  };
 }
 
 // پر کردن مودال پیروزی و باز کردن نرم آن (پس از پایان مکث جشن)
@@ -943,23 +966,26 @@ function openVictoryModal() {
   // چالش روزانه: به‌جای مودال پیروزی کمپین، کارت رکورد سلطنتی باز می‌شود
   if (typeof handleDailyVictory === 'function' && handleDailyVictory(summary)) return;
 
-  document.getElementById('victoryTitle').textContent = `مرحله ${toPersianNum(summary.level)} تکمیل شد!`;
-  document.getElementById('victoryCoins').textContent = `+${toPersianNum(summary.reward)} سکه`;
-  // نشان زمردی-زرینِ «VIP ×۱.۵» فقط وقتی پاداش این مرحله با اشتراک ضرب شده باشد
+  stopVictoryCounts();
+  const presentation = selectVictoryPresentation({ ...summary, assistanceUsed: pendingVictoryAssistance });
+  document.getElementById('victoryModal').dataset.tier = presentation.tier;
+  document.getElementById('victoryEyebrow').textContent = `مرحله ${toPersianNum(summary.level)} • فتح شد`;
+  document.getElementById('victoryTitle').textContent = presentation.headline;
+  const coins = document.getElementById('victoryCoins');
+  const banner = document.getElementById('victoryRewardPill');
+  banner.classList.toggle('is-prestige', !presentation.hasCoins);
+  if (presentation.hasCoins) animateVictoryCount(coins, summary.reward, true);
+  else coins.textContent = presentation.highlight;
   const vipBadge = document.getElementById('victoryVipBadge');
-  if (vipBadge) vipBadge.hidden = !summary.vipBoost;
-  document.getElementById('victoryRankBadge').textContent = victoryRankTitle(summary.bonus, summary.score);
-  document.getElementById('victoryPraise').textContent = pickVictoryPraise({
-    bonusCount: summary.bonus,
-    levelScore: summary.score,
-    level: summary.level
-  });
+  if (vipBadge) vipBadge.hidden = !summary.vipBoost || !presentation.hasCoins;
+  document.getElementById('victoryRankBadge').textContent = presentation.rank;
+  document.getElementById('victoryPraise').textContent = presentation.praise;
 
   // ردیف قرص‌های خلاصه‌ی مرحله
   document.getElementById('sumTargets').textContent =
     `${toPersianNum(summary.solved)} / ${toPersianNum(summary.total)}`;
   document.getElementById('sumBonus').textContent = toPersianNum(summary.bonus);
-  document.getElementById('sumScore').textContent = toPersianNum(summary.score);
+  animateVictoryCount(document.getElementById('sumScore'), summary.score);
 
   const chestRow = document.getElementById('milestoneChestRow');
   if (summary.isMilestone && chestRow) {
@@ -981,6 +1007,7 @@ function openVictoryModal() {
 }
 
 function startNextLevel() {
+  stopVictoryCounts();
   if (victoryTimer) {
     clearTimeout(victoryTimer);
     victoryTimer = null;
