@@ -4319,7 +4319,7 @@ test('expanded vocabulary preserves target variety, bonus supersets and onboardi
     return { target, bonus, exclusive, missing, total: WORD_BANK_SIZE,
       easy3: EASY_TARGET_3.length, easy4: EASY_TARGET_4.length };
   })()`);
-  for (const [len, minimum] of [[3, 250], [4, 420], [5, 350]]) {
+  for (const [len, minimum] of [[3, 220], [4, 420], [5, 310]]) {
     assert.ok(report.target[len] >= minimum, `${len}-letter targets retain reviewed variety`);
     assert.ok(report.exclusive[len] > 0, `${len}-letter bank includes bonus-only vocabulary`);
     assert.equal(report.bonus[len], report.target[len] + report.exclusive[len],
@@ -4327,8 +4327,8 @@ test('expanded vocabulary preserves target variety, bonus supersets and onboardi
   }
   assert.deepEqual(report.missing, [], 'all targets remain accepted bonus words');
   assert.equal(report.total, Object.values(report.bonus).reduce((sum, count) => sum + count, 0));
-  assert.ok(report.easy3 >= 100 && report.easy3 <= 140 && report.easy4 >= 100 && report.easy4 <= 140,
-    `easy onboarding pools stay in 100–140 (${report.easy3}/${report.easy4})`);
+  assert.ok(report.easy3 >= 100 && report.easy3 <= 180 && report.easy4 >= 100 && report.easy4 <= 180,
+    `easy onboarding pools stay in 100–180 (${report.easy3}/${report.easy4})`);
   // Size accounting is not a claim that the requested huge expansion is complete.
 });
 
@@ -4356,11 +4356,10 @@ test('pure-noun overhaul: representative verbs, adverbs/fillers and -ها plural
     'no dictionary word may end with the mechanical plural suffix ها');
 });
 
-test('3-tier pools partition TARGET exactly and Tier 1 contains zero rare letters', () => {
+test('3-tier pools partition TARGET exactly and rank everyday familiarity, never letter rarity', () => {
   const g = game();
   const res = g.json(`(() => {
     const problems = [], counts = {};
-    const rare = new Set('ضظذثژغقطصحع'.split(''));
     for (const len of [3, 4, 5]) {
       const tiers = [1, 2, 3].map(t => TARGET_TIER_POOLS[len][t]);
       counts[len] = tiers.map(a => a.length);
@@ -4369,16 +4368,31 @@ test('3-tier pools partition TARGET exactly and Tier 1 contains zero rare letter
       if (new Set(all).size !== all.length) problems.push('dup' + len);
       if (all.some(w => !targetSet.has(w))) problems.push('outside' + len);
       if (targetSet.size !== all.length) problems.push('size' + len + ':' + targetSet.size + '/' + all.length);
-      if (TARGET_TIER_POOLS[len][1].some(w => [...w].some(c => rare.has(c)))) problems.push('rare-in-tier1-' + len);
     }
     if (EASY_TARGET_3 !== TARGET_TIER_POOLS[3][1] || EASY_TARGET_4 !== TARGET_TIER_POOLS[4][1]) problems.push('easy-alias');
-    return { problems, counts };
+    const totals = [1, 2, 3].map(t => [3, 4, 5].reduce((s, len) => s + TARGET_TIER_POOLS[len][t].length, 0));
+    // Everyday-familiar words stay Tier 1 even when spelled with ع ح ص ط ق غ:
+    const tier1Anchors = ['عسل', 'قاشق', 'اتاق', 'صابون', 'شمع', 'پنجره', 'ساعت', 'طوطی', 'صبح', 'عکس', 'غذا']
+      .map(normalizeWord);
+    const anchorBad = tier1Anchors.filter(w => wordDifficultyTier(w) !== 1);
+    // Niche words are bonus-only (still in DICT_SET), never required targets:
+    const niche = ['زین', 'بید', 'گونیا', 'بلم', 'نعل'].map(normalizeWord);
+    const nicheBad = niche.filter(w =>
+      [3, 4, 5].some(len => TARGET_BY_LEN[len].includes(w)));
+    const nicheMissingDict = niche.filter(w => !DICT_SET.has(w));
+    return { problems, counts, totals, anchorBad, nicheBad, nicheMissingDict };
   })()`);
   assert.deepEqual(res.problems, [], 'tier pools are an exact duplicate-free partition of TARGET_BY_LEN');
   assert.ok(res.counts[3][0] >= 100 && res.counts[4][0] >= 100,
     `Tier 1 pools stay onboarding-sized (${res.counts[3][0]}/${res.counts[4][0]})`);
   assert.ok(res.counts[3][2] >= 30 && res.counts[4][2] >= 30 && res.counts[5][2] >= 30,
     `Tier 3 pools stay fed for late levels (${res.counts[3][2]}/${res.counts[4][2]}/${res.counts[5][2]})`);
+  assert.ok(res.totals[0] >= 350 && res.totals[0] <= 500, `Tier 1 total in 350-500 (${res.totals[0]})`);
+  assert.ok(res.totals[1] >= 300 && res.totals[1] <= 400, `Tier 2 total in 300-400 (${res.totals[1]})`);
+  assert.ok(res.totals[2] >= 150 && res.totals[2] <= 250, `Tier 3 total in 150-250 (${res.totals[2]})`);
+  assert.deepEqual(res.anchorBad, [], 'ultra-everyday anchors (incl. rare-letter spellings) are Tier 1');
+  assert.deepEqual(res.nicheBad, [], 'niche words زین/بید/گونیا/بلم/نعل are NOT in TARGET');
+  assert.deepEqual(res.nicheMissingDict, [], 'demoted niche words remain in DICT_SET as BONUS-only');
 });
 
 test('progressive difficulty curve: average tier climbs Early (L2-25) < Mid (L46-65) < Late (L80-100)', () => {

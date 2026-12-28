@@ -60,7 +60,8 @@ function main() {
     });
   const sourceFiles = fs.readdirSync(DIR).filter(name => /^words-.*\.txt$/.test(name)).sort();
   const rawBank = sourceFiles.flatMap(read).concat(bonusOnly, additions.flatMap(item => item.words));
-  const rare = /[ضظذثژغقطصحع]/;
+  // Tiers rank real everyday familiarity (see targets-reviewed.txt), never letter rarity:
+  // Tier 1 intentionally includes everyday words with ع ح ص ط ق غ (عسل، قاشق، اتاق، صابون...).
   for (const len of lengths) {
     tiers[len] = { 1: [], 2: [], 3: [] };
     const seen = new Set();
@@ -68,7 +69,6 @@ function main() {
       const key = normalize(word);
       if (key.length !== len || !valid(word) || seen.has(key) || moveKeys.has(key)) return;
       seen.add(key);
-      if (tier === 1 && rare.test(key)) tier = 2;
       tiers[len][tier].push(word);
     };
     for (const tier of [1, 2, 3]) (current.TARGET_TIERS[len][tier] || []).forEach(word => add(tier, word));

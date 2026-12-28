@@ -1143,13 +1143,14 @@ let lastBuiltLevelNum = null;
 let lastBuiltTargetWords = [];
 
 // ── 3-tier progressive difficulty pools (explicit partition in words.js) ──────
-// Tier 1 = آسان و خیلی آشنا (iconic concrete nouns, zero rare letters)
-// Tier 2 = متوسط و متنوع (familiar medium nouns)
-// Tier 3 = چالشی اما امروزی (rarer-letter / less-obvious everyday nouns)
-// Campaign mix by level (see tierMixForLevel); no levelNum (Daily) = legacy uniform pick.
+// Tiers rank REAL everyday spoken familiarity (fa50k frequency + daily-use intuition
+// for the average casual Iranian player), never letter rarity: everyday words with
+// ع ح ص ط ق غ (عسل، قاشق، اتاق، صابون، ساعت، طوطی، صبح، عکس، غذا) belong in Tier 1.
+// Tier 1 = ultra-everyday core · Tier 2 = familiar everyday · Tier 3 = challenging but
+// still 100% familiar modern words. Campaign mix by level (see tierMixForLevel);
+// no levelNum (Daily) = legacy uniform pick.
 const TARGET_TIER_POOLS = { 3: { 1: [], 2: [], 3: [] }, 4: { 1: [], 2: [], 3: [] }, 5: { 1: [], 2: [], 3: [] } };
 const WORD_TIER_MAP = new Map(); // normalized target word -> 1 | 2 | 3
-const TIER_RARE_LETTERS = new Set('ضظذثژغقطصحع'.split(''));
 
 function ingestTierWord(len, tier, raw) {
   const key = normalizeWord(String(raw || ''));
@@ -1172,8 +1173,10 @@ function fillTierPoolsFromTargets() {
     [3, 4, 5].forEach(len => {
       (TARGET_BY_LEN[len] || []).forEach(key => {
         if (WORD_TIER_MAP.has(key)) return;
-        const tier = [...key].some(ch => TIER_RARE_LETTERS.has(ch)) ? 3 : 1;
-        ingestTierWord(len, tier, key);
+        // Unlisted targets (legacy safety net only; words.js tiers partition TARGET
+        // exactly): neutral Tier 2 — familiarity is curated in words.js, never
+        // inferred from letter rarity.
+        ingestTierWord(len, 2, key);
       });
     });
     tierFillDone = true;
@@ -1185,7 +1188,7 @@ function wordDifficultyTier(word) {
   if (!key) return 2;
   fillTierPoolsFromTargets();
   if (WORD_TIER_MAP.has(key)) return WORD_TIER_MAP.get(key);
-  return [...key].some(ch => TIER_RARE_LETTERS.has(ch)) ? 3 : 2;
+  return 2; // unknown/bonus words: neutral middle tier (never letter-rarity based)
 }
 const TARGET_WORD_TIER = WORD_TIER_MAP;
 
@@ -1194,16 +1197,19 @@ const EASY_TARGET_3 = TARGET_TIER_POOLS[3][1];
 const EASY_TARGET_4 = TARGET_TIER_POOLS[4][1];
 const EASY_TARGET_5 = TARGET_TIER_POOLS[5][1];
 
-// Smooth 3-tier curve: L2-25 all Tier 1; L26-45 ~60/40 T1/T2; L46-70 ~70/30 T2/T3;
-// L71-100 & Endless ~35/65 T2/T3. Null (Daily/legacy callers) = no tiering.
+// Smooth casual campaign curve by everyday familiarity: L2-25 100% Tier 1 ONLY
+// (super smooth Amirza-style hook); L26-55 progressive Tier 1 + Tier 2 mix (Tier 3
+// never before L56); L56+ progressive Tier 1 + Tier 2 + Tier 3 mix, endless included.
+// Null (Daily/legacy callers) = no tiering.
 function tierMixForLevel(levelNum) {
   if (levelNum == null) return null;
   const lv = Math.floor(Number(levelNum));
   if (!(lv >= 2)) return [1, 0, 0];
   if (lv <= 25) return [1, 0, 0];
-  if (lv <= 45) return [0.6, 0.4, 0];
-  if (lv <= 70) return [0, 0.7, 0.3];
-  return [0, 0.35, 0.65];
+  if (lv <= 40) return [0.75, 0.25, 0];
+  if (lv <= 55) return [0.5, 0.5, 0];
+  if (lv <= 70) return [0.4, 0.4, 0.2];
+  return [0.25, 0.4, 0.35];
 }
 
 // Full target pool for one length (legacy backup path + Daily when no levelNum).
