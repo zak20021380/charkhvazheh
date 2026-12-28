@@ -1005,7 +1005,9 @@ function goldenInstallBoard(letters, foundTargets) {
   state.mode = 'IDLE';
   state.inputLocked = false;
   state.cascadeDepth = 0;
-  state.hint = null;
+  // ورود به چالش شبانه/نشستن تخته‌ی تازه: راهنما و بنر کهنه‌ی کمپین کاملاً پاک می‌شود
+  if (typeof clearHintUI === 'function') clearHintUI();
+  else state.hint = null;
   state.drag.active = false;
   state.drag.axis = null;
   state.drag.index = -1;
@@ -1816,6 +1818,8 @@ function royalStartDailyChallenge(options) {
 }
 
 function royalTeardownDaily() {
+  // خروج از چالش شبانه: هر راهنما/بنر فعال هم پاک می‌شود
+  if (typeof clearHintUI === 'function') clearHintUI();
   // پاک‌سازی قطعی گاوصندوق (کلاس‌ها، پیستون‌ها، تایمرهای چرخش در) حتی اگر حالت شبانه فعال نباشد
   vaultReset();
   royalStopHeaderCountdown();
@@ -2094,6 +2098,8 @@ function goldenResultWordsHtml(rec) {
 }
 
 function goldenOpenResultModal() {
+  // کارت نتیجه‌ی چالش شبانه: بنر/هایلایت راهنمای فعال پشت مودال جا نمی‌ماند
+  if (typeof clearHintUI === 'function') clearHintUI();
   const live = dailyRuntime.active && dailyRuntime.dateKey === royalTodayKey();
   const rec = live ? goldenRuntimeRecord() : goldenTodayRecord();
   if (!rec) return;

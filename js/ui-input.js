@@ -1049,6 +1049,8 @@ function selectVictoryPresentation(summary) {
 
 // پر کردن مودال پیروزی و باز کردن نرم آن (پس از پایان مکث جشن)
 function openVictoryModal() {
+  // باز شدن جشن/مودال پیروزی: هر راهنما و بنر فعال کاملاً پاک می‌شود
+  if (typeof clearHintUI === 'function') clearHintUI();
   victoryTimer = null;
   const summary = pendingVictory;
   pendingVictory = null;
@@ -1113,7 +1115,8 @@ function startNextLevel() {
   modal.classList.remove('flex', 'is-open');
   syncOverlayState();
 
-  state.hint = null;
+  if (typeof clearHintUI === 'function') clearHintUI();
+  else state.hint = null;
   state.mode = 'IDLE';
 
   // پایان تمرین امن: بازگشت به مرحله‌ی واقعی بازیکن با همان پیشرفت
@@ -1866,8 +1869,35 @@ function ensureHintBanner() {
   return el;
 }
 
+// پنهان‌کردن قطعی بنر: کلاس نمایش حذف، صفِ انیمیشنِ فریمِ بعد لغو، و متن/داده‌ی
+// بنر کاملاً خالی می‌شود تا هیچ دستور راهنمای کهنه‌ای روی صفحه یا در DOM نماند.
+// (کلاس is-on با restartAnimationClass در فریم بعد اضافه می‌شد؛ اگر همان فریم
+// راهنما پاک می‌شد، آن callback بنر را دوباره نمایان می‌کرد — ریشه‌ی بنر گیرکرده.)
 function hideHintBanner() {
-  if (hintBannerEl && hintBannerEl.classList) hintBannerEl.classList.remove('is-on');
+  const el = (hintBannerEl && hintBannerEl.classList) ? hintBannerEl
+    : (typeof document !== 'undefined' && typeof document.getElementById === 'function'
+      ? document.getElementById('hintBanner') : null);
+  if (!el) return;
+  if (typeof cancelAnimationRestartClass === 'function') cancelAnimationRestartClass(el, 'is-on');
+  if (el.classList) el.classList.remove('is-on');
+  const glyphs = el.querySelector ? el.querySelector('.hb-glyphs') : null;
+  const text = el.querySelector ? el.querySelector('.hb-text') : null;
+  if (glyphs) glyphs.textContent = '';
+  if (text) text.textContent = '';
+  if (el.dataset) {
+    delete el.dataset.axis;
+    delete el.dataset.dir;
+  }
+  if (typeof el.setAttribute === 'function') el.setAttribute('aria-hidden', 'true');
+}
+
+// پاک‌سازی یک‌جای راهنما: حالت فعال (state.hint/state.activeHint)، بنر و متن آن،
+// و همه‌ی هایلایت‌های سطر/ستون (رندر مستقیم از state.hint می‌خواند) با هم پاک
+// می‌شوند. هر مسیر پایانِ راهنما باید فقط همین تابع را صدا بزند.
+function clearHintUI() {
+  state.hint = null;
+  hideHintBanner();
+  if (typeof wakeBoardLoop === 'function') wakeBoardLoop();
 }
 
 // جای بنر از هندسه‌ی واقعی داک قدرت گرفته می‌شود (نه از یک عدد حدسی):
@@ -1896,6 +1926,7 @@ function refreshHintBanner() {
   const text = el.querySelector ? el.querySelector('.hb-text') : null;
   if (glyphs) glyphs.textContent = hintGlyphText(hint);
   if (text) text.textContent = hintActionText(hint);
+  if (typeof el.setAttribute === 'function') el.setAttribute('aria-hidden', 'false');
 
   positionHintBanner();
   restartAnimationClass(el, 'is-on');
@@ -1992,7 +2023,7 @@ fxReset = function () {
   resetTargetPraiseState();   // مرحله‌ی تازه: زنجیره و کیسه‌های ستایش از نو
   hideFloatingScore();
   hideStatusSlot();
-  hideHintBanner();      // بارگذاری مرحله/بازچینی: بنر راهنمای کهنه پاک می‌شود
+  clearHintUI();         // بارگذاری مرحله/بازچینی: راهنما و بنر کهنه کاملاً پاک می‌شوند
   clearBonusWordFlights(false);   // هیچ چیپ/جرقه/تایمری به مرحله‌ی بعد نمی‌رسد
 };
 
@@ -2205,7 +2236,8 @@ function bindEvents() {
   if (gameSettingsBtn && gameSettingsPopover) {
     gameSettingsBtn.addEventListener('click', () => {
       setGameSettingsOpen(false);
-      clearActiveHint();
+      if (typeof clearHintUI === 'function') clearHintUI();
+      else clearActiveHint();
       if (state.drag.active) {
         state.drag.active = false;
         state.drag.axis = null;
@@ -2853,8 +2885,11 @@ function syncSettingsUI() {
 // جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
 function showScreen(name) {
   if (name === activeScreen) return;
-  // خروج از مرحله به منو راهنمای فعال را پاک می‌کند
-  if (name === 'menu' && typeof clearActiveHint === 'function') clearActiveHint();
+  // خروج از مرحله به منو راهنما، بنر و هایلایت‌های فعال را کاملاً پاک می‌کند
+  if (name === 'menu') {
+    if (typeof clearHintUI === 'function') clearHintUI();
+    else if (typeof clearActiveHint === 'function') clearActiveHint();
+  }
   // خروج از مرحله: پیل‌های شناور واژه‌ی خزانه و تایمرهایشان پاک می‌شوند
   if (name === 'menu' && typeof clearBonusWordFlights === 'function') clearBonusWordFlights(true);
   // خروج از تمرین پیش از بازگشت به منو تا پیشرفت واقعی نمایش داده شود
@@ -2937,6 +2972,11 @@ function syncOverlayState() {
 function openModalById(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
+  // باز شدن مودال‌های پیروزی/چالش: هر راهنما و بنر فعال پشت پرده پاک می‌شود
+  if ((id === 'victoryModal' || id === 'dailyModal' || id === 'dailyRecordModal') &&
+      typeof clearHintUI === 'function') {
+    clearHintUI();
+  }
   modal.returnFocus = document.activeElement;
   if (id === 'settingsModal') syncSettingsUI();
   if (id === 'piggyModal') syncPiggyModal();

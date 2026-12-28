@@ -2736,6 +2736,8 @@ function triggerRevealWord() {
   state.lastRevealedClueWord = key;
   if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
   flushProgress();   // حروف راهنمای تازه و سکه‌ی کسرشده بی‌درنگ روی دیسک می‌نشینند
+  // «کشف حرف» وضعیت راهنمای فعال را عوض می‌کند: بنر/هایلایت کهنه باید فوراً پاک شود
+  clearActiveHint();
 
   // فقط خانه‌های تازه‌روشده‌ی همان واژه در سینی هدف روشن و جشن می‌شوند؛
   // تخته، امتیاز، foundTargets و جریان پیروزی دست‌نخورده می‌مانند.
@@ -3618,6 +3620,10 @@ function noteHintSlideCommitted(axis, index, signedSteps, commitId) {
       hint._consumedCommitId = commitId;
       hint._consumedResult = result;
     }
+    // لغزشِ ثبت‌شده روی همان راهنمای پولی انجام شده؛ اثر تخته‌ی تازه را روی
+    // امضای راهنما می‌نشانیم تا تپ دوباره‌ی «راهنما» همین راهنمای پرداخت‌شده را
+    // معتبر بداند (و حرکت خارج از مسیر هم پیش از بازمحاسبه بی‌جهت هزینه نشود).
+    hint.boardKey = hintBoardStateKey();
     if (typeof refreshHintBanner === 'function') refreshHintBanner();
     wakeBoardLoop();
     return result;
@@ -3725,6 +3731,31 @@ function normalizeHintPlan(move) {
   return [{ axis: move.axis, index: move.index, delta: dir * steps }];
 }
 
+// امضای وضعیت فعلی تخته برای راهنمای پولی: مرحله + غیره + حروف شبکه.
+// اگر تخته بدون عبور از مسیرهای پاک‌سازی/بازمحاسبه‌ی راهنما عوض شود، این امضا
+// تغییر می‌کند و راهنمای کهنه هرگز به‌عنوان «از قبل پرداخت‌شده» پذیرفته نمی‌شود.
+function hintBoardStateKey() {
+  const grid = Array.isArray(state.grid) ? state.grid : [];
+  let key = `${state.level}:${state.boardNonce}:${grid.length}`;
+  for (let r = 0; r < grid.length; r++) {
+    const row = Array.isArray(grid[r]) ? grid[r] : [];
+    key += `|${row.length}:`;
+    for (let c = 0; c < row.length; c++) {
+      const tile = row[c];
+      key += tile && tile.letter ? tile.letter : '_';
+    }
+  }
+  return key;
+}
+
+function hintBelongsToCurrentBoard(hint) {
+  if (!hint) return false;
+  // راهنمای دست‌سازِ تست‌ها/مسیرهای قدیمی بدون امضا هم معتبر تلقی می‌شود؛
+  // همه‌ی راهنماهای واقعی از setActiveHint امضای دقیق تخته را دارند.
+  if (typeof hint.boardKey !== 'string' || !hint.boardKey) return true;
+  return hint.boardKey === hintBoardStateKey();
+}
+
 // راهنمای فعال را روی تخته می‌نشاند و حافظه‌ی ضدتکرار را تازه می‌کند
 function setActiveHint(move, meta) {
   if (!move) return;
@@ -3754,7 +3785,8 @@ function setActiveHint(move, meta) {
     finalStepPending: false,
     needsRecompute: false,
     pulseAt: 0,
-    createdAt: performance.now()
+    createdAt: performance.now(),
+    boardKey: hintBoardStateKey()
   };
   lastHintMove = {
     axis: first.axis,
@@ -3769,9 +3801,14 @@ function setActiveHint(move, meta) {
   wakeBoardLoop();   // قاب رونیک و شِوِرون‌های لغزان باید از همین فریم دیده شوند
 }
 
-// پاک‌کردن یک‌جای راهنما (بنر هم همان لحظه خاموش می‌شود)
+// پاک‌کردن یک‌جای راهنما: حالت فعال + بنر/متن + هایلایت‌ها + صف انیمیشن فریم بعد.
+// هرگز به‌خاطر خالی‌بودن state.hint زود برنمی‌گردد؛ اگر UI بنر کهنه‌ای جا مانده
+// باشد همین فراخوانی آن را قطعی پاک می‌کند.
 function clearActiveHint() {
-  if (!state.hint) return;
+  if (typeof clearHintUI === 'function') {
+    clearHintUI();
+    return;
+  }
   state.hint = null;
   if (typeof refreshHintBanner === 'function') refreshHintBanner();
   wakeBoardLoop();
@@ -3791,12 +3828,18 @@ function triggerHint() {
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
 
-  // راهنمای فعال از قبل پولش داده شده است: حتی اگر موجودی سکه زیر ۲۰ هم رفته
-  // باشد، هیچ هزینه‌ای دوباره کم نمی‌شود و همان راهنما فعال می‌ماند.
-  if (state.hint) {
+  // راهنمای فعال فقط وقتی «از قبل پرداخت‌شده» است که برای همین وضعیت دقیق تخته
+  // باشد. تپ دوباره بدون کسر مجدد سکه همان راهنما را ملایم پالس می‌کند — حتی
+  // اگر موجودی سکه زیر ۲۰ رفته باشد. راهنمای کهنه/نامعتبر اول پاک می‌شود.
+  if (state.hint && hintBelongsToCurrentBoard(state.hint)) {
     emphasizeActiveHint();
     return;
   }
+
+  // دروازه‌ی سختِ سکه پیش از هر محاسبه یا نمایش: راهنمای نامعتبر و هر بنر
+  // کهنه‌ی باقی‌مانده همین‌جا پاک می‌شود؛ findBestHintMove هرگز صدا زده نمی‌شود.
+  if (typeof clearHintUI === 'function') clearHintUI();
+  else state.hint = null;
 
   if (state.coins < HINT_COST) {
     triggerHaptic('warning');
@@ -3808,6 +3851,7 @@ function triggerHint() {
   if (!move) {
     // هیچ مسیر هدف‌محوری در عمق مجاز نیست: نه سکه‌ای کم می‌شود، نه واژه‌ی
     // جایزه پیشنهاد می‌شود و نه تخته دست‌کاری می‌شود.
+    if (typeof clearHintUI === 'function') clearHintUI();
     triggerHaptic('warning');
     showToast('مسیر مستقیم پیدا نشد؛ از چینش مجدد استفاده کنید', 'info');
     return;

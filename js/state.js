@@ -2198,7 +2198,9 @@ function loadLevel(levelNum, nonce, options) {
   state.mode = 'IDLE';
   state.inputLocked = false;
   state.cascadeDepth = 0;
-  state.hint = null;
+  // شروع/بارگذاری مرحله: راهنمای فعال، بنر و متن آن، و هایلایت‌ها یک‌جا پاک می‌شوند
+  if (typeof clearHintUI === 'function') clearHintUI();
+  else state.hint = null;
   state.drag.active = false;
   state.drag.axis = null;
   state.drag.index = -1;

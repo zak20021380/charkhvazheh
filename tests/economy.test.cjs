@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { html, words, script } = require('./load-game.cjs');
 
 function game(saved = null) {
-  const elements = new Map(), timers = new Map(), storage = new Map();
+  const elements = new Map(), timers = new Map(), storage = new Map(), animationFrames = [];
   let now = 100000, timerId = 0, document;
   const paint = new Proxy({}, { get: () => () => {} });
   class Element {
@@ -101,7 +101,8 @@ function game(saved = null) {
     setTimeout: (fn, delay) => schedule(fn, delay, false),
     setInterval: (fn, delay) => schedule(fn, delay, true),
     clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
-    requestAnimationFrame() {}, cancelAnimationFrame() {}, addEventListener() {},
+    requestAnimationFrame: callback => { animationFrames.push(callback); return animationFrames.length; },
+    cancelAnimationFrame() {}, addEventListener() {},
     matchMedia: () => ({ matches: true }), // Deterministic final count; browser harness covers animation.
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) }
   };
@@ -113,7 +114,7 @@ function game(saved = null) {
   if (saved) storage.set('charkhvazheh_cache', JSON.stringify(saved));
   run('state.soundOn = false; loadSave(); buildMapNodes();');
   return {
-    run, json: code => JSON.parse(JSON.stringify(run(code))),
+    run, sandbox, json: code => JSON.parse(JSON.stringify(run(code))),
     elements, packs, planTabs, bridge: sandbox.GameMonetization,
     saved: () => JSON.parse(storage.get('charkhvazheh_cache')),
     tick(ms) {
@@ -129,6 +130,19 @@ function game(saved = null) {
         next.callback();
       }
       now = end;
+    },
+    // Headless frames for DOM/animation lifecycle regressions: each frame
+    // advances the shared clock and runs the callbacks queued for that frame,
+    // matching what the browser does for #hintBanner's deferred `.is-on` add.
+    flushFrames(stepMs = 16, limit = 400) {
+      let runs = 0;
+      while (animationFrames.length && runs < limit) {
+        now += stepMs;
+        const pending = animationFrames.splice(0, animationFrames.length);
+        pending.forEach(callback => callback(now));
+        runs += 1;
+      }
+      return runs;
     }
   };
 }
@@ -1591,5 +1605,158 @@ test('SFX calls respect the sound flag and never throw without AudioContext', ()
   h.run(`window.__voices = 0; state.soundOn = false;
     SFX.tick(); SFX.victory(); SFX.piggySparkle(); SFX.confirmChime();`);
   assert.equal(h.run('window.__voices'), 0, 'muted sound starts no oscillators');
+});
+
+/* ── Hint coin gate + banner lifecycle regressions ────────────────────────
+ * Stage 12 with a one-swipe target: row 2 (index 1) «ا ت ک ب» becomes «کتاب»
+ * after one shift to the right. The second target «ماه» is unreachable from
+ * these letters, so solving «کتاب» does not also advance the stage.
+ * ---------------------------------------------------------------------- */
+const HINT_ONE_STEP_MATRIX = [
+  ['ژ', 'ژ', 'ژ', 'ژ'],
+  ['ا', 'ت', 'ک', 'ب'],
+  ['ژ', 'ژ', 'ژ', 'ژ'],
+  ['ژ', 'ژ', 'ژ', 'ژ']
+];
+
+function hintGame(coins = 7) {
+  const g = game();
+  g.sandbox.testMatrix = HINT_ONE_STEP_MATRIX;
+  g.run(`
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {};
+    saveProgress = () => {}; checkLevelCompletion = () => {}; celebrateWord = () => {};
+    addDiscoveredWordPill = () => {}; announceCascade = () => {}; fxShards = () => {};
+    fxSparks = () => {}; fxRing = () => {}; fxGlow = () => {}; fxConfetti = () => {};
+    fxBoardShake = () => {}; playClueRevealVfx = () => {}; sound.enabled = false;
+    gridSize = 4;
+    state.level = 12; state.boardNonce = 0;
+    state.mode = 'IDLE'; state.inputLocked = false; state.cascadeDepth = 0;
+    state.coins = ${coins}; state.levelScore = 0; state.levelWords = 0; state.levelLongWords = 0;
+    state.targetWords = ['کتاب', 'ماه']; state.foundTargets = new Set();
+    state.claimedWords = new Set(); state.scoredSignatures = new Set();
+    state.stageBonusWords = []; state.piggyCount = 0; state.revealedClues = {};
+    state.hint = null;
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
+    window.__toasts = [];
+    showToast = (msg, type) => window.__toasts.push({ msg, type });
+  `);
+  return g;
+}
+
+test('Hint with insufficient coins never solves, charges, or leaves a stale banner visible', () => {
+  const g = hintGame(7);
+  // Stale visible banner + the exact deferred `.is-on` re-show that used to
+  // resurrect it after hide. Low-coin tap must wipe both and never solve.
+  g.run(`
+    ensureHintBanner();
+    hintBannerEl.querySelector('.hb-text').textContent = 'سطر ۲ را ۱ بار به راست بکشید';
+    hintBannerEl.querySelector('.hb-glyphs').textContent = '› › ›';
+    restartAnimationClass(hintBannerEl, 'is-on');
+    hintBannerEl.classList.add('is-on');
+    window.__hintSolveCalls = 0;
+    const __origFindBestHintMove = findBestHintMove;
+    findBestHintMove = function () { window.__hintSolveCalls += 1; return __origFindBestHintMove.apply(this, arguments); };
+  `);
+
+  g.run('triggerHint()');
+
+  assert.equal(g.run('state.coins'), 7, 'insufficient-coins tap never deducts coins');
+  assert.equal(g.run('window.__hintSolveCalls'), 0, 'findBestHintMove is never called on a rejected purchase');
+  assert.deepEqual(g.json('window.__toasts'), [{ msg: 'سکه کافی نیست! (۲۰ سکه نیاز است)', type: 'warn' }],
+    'the insufficient-coins feedback fires once');
+  assert.equal(g.run('state.hint'), null, 'no active hint state is created');
+  assert.equal(g.run('state.activeHint'), null, 'the activeHint alias is empty too');
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'stale banner is hidden immediately');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '', 'stale banner text is cleared');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-glyphs").textContent'), '', 'stale glyphs are cleared');
+  assert.equal(g.run('hintBannerEl.dataset.axis'), undefined, 'stale banner axis metadata is removed');
+  assert.equal(g.run('animationRestartQueue.some(item => item.el === hintBannerEl && item.cls === "is-on")'), false,
+    'the pending deferred banner re-show is cancelled');
+  assert.equal(g.run('computeHintTrack({ rows: 4, cols: 4, tile: 40, pitch: 44, spanX: 176, spanY: 176, x: 0, y: 0, gap: 4 })'), null,
+    'zero hint row/column highlights exist');
+
+  g.flushFrames();
+  assert.equal(g.run('state.coins'), 7, 'still no coins deducted after the next animation frame');
+  assert.equal(g.run('state.hint'), null);
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'no deferred frame can re-show the banner');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '');
+});
+
+test('paid Hint reveals the banner once, charges 20, and clears banner/highlights when the hinted swipe solves', () => {
+  const g = hintGame(50);
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 30, 'the 20-coin hint cost is charged exactly once');
+  g.flushFrames();   // let the deferred `.is-on` add land like a browser frame
+  const hint = g.json('({ axis: state.hint.axis, index: state.hint.index, dir: state.hint.dir, steps: state.hint.steps })');
+  assert.deepEqual(hint, { axis: 'ROW', index: 1, dir: 1, steps: 1 });
+  assert.equal(g.run('state.activeHint === state.hint'), true);
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), true, 'paid hint shows the banner');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), g.run('hintActionText(state.hint)'));
+  assert.equal(g.run('hintActionText(state.hint)'), 'سطر ۲ را ۱ بار به راست بکشید');
+  assert.notEqual(g.run('computeHintTrack({ rows: 4, cols: 4, tile: 40, pitch: 44, spanX: 176, spanY: 176, x: 0, y: 0, gap: 4 })'), null,
+    'the hinted row has an active highlight while the hint is live');
+
+  // Follow the paid hint. The same tick queues a deferred banner refresh and
+  // then solves the target (which clears the hint) — the stale-frame trap.
+  g.run(`applyCyclicShift('ROW', ${hint.index}, ${hint.dir});
+    consumeHintSwipe('ROW', ${hint.index}, ${hint.dir});
+    resolveBoardScan(false);`);
+  assert.equal(g.run('state.foundTargets.has("کتاب")'), true, 'the hinted swipe solves the target word');
+  assert.equal(g.run('state.coins'), 30, 'no extra coins are spent by the swipe');
+  assert.equal(g.run('state.hint'), null, 'hint state clears immediately when the target is solved');
+  assert.equal(g.run('state.activeHint'), null);
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'banner hides immediately');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '', 'banner text is cleared');
+  assert.equal(g.run('animationRestartQueue.some(item => item.el === hintBannerEl && item.cls === "is-on")'), false,
+    'the pending deferred banner re-show from the slide is cancelled');
+
+  g.flushFrames();
+  assert.equal(g.run('state.mode'), 'IDLE', 'the cascade settles');
+  assert.equal(g.run('state.hint'), null, 'hint stays cleared after settling');
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'no deferred frame resurrects the banner');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '');
+  assert.equal(g.run('computeHintTrack({ rows: 4, cols: 4, tile: 40, pitch: 44, spanX: 176, spanY: 176, x: 0, y: 0, gap: 4 })'), null,
+    'all hint highlights are gone after the target solve');
+});
+
+test('stale hint + low coins: after a paid hint and its clearing move, another Hint tap leaves the banner 100% hidden', () => {
+  const g = hintGame(27);
+  g.run('triggerHint()');
+  g.flushFrames();
+  assert.equal(g.run('state.coins'), 7, '27 − 20 = 7 coins left');
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), true);
+  const index = g.run('state.hint.index');
+
+  // Make the move that clears the paid hint (the hinted swipe solves the target).
+  g.run(`applyCyclicShift('ROW', ${index}, 1);
+    consumeHintSwipe('ROW', ${index}, 1);
+    resolveBoardScan(false);`);
+  g.flushFrames();
+  assert.equal(g.run('state.hint'), null, 'the clearing move removed the hint');
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false);
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '');
+
+  // Now tap Hint again while coins are below the 20-coin cost.
+  g.run(`
+    window.__toasts = [];
+    window.__hintSolveCalls = 0;
+    const __origFindBestHintMove = findBestHintMove;
+    findBestHintMove = function () { window.__hintSolveCalls += 1; return __origFindBestHintMove.apply(this, arguments); };
+  `);
+  g.run('triggerHint()');
+  assert.equal(g.run('state.coins'), 7, 'coins stay at 7');
+  assert.equal(g.run('window.__hintSolveCalls'), 0, 'no hint solver call on the rejected tap');
+  assert.deepEqual(g.json('window.__toasts'), [{ msg: 'سکه کافی نیست! (۲۰ سکه نیاز است)', type: 'warn' }]);
+  assert.equal(g.run('state.hint'), null);
+  assert.equal(g.run('state.activeHint'), null);
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'banner stays 100% hidden');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '', 'banner remains empty');
+  assert.equal(g.run('computeHintTrack({ rows: 4, cols: 4, tile: 40, pitch: 44, spanX: 176, spanY: 176, x: 0, y: 0, gap: 4 })'), null,
+    '0 hint highlights exist on the board');
+
+  g.flushFrames();
+  assert.equal(g.run('state.coins'), 7);
+  assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'no deferred frame re-shows the banner');
+  assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '');
 });
 

@@ -48,6 +48,16 @@ function restartAnimationClass(el, cls) {
   if (animationRestartQueue.length === 1) requestAnimationFrame(flushAnimationRestarts);
 }
 
+// لغو افزودنِ کلاسِ در انتظارِ فریمِ بعد: اگر عنصری پیش از اجرای صف پنهان/پاک
+// شود، نباید فریمِ بعدی دوباره همان کلاس را برگرداند (بنر راهنمای کهنه).
+function cancelAnimationRestartClass(el, cls) {
+  if (!el) return;
+  for (let i = animationRestartQueue.length - 1; i >= 0; i--) {
+    const item = animationRestartQueue[i];
+    if (item && item.el === el && (!cls || item.cls === cls)) animationRestartQueue.splice(i, 1);
+  }
+}
+
 // جای‌نگهدارهای سازگاری — نسخه‌ی نهایی در ui-input.js جایگزین این دو می‌شود.
 function showWordShowcase() {}
 function hideWordShowcase() {}
