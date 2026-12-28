@@ -1760,3 +1760,137 @@ test('stale hint + low coins: after a paid hint and its clearing move, another H
   assert.equal(g.run('hintBannerEl.querySelector(".hb-text").textContent'), '');
 });
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Multi-wave stage persistence + legacy-save healing (Stage 42 live deadlock)
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('mid-stage save/reload restores the live multi-wave board, targets, solved words and clues', () => {
+  const g = game({ level: 42, coins: 500, recentTargetWords: [] });
+  g.run(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    positionFeedbackZones = () => {};
+    const fixed = ['فرش', 'جنگل', 'دختر', 'شکل', 'جوجه'];
+    const orig = pickTargetWords;
+    pickTargetWords = lengths => fixed.slice(0, lengths.length);
+    loadLevel(42, 0);
+    pickTargetWords = orig;
+    globalThis.__waveOneBoard = boardLetterMatrix();
+    // Live mid-stage state: Wave 1 solved, Wave 2 (شکل + جوجه) planted by the safety net,
+    // plus revealed clue letters on the remaining targets.
+    state.grid = matrixToTileGrid(__waveOneBoard);
+    state.foundTargets = new Set(['فرش', 'جنگل', 'دختر']);
+    state.claimedWords = new Set(['فرش', 'جنگل', 'دختر']);
+    ensureBoardSolvable({ source: 'unit' });
+    state.revealedClues = { 'شکل': [1], 'جوجه': [0, 2] };
+    flushProgress();
+  })()`);
+  const before = g.json(`({
+    level: state.level, nonce: state.boardNonce, targets: state.targetWords,
+    found: Array.from(state.foundTargets).sort(), board: boardLetterMatrix(),
+    clues: state.revealedClues, info: lastWaveRefillInfo
+  })`);
+  assert.deepEqual(before.found, ['جنگل', 'دختر', 'فرش']);
+  assert.equal(before.targets.length, 5);
+  assert.equal(before.board.flat().filter(Boolean).length, 12);
+  assert.equal(before.info.plan === 'glance' || before.info.plan === 'autoReshuffle' || before.info.plan === 'solvable', true);
+  assert.ok(g.saved().stageBoard, 'the live board is persisted with the save');
+  assert.deepEqual(g.saved().stageBoard.targets, before.targets, 'the stage target list is persisted verbatim');
+  assert.equal(g.saved().stageBoard.grid.length, 3, 'the saved grid keeps the 3×4 shape');
+
+  // Full reload: the board, its target list, solved words, clues and remaining letters survive.
+  const reloaded = game(g.saved());
+  reloaded.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    positionFeedbackZones = () => {};
+    loadLevel(state.level, state.boardNonce, { keepProgress: true });`);
+  const after = reloaded.json(`({
+    level: state.level, nonce: state.boardNonce, targets: state.targetWords,
+    found: Array.from(state.foundTargets).sort(), board: boardLetterMatrix(),
+    clues: state.revealedClues,
+    formable: state.targetWords.filter(w => !state.foundTargets.has(w)).map(w => [w, canFormWordFromGrid(state.grid, w)]),
+    hint: (h => h ? h.targetWord : null)(findBestHintMove()),
+    matches: scanLetterMatrix(boardLetterMatrix()).map(m => m.word)
+  })`);
+  assert.deepEqual(after.targets, before.targets, 'reload never re-rolls different target words');
+  assert.deepEqual(after.found, before.found, 'solved targets survive the reload');
+  assert.deepEqual(after.board, before.board, 'the exact live board is restored');
+  assert.deepEqual(after.clues, before.clues, 'revealed clue letters survive the reload');
+  assert.deepEqual(after.formable, [['شکل', true], ['جوجه', true]], 'remaining targets stay formable');
+  assert.equal(['شکل', 'جوجه'].includes(after.hint), true, 'a hint is available right after reload');
+  assert.deepEqual(after.matches, [], 'the restored board stays quiet');
+});
+
+test('a legacy save without a saved board heals its Wave-1 board on load instead of deadlocking', () => {
+  // Pre-fix save: only level/nonce/foundTargets/revealedClues exist (no stageBoard, empty cooldown).
+  const legacy = {
+    v: 5, level: 42, coins: 500, diamonds: 0, piggyCount: 0, claimedChests: [],
+    soundOn: false, hapticsEnabled: false, tutorialL1Done: true, boardNonce: 0,
+    foundTargets: ['فرش', 'جنگل', 'دختر'], revealedClues: { 'شکل': [1] }, claimedWords: [],
+    stageBonusWords: [], recentTargetWords: []
+  };
+  const g = game(legacy);
+  g.run(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    positionFeedbackZones = () => {};
+    const fixed = ['فرش', 'جنگل', 'دختر', 'شکل', 'جوجه'];
+    const orig = pickTargetWords;
+    pickTargetWords = lengths => fixed.slice(0, lengths.length);
+    loadLevel(state.level, state.boardNonce, { keepProgress: true });
+    pickTargetWords = orig;
+  })()`);
+  const state = g.json(`({
+    targets: state.targetWords, found: Array.from(state.foundTargets).sort(),
+    clues: state.revealedClues, board: boardLetterMatrix(),
+    formable: state.targetWords.filter(w => !state.foundTargets.has(w)).map(w => [w, canFormWordFromGrid(state.grid, w)]),
+    info: lastWaveRefillInfo,
+    hint: (h => h ? h.targetWord : null)(findBestHintMove()),
+    matches: scanLetterMatrix(boardLetterMatrix()).map(m => m.word),
+    jims: state.grid.flat().filter(t => t.letter === 'ج').length
+  })`);
+  assert.deepEqual(state.targets, ['فرش', 'جنگل', 'دختر', 'شکل', 'جوجه'], 'the legacy target list is kept');
+  assert.deepEqual(state.found, ['جنگل', 'دختر', 'فرش'], 'solved Wave-1 words are not lost');
+  assert.deepEqual(state.clues, { 'شکل': [1] }, 'revealed clues are not lost');
+  assert.deepEqual(state.formable, [['شکل', true], ['جوجه', true]], 'the stale Wave-1 board is healed on load');
+  assert.equal(state.info.source, 'load', 'healing happens during loadLevel');
+  assert.deepEqual(state.info.waveTargets, ['شکل', 'جوجه']);
+  assert.ok(state.jims >= 2, 'the healed board carries both ج of جوجه');
+  assert.deepEqual(state.matches, [], 'the healed board is quiet');
+  assert.equal(['شکل', 'جوجه'].includes(state.hint), true, 'the stage is immediately playable');
+});
+
+test('entering practice and returning restores the live multi-wave board instead of resetting to Wave 1', () => {
+  const g = game({ level: 42, coins: 500, recentTargetWords: [] });
+  g.run(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
+    positionFeedbackZones = () => {}; syncMenuHUD = () => {}; pulseBoardShuffle = () => {};
+    const fixed = ['فرش', 'جنگل', 'دختر', 'شکل', 'جوجه'];
+    const orig = pickTargetWords;
+    pickTargetWords = lengths => fixed.slice(0, lengths.length);
+    loadLevel(42, 0);
+    pickTargetWords = orig;
+    globalThis.__waveOneBoard = boardLetterMatrix();
+    state.grid = matrixToTileGrid(__waveOneBoard);
+    state.foundTargets = new Set(['فرش', 'جنگل', 'دختر']);
+    state.claimedWords = new Set(['فرش', 'جنگل', 'دختر']);
+    ensureBoardSolvable({ source: 'unit' });
+    state.revealedClues = { 'شکل': [1] };
+  })()`);
+  const before = g.json(`({
+    targets: state.targetWords, found: Array.from(state.foundTargets).sort(),
+    board: boardLetterMatrix(), clues: state.revealedClues
+  })`);
+  g.run('beginPractice(3);');
+  assert.notDeepEqual(g.json('boardLetterMatrix()'), before.board, 'practice loads its own stage board');
+  assert.equal(g.run('state.practiceLevel'), 3);
+  g.run('exitPracticeMode();');
+  const after = g.json(`({
+    targets: state.targetWords, found: Array.from(state.foundTargets).sort(),
+    board: boardLetterMatrix(), clues: state.revealedClues,
+    formable: state.targetWords.filter(w => !state.foundTargets.has(w)).map(w => [w, canFormWordFromGrid(state.grid, w)])
+  })`);
+  assert.deepEqual(after.targets, before.targets, 'returning keeps the real stage targets');
+  assert.deepEqual(after.found, before.found, 'returning keeps the solved Wave-1 words');
+  assert.deepEqual(after.board, before.board, 'returning restores the live Wave-2 board, never the stale Wave-1 board');
+  assert.deepEqual(after.clues, before.clues, 'returning keeps revealed clues');
+  assert.deepEqual(after.formable, [['شکل', true], ['جوجه', true]], 'the restored board stays solvable');
+});

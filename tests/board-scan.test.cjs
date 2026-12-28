@@ -4649,3 +4649,154 @@ test('level 1 tutorial is campaign-only, one-time, persisted and resumes mid-way
   g.run('state.tutorialL1Done = false; loadLevel(2, 0);');
   assert.equal(g.run('getTutorialStep()'), null);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Anti-deadlock wave refill: Stage 42 live deadlock, reveal/shuffle/hint safety net
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Builds Stage 42 with the exact five target words from the live bug report
+// (فرش، جنگل، دختر planted in Wave 1; شکل، جوجه deferred to Wave 2).
+function stage42DeadlockGame() {
+  const g = game();
+  g.run(`(() => {
+    buildObjectiveSlots = () => {}; resizeCanvas = () => {}; positionFeedbackZones = () => {};
+    const fixed = ['فرش', 'جنگل', 'دختر', 'شکل', 'جوجه'];
+    const orig = pickTargetWords;
+    pickTargetWords = lengths => fixed.slice(0, lengths.length);
+    loadLevel(42, 0);
+    pickTargetWords = orig;
+    globalThis.__waveOneBoard = boardLetterMatrix();
+  })()`);
+  return g;
+}
+
+// Recreates the live deadlock: the untouched Wave-1 board while the three
+// planted Wave-1 targets are already marked solved.
+function deadlockStage42(g) {
+  g.run(`state.grid = matrixToTileGrid(__waveOneBoard);
+    state.foundTargets = new Set(['فرش', 'جنگل', 'دختر']);
+    state.claimedWords = new Set(['فرش', 'جنگل', 'دختر']);
+    state.stageProvenance = { level: 42, targets: ['فرش', 'جنگل', 'دختر', 'شکل', 'جوجه'] };
+    lastWaveRefillInfo = null;`);
+  return g.json('__waveOneBoard');
+}
+
+test('multiset formability counts duplicate letters and ignores already-found targets', () => {
+  const g = game();
+  const r = g.json(`({
+    oneJim: canFormWordFromGrid([['ج', 'و', 'ه', 'ا']], 'جوجه'),
+    twoJim: canFormWordFromGrid([['ج', 'و', 'ج', 'ه']], 'جوجه'),
+    tiles: canFormWordFromGrid([[{ letter: 'ج' }, { letter: 'و' }, { letter: 'ج' }, { letter: 'ه' }]], 'جوجه'),
+    matrix: canFormWordFromGrid([['ش', 'ک', 'ل', 'ا']], 'شکل'),
+    formable: hasFormableUnsolvedTarget([['ج', 'و', 'ج', 'ه']], ['جوجه', 'شکل'], new Set()),
+    onlyFound: hasFormableUnsolvedTarget([['ج', 'و', 'ج', 'ه']], ['جوجه', 'شکل'], new Set(['جوجه'])),
+    noneLeft: hasFormableUnsolvedTarget([['ج', 'و', 'ج', 'ه']], ['جوجه'], new Set(['جوجه']))
+  })`);
+  assert.equal(r.oneJim, false, 'one ج is not enough for جوجه');
+  assert.equal(r.twoJim, true, 'two ج + و + ه form جوجه');
+  assert.equal(r.tiles, true, 'tile grids count the same way as letter matrices');
+  assert.equal(r.matrix, true);
+  assert.equal(r.formable, true, 'one formable unsolved target is enough');
+  assert.equal(r.onlyFound, false, 'solved targets never count as formable');
+  assert.equal(r.noneLeft, false, 'a completed stage has no unsolved target');
+});
+
+test('exact Stage 42 deadlock (Wave-1 letters only, شکل and جوجه left) auto-heals with a deterministic quiet wave refill', () => {
+  const g = stage42DeadlockGame();
+  const initial = deadlockStage42(g);
+  // Wave-1 letters only: 11 letters of فرش + جنگل + دختر plus filler ب — the live deadlock.
+  const waveOneLetters = initial.flat().slice().sort();
+  assert.deepEqual(waveOneLetters, ['ب', 'ت', 'ج', 'د', 'ر', 'ر', 'ف', 'ش', 'ل', 'ن', 'خ', 'گ'].sort());
+  const before = g.json(`({
+    formable: state.targetWords.filter(w => !state.foundTargets.has(w)).map(w => [w, canFormWordFromGrid(state.grid, w)]),
+    has: hasFormableUnsolvedTarget(state.grid, state.targetWords, state.foundTargets),
+    found: Array.from(state.foundTargets).sort()
+  })`);
+  assert.deepEqual(before.formable, [['شکل', false], ['جوجه', false]], 'neither deferred target can be formed');
+  assert.equal(before.has, false);
+  assert.deepEqual(before.found, ['جنگل', 'دختر', 'فرش'], 'the three Wave-1 words are already solved');
+
+  // Asking for a hint heals the dead board first, then returns a real solving move.
+  const hint = g.json('findBestHintMove()');
+  assert.ok(hint && hint.plan.length >= 1 && hint.plan.length <= 2, 'a valid solving plan exists after the heal');
+  assert.equal(['شکل', 'جوجه'].includes(hint.targetWord), true, 'the hint promises a remaining target');
+
+  const after = g.json(`({
+    found: Array.from(state.foundTargets).sort(),
+    board: boardLetterMatrix(),
+    formable: state.targetWords.filter(w => !state.foundTargets.has(w)).map(w => [w, canFormWordFromGrid(state.grid, w)]),
+    has: hasFormableUnsolvedTarget(state.grid, state.targetWords, state.foundTargets),
+    matches: scanLetterMatrix(boardLetterMatrix()).map(m => m.word),
+    jims: state.grid.flat().filter(t => t.letter === 'ج').length,
+    info: lastWaveRefillInfo,
+    coins: state.coins,
+    mode: state.mode,
+    productive: hasProductiveTargetMove(state.grid, ['شکل', 'جوجه'], 2),
+    adjacentDup: state.grid.some(row => row.some((t, c) => c > 0 && t.letter === row[c - 1].letter))
+  })`);
+  assert.deepEqual(after.found, ['جنگل', 'دختر', 'فرش'], 'healing never invents or drops solved targets');
+  assert.deepEqual(after.formable, [['شکل', true], ['جوجه', true]], 'both remaining targets are now formable');
+  assert.equal(after.has, true);
+  assert.ok(after.jims >= 2, 'جوجه really has its two ج on the refilled board');
+  assert.deepEqual(after.matches, [], 'the refilled board is quiet');
+  assert.equal(after.adjacentDup, false, 'no adjacent duplicate letters on the refilled board');
+  assert.equal(after.productive, true, 'a remaining target is reachable within two slides');
+  assert.equal(after.info.source, 'hint');
+  assert.deepEqual(after.info.waveTargets, ['شکل', 'جوجه'], 'the wave refill plants the remaining targets');
+  assert.equal(['glance', 'autoReshuffle', 'solvable'].includes(after.info.plan), true, 'uses the existing generators');
+  assert.equal(after.coins, 150, 'the safety net is free (no coins deducted)');
+  assert.equal(after.mode, 'IDLE');
+
+  // The hint plan really solves the target when applied to the healed board.
+  const solved = g.json(`(() => {
+    let m = boardLetterMatrix();
+    for (const step of ${JSON.stringify(hint.plan)}) {
+      m = shiftLetterMatrix(m, step.axis, step.index, step.delta > 0 ? 1 : -1, Math.abs(step.delta));
+    }
+    return scanLetterMatrix(m).map(match => match.word);
+  })()`);
+  assert.equal(solved.includes(hint.targetWord), true, 'applying the hint plan completes the promised word');
+
+  // Deterministic: replaying the exact same deadlock produces the exact same board.
+  const replay = stage42DeadlockGame();
+  deadlockStage42(replay);
+  replay.run('ensureBoardSolvable({ source: "replay" })');
+  assert.deepEqual(replay.json('boardLetterMatrix()'), after.board, 'the wave refill is deterministic');
+  assert.equal(replay.json('lastWaveRefillInfo.plan'), after.info.plan);
+});
+
+test('deadlocked boards heal on settle, reveal and shuffle without charging coins', () => {
+  // 1) Shuffle: the existing letters cannot form any remaining target, so shuffle heals first.
+  const shuffle = stage42DeadlockGame();
+  deadlockStage42(shuffle);
+  shuffle.run('state.coins = 0; triggerShuffle();');
+  assert.equal(shuffle.json('lastWaveRefillInfo.source'), 'shuffle', 'shuffle heals a dead board');
+  assert.equal(shuffle.run('state.coins'), 0, 'the heal is free even with zero coins');
+  assert.equal(shuffle.json('state.targetWords.filter(w => !state.foundTargets.has(w)).every(w => canFormWordFromGrid(state.grid, w))'), true);
+  assert.deepEqual(shuffle.json('scanLetterMatrix(boardLetterMatrix()).map(m => m.word)'), [], 'healed board is quiet');
+
+  // 2) Reveal letter: the clue is still applied, and the dead board is healed right after.
+  const reveal = stage42DeadlockGame();
+  deadlockStage42(reveal);
+  reveal.run('state.coins = 100; triggerRevealWord();');
+  assert.equal(reveal.json('lastWaveRefillInfo.source'), 'reveal', 'reveal heals a dead board');
+  assert.equal(reveal.json('state.coins'), 60, 'the reveal itself still costs 40 coins');
+  assert.equal(Object.values(reveal.json('state.revealedClues')).flat().length >= 1, true, 'the clue letters were recorded');
+  assert.equal(reveal.json('state.targetWords.filter(w => !state.foundTargets.has(w)).every(w => canFormWordFromGrid(state.grid, w))'), true);
+
+  // 3) Settle: a slide that finishes a cascade on a dead board heals it before input returns.
+  const settle = stage42DeadlockGame();
+  deadlockStage42(settle);
+  settle.run('ensureBoardSolvable({ source: "settle" })');
+  assert.equal(settle.json('lastWaveRefillInfo.source'), 'settle');
+  assert.equal(settle.run('state.inputLocked'), false);
+  assert.equal(settle.run('state.mode'), 'IDLE');
+  assert.equal(settle.json('state.targetWords.filter(w => !state.foundTargets.has(w)).every(w => canFormWordFromGrid(state.grid, w))'), true);
+
+  // 4) A healthy board is never touched by the safety net.
+  const healthy = stage42DeadlockGame();
+  const before = healthy.json('boardLetterMatrix()');
+  assert.equal(healthy.run('ensureBoardSolvable({ source: "noop" })'), false, 'formable boards stay untouched');
+  assert.deepEqual(healthy.json('boardLetterMatrix()'), before);
+  assert.equal(healthy.run('lastWaveRefillInfo'), null);
+});

@@ -865,6 +865,13 @@ function finishCascade() {
   state.cascadeDepth = 0;
   state.mode = 'IDLE';
   unlockBoardInput();
+  // تور ایمنی ضد بن‌بست: پس از هر نشستن (لغزش، آبشار، پر شدن)، اگر هیچ هدفِ
+  // حل‌نشده‌ای از نظر حروف ساختنی نباشد، موج تازه همین‌جا کاشته می‌شود.
+  try {
+    ensureBoardSolvable({ source: 'settle' });
+  } catch (err) {
+    console.error('[چرخ‌واژه] تور ایمنی ضد بن‌بست ناموفق بود:', err);
+  }
   try {
     updateHUD();
   } catch (err) {
@@ -2527,6 +2534,217 @@ function applyGravityAndRefill(onSettled, options) {
 }
 
 
+/********************************************************************
+ * ۷.۴ب — تور ایمنی ضد بن‌بست (موج تازه‌ی قطعی)
+ *  ----------------------------------------------------------------------------
+ *  قرارداد قطعی: روی هر تخته‌ی نشسته‌ی ناتمام، دست‌کم یک هدفِ حل‌نشده باید از
+ *  نظر چندمجموعه‌ایِ حروف ساختنی باشد (canFormWordFromGrid). اگر نباشد — مثلاً
+ *  تخته‌ی «موج ۱» پس از بازگشت از ذخیره‌ی قدیمی، یا پر شدنِ اضطراری با پرکننده‌ی
+ *  خالی — همان‌جا یک موج تازه‌ی قطعی کاشته می‌شود: با همان مولد L-1 «یک نگاه»،
+ *  بدون تکرار مجاور و با حداکثر یک هدف در هر لغزش؛ بدون کسر سکه، با گذار نرمِ
+ *  GPU (morph + pulseBoardShuffle) و ذخیره‌ی بی‌درنگ.
+ ********************************************************************/
+let lastWaveRefillInfo = null;
+
+// هدف‌هایی که یک موج تازه می‌تواند هم‌زمان در خود جای دهد (ترتیب سینی هدف)
+function pickWaveRefillTargets(unsolved, nRows, nCols) {
+  const picked = [];
+  const budget = nRows * nCols;
+  let used = 0;
+  for (let i = 0; i < unsolved.length; i++) {
+    const word = unsolved[i];
+    if (picked.length >= nRows) break;
+    if (!word || word.length > nCols) continue;
+    if (used + word.length > budget) continue;
+    picked.push(word);
+    used += word.length;
+  }
+  if (!picked.length) {
+    const fit = unsolved.filter(word => word && word.length <= nCols)
+      .sort((a, b) => a.length - b.length)[0];
+    if (fit) picked.push(fit);
+  }
+  return picked;
+}
+
+// ساخت قطعیِ تخته‌ی موج تازه: اول مولد L-1 «یک نگاه» با هدف‌های اجباریِ همین موج،
+// بعد چینش خودکارِ آشکار، و در آخر مولد حل‌پذیرِ وارون‌پذیر.
+function planWaveRefillBoard(waveTargets) {
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  if (!nRows || !nCols || !Array.isArray(waveTargets) || !waveTargets.length) return null;
+  const allSlots = [];
+  for (let r = 0; r < nRows; r++) for (let c = 0; c < nCols; c++) allSlots.push({ r, c });
+  const valid = cells => {
+    if (!Array.isArray(cells) || cells.length !== nRows) return false;
+    for (let r = 0; r < nRows; r++) {
+      if (!Array.isArray(cells[r]) || cells[r].length !== nCols) return false;
+      for (let c = 0; c < nCols; c++) {
+        if (!cells[r][c] || !cells[r][c].letter) return false;
+      }
+    }
+    if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) return false;
+    if (!hasFormableUnsolvedTarget(cells, state.targetWords, state.foundTargets)) return false;
+    if (!lettersCoverWords(cells, waveTargets)) return false;
+    return hasProductiveTargetMove(cells, waveTargets, 2);
+  };
+
+  // ۱) مولد «یک نگاه»: همان مولد تخته‌ی مرحله، با هدف‌های اجباریِ همین موج
+  if (state.level >= 2 && typeof buildGlanceCampaignBoard === 'function') {
+    const basePlan = getLevelPlan(state.level);
+    const plan = {
+      rows: nRows,
+      cols: nCols,
+      gridSize: Math.max(nRows, nCols),
+      lengths: waveTargets.map(word => word.length),
+      minShifts: basePlan.minShifts,
+      maxShifts: basePlan.maxShifts
+    };
+    // با یک هدف، سطح «اوایل» تنها یک شرط دارد: همان هدف یک‌لغزشی باشد؛ با دو هدف،
+    // سطح «میانه» هر دو را یک‌لغزشی می‌خواهد.
+    const tier = waveTargets.length <= 1 ? 'early'
+      : waveTargets.length === 2 ? 'mid'
+      : (state.level <= 35 ? 'early' : state.level <= 60 ? 'mid' : 'late');
+    const nonceBase = (Number(state.boardNonce) || 0) + 1013 * ((state.foundTargets ? state.foundTargets.size : 0) + 1);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let built = null;
+      try {
+        built = buildGlanceCampaignBoard(state.level, nonceBase + attempt * 17, plan, [], waveTargets, {
+          tier, maxAttempts: 48
+        });
+      } catch (err) { built = null; }
+      if (built && valid(built.cells)) {
+        return {
+          cells: built.cells,
+          source: 'glance',
+          moves: Array.isArray(built.moves) ? built.moves.slice() : []
+        };
+      }
+    }
+  }
+
+  // ۲) چینش خودکارِ آشکار (همان مسیر آزادِ موجود: تخته‌ی آرام + هدف حل‌شدنی)
+  try {
+    const planned = planAutoReshuffleBoard(emptyCellMatrix(nRows, nCols), allSlots, true);
+    if (valid(planned)) {
+      return { cells: planned, source: 'autoReshuffle', moves: (lastRefillScrambleMoves || []).slice() };
+    }
+  } catch (err) { /* آزمایش بعدی */ }
+
+  // ۳) آخرین سنگر: کاشتِ حل‌پذیر با لغزش‌های وارون‌پذیر
+  try {
+    const planned = planSolvableRefill(emptyCellMatrix(nRows, nCols), allSlots, true);
+    fillEmptyPlannedCells(planned, nCols, campaignRefillRng(emptyCellMatrix(nRows, nCols), allSlots), waveTargets);
+    if (valid(planned)) {
+      return { cells: planned, source: 'solvable', moves: (lastRefillScrambleMoves || []).slice() };
+    }
+  } catch (err) { /* هیچ برنامه‌ای جواب نداد */ }
+  return null;
+}
+
+// نشاندن تخته‌ی موج تازه روی کاشی‌های زنده: همان آبجکت‌های کاشی می‌مانند (کش
+// اسپرایت‌ها باطل نمی‌شود) و فقط حرف/پرچم و درخشش کوتاه morph عوض می‌شود.
+function applyWaveRefillBoard(cells, meta) {
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  if (!Array.isArray(state.grid)) state.grid = [];
+  for (let r = 0; r < nRows; r++) {
+    if (!Array.isArray(state.grid[r])) state.grid[r] = [];
+    for (let c = 0; c < nCols; c++) {
+      const cell = cells[r][c];
+      let tile = state.grid[r][c];
+      if (!tile || typeof tile !== 'object') tile = createTile(cell.letter, r, c);
+      tile.letter = cell.letter;
+      tile.isTarget = !!cell.isTarget;
+      tile.r = r;
+      tile.c = c;
+      tile.morph = 1;              // درخشش کوتاهِ نشستن حروف تازه (گذار GPU)
+      tile.foundPulse = 0;
+      tile.matched = false;
+      tile.locked = false;
+      tile.bonusMatch = false;
+      tile.bonusShimmer = 0;
+      tile.flash = 0;
+      tile.scale = 1;
+      tile.yOffset = 0;
+      tile.dropFrom = 0;
+      tile.dropDelay = 0;
+      tile.dropDur = 0;
+      tile.bounceAt = -1;
+      tile.bounceAmp = 0;
+      state.grid[r][c] = tile;
+    }
+  }
+  ensureBoardFilled();
+  lastRefillScrambleMoves = meta && Array.isArray(meta.moves) ? meta.moves.slice() : [];
+  try {
+    if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
+  } catch (err) { /* جلوه‌ی بصری اختیاری است */ }
+  wakeBoardLoop();
+}
+
+// تبار تخته: آیا هدف‌های فعلی همان هدف‌هایی هستند که loadLevel روی این تخته نشانده؟
+// (تخته‌های ساختگیِ تست‌ها یا چالش شبانه که هدف‌هایشان بیرون از loadLevel عوض شده
+// هرگز بازنویسی نمی‌شوند.)
+function stageProvenanceMatches() {
+  const provenance = state.stageProvenance;
+  if (!provenance || !Array.isArray(provenance.targets)) return false;
+  if (provenance.level !== state.level) return false;
+  const targets = state.targetWords || [];
+  if (provenance.targets.length !== targets.length) return false;
+  for (let i = 0; i < targets.length; i++) {
+    if (provenance.targets[i] !== targets[i]) return false;
+  }
+  return true;
+}
+
+// تور ایمنی: اگر مرحله ناتمام است و هیچ هدفِ حل‌نشده‌ای روی تخته ساختنی نیست،
+// موج تازه را قطعی می‌کارد. خروجی true یعنی تخته واقعاً تازه‌سازی شد.
+function ensureBoardSolvable(options) {
+  const opts = options || {};
+  try {
+    if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return false;
+    if (state.level === 1) return false;   // درس دست‌ساز مرحله‌ی ۱ دست‌نخورده می‌ماند
+    if (!stageProvenanceMatches()) return false;
+    const targets = Array.isArray(state.targetWords) ? state.targetWords : [];
+    if (!targets.length) return false;
+    const found = state.foundTargets instanceof Set ? state.foundTargets : new Set(state.foundTargets || []);
+    const unsolved = targets.filter(word => !found.has(word));
+    if (!unsolved.length) return false;
+    if (!Array.isArray(state.grid) || !state.grid.length) return false;
+    const grid = boardLetterMatrix();
+    // قرارداد: تا وقتی حروفِ دست‌کم یک هدفِ حل‌نشده روی تخته هست، دست نمی‌زنیم.
+    if (hasFormableUnsolvedTarget(grid, targets, found)) return false;
+    const nRows = getBoardRows();
+    const nCols = getBoardCols();
+    const waveTargets = pickWaveRefillTargets(unsolved, nRows, nCols);
+    if (!waveTargets.length) return false;
+    const plan = planWaveRefillBoard(waveTargets);
+    if (!plan) return false;
+    applyWaveRefillBoard(plan.cells, plan);
+    lastWaveRefillInfo = {
+      at: (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0,
+      source: opts.source || 'settle',
+      waveTargets: waveTargets.slice(),
+      plan: plan.source
+    };
+    clearActiveHint();
+    try {
+      if (typeof showToast === 'function' && typeof document !== 'undefined' && document &&
+          typeof document.createElement === 'function') {
+        showToast('موج تازه‌ی واژه‌ها نشست', 'info');
+      }
+    } catch (err) { /* نمایش نوتیفیکیشن نباید جریان بازی را متوقف کند */ }
+    try {
+      if (typeof saveProgress === 'function') saveProgress();
+    } catch (err) { /* ذخیره‌ی تعویقی هرگز جریان بازی را متوقف نمی‌کند */ }
+    return true;
+  } catch (err) {
+    console.error('[چرخ‌واژه] تور ایمنی ضد بن‌بست ناموفق بود:', err);
+    return false;
+  }
+}
+
 // اعمال جابجایی حلقوی (Wrap-around) روی ردیف یا ستون
 let hintSlideCommitSeq = 0;
 let lastHintSlideCommit = null;
@@ -2748,6 +2966,9 @@ function triggerRevealWord() {
     SFX.piggySparkle();
     triggerHaptic('medium');
   }
+  // تور ایمنی ضد بن‌بست: «کشف حرف» تخته را عوض نمی‌کند، اما اگر تخته حروفِ هیچ
+  // هدفِ حل‌نشده‌ای را نداشته باشد، همین‌جا موج تازه می‌نشیند تا راهنما بی‌اثر نماند.
+  ensureBoardSolvable({ source: 'reveal' });
 }
 
 /* ── ۲. راهنمای هوشمند (۲۰ سکه) ────────────────────────────────────────
@@ -3430,6 +3651,10 @@ function findBestHintMove() {
   const nRows = getBoardRows();
   const nCols = getBoardCols();
   if (!nRows || !nCols || !state.grid || !state.grid.length) return null;
+
+  // تور ایمنی پیش از جست‌وجوی راهنما: تخته‌ای که حروفِ هیچ هدفِ حل‌نشده‌ای را ندارد
+  // ابتدا موج تازه‌ی قطعی می‌گیرد و بعد روی همان تخته‌ی تازه راهنما جست‌وجو می‌شود.
+  ensureBoardSolvable({ source: 'hint' });
 
   const base = boardLetterMatrix();
   const unsolvedAll = (state.targetWords || []).filter(word => !state.foundTargets.has(word));
@@ -4179,6 +4404,9 @@ function applyShuffleMatrix(matrix) {
 function triggerShuffle() {
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
+  // تور ایمنی ضد بن‌بست: اگر حروفِ تخته برای هیچ هدفِ حل‌نشده‌ای کافی نباشند،
+  // جابه‌جایی همان حروف هم بی‌فایده است؛ پیش از هر کسر سکه، موج تازه می‌نشیند.
+  if (ensureBoardSolvable({ source: 'shuffle' })) return;
   if (state.coins < SHUFFLE_COST) {
     triggerHaptic('warning');
     showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');

@@ -277,7 +277,12 @@ let state = {
   },
   hint: null, // { plan: [{axis,index,delta}], axis, index, dir, steps, remainingSteps, word, ... }
   particles: [],
-  floatingTexts: []
+  floatingTexts: [],
+  // عکس تخته‌ی ذخیره‌شده که loadSave خوانده و loadLevelِ بعدی مصرف می‌کند (keepProgress)
+  restoredStage: null,
+  // تبار تخته: هدف‌های همان مرحله‌ای که loadLevel روی تخته نشانده است. تور ایمنی
+  // ضد بن‌بست فقط روی تخته‌ی همین مرحله عمل می‌کند (نه تخته‌های ساختگی/روزانه).
+  stageProvenance: null
 };
 
 // نام مستعار: state.activeHint همیشه همان شیء راهنمای فعال (state.hint) است؛
@@ -525,6 +530,9 @@ function loadSave() {
   if (Array.isArray(parsed.recentTargetWords)) {
     state.recentTargetWords = normalizeRecentTargetWords(parsed.recentTargetWords);
   }
+  // عکس زنده‌ی تخته‌ی مرحله (نسخه‌های تازه). ذخیره‌ی قدیمی این فیلد را ندارد؛
+  // در آن صورت loadLevel تخته را بازمی‌سازد و تور ایمنی ضد بن‌بست آن را ترمیم می‌کند.
+  state.restoredStage = normalizeStageBoard(parsed.stageBoard);
 }
 
 // نرمال‌سازی، یکتاسازی و بریدن FIFO فهرست سرد شدن: تازه‌ترین واژه‌ها می‌مانند
@@ -558,6 +566,102 @@ function rememberTargetWords(words) {
  * ======================================================================*/
 const SAVE_DEBOUNCE_MS = 280;
 let saveTimer = null;
+
+/* ── عکسِ زنده‌ی تخته‌ی مرحله (برای ادامه‌ی دقیق پس از بارگذاری مجدد) ───────
+ * پیش‌تر ذخیره فقط level/nonce/foundTargets را نگه می‌داشت و بارگذاری، تخته را
+ * از نو از seed مرحله می‌ساخت: یعنی همیشه تخته‌ی اولیه‌ی «موج ۱» (فقط واژه‌های
+ * کاشته‌شده‌ی ردیف‌ها). اگر بازیکن موج ۱ را حل کرده بود، تخته به همان حروفِ
+ * حل‌شده برمی‌گشت و واژه‌های موج ۲ هرگز روی تخته نبودند ⇒ بن‌بست کامل.
+ * حالا خودِ تخته (حروف + پرچم هدف) و فهرست هدف‌های همان مرحله هم ذخیره و
+ * بازگردانی می‌شوند؛ و اگر ذخیره‌ی قدیمی/خراب تخته نداشته باشد، تور ایمنی
+ * هنگام loadLevel تخته را با موج تازه ترمیم می‌کند.
+ * ======================================================================*/
+let lastRealStageBoard = null;
+
+function captureStageBoard() {
+  if (!Array.isArray(state.grid) || !state.grid.length) return null;
+  const rows = getBoardRows();
+  const cols = getBoardCols();
+  if (state.grid.length !== rows) return null;
+  const targets = Array.isArray(state.targetWords) ? state.targetWords.slice() : [];
+  if (!targets.length) return null;
+  const grid = [];
+  for (let r = 0; r < rows; r++) {
+    const row = state.grid[r];
+    if (!Array.isArray(row) || row.length !== cols) return null;
+    const out = [];
+    for (let c = 0; c < cols; c++) {
+      const tile = row[c];
+      if (!tile || typeof tile.letter !== 'string' || !tile.letter) return null;
+      out.push([tile.letter, tile.isTarget ? 1 : 0]);
+    }
+    grid.push(out);
+  }
+  // مرحله‌ی مالکِ تخته از تبار تخته خوانده می‌شود، نه از state.level؛ در لحظه‌ی
+  // پیروزی state.level یکی جلو می‌رود ولی تخته هنوز متعلق به مرحله‌ی تمام‌شده است.
+  const provenance = state.stageProvenance;
+  const ownerLevel = provenance && Array.isArray(provenance.targets) &&
+    provenance.targets.join('|') === targets.join('|') ? provenance.level : state.level;
+  return {
+    level: ownerLevel,
+    nonce: Number(state.boardNonce) || 0,
+    rows,
+    cols,
+    targets,
+    grid
+  };
+}
+
+// اعتبارسنجی سختِ عکس تخته‌ی ذخیره‌شده؛ هر چیز خراب/ناقص ⇒ null (ترمیم با تور ایمنی)
+function normalizeStageBoard(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const level = Number(raw.level);
+  const nonce = Number(raw.nonce);
+  const rows = Math.floor(Number(raw.rows));
+  const cols = Math.floor(Number(raw.cols));
+  if (!Number.isFinite(level) || level < 2) return null;
+  if (!(rows >= 2 && rows <= 8 && cols >= 2 && cols <= 8)) return null;
+  if (!Array.isArray(raw.targets) || !raw.targets.length) return null;
+  const targets = raw.targets.filter(word =>
+    typeof word === 'string' && word.length >= 3 && word.length <= 5 && word.length <= cols);
+  if (targets.length !== raw.targets.length) return null;
+  if (new Set(targets).size !== targets.length) return null;
+  let grid = null;
+  if (Array.isArray(raw.grid) && raw.grid.length === rows) {
+    const built = [];
+    let ok = true;
+    for (let r = 0; r < rows && ok; r++) {
+      const row = raw.grid[r];
+      if (!Array.isArray(row) || row.length !== cols) { ok = false; break; }
+      const cells = [];
+      for (let c = 0; c < cols; c++) {
+        const cell = row[c];
+        const letter = Array.isArray(cell) ? cell[0] : (cell && typeof cell === 'object' ? cell.letter : cell);
+        const isTarget = Array.isArray(cell) ? !!cell[1] : !!(cell && cell.isTarget);
+        if (typeof letter !== 'string' || !letter) { ok = false; break; }
+        cells.push({ letter, isTarget });
+      }
+      if (!ok) break;
+      built.push(cells);
+    }
+    if (ok && built.length === rows) grid = built;
+  }
+  return { level, nonce: Number.isFinite(nonce) ? nonce : 0, rows, cols, targets, grid };
+}
+
+// تخته‌ی واقعیِ بازیکن برای ذخیره: در تمرین/چالش شبانه، عکسِ گرفته‌شده در snapshot
+// (وگرنه آخرین تخته‌ی واقعی کمپین) تا پیشرفت واقعی هرگز با تخته‌ی تمرین قاطی نشود.
+function persistedStageBoard(real) {
+  if (real) {
+    if (real.stageBoard) return real.stageBoard;
+    return lastRealStageBoard;
+  }
+  // در تمرین/چالش بدون snapshot معتبر، هرگز تخته‌ی تمرین را به‌جای تخته‌ی واقعی ذخیره نکن
+  if (state.practiceLevel != null) return lastRealStageBoard;
+  const snap = captureStageBoard();
+  if (snap) lastRealStageBoard = snap;
+  return snap;
+}
 
 // نوشتنِ بی‌درنگ و همگام — تنها مسیر واقعیِ رسیدن به localStorage
 function flushProgress() {
@@ -595,6 +699,8 @@ function flushProgress() {
       recentTargetWords: real
         ? real.recentTargetWords.slice()
         : state.recentTargetWords.slice(),
+      // عکس زنده‌ی تخته‌ی کمپین: ادامه‌ی همان تخته پس از بارگذاری مجدد
+      stageBoard: persistedStageBoard(real) || null,
       savedAt: Date.now()
     }));
   } catch (e) {}
@@ -1326,6 +1432,40 @@ function hasProductiveTargetMove(cells, targets, maxSlides) {
   return quietAfterOne.some(matrix => moves.some(move => solves(scanLetterMatrix(slide(matrix, move)))));
 }
 
+// ── شمارش چندمجموعه‌ای حروف تخته (تور ایمنی ضد بن‌بست) ──────────────────────
+// grid می‌تواند شبکه‌ی کاشی‌های زنده (state.grid) یا ماتریس حروف باشد.
+function gridLetterCounts(grid) {
+  const counts = {};
+  (Array.isArray(grid) ? grid : []).forEach(row => {
+    (Array.isArray(row) ? row : []).forEach(cell => {
+      const ch = typeof cell === 'string' ? cell : (cell && cell.letter);
+      if (ch) counts[ch] = (counts[ch] || 0) + 1;
+    });
+  });
+  return counts;
+}
+
+// آیا تخته دست‌کم به‌اندازه‌ی نیازِ واژه از هر حرف دارد؟ (شمارش چندمجموعه‌ای،
+// نه فقط وجود تکیِ حرف: «جوجه» دو «ج» می‌خواهد، نه یکی.)
+function canFormWordFromGrid(grid, word) {
+  const text = String(word || '');
+  if (!text) return false;
+  const need = {};
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    need[ch] = (need[ch] || 0) + 1;
+  }
+  const have = gridLetterCounts(grid);
+  return Object.keys(need).every(ch => (have[ch] || 0) >= need[ch]);
+}
+
+// آیا دست‌کم یک هدفِ حل‌نشده روی این تخته از نظر حروف ساختنی است؟
+function hasFormableUnsolvedTarget(grid, targets, foundSet) {
+  const found = foundSet instanceof Set ? foundSet : new Set(Array.isArray(foundSet) ? foundSet : []);
+  const list = Array.isArray(targets) ? targets : [];
+  return list.some(word => word && !found.has(word) && canFormWordFromGrid(grid, word));
+}
+
 // Pure, RNG-free audit of the explicitly planted words, never the deferred queue.
 // A second slide is legal only when the first slide leaves the whole board quiet.
 function evaluateBoardReadability(cells, plantedTargets, maxSlides = 2) {
@@ -1691,16 +1831,20 @@ function findTargetSlidePaths(cells, word, maxSlides = 2, limit = 12) {
 //   - TWO:   missing letter shifted by 1 row + 1 column (2-slide solve; L36+ progression tiers)
 // Filler is placed afterwards with strict anti-match, letter-cap and no-double rules so
 // cores never move. Hard invariant on 100% of boards: maxTargetsPerSingleSlide === 1.
-function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude) {
+function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets, glanceOptions) {
   const { rows, cols, gridSize } = plan;
   const P = Math.min(plan.lengths.length, rows);
   const unitOnly = levelNum <= UNIT_SHIFT_MAX_LEVEL || plan.maxShifts === 1;
   const unitSolveNeeded = plan.maxShifts === 1;
-  const tier = levelNum <= 35 ? 'early' : levelNum <= 60 ? 'mid' : 'late';
+  const gopts = glanceOptions || {};
+  const forced = Array.isArray(forcedTargets) && forcedTargets.length === plan.lengths.length
+    ? forcedTargets.slice() : null;
+  const tier = gopts.tier || (levelNum <= 35 ? 'early' : levelNum <= 60 ? 'mid' : 'late');
+  const maxAttempts = Math.max(1, Math.min(640, Math.floor(Number(gopts.maxAttempts) || 640)));
 
-  for (let attempt = 0; attempt < 640; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const rng = createRng(`${levelSeed(levelNum, nonce)}:glance:${attempt}`);
-    const targets = pickTargetWords(plan.lengths, rng, exclude, levelNum);
+    const targets = forced ? forced.slice() : pickTargetWords(plan.lengths, rng, exclude, levelNum);
     if (targets.length !== plan.lengths.length) continue;
     const plantedTargets = targets.slice(0, P);
     if (new Set(plantedTargets).size !== P) continue;
@@ -2002,6 +2146,13 @@ function buildLevelBoard(levelNum, nonce, options) {
     maxShifts === basePlan.maxShifts;
   const plan = usesBasePlan ? basePlan : { lengths, minShifts, maxShifts, gridSize: N };
 
+  // هدف‌های اجباری (ادامه‌ی مرحله از ذخیره‌ای که عکس تخته ندارد): همان واژه‌های
+  // ذخیره‌شده دوباره کاشته می‌شوند تا پیشرفت بازیکن با هدف‌های تازه از دست نرود؛
+  // سپس تور ایمنی ضد بن‌بست، موجِ واژه‌های باقی‌مانده را روی تخته می‌نشاند.
+  const forcedTargets = Array.isArray(opts.targets) && opts.targets.length === lengths.length &&
+    opts.targets.every(word => typeof word === 'string' && word.length >= 3 && word.length <= 5 && word.length <= nCols)
+    ? opts.targets.slice() : null;
+
   const seed = levelSeed(levelNum, nonce);
   // واژه‌های هدف مرحله‌ی بلافاصله‌ی قبلی تکرار نمی‌شوند (اگر مرحله‌ای رد شده
   // باشد یا بازسازی همان مرحله باشد، استثنایی اعمال نمی‌شود)
@@ -2012,7 +2163,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     : adjacentExclude;
 
   if (levelNum >= 2 && usesBasePlan && nRows === basePlan.rows && nCols === basePlan.cols && basePlan.gridSize != null) {
-    const built = buildGlanceCampaignBoard(levelNum, nonce, basePlan, cooldownExclude);
+    const built = buildGlanceCampaignBoard(levelNum, nonce, basePlan, cooldownExclude, forcedTargets);
     if (built) {
       lastBuiltLevelNum = levelNum;
       lastBuiltTargetWords = built.targets.slice();
@@ -2038,7 +2189,8 @@ function buildLevelBoard(levelNum, nonce, options) {
     for (let attempt = 1; attempt <= phase.attempts && !cells; attempt++) {
       const rng = createRng(`${seed}:layout:${attempt}`);
       const trialCells = emptyCellMatrix(nRows, nCols);
-      const trialTargets = pickTargetWords(plan.lengths, rng, phase.exclude, levelNum);
+      const trialTargets = forcedTargets ? forcedTargets.slice()
+        : pickTargetWords(plan.lengths, rng, phase.exclude, levelNum);
       let ok = trialTargets.length > 0;
 
       // چندموجی: روی تخته‌ی اولیه حداکثر به اندازه‌ی تعداد ردیف‌ها واژه می‌کاریم؛
@@ -2066,7 +2218,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     plan.lengths.forEach((len, i) => {
       const pool = targetPoolFor(len, levelNum);
       if (!pool.length) return;
-      let word = pool[i % pool.length];
+      let word = forcedTargets ? forcedTargets[i] : pool[i % pool.length];
       const pickAllowed = exclude => {
         if (exclude.indexOf(word) === -1 && targets.indexOf(word) === -1) return true;
         for (let offset = 1; offset < pool.length; offset++) {
@@ -2078,7 +2230,7 @@ function buildLevelBoard(levelNum, nonce, options) {
         }
         return false;
       };
-      if (!pickAllowed(cooldownExclude)) pickAllowed(adjacentExclude);
+      if (!forcedTargets && !pickAllowed(cooldownExclude)) pickAllowed(adjacentExclude);
       if (i < nRows) {
         plantedOrientations.push({ word, axis: 'ROW' });
         for (let k = 0; k < word.length && k < nCols; k++) {
@@ -2106,7 +2258,8 @@ function buildLevelBoard(levelNum, nonce, options) {
   for (let layout = 0; layout < 32 && !valid; layout++) {
     if (layout > 0) {
       const layoutRng = createRng(`${seed}:alternate:${layout}`);
-      targets = pickTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum);
+      targets = forcedTargets ? forcedTargets.slice()
+        : pickTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum);
       cells = emptyCellMatrix(nRows, nCols);
       const rowOrder = shuffleInPlace(Array.from({ length: nRows }, (_, i) => i), layoutRng);
       plantedOrientations = [];
@@ -2172,16 +2325,64 @@ function buildLevelBoard(levelNum, nonce, options) {
     gridSize: N, rows: nRows, cols: nCols, moves };
 }
 
+// ۵.۴ب — ادامه‌ی دقیق مرحله از ذخیره: عکس تخته (حروف + هدف‌ها) فقط وقتی معتبر
+// است که به همین مرحله تعلق داشته باشد و ابعاد/تعداد هدف‌هایش با طرح مرحله بخواند.
+// یک‌بارمصرف است تا loadLevelهای بعدی عکس کهنه را دوباره مصرف نکنند.
+function resolveRestoredStage(levelNum, explicit) {
+  const candidates = [explicit, state.restoredStage];
+  state.restoredStage = null;
+  const plan = getLevelPlan(levelNum);
+  for (let i = 0; i < candidates.length; i++) {
+    const stage = normalizeStageBoard(candidates[i]);
+    if (!stage || stage.level !== levelNum) continue;
+    if (stage.rows !== plan.rows || stage.cols !== plan.cols) continue;
+    if (stage.targets.length !== plan.lengths.length) continue;
+    return stage;
+  }
+  return null;
+}
+
+// جایگزینی هدف‌ها/تخته‌ی ساخته‌شده با عکس ذخیره‌شده (پیشرفت بازیکن دست‌نخورده می‌ماند)
+function applyRestoredStage(built, stage) {
+  if (!built || !stage) return;
+  built.targets = stage.targets.slice();
+  built.plantedTargets = built.targets.slice(0, built.rows);
+  built.plantedOrientations = built.plantedTargets.map(word => ({ word, axis: 'ROW' }));
+  lastBuiltLevelNum = stage.level;
+  lastBuiltTargetWords = built.targets.slice();
+  if (stage.grid) {
+    built.cells = stage.grid.map(row => row.map(cell => ({
+      letter: cell.letter,
+      isTarget: !!cell.isTarget
+    })));
+    // دنباله‌ی برهم‌زدنِ تخته‌ی نو دیگر توصیف‌گر این تخته نیست
+    built.moves = [];
+    built.resumed = true;
+  }
+}
+
 // ۵.۵ — بارگذاری یک مرحله روی تخته
 function loadLevel(levelNum, nonce, options) {
   const opts = options || {};
   // هر بارگذاری مرحله، زمینه‌ی لغزش بازیکنِ قبلی را پاک می‌کند تا اسکن تازه
   // هرگز به لغزش قدیمی متکی نباشد.
   if (typeof resetSlideContext === 'function') resetSlideContext();
+  // بارگذاری تازه‌ی مرحله عکس تخته‌ی ذخیره‌شده را باطل می‌کند؛ فقط ادامه‌ی همان
+  // مرحله (keepProgress) آن را مصرف می‌کند.
+  if (!opts.keepProgress) state.restoredStage = null;
   // تخته‌ی تازه ⇒ هیچ لایه/قرص/قفلِ آموزشِ قبلی باقی نمی‌ماند (updateHUD دوباره می‌سازد)
   if (typeof resetTutorial === 'function') resetTutorial();
-  const built = buildLevelBoard(levelNum, nonce || 0, opts);
-  // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنما در عمق ۳ ثبت می‌شود
+  // ادامه‌ی مرحله (بارگذاری مجدد صفحه / بازگشت از تمرین): تخته‌ی ذخیره‌شده همان‌طور
+  // که بود بازگردانی می‌شود. اگر ذخیره عکس تخته نداشته باشد (نسخه‌ی قدیمی)، تخته با
+  // همان هدف‌های ذخیره‌شده از نو ساخته می‌شود و تور ایمنی پایین، موجِ باقی‌مانده را
+  // می‌نشاند؛ در هیچ حالتی پیشرفت بازیکن با هدف‌های تازه از دست نمی‌رود.
+  const resume = opts.keepProgress ? resolveRestoredStage(levelNum, opts.stageBoard) : null;
+  const buildOpts = resume && !resume.grid
+    ? Object.assign({}, opts, { targets: resume.targets })
+    : opts;
+  const built = buildLevelBoard(levelNum, nonce || 0, buildOpts);
+  if (resume) applyRestoredStage(built, resume);
+  // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنمای عمق ۳ ثبت می‌شود
   if (typeof rememberBoardScramble === 'function') {
     rememberBoardScramble(levelNum, nonce || 0, built.moves);
   }
@@ -2194,6 +2395,7 @@ function loadLevel(levelNum, nonce, options) {
   state.level = levelNum;
   state.boardNonce = nonce || 0;
   state.targetWords = built.targets;
+  state.stageProvenance = { level: levelNum, targets: built.targets.slice() };
   state.grid = matrixToTileGrid(built.cells);
   state.mode = 'IDLE';
   state.inputLocked = false;
@@ -2271,6 +2473,9 @@ function loadLevel(levelNum, nonce, options) {
   // هندسه‌ی راهروهای بازخورد یک‌بار برای همین مرحله اندازه‌گیری می‌شود،
   // نه وسط مسابقه (ui-input.js دیرتر بارگذاری می‌شود، پس با typeof صدا می‌زنیم)
   if (typeof positionFeedbackZones === 'function') positionFeedbackZones();
+  // تور ایمنی ضد بن‌بست: اگر تخته‌ی بازسازی‌شده (ذخیره‌ی قدیمی/خراب) حروفِ هیچ هدفِ
+  // حل‌نشده‌ای را نداشته باشد، همین‌جا موج تازه‌ی قطعی روی تخته می‌نشیند.
+  if (typeof ensureBoardSolvable === 'function') ensureBoardSolvable({ source: 'load' });
   updateHUD();
   saveProgress();
 }

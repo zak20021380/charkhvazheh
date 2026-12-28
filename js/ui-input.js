@@ -2596,7 +2596,9 @@ function beginPractice(level) {
       claimedWords: new Set(state.claimedWords),
       stageBonusWords: state.stageBonusWords.slice(),
       recentTargetWords: state.recentTargetWords.slice(),
-      freeReveals: getFreeReveals()   // «کشف حرف» رایگانِ خرج‌شده در تمرین، در خروج برمی‌گردد
+      freeReveals: getFreeReveals(),   // «کشف حرف» رایگانِ خرج‌شده در تمرین، در خروج برمی‌گردد
+      // تخته‌ی زنده‌ی همین مرحله تا خروج از تمرین، همان تخته را (با همان موج‌ها) برگرداند
+      stageBoard: typeof captureStageBoard === 'function' ? captureStageBoard() : null
     };
   }
   state.practiceLevel = level;
@@ -2633,7 +2635,15 @@ function exitPracticeMode() {
     if (snapshot.freeReveals != null) state.freeReveals = Math.max(0, Math.floor(snapshot.freeReveals));
   }
 
-  loadLevel(state.level, state.boardNonce, { keepProgress: true });
+  // تخته‌ی واقعیِ همان لحظه‌ی ورود به تمرین (یا آخرین عکس معتبر همان مرحله) هم
+  // بازگردانی می‌شود؛ وگرنه loadLevel تخته را از نو می‌ساخت و موج‌های حل‌شده از دست می‌رفت.
+  const restoredBoard = snapshot && snapshot.stageBoard
+    ? snapshot.stageBoard
+    : (typeof lastRealStageBoard !== 'undefined' && lastRealStageBoard &&
+       lastRealStageBoard.level === state.level &&
+       (Number(lastRealStageBoard.nonce) || 0) === (Number(state.boardNonce) || 0)
+      ? lastRealStageBoard : null);
+  loadLevel(state.level, state.boardNonce, { keepProgress: true, stageBoard: restoredBoard });
   syncMenuHUD();
   return true;
 }
