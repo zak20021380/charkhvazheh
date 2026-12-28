@@ -380,24 +380,78 @@ function fitBoardFrame() {
  * اندازه‌ها با متغیرهای CSS روی #hudGoalSlots به CSS داده می‌شوند. */
 const GOAL_SLOT_MAX_PX = 46;        // سقف خانه‌ی تک‌ردیفی
 const GOAL_SLOT_MIN_PX = 22;        // کفِ راحتی برای ردیف تک‌واژه‌ای
-const GOAL_SLOT_MIN_TWO_ROW = 14;   // کفِ ردیف‌های دوتایی (فقط برای حفظ ارتفاع تخته)
 const GOAL_SLOT_BOARD_TOLERANCE = 0.035;
 const GOAL_SLOT_ONE_ROW = { gap: 3, wordGap: 8, wordPad: 3, rowGap: 0 };
-const GOAL_SLOT_TWO_ROWS = { gap: 2, wordGap: 7, wordPad: 2, rowGap: 5 };
-const GOAL_SLOT_COMPACT = { gap: 1, wordGap: 6, wordPad: 1, rowGap: 5 };
+// فاصله‌ی بین‌حرفی ۲px و بین‌واژه‌ای دست‌کم ۸px: مرز واژه‌ها در یک نگاه خوانا می‌ماند.
+const GOAL_SLOT_TWO_ROWS = { gap: 2, wordGap: 8, wordPad: 2, rowGap: 5 };
+const GOAL_SLOT_THREE_ROWS = { gap: 2, wordGap: 8, wordPad: 1, rowGap: 4 };
+// کف خوانایی سخت: در پهنای باریک (۳۲۰px) خانه هرگز زیر ۱۸px و در پهن‌ترها زیر ۲۲px نمی‌رود.
+const GOAL_SLOT_MIN_CELL_NARROW = 18;
+const GOAL_SLOT_MIN_CELL_WIDE = 22;
+// اینستِ افقیِ چیدمان سه‌ردیفه همان CSS است (data-slot-rows="3"): سینی ۲px در هر سو
+// و ردیف پایانی ۲۵px اضافه برای ناحیه‌ی امن نیلوفرها ⇒ ردیف‌های بالا ۴px و ردیف
+// پایانی ۵۴px از پهنای سینی کم می‌کنند. برنامه‌ریز دقیقاً همین اینست‌ها را فرض می‌گیرد.
+const GOAL_SLOT_THREE_ROW_INSET = 4;
+const GOAL_SLOT_THREE_ROW_BOTTOM_INSET = 54;
 
 let goalSlotApplyKey = '';
 
-// تقسیم واژه‌ها به دو ردیف متوازن بدون شکستن هیچ واژه‌ای
-function splitGoalWordIndices(lengths) {
+// تقسیم پیوسته‌ی واژه‌ها به rowCount ردیف با بودجه‌ی حرفی متوازن: کمینه‌کردنِ
+// بیشینه‌ی حرف‌های یک ردیف (و در تساوی، کمینه‌کردنِ مجموع مجذورها) با حفظ ترتیب هدف.
+function splitGoalWordIndices(lengths, rowCount) {
   const n = lengths.length;
   if (n <= 1) return [lengths.map((_, i) => i)];
-  // Keep whole words in stable target order: 2+2, 3+2, 3+3, 4+3.
-  const bestK = Math.ceil(n / 2);
-  return [
-    Array.from({ length: bestK }, (_, i) => i),
-    Array.from({ length: n - bestK }, (_, i) => i + bestK)
-  ];
+  const rowsWanted = Math.max(1, Math.min(rowCount, n));
+  if (rowsWanted === 1) return [lengths.map((_, i) => i)];
+  let best = null;
+  const cuts = [];
+  const consider = () => {
+    const rows = [], sums = [];
+    let start = 0;
+    for (const cut of [...cuts, n]) {
+      rows.push(Array.from({ length: cut - start }, (_, k) => start + k));
+      sums.push(rows[rows.length - 1].reduce((sum, i) => sum + lengths[i], 0));
+      start = cut;
+    }
+    const score = [Math.max(...sums), sums.reduce((sum, s) => sum + s * s, 0)];
+    if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && score[1] < best.score[1])) {
+      best = { rows, score };
+    }
+  };
+  const walk = (from, left) => {
+    if (left === 1) { consider(); return; }
+    for (let cut = from + 1; cut <= n - left + 1; cut++) {
+      cuts.push(cut);
+      walk(cut, left - 1);
+      cuts.pop();
+    }
+  };
+  walk(0, rowsWanted);
+  return best.rows;
+}
+
+// بسته‌بندی متوازنِ غیرپیوسته (جایگزینِ هنگام ناتوانیِ تقسیم پیوسته در رسیدن به
+// کف خوانایی): واژه‌های بلندتر نخست در سبک‌ترین ردیف می‌نشینند؛ ردیف سبک‌تر پایین
+// می‌آید تا اینستِ نیلوفرها به کم‌حرف‌ترین ردیف بخورد. ترتیب درون ردیف حفظ می‌شود.
+function packGoalWordIndices(lengths, rowCount) {
+  const n = lengths.length;
+  const rowsWanted = Math.max(1, Math.min(rowCount, n));
+  const rows = Array.from({ length: rowsWanted }, () => []);
+  const sums = new Array(rowsWanted).fill(0);
+  const order = lengths.map((_, i) => i).sort((a, b) => lengths[b] - lengths[a] || a - b);
+  for (const i of order) {
+    let target = 0;
+    for (let r = 1; r < rowsWanted; r++) {
+      if (sums[r] < sums[target] || (sums[r] === sums[target] && rows[r].length < rows[target].length)) target = r;
+    }
+    rows[target].push(i);
+    sums[target] += lengths[i];
+  }
+  rows.forEach(row => row.sort((a, b) => a - b));
+  return rows
+    .map((row, r) => ({ row, letters: sums[r] }))
+    .sort((a, b) => b.letters - a.letters)
+    .map(item => item.row);
 }
 
 // بیشترین پهنای خانه‌ی ممکن برای یک ردیف در پهنای موجود
@@ -411,10 +465,10 @@ function goalRowSlotWidth(lengths, row, availW, spacing) {
   return Math.floor((availW - overhead) / slots);
 }
 
-function makeGoalSlotPlan(rows, spacing, slotW, twoRows) {
+function makeGoalSlotPlan(rows, spacing, slotW, stacked) {
   const w = Math.max(8, Math.round(slotW));
   return {
-    rows, spacing, twoRows, slotW: w,
+    rows, spacing, stacked, twoRows: stacked, slotW: w,
     slotH: Math.max(12, Math.round(w * 1.12)),
     // کف ۱۱px (نه ۱۲): در خانه‌های ریز (w≤۱۶) نقطه‌های ش/س/ت از سقف خانه
     // بیرون می‌زدند و بریده می‌شدند (سرریز scroll در پروب پرشده‌ی ۳۲۰×۵۶۸)؛
@@ -437,35 +491,79 @@ function goalCardHeightFor(plan, chromeH) {
 // پهنای قابل‌استفاده برای خانه‌ها همیشه از همین ناحیه‌ی امنِ باقی‌مانده حساب
 // می‌شود تا هیچ پیل بیرونی — در چیدمان یک‌ردیفه یا دورریفه — روی نیلوفرها ننشیند.
 function planGoalSlotLayout(lengths, availW, stageW, stageBudget, chromeH, boardRows, boardCols, cornerClearancePx) {
-  const twoRows = lengths.length >= 4;
-  const compactDensity = lengths.length >= 7 || (lengths.length >= 6 && lengths.every(len => len >= 4));
-  const spacing = compactDensity ? GOAL_SLOT_COMPACT : twoRows ? GOAL_SLOT_TWO_ROWS : GOAL_SLOT_ONE_ROW;
-  const rows = twoRows ? splitGoalWordIndices(lengths) : [lengths.map((_, i) => i)];
-  const safeAvailW = availW - (cornerClearancePx > 0 ? cornerClearancePx : 0);
-  if (!(safeAvailW > 0) || !lengths.length) {
+  const n = lengths.length;
+  const indexed = lengths.map((_, i) => i);
+  // پهنای سینیِ واقعی از اندازه‌ی زنده‌ی DOM می‌آید؛ کف خوانایی از همین پهنا
+  // خوانده می‌شود: تا ۳۰۰px ⇒ ۱۸px، بالاتر ⇒ ۲۲px. اینست‌ها منطقی‌اند (نه
+  // اندازه‌گیریِ لحظه‌ایِ padding سینی): padding فعلیِ سینی به چیدمانِ قبلیِ
+  // همین صفحه (مثلاً سه‌ردیفه‌ی مرحله‌ی پیش) وابسته است و اگر مبنای fit شود،
+  // ردیف‌ها پس از بازگشت CSS به ۲۷px از کناره‌ها بیرون می‌زنند و روی نیلوفرها
+  // می‌نشینند. پس: یک/دو ردیفه همیشه اینست کاملِ ۲۷+۲۷ و سه‌ردیفه ۴/۵۴ دارد.
+  const minCellPx = availW > 300 ? GOAL_SLOT_MIN_CELL_WIDE : GOAL_SLOT_MIN_CELL_NARROW;
+  const measured = cornerClearancePx > 0;
+  const safeAvailW = availW - (measured ? GOAL_SLOT_THREE_ROW_BOTTOM_INSET : 0);
+  if (!(safeAvailW > 0) || !n) {
     // DOM آزمون (بدون چیدمان واقعی): طرح خنثی، فقط برای ساختار درست ردیف‌ها
-    return makeGoalSlotPlan(rows, spacing, twoRows ? 20 : 32, twoRows);
+    const stacked = n >= 4;
+    return makeGoalSlotPlan(stacked ? splitGoalWordIndices(lengths, 2) : [indexed],
+      stacked ? GOAL_SLOT_TWO_ROWS : GOAL_SLOT_ONE_ROW, stacked ? 20 : 32, stacked);
   }
 
-  const fit = Math.min(...rows.map(row => goalRowSlotWidth(lengths, row, safeAvailW, spacing)));
-  const maxSlotW = compactDensity ? 24 : lengths.length >= 5 ? 32 : GOAL_SLOT_MAX_PX;
-  const preferred = makeGoalSlotPlan(rows, spacing, Math.min(maxSlotW, Math.max(8, fit)), twoRows);
+  // fit هر ردیف با پهنای امن خودش؛ در چیدمان سه‌ردیفه فقط ردیف پایانی اینست کامل
+  // نیلوفرها را دارد (همان data-slot-rows="3" در CSS) و بقیه تقریباً تمام پهنا را.
+  const bottomInset = measured ? GOAL_SLOT_THREE_ROW_BOTTOM_INSET : 0;
+  const upperInset = measured ? GOAL_SLOT_THREE_ROW_INSET : 0;
+  const fitRows = (rows, spacing, threeRowInsets) => Math.min(...rows.map((row, i) => {
+    const rowAvailW = threeRowInsets
+      ? availW - (i === rows.length - 1 ? bottomInset : upperInset)
+      : safeAvailW;
+    return goalRowSlotWidth(lengths, row, rowAvailW, spacing);
+  }));
+
+  let rows, spacing;
+  if (n <= 3) {
+    rows = [indexed];
+    spacing = GOAL_SLOT_ONE_ROW;
+  } else {
+    const rowsTwo = splitGoalWordIndices(lengths, 2);
+    if (fitRows(rowsTwo, GOAL_SLOT_TWO_ROWS, false) >= minCellPx) {
+      rows = rowsTwo;
+      spacing = GOAL_SLOT_TWO_ROWS;
+    } else {
+      // دو ردیف خانه‌ها را زیر کف خوانایی می‌برد ⇒ سه ردیف متوازنِ بودجه‌حرفی؛
+      // اگر تقسیم پیوسته هنوز نرسد، بسته‌بندی متوازن جایگزین می‌شود.
+      rows = splitGoalWordIndices(lengths, 3);
+      spacing = GOAL_SLOT_THREE_ROWS;
+      if (fitRows(rows, spacing, true) < minCellPx) {
+        const packed = packGoalWordIndices(lengths, 3);
+        if (fitRows(packed, spacing, true) > fitRows(rows, spacing, true)) rows = packed;
+      }
+    }
+  }
+
+  const stacked = rows.length > 1;
+  const fit = fitRows(rows, spacing, rows.length === 3);
+  const compactDensity = n >= 7 || (n >= 6 && lengths.every(len => len >= 4));
+  const maxSlotW = compactDensity ? 24 : n >= 5 ? 32 : GOAL_SLOT_MAX_PX;
+  const preferred = makeGoalSlotPlan(rows, spacing, Math.min(maxSlotW, Math.max(8, fit)), stacked);
 
   if (!(stageW > 0) || !(stageBudget > 0) || !(boardRows > 0) || !(boardCols > 0)) return preferred;
 
-  const floorW = Math.min(preferred.slotW, twoRows ? GOAL_SLOT_MIN_TWO_ROW : GOAL_SLOT_MIN_PX);
+  // حلقه‌ی حفظ ارتفاع تخته هرگز خانه را زیر کف خواناییِ ردیف‌های چندگانه نمی‌برد؛
+  // تخته به‌جایش کمی کوچک‌تر می‌شود (کارتِ سه‌ردیفه از svg صحنه‌ی انعطاف‌پذیر می‌خورد).
+  const floorW = Math.min(preferred.slotW, stacked ? minCellPx : GOAL_SLOT_MIN_PX);
   if (floorW >= preferred.slotW) return preferred;
 
   const tileFor = plan => {
     const solved = solveCampaignBoard(stageW, stageBudget - goalCardHeightFor(plan, chromeH), boardRows, boardCols);
     return solved ? solved.tile : 0;
   };
-  const compact = makeGoalSlotPlan(rows, spacing, floorW, twoRows);
+  const compact = makeGoalSlotPlan(rows, spacing, floorW, stacked);
   const bestTile = tileFor(compact);
   if (!(bestTile > 0)) return preferred;
   const tolerance = Math.max(2, Math.round(bestTile * GOAL_SLOT_BOARD_TOLERANCE));
   for (let w = preferred.slotW; w >= floorW; w--) {
-    const candidate = makeGoalSlotPlan(rows, spacing, w, twoRows);
+    const candidate = makeGoalSlotPlan(rows, spacing, w, stacked);
     if (tileFor(candidate) >= bestTile - tolerance) return candidate;
   }
   return compact;
@@ -565,8 +663,8 @@ function applyGoalSlotLayout() {
     style.setProperty('--slot-word-radius', `${plan.wordRadius}px`);
   }
   if (goalSlotsEl.classList) {
-    goalSlotsEl.classList.toggle('obj-slots--stacked', plan.twoRows);
-    goalSlotsEl.classList.toggle('obj-slots--single', !plan.twoRows);
+    goalSlotsEl.classList.toggle('obj-slots--stacked', plan.stacked);
+    goalSlotsEl.classList.toggle('obj-slots--single', !plan.stacked);
   }
   if (goalSlotsEl.dataset) {
     goalSlotsEl.dataset.slotRows = String(plan.rows.length);

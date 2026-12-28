@@ -2453,6 +2453,25 @@ canvas#boardCanvas.canvas-shuffle-pop {
 #game-screen:not(.daily-mode) .obj-slots[data-slot-density="compact"] {
   --slot-cell-size: clamp(10px, 4vw, 24px);
 }
+/* Three-row trays reclaim the tray's side insets for legible cells: only the
+   bottom row keeps the full lotus safe-zone (2px tray + 25px row = the old
+   27px each side); upper rows sit clear of the top clasps by the topline.
+   js/ui-input.js assumes exactly these insets (4px / 54px) when it packs. */
+#game-screen:not(.daily-mode) .obj-slots[data-slot-rows="3"] {
+  padding-inline: 2px;
+}
+#game-screen:not(.daily-mode) .obj-slots[data-slot-rows="3"] .obj-row:last-child {
+  padding-inline: 25px;
+}
+@media (max-height: 640px) {
+  #game-screen:not(.daily-mode) .objective-card:has(.obj-slots[data-slot-rows="3"]) {
+    padding-block: 8px 6px;
+  }
+  #game-screen:not(.daily-mode) .objective-card:has(.obj-slots[data-slot-rows="3"]) .obj-topline {
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+  }
+}
 #game-screen:not(.daily-mode) .obj-slots .obj-row {
   display: flex;
   flex: 0 0 auto;
