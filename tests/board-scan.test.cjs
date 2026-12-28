@@ -71,10 +71,13 @@ function slideInPlace(g, axis, index) {
     applyCyclicShift('${axis}', ${index}, 1);`);
 }
 
-test('common three-letter Persian nouns and verbs are ingested, including شنا once', () => {
+test('common three-letter Persian nouns are ingested (شنا once); pure verbs are absent', () => {
   const g = game();
-  for (const word of ['شنا', 'نان', 'دست', 'رفت', 'کرد', 'داد', 'گفت', 'دید', 'آمد', 'برد', 'گشت']) {
+  for (const word of ['شنا', 'نان', 'دست', 'کاه', 'ماه', 'برف']) {
     assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true, word);
+  }
+  for (const word of ['رفت', 'کرد', 'داد', 'گفت', 'دید', 'آمد', 'برد', 'گشت', 'بود', 'شد']) {
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), false, word);
   }
   assert.equal(g.run(`BONUS_WORDS[3].filter(word => word === 'شنا').length`), 1);
 });
@@ -241,25 +244,25 @@ for (const size of [4, 5]) {
 // قلک را پر می‌کند — حتی اگر واژه‌ی هدف همان مرحله نباشد.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the bonus bank is a curated Amirza-grade dictionary of 1,800–2,800 everyday Persian words', () => {
+test('the bonus bank is a curated Amirza-grade dictionary of 1,600–2,400 everyday Persian words', () => {
   const g = game();
   const total = g.run('WORD_BANK_SIZE');
-  assert.ok(total >= 1800 && total <= 2800,
-    `curated word bank should hold 1800–2800 words, got ${total}`);
+  assert.ok(total >= 1600 && total <= 2400,
+    `curated word bank should hold 1600–2400 words, got ${total}`);
   const threeLetter = g.run('BONUS_WORDS[3].length');
-  assert.ok(threeLetter >= 420 && threeLetter <= 560,
-    `3-letter dictionary must stay curated at 420–560 words, got ${threeLetter}`);
+  assert.ok(threeLetter >= 380 && threeLetter <= 520,
+    `3-letter dictionary must stay curated at 380–520 words, got ${threeLetter}`);
   const fourLetter = g.run('BONUS_WORDS[4].length');
-  assert.ok(fourLetter >= 600 && fourLetter <= 800,
-    `4-letter dictionary must stay curated at 600–800 words, got ${fourLetter}`);
+  assert.ok(fourLetter >= 500 && fourLetter <= 700,
+    `4-letter dictionary must stay curated at 500–700 words, got ${fourLetter}`);
   const fiveLetter = g.run('BONUS_WORDS[5].length');
-  assert.ok(fiveLetter >= 620 && fiveLetter <= 820,
-    `5-letter dictionary must stay curated at 620–820 words, got ${fiveLetter}`);
+  assert.ok(fiveLetter >= 500 && fiveLetter <= 700,
+    `5-letter dictionary must stay curated at 500–700 words, got ${fiveLetter}`);
 
   const everyday = [
     'فندک', 'آچار', 'چکمه', 'گیره', 'سینی', 'کارت', 'دکمه', 'قفسه',
-    'هاون', 'آبکش', 'صافی', 'کهنه', 'رنده', 'کوله', 'پریز', 'نرده',
-    'شستن', 'پختن', 'کارد', 'گوشی', 'چراغ', 'کلید', 'حوله', 'شانه'
+    'هاون', 'آبکش', 'صافی', 'رنده', 'کوله', 'پریز', 'نرده',
+    'کارد', 'گوشی', 'چراغ', 'کلید', 'حوله', 'شانه'
   ];
   for (const word of everyday) {
     assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true, `${word} must be in the dictionary`);
@@ -1010,7 +1013,7 @@ test('curated easy words are valid, familiar-tier subsets of TARGET_3 / TARGET_4
   }
 });
 
-test('levels 1-15 and 26-35 draw from the curated lists, even with the recency cooldown full', () => {
+test('levels 2-25 are all Tier 1 and 26-45 never draw Tier 3, even with the recency cooldown full', () => {
   const g = game();
   for (const nonce of [0, 3, 11]) {
     const res = g.json(`(() => {
@@ -1019,15 +1022,15 @@ test('levels 1-15 and 26-35 draw from the curated lists, even with the recency c
       for (let level = 1; level <= 35; level++) {
         const { targets } = buildLevelBoard(level, ${nonce});
         for (const word of targets) {
-          if (level <= 15 && !EASY_TARGET_3.includes(word)) bad.push(level + ':' + word);
-          if (level >= 26 && word.length === 4 && !EASY_TARGET_4.includes(word)) bad.push(level + ':' + word);
+          if (level >= 2 && level <= 25 && wordDifficultyTier(word) !== 1) bad.push(level + ':' + word);
+          if (level >= 26 && level <= 45 && wordDifficultyTier(word) > 2) bad.push(level + ':' + word);
           if (state.recentTargetWords.includes(word)) repeats.push(level + ':' + word);
         }
         rememberTargetWords(targets);
       }
       return { bad, repeats };
     })()`);
-    assert.deepEqual(res.bad, [], 'only curated words in the onboarding bands');
+    assert.deepEqual(res.bad, [], 'only tier-curated words in the onboarding bands');
     assert.deepEqual(res.repeats, [], 'recency cooldown still holds');
   }
 });
@@ -1283,7 +1286,7 @@ test('tutorial and 120 Daily dates remain byte-equivalent to HEAD behavior', () 
     return out;
   })()`;
   assert.deepEqual(current.json(dailyCode), baseline(dailyCode));
-  for (const file of ['js/audio.js', 'index.html', 'words.js', ...fs.readdirSync(path.join(root, 'css')).map(f => 'css/' + f)]) {
+  for (const file of ['js/audio.js', 'index.html', ...fs.readdirSync(path.join(root, 'css')).map(f => 'css/' + f)]) {
     if (!fs.statSync(path.join(root, file)).isFile()) continue;
     // Respect Git's checkout line-ending conversion; compare canonical blob hashes.
     const actual = execFileSync('git', ['hash-object', '--path=' + file, file], { cwd: root, encoding: 'utf8' }).trim();
@@ -4270,22 +4273,96 @@ test('curated vocabulary meets Amirza-grade target and bonus ranges (quality ove
     easy3: EASY_TARGET_3.length,
     easy4: EASY_TARGET_4.length
   })`);
-  assert.ok(counts.target[3] >= 250 && counts.target[3] <= 350,
-    `3-letter targets must stay in 250–350, got ${counts.target[3]}`);
-  assert.ok(counts.target[4] >= 450 && counts.target[4] <= 600,
-    `4-letter targets must stay in 450–600, got ${counts.target[4]}`);
-  assert.ok(counts.target[5] >= 350 && counts.target[5] <= 500,
-    `5-letter targets must stay in 350–500, got ${counts.target[5]}`);
-  assert.ok(counts.bonus[3] >= 420 && counts.bonus[3] <= 560,
-    `3-letter bonus dictionary must stay in 420–560, got ${counts.bonus[3]}`);
-  assert.ok(counts.bonus[4] >= 600 && counts.bonus[4] <= 800,
-    `4-letter bonus dictionary must stay in 600–800, got ${counts.bonus[4]}`);
-  assert.ok(counts.bonus[5] >= 620 && counts.bonus[5] <= 820,
-    `5-letter bonus dictionary must stay in 620–820, got ${counts.bonus[5]}`);
-  assert.ok(counts.total >= 1800 && counts.total <= 2800,
-    `total accepted dictionary must stay in 1800–2800, got ${counts.total}`);
+  assert.ok(counts.target[3] >= 250 && counts.target[3] <= 340,
+    `3-letter targets must stay in 250–340, got ${counts.target[3]}`);
+  assert.ok(counts.target[4] >= 420 && counts.target[4] <= 550,
+    `4-letter targets must stay in 420–550, got ${counts.target[4]}`);
+  assert.ok(counts.target[5] >= 350 && counts.target[5] <= 480,
+    `5-letter targets must stay in 350–480, got ${counts.target[5]}`);
+  assert.ok(counts.bonus[3] >= 380 && counts.bonus[3] <= 520,
+    `3-letter bonus dictionary must stay in 380–520, got ${counts.bonus[3]}`);
+  assert.ok(counts.bonus[4] >= 500 && counts.bonus[4] <= 700,
+    `4-letter bonus dictionary must stay in 500–700, got ${counts.bonus[4]}`);
+  assert.ok(counts.bonus[5] >= 500 && counts.bonus[5] <= 700,
+    `5-letter bonus dictionary must stay in 500–700, got ${counts.bonus[5]}`);
+  assert.ok(counts.total >= 1600 && counts.total <= 2400,
+    `total accepted dictionary must stay in 1600–2400, got ${counts.total}`);
   assert.ok(counts.easy3 >= 100 && counts.easy3 <= 140 && counts.easy4 >= 100 && counts.easy4 <= 140,
     `easy onboarding pools stay in 100–140 (${counts.easy3}/${counts.easy4})`);
+});
+
+test('pure-noun overhaul: representative verbs, adverbs/fillers and -ها plurals are absent everywhere and blocklisted', () => {
+  const g = game();
+  const banned = [
+    'بود', 'شد', 'رفت', 'خواست', 'گرفت', 'ماند', 'نشست', 'میدوید', 'سوختن', 'جویدن',
+    'خیلی', 'شاید', 'کاملا', 'مرسی', 'برعکس', 'عقب', 'اصل', 'تولید',
+    'تبها', 'توتها', 'صداها'
+  ];
+  for (const word of banned) {
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), false, `${word} must be absent from DICT_SET`);
+    assert.equal(g.run(`[3, 4, 5].some(len => TARGET_BY_LEN[len].includes(normalizeWord('${word}')))`), false,
+      `${word} must be absent from TARGET pools`);
+    assert.equal(g.run(`[3, 4, 5].some(len => BONUS_BY_LEN[len].includes(normalizeWord('${word}')))`), false,
+      `${word} must be absent from BONUS pools`);
+  }
+  const fs = require('node:fs'), path = require('node:path');
+  const blocklist = fs.readFileSync(path.join(__dirname, '..', 'tools', 'wordbank', 'blocklist.txt'), 'utf8');
+  const blocked = new Set(blocklist.replace(/#.*$/gm, '').split(/\s+/).filter(Boolean));
+  for (const word of banned) {
+    assert.equal(blocked.has(word), true, `${word} must stay in tools/wordbank/blocklist.txt`);
+  }
+  assert.equal(g.run(`Array.from(DICT_SET).some(word => word.endsWith('ها'))`), false,
+    'no dictionary word may end with the mechanical plural suffix ها');
+});
+
+test('3-tier pools partition TARGET exactly and Tier 1 contains zero rare letters', () => {
+  const g = game();
+  const res = g.json(`(() => {
+    const problems = [], counts = {};
+    const rare = new Set('ضظذثژغقطصحع'.split(''));
+    for (const len of [3, 4, 5]) {
+      const tiers = [1, 2, 3].map(t => TARGET_TIER_POOLS[len][t]);
+      counts[len] = tiers.map(a => a.length);
+      const all = tiers.flat();
+      const targetSet = new Set(TARGET_BY_LEN[len]);
+      if (new Set(all).size !== all.length) problems.push('dup' + len);
+      if (all.some(w => !targetSet.has(w))) problems.push('outside' + len);
+      if (targetSet.size !== all.length) problems.push('size' + len + ':' + targetSet.size + '/' + all.length);
+      if (TARGET_TIER_POOLS[len][1].some(w => [...w].some(c => rare.has(c)))) problems.push('rare-in-tier1-' + len);
+    }
+    if (EASY_TARGET_3 !== TARGET_TIER_POOLS[3][1] || EASY_TARGET_4 !== TARGET_TIER_POOLS[4][1]) problems.push('easy-alias');
+    return { problems, counts };
+  })()`);
+  assert.deepEqual(res.problems, [], 'tier pools are an exact duplicate-free partition of TARGET_BY_LEN');
+  assert.ok(res.counts[3][0] >= 100 && res.counts[4][0] >= 100,
+    `Tier 1 pools stay onboarding-sized (${res.counts[3][0]}/${res.counts[4][0]})`);
+  assert.ok(res.counts[3][2] >= 30 && res.counts[4][2] >= 30 && res.counts[5][2] >= 30,
+    `Tier 3 pools stay fed for late levels (${res.counts[3][2]}/${res.counts[4][2]}/${res.counts[5][2]})`);
+});
+
+test('progressive difficulty curve: average tier climbs Early (L2-25) < Mid (L46-65) < Late (L80-100)', () => {
+  const g = game();
+  const averageTier = levels => {
+    const tiers = g.json(`(() => {
+      const out = [];
+      for (const lv of ${JSON.stringify(levels)}) {
+        for (const seed of [0, 1, 7, 24]) {
+          const rng = createRng('tier-curve:' + lv + ':' + seed);
+          const words = pickTargetWords(getLevelPlan(lv).lengths, rng, [], lv);
+          words.forEach(word => out.push(wordDifficultyTier(word)));
+        }
+      }
+      return out;
+    })()`);
+    return tiers.reduce((sum, t) => sum + t, 0) / tiers.length;
+  };
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const early = averageTier(range(2, 25));
+  const mid = averageTier(range(46, 65));
+  const late = averageTier(range(80, 100));
+  assert.ok(Math.abs(early - 1) < 1e-9, `L2-25 must be 100% Tier 1, got average ${early}`);
+  assert.ok(early < mid, `Early (${early}) < Mid (${mid})`);
+  assert.ok(mid < late, `Mid (${mid}) < Late (${late})`);
 });
 
 test('safety denylist: no offensive, political, violent, adult or sensitive roots exist in any word pool', () => {

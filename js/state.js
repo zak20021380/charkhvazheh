@@ -1034,45 +1034,72 @@ function emptyCellMatrix(N, cols) {
 let lastBuiltLevelNum = null;
 let lastBuiltTargetWords = [];
 
-// واژه‌های آشنای آغاز بازی — فقط زیرمجموعه‌ی TARGET_3 / TARGET_4 در words.js
-const EASY_TARGET_3 = [
-'آتش', 'باد', 'برف', 'برگ', 'دشت', 'کوه', 'رود', 'دره', 'چمن', 'خاک',
-'سنگ', 'صبح', 'روز', 'نور', 'ماه', 'تپه', 'موج', 'ابر', 'علف', 'شهر',
-'هوا', 'گرگ', 'خرس', 'گاو', 'اسب', 'شتر', 'موش', 'مار', 'فیل', 'ببر',
-'شیر', 'آهو', 'کبک', 'بره', 'میش', 'صدف', 'نان', 'نمک', 'شکر', 'چای',
-'عسل', 'سیب', 'موز', 'توت', 'هلو', 'کیک', 'سیر', 'کره', 'تخم', 'سوپ',
-'پلو', 'مزه', 'دسر', 'چلو', 'کشک', 'آرد', 'میز', 'تخت', 'فرش', 'مبل',
-'پتو', 'تشک', 'شمع', 'چتر', 'کفش', 'کیف', 'تاج', 'تیر', 'تبر', 'بیل',
-'چرخ', 'چوب', 'دیگ', 'سطل', 'ساز', 'زنگ', 'سکه', 'دود', 'عکس', 'کمد',
-'جیب', 'شال', 'زیپ', 'دست', 'چشم', 'گوش', 'کمر', 'ریش', 'پشت', 'اشک',
-'پدر', 'پسر', 'مرد', 'عمو', 'نوه', 'پیر', 'یار', 'خوب', 'شاد', 'پاک',
-'گرم', 'سرد', 'تند', 'تلخ', 'ترش', 'تیز', 'خشک', 'خام', 'نرم', 'سخت',
-'سست', 'سبز', 'زرد', 'سرخ', 'آبی', 'خوش', 'کند', 'پهن', 'صاف', 'شیک',
-'خیس', 'مهم', 'زود', 'زیر', 'دور', 'اول', 'آخر', 'دوم', 'کمی', 'یاد',
-'فکر', 'نام', 'راز', 'راه'
-].map(normalizeWord);
+// ── 3-tier progressive difficulty pools (explicit partition in words.js) ──────
+// Tier 1 = آسان و خیلی آشنا (iconic concrete nouns, zero rare letters)
+// Tier 2 = متوسط و متنوع (familiar medium nouns)
+// Tier 3 = چالشی اما امروزی (rarer-letter / less-obvious everyday nouns)
+// Campaign mix by level (see tierMixForLevel); no levelNum (Daily) = legacy uniform pick.
+const TARGET_TIER_POOLS = { 3: { 1: [], 2: [], 3: [] }, 4: { 1: [], 2: [], 3: [] }, 5: { 1: [], 2: [], 3: [] } };
+const WORD_TIER_MAP = new Map(); // normalized target word -> 1 | 2 | 3
+const TIER_RARE_LETTERS = new Set('ضظذثژغقطصحع'.split(''));
 
-const EASY_TARGET_4 = [
-'درخت', 'جنگل', 'دریا', 'زمین', 'بهار', 'سبزه', 'ساحل', 'چشمه', 'برکه', 'لاله',
-'گیاه', 'ریشه', 'شاخه', 'میوه', 'دانه', 'هسته', 'سایه', 'ماهی', 'گربه', 'پلنگ',
-'اردک', 'خروس', 'جوجه', 'نهنگ', 'بلبل', 'طوطی', 'سوسک', 'خفاش', 'کرکس', 'لانه',
-'مترو', 'کندو', 'توله', 'پنیر', 'ماست', 'برنج', 'خرما', 'گردو', 'پسته', 'خیار',
-'کاهو', 'هویج', 'گوجه', 'کباب', 'انار', 'انبه', 'لیمو', 'پیاز', 'فلفل', 'سرکه',
-'کشمش', 'کتری', 'سفره', 'شیشه', 'آینه', 'حوله', 'شانه', 'کلاه', 'کلید', 'ساعت',
-'تلفن', 'پرده', 'بالش', 'مداد', 'تخته', 'طناب', 'جعبه', 'کتاب', 'دفتر', 'سوزن',
-'کیسه', 'جارو', 'لوله', 'لباس', 'بلوز', 'صندل', 'خانه', 'حیاط', 'حمام', 'کلاس',
-'کوچه', 'پارک', 'بانک', 'مادر', 'دختر', 'مردم', 'دوست', 'همسر', 'کودک', 'جوان',
-'خانم', 'صورت', 'سینه', 'زانو', 'پوست', 'ناخن', 'دهان', 'بینی', 'بزرگ', 'کوچک',
-'بلند', 'تازه', 'خنده', 'آرام', 'دانا', 'زیبا', 'درست', 'عالی', 'شجاع', 'خسته',
-'زیرک', 'ساده', 'آسان', 'راحت', 'بازی', 'امید', 'آرزو', 'رویا', 'محبت', 'خواب',
-'پاکت', 'بسته', 'چادر', 'کشتی', 'سفید', 'سیاه', 'سرما', 'گرما', 'نگاه', 'سالم',
-'حساب', 'خرید', 'فروش', 'هدیه'
-].map(normalizeWord);
+function ingestTierWord(len, tier, raw) {
+  const key = normalizeWord(String(raw || ''));
+  if (key.length !== len || WORD_TIER_MAP.has(key)) return;
+  WORD_TIER_MAP.set(key, tier);
+  TARGET_TIER_POOLS[len][tier].push(key);
+}
 
-// حوضچه‌ی واژه‌ی هدف برای یک طول در یک مرحله؛ بدون levelNum (چالش روزانه) همان فهرست کامل
+(function ingestWindowTierPools() {
+  const src = (typeof window !== 'undefined' && window.TARGET_TIERS) || {};
+  [3, 4, 5].forEach(len => [1, 2, 3].forEach(tier => {
+    ((src[len] && src[len][tier]) || []).forEach(word => ingestTierWord(len, tier, word));
+  }));
+})();
+
+let tierFillDone = false;
+function fillTierPoolsFromTargets() {
+  if (tierFillDone) return;
+  try {
+    [3, 4, 5].forEach(len => {
+      (TARGET_BY_LEN[len] || []).forEach(key => {
+        if (WORD_TIER_MAP.has(key)) return;
+        const tier = [...key].some(ch => TIER_RARE_LETTERS.has(ch)) ? 3 : 1;
+        ingestTierWord(len, tier, key);
+      });
+    });
+    tierFillDone = true;
+  } catch (e) { /* board-engine not loaded yet; retry on next call */ }
+}
+
+function wordDifficultyTier(word) {
+  const key = normalizeWord(String(word || ''));
+  if (!key) return 2;
+  fillTierPoolsFromTargets();
+  if (WORD_TIER_MAP.has(key)) return WORD_TIER_MAP.get(key);
+  return [...key].some(ch => TIER_RARE_LETTERS.has(ch)) ? 3 : 2;
+}
+const TARGET_WORD_TIER = WORD_TIER_MAP;
+
+// Legacy onboarding aliases unified with Tier 1 (kept for existing callers/tests).
+const EASY_TARGET_3 = TARGET_TIER_POOLS[3][1];
+const EASY_TARGET_4 = TARGET_TIER_POOLS[4][1];
+const EASY_TARGET_5 = TARGET_TIER_POOLS[5][1];
+
+// Smooth 3-tier curve: L2-25 all Tier 1; L26-45 ~60/40 T1/T2; L46-70 ~70/30 T2/T3;
+// L71-100 & Endless ~35/65 T2/T3. Null (Daily/legacy callers) = no tiering.
+function tierMixForLevel(levelNum) {
+  if (levelNum == null) return null;
+  const lv = Math.floor(Number(levelNum));
+  if (!(lv >= 2)) return [1, 0, 0];
+  if (lv <= 25) return [1, 0, 0];
+  if (lv <= 45) return [0.6, 0.4, 0];
+  if (lv <= 70) return [0, 0.7, 0.3];
+  return [0, 0.35, 0.65];
+}
+
+// Full target pool for one length (legacy backup path + Daily when no levelNum).
 function targetPoolFor(len, levelNum) {
-  if (len === 3 && levelNum >= 1 && levelNum <= 15) return EASY_TARGET_3;
-  if (len === 4 && levelNum >= 26 && levelNum <= 35) return EASY_TARGET_4;
   return TARGET_BY_LEN[len].length ? TARGET_BY_LEN[len] : BONUS_BY_LEN[len];
 }
 
@@ -1080,18 +1107,34 @@ function pickTargetWords(lengths, rng, excludeWords, levelNum) {
   const chosen = [];
   const used = new Set();
   const excluded = new Set(Array.isArray(excludeWords) ? excludeWords : []);
+  const mix = tierMixForLevel(levelNum);
 
   lengths.forEach(len => {
-    const pool = targetPoolFor(len, levelNum);
-    if (!pool.length) return;
-    let word = pool[rng.int(pool.length)];
-    let guard = 0;
-    while ((used.has(word) || excluded.has(word)) && guard < 60) {
+    let word = '';
+    if (!mix) {
+      const pool = targetPoolFor(len, levelNum);
+      if (!pool.length) return;
       word = pool[rng.int(pool.length)];
-      guard++;
+      let guard = 0;
+      while ((used.has(word) || excluded.has(word)) && guard < 60) {
+        word = pool[rng.int(pool.length)];
+        guard++;
+      }
+    } else {
+      fillTierPoolsFromTargets();
+      const roll = typeof rng === 'function' ? rng() : 0;
+      const tier = roll >= mix[0] ? (roll < mix[0] + mix[1] ? 2 : 3) : 1;
+      const order = [tier, 1, 2, 3].filter((t, i, a) => a.indexOf(t) === i);
+      for (const t of order) {
+        const pool = TARGET_TIER_POOLS[len][t].filter(w => !used.has(w) && !excluded.has(w));
+        if (pool.length) { word = pool[rng.int(pool.length)]; break; }
+      }
+      if (!word) {
+        const pool = targetPoolFor(len, levelNum).filter(w => !used.has(w) && !excluded.has(w));
+        if (pool.length) word = pool[rng.int(pool.length)];
+      }
     }
-    used.add(word);
-    chosen.push(word);
+    if (word) { used.add(word); chosen.push(word); }
   });
 
   return chosen;
