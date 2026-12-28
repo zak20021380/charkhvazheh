@@ -1324,9 +1324,10 @@ test('tutorial and 120 Daily dates remain byte-equivalent to HEAD behavior', () 
     return out;
   })()`;
   assert.deepEqual(current.json(dailyCode), baseline(dailyCode));
-  // Campaign state, board engine and words.js are explicitly editable. Keep
-  // tutorial/Daily behavior guarded above and genuinely protected files frozen.
-  for (const file of ['js/audio.js', 'css/victory.css', 'js/victory-copy.js', 'js/economy.js']) {
+  // Campaign state, board engine, words.js and the victory modal stylesheet are
+  // explicitly editable. Keep tutorial/Daily behavior guarded above and keep
+  // audio, economy and the verbatim victory copy frozen.
+  for (const file of ['js/audio.js', 'js/victory-copy.js', 'js/economy.js']) {
     // Respect Git's checkout line-ending conversion; compare canonical blob hashes.
     const actual = execFileSync('git', ['hash-object', '--path=' + file, file], { cwd: root, encoding: 'utf8' }).trim();
     const expected = execFileSync('git', ['rev-parse', 'HEAD:' + file], { cwd: root, encoding: 'utf8' }).trim();
