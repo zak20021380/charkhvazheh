@@ -1840,21 +1840,7 @@
             </defs>
             <circle cx="60" cy="60" r="58" fill="url(#vcHalo)"/>
             <circle cx="60" cy="60" r="53.5" stroke="url(#vcGoldRim)" stroke-width="1.1" stroke-dasharray=".8 4.3" stroke-linecap="round" opacity=".8"/>
-            <!-- شاخه‌های زرین در دو سوی پایین -->
-            <g stroke="url(#vcGoldRim)" stroke-width="2.2" stroke-linecap="round">
-              <path d="M32 111C19.5 104.5 12 92 11.5 77.5"/>
-              <path d="M88 111C100.5 104.5 108 92 108.5 77.5"/>
-            </g>
-            <g fill="url(#vcLeaf)" stroke="#fff4c4" stroke-width=".6">
-              <ellipse cx="23" cy="103.4" rx="5.3" ry="2.7" transform="rotate(-32 23 103.4)"/>
-              <ellipse cx="16.4" cy="95.2" rx="5.3" ry="2.7" transform="rotate(-52 16.4 95.2)"/>
-              <ellipse cx="12.8" cy="86" rx="5.3" ry="2.7" transform="rotate(-72 12.8 86)"/>
-              <ellipse cx="11.6" cy="77" rx="5.3" ry="2.7" transform="rotate(-88 11.6 77)"/>
-              <ellipse cx="97" cy="103.4" rx="5.3" ry="2.7" transform="rotate(32 97 103.4)"/>
-              <ellipse cx="103.6" cy="95.2" rx="5.3" ry="2.7" transform="rotate(52 103.6 95.2)"/>
-              <ellipse cx="107.2" cy="86" rx="5.3" ry="2.7" transform="rotate(72 107.2 86)"/>
-              <ellipse cx="108.4" cy="77" rx="5.3" ry="2.7" transform="rotate(88 108.4 77)"/>
-            </g>
+            <!-- لبه‌ی پایینِ مدالیون پاک و پاستال: شاخه‌های پراکنده حذف شدند تا فیروزه بدرخشد -->
             <!-- شمسه‌ی هشت‌پر زرین -->
             <polygon points="60,14.5 72.3,30.6 92.4,27.9 89.7,48 105.5,60 89.7,72 92.4,92.1 72.3,89.4 60,105.5 47.7,89.4 27.6,92.1 30.3,72 14.5,60 30.3,48 27.6,27.9 47.7,30.6"
               fill="#6a3906" opacity=".65" transform="translate(0 1.6)"/>
@@ -1909,54 +1895,90 @@
                 <linearGradient id="vStarGoldL" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
                   <stop offset="0" stop-color="#fff9ce"/><stop offset=".28" stop-color="#ffe16b"/><stop offset=".62" stop-color="#f5b52c"/><stop offset="1" stop-color="#b96b0d"/>
                 </linearGradient>
-                <linearGradient id="vStarRimL" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffd263"/><stop offset="1" stop-color="#9a5a0c"/>
-                </linearGradient>
+                <clipPath id="vStarClipL">
+                  <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z"/>
+                </clipPath>
               </defs>
               <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="#3d1d04" opacity=".7" transform="translate(0 2.4)"/>
-              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldL)" stroke="#6d3a08" stroke-width="2.6" stroke-linejoin="round"/>
-              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="none" stroke="url(#vStarRimL)" stroke-width="1.2" stroke-linejoin="round"/>
-              <path d="M32 9 38.7 22.7 54.7 24.5 42.7 35.8 46.1 51.2 32 43.4Z" fill="#fff9d4" opacity=".24"/>
-              <path d="M32 9 25.3 22.7 9.5 24.5 21.4 35.8 18 51.2 32 43.4Z" fill="#8f4c08" opacity=".18"/>
-              <ellipse cx="24.2" cy="18.8" rx="8" ry="3.2" transform="rotate(-38 24.2 18.8)" fill="#fffdf0" opacity=".82"/>
-              <ellipse cx="19.8" cy="27.2" rx="1.9" ry="1" transform="rotate(-54 19.8 27.2)" fill="#fff" opacity=".7"/>
-              <path class="star-glint" d="M51 7l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fffbe6"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldL)" stroke="#7a3f08" stroke-width="1.5" stroke-linejoin="round"/>
+              <g clip-path="url(#vStarClipL)">
+                <polygon points="32,30.5 32,4 39.76,22.32" fill="#fff0a8" opacity=".85"/>
+                <polygon points="32,30.5 39.76,22.32 59.58,24.04" fill="#f7bd3a"/>
+                <polygon points="32,30.5 59.58,24.04 44.55,37.08" fill="#ffdf6b" opacity=".9"/>
+                <polygon points="32,30.5 44.55,37.08 49.05,56.46" fill="#e89a1d"/>
+                <polygon points="32,30.5 49.05,56.46 32,46.2" fill="#ffd65c"/>
+                <polygon points="32,30.5 32,46.2 14.95,56.46" fill="#d98a12" opacity=".92"/>
+                <polygon points="32,30.5 14.95,56.46 19.45,37.08" fill="#ffdf6b"/>
+                <polygon points="32,30.5 19.45,37.08 4.42,24.04" fill="#f5b52c"/>
+                <polygon points="32,30.5 4.42,24.04 24.24,22.32" fill="#ffe27a" opacity=".95"/>
+                <polygon points="32,30.5 24.24,22.32 32,4" fill="#c97a12" opacity=".55"/>
+                <g stroke="#8a4f04" stroke-opacity=".4" stroke-width=".7">
+                  <path d="M32 30.5 32 4M32 30.5 59.58 24.04M32 30.5 49.05 56.46M32 30.5 14.95 56.46M32 30.5 4.42 24.04"/>
+                </g>
+                <ellipse cx="27.5" cy="15" rx="4.6" ry="1.9" transform="rotate(-36 27.5 15)" fill="#fffdf0" opacity=".6"/>
+                <circle cx="25" cy="21" r="1.1" fill="#fff" opacity=".55"/>
+                <path class="star-glint" d="M32 19l1.1 3.9L37 24l-3.9 1.1L32 29l-1.1-3.9L27 24l3.9-1.1z" fill="#fffbe6"/>
+              </g>
             </svg>
             <svg class="crest-star crest-star-mid" viewBox="0 0 64 64" fill="none" focusable="false">
               <defs>
                 <linearGradient id="vStarGoldM" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
                   <stop offset="0" stop-color="#fffbe0"/><stop offset=".28" stop-color="#ffe77c"/><stop offset=".62" stop-color="#ffc133"/><stop offset="1" stop-color="#c0720e"/>
                 </linearGradient>
-                <linearGradient id="vStarRimM" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#fffdf0"/><stop offset=".5" stop-color="#ffdd7c"/><stop offset="1" stop-color="#a4600e"/>
-                </linearGradient>
+                <clipPath id="vStarClipM">
+                  <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z"/>
+                </clipPath>
               </defs>
               <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="#3d1d04" opacity=".75" transform="translate(0 2.6)"/>
-              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldM)" stroke="#6d3a08" stroke-width="2.6" stroke-linejoin="round"/>
-              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="none" stroke="url(#vStarRimM)" stroke-width="1.25" stroke-linejoin="round"/>
-              <path d="M32 9 38.7 22.7 54.7 24.5 42.7 35.8 46.1 51.2 32 43.4Z" fill="#fffbe0" opacity=".26"/>
-              <path d="M32 9 25.3 22.7 9.5 24.5 21.4 35.8 18 51.2 32 43.4Z" fill="#8f4c08" opacity=".16"/>
-              <ellipse cx="24.2" cy="18.8" rx="8.4" ry="3.4" transform="rotate(-38 24.2 18.8)" fill="#fffdf0" opacity=".88"/>
-              <ellipse cx="19.8" cy="27.2" rx="2" ry="1.05" transform="rotate(-54 19.8 27.2)" fill="#fff" opacity=".74"/>
-              <path class="star-glint" d="M51 7l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fffbe6"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldM)" stroke="#7a3f08" stroke-width="1.5" stroke-linejoin="round"/>
+              <g clip-path="url(#vStarClipM)">
+                <polygon points="32,30.5 32,4 39.76,22.32" fill="#fff6bc" opacity=".88"/>
+                <polygon points="32,30.5 39.76,22.32 59.58,24.04" fill="#f9c53f"/>
+                <polygon points="32,30.5 59.58,24.04 44.55,37.08" fill="#ffe27a" opacity=".92"/>
+                <polygon points="32,30.5 44.55,37.08 49.05,56.46" fill="#eda51f"/>
+                <polygon points="32,30.5 49.05,56.46 32,46.2" fill="#ffdd6b"/>
+                <polygon points="32,30.5 32,46.2 14.95,56.46" fill="#dd9214" opacity=".92"/>
+                <polygon points="32,30.5 14.95,56.46 19.45,37.08" fill="#ffe27a"/>
+                <polygon points="32,30.5 19.45,37.08 4.42,24.04" fill="#f7bd3a"/>
+                <polygon points="32,30.5 4.42,24.04 24.24,22.32" fill="#fff0a8" opacity=".95"/>
+                <polygon points="32,30.5 24.24,22.32 32,4" fill="#d98a12" opacity=".55"/>
+                <g stroke="#8a4f04" stroke-opacity=".4" stroke-width=".7">
+                  <path d="M32 30.5 32 4M32 30.5 59.58 24.04M32 30.5 49.05 56.46M32 30.5 14.95 56.46M32 30.5 4.42 24.04"/>
+                </g>
+                <ellipse cx="27.5" cy="15" rx="4.8" ry="2" transform="rotate(-36 27.5 15)" fill="#fffdf0" opacity=".62"/>
+                <circle cx="25" cy="21" r="1.15" fill="#fff" opacity=".55"/>
+                <path class="star-glint" d="M32 19l1.1 3.9L37 24l-3.9 1.1L32 29l-1.1-3.9L27 24l3.9-1.1z" fill="#fffbe6"/>
+              </g>
             </svg>
             <svg class="crest-star crest-star--right" viewBox="0 0 64 64" fill="none" focusable="false">
               <defs>
                 <linearGradient id="vStarGoldR" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
                   <stop offset="0" stop-color="#fff9ce"/><stop offset=".28" stop-color="#ffe16b"/><stop offset=".62" stop-color="#f5b52c"/><stop offset="1" stop-color="#b96b0d"/>
                 </linearGradient>
-                <linearGradient id="vStarRimR" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffd263"/><stop offset="1" stop-color="#9a5a0c"/>
-                </linearGradient>
+                <clipPath id="vStarClipR">
+                  <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z"/>
+                </clipPath>
               </defs>
               <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="#3d1d04" opacity=".7" transform="translate(0 2.4)"/>
-              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldR)" stroke="#6d3a08" stroke-width="2.6" stroke-linejoin="round"/>
-              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="none" stroke="url(#vStarRimR)" stroke-width="1.2" stroke-linejoin="round"/>
-              <path d="M32 9 38.7 22.7 54.7 24.5 42.7 35.8 46.1 51.2 32 43.4Z" fill="#fff9d4" opacity=".24"/>
-              <path d="M32 9 25.3 22.7 9.5 24.5 21.4 35.8 18 51.2 32 43.4Z" fill="#8f4c08" opacity=".18"/>
-              <ellipse cx="24.2" cy="18.8" rx="8" ry="3.2" transform="rotate(-38 24.2 18.8)" fill="#fffdf0" opacity=".82"/>
-              <ellipse cx="19.8" cy="27.2" rx="1.9" ry="1" transform="rotate(-54 19.8 27.2)" fill="#fff" opacity=".7"/>
-              <path class="star-glint" d="M51 7l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fffbe6"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldR)" stroke="#7a3f08" stroke-width="1.5" stroke-linejoin="round"/>
+              <g clip-path="url(#vStarClipR)">
+                <polygon points="32,30.5 32,4 39.76,22.32" fill="#fff0a8" opacity=".85"/>
+                <polygon points="32,30.5 39.76,22.32 59.58,24.04" fill="#f7bd3a"/>
+                <polygon points="32,30.5 59.58,24.04 44.55,37.08" fill="#ffdf6b" opacity=".9"/>
+                <polygon points="32,30.5 44.55,37.08 49.05,56.46" fill="#e89a1d"/>
+                <polygon points="32,30.5 49.05,56.46 32,46.2" fill="#ffd65c"/>
+                <polygon points="32,30.5 32,46.2 14.95,56.46" fill="#d98a12" opacity=".92"/>
+                <polygon points="32,30.5 14.95,56.46 19.45,37.08" fill="#ffdf6b"/>
+                <polygon points="32,30.5 19.45,37.08 4.42,24.04" fill="#f5b52c"/>
+                <polygon points="32,30.5 4.42,24.04 24.24,22.32" fill="#ffe27a" opacity=".95"/>
+                <polygon points="32,30.5 24.24,22.32 32,4" fill="#c97a12" opacity=".55"/>
+                <g stroke="#8a4f04" stroke-opacity=".4" stroke-width=".7">
+                  <path d="M32 30.5 32 4M32 30.5 59.58 24.04M32 30.5 49.05 56.46M32 30.5 14.95 56.46M32 30.5 4.42 24.04"/>
+                </g>
+                <ellipse cx="27.5" cy="15" rx="4.6" ry="1.9" transform="rotate(-36 27.5 15)" fill="#fffdf0" opacity=".6"/>
+                <circle cx="25" cy="21" r="1.1" fill="#fff" opacity=".55"/>
+                <path class="star-glint" d="M32 19l1.1 3.9L37 24l-3.9 1.1L32 29l-1.1-3.9L27 24l3.9-1.1z" fill="#fffbe6"/>
+              </g>
             </svg>
           </div>
         </div>
@@ -1966,10 +1988,10 @@
           <svg class="victory-ribbon-art" viewBox="0 0 300 72" fill="none" aria-hidden="true" focusable="false">
             <defs>
               <linearGradient id="vRibbonTail" x1="10" y1="24" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#7e2220"/><stop offset=".55" stop-color="#541519"/><stop offset="1" stop-color="#2c0a0e"/>
+                <stop offset="0" stop-color="#8e2430"/><stop offset=".55" stop-color="#5f1620"/><stop offset="1" stop-color="#2e0a12"/>
               </linearGradient>
               <linearGradient id="vRibbonBand" x1="150" y1="6" x2="150" y2="60" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#d05c38"/><stop offset=".22" stop-color="#ab3a28"/><stop offset=".6" stop-color="#7c201e"/><stop offset="1" stop-color="#431012"/>
+                <stop offset="0" stop-color="#c23344"/><stop offset=".25" stop-color="#9e2233"/><stop offset=".6" stop-color="#74162a"/><stop offset="1" stop-color="#420c1c"/>
               </linearGradient>
               <linearGradient id="vRibbonTrim" x1="32" y1="0" x2="268" y2="0" gradientUnits="userSpaceOnUse">
                 <stop offset="0" stop-color="#7c4a16"/><stop offset=".14" stop-color="#ffe9a8"/><stop offset=".34" stop-color="#eeb64d"/><stop offset=".5" stop-color="#fff8d8"/><stop offset=".66" stop-color="#eeb64d"/><stop offset=".86" stop-color="#ffe9a8"/><stop offset="1" stop-color="#7c4a16"/>
@@ -1993,9 +2015,7 @@
             <path d="M46 24c54-6 154-6 208 0" stroke="#ffd88b" stroke-opacity=".35" stroke-width="1" stroke-linecap="round"/>
             <!-- شیار پایین و حاشیه‌ی زرین -->
             <path d="M44 53c56-8 156-8 212 0" stroke="#2a070a" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
-            <path d="M46 55c54-7 152-7 208 0" stroke="#ffd98c" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/>
-            <circle cx="54" cy="36" r="2.2" fill="#ffe6a0" stroke="#8b4b16" stroke-width=".8"/>
-            <circle cx="246" cy="36" r="2.2" fill="#ffe6a0" stroke="#8b4b16" stroke-width=".8"/>
+            <path d="M46 55c54-7 152-7 208 0" stroke="#ffd98c" stroke-opacity=".45" stroke-width="1.1" stroke-linecap="round"/>
           </svg>
           <span id="victoryEyebrow" class="victory-eyebrow victory-ribbon-label">مرحله ۱</span>
         </div>
@@ -2012,13 +2032,13 @@
             <svg class="victory-coin-ic" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">
               <defs>
                 <radialGradient id="vCoinFace" cx="34%" cy="24%" r="86%">
-                  <stop offset="0" stop-color="#fffce8"/><stop offset=".24" stop-color="#ffe88d"/><stop offset=".58" stop-color="#f9bd3a"/><stop offset=".86" stop-color="#dc8a12"/><stop offset="1" stop-color="#a96008"/>
+                  <stop offset="0" stop-color="#ffec9e"/><stop offset=".35" stop-color="#ffd75e"/><stop offset=".7" stop-color="#f0aa22"/><stop offset="1" stop-color="#b96b0d"/>
                 </radialGradient>
                 <linearGradient id="vCoinRim" x1="10" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
                   <stop offset="0" stop-color="#fff8d0"/><stop offset=".45" stop-color="#ffdc77"/><stop offset="1" stop-color="#a3600a"/>
                 </linearGradient>
                 <linearGradient id="vCoinSun" x1="16" y1="12" x2="32" y2="33" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stop-color="#fff8cf"/><stop offset=".52" stop-color="#ffd860"/><stop offset="1" stop-color="#df8e13"/>
+                  <stop offset="0" stop-color="#fff0b3"/><stop offset=".52" stop-color="#ffcf4d"/><stop offset="1" stop-color="#d98a12"/>
                 </linearGradient>
                 <linearGradient id="vCoinEdge" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stop-color="#9c5707"/><stop offset="1" stop-color="#5c2d03"/>
@@ -2027,18 +2047,19 @@
               <ellipse cx="24" cy="27" rx="20" ry="19.2" fill="#5f3004"/>
               <ellipse cx="24" cy="25.2" rx="20" ry="19.6" fill="url(#vCoinEdge)"/>
               <circle cx="24" cy="22.6" r="19.3" fill="url(#vCoinFace)" stroke="#fff3bd" stroke-width="1.6"/>
-              <circle cx="24" cy="22.6" r="16.5" fill="none" stroke="#99560a" stroke-width="1.35" opacity=".68"/>
-              <circle cx="24" cy="22.6" r="15.2" fill="none" stroke="#fff3bd" stroke-width=".8" opacity=".82"/>
-              <g fill="#9b580a" opacity=".5" transform="translate(0 .9)">
+              <circle cx="24" cy="22.6" r="16.5" fill="none" stroke="#8a4f04" stroke-width="1.2" opacity=".85"/>
+              <circle cx="24" cy="22.6" r="15.2" fill="none" stroke="#ffe9a8" stroke-width=".8" opacity=".9"/>
+              <circle cx="24" cy="22.6" r="13.8" fill="none" stroke="#7a4500" stroke-opacity=".35" stroke-width=".7"/>
+              <g fill="#8a4f04" opacity=".55" transform="translate(0 .9)">
                 <polygon points="24,12 25.72,18.34 31.42,15.08 28.16,20.78 34.5,22.5 28.16,24.22 31.42,29.92 25.72,26.66 24,33 22.28,26.66 16.58,29.92 19.84,24.22 13.5,22.5 19.84,20.78 16.58,15.08 22.28,18.34"/>
               </g>
-              <g fill="url(#vCoinSun)" stroke="#fff4c4" stroke-width=".65" stroke-linejoin="round">
+              <g fill="url(#vCoinSun)" stroke="#8a4f04" stroke-width=".8" stroke-linejoin="round">
                 <polygon points="24,12 25.72,18.34 31.42,15.08 28.16,20.78 34.5,22.5 28.16,24.22 31.42,29.92 25.72,26.66 24,33 22.28,26.66 16.58,29.92 19.84,24.22 13.5,22.5 19.84,20.78 16.58,15.08 22.28,18.34"/>
               </g>
-              <circle cx="24" cy="22.6" r="4.7" fill="#f8c64b" stroke="#fff6ce" stroke-width=".9"/>
-              <path d="M24 19.4l1.25 2.2 2.2 1.25-2.2 1.25L24 26.3l-1.25-2.2-2.2-1.25 2.2-1.25z" fill="#fffbe0" opacity=".96"/>
-              <path d="M9.4 19.4A15.3 15.3 0 0 1 21.2 8.2" stroke="#fffdf0" stroke-width="1.7" stroke-linecap="round" opacity=".78"/>
-              <ellipse cx="15.8" cy="14.2" rx="3.5" ry="1.6" transform="rotate(-38 15.8 14.2)" fill="#fff" opacity=".5"/>
+              <circle cx="24" cy="22.6" r="4.7" fill="#f3b93a" stroke="#8a4f04" stroke-width="1"/>
+              <path d="M24 19.4l1.25 2.2 2.2 1.25-2.2 1.25L24 26.3l-1.25-2.2-2.2-1.25 2.2-1.25z" fill="#fff3c2" stroke="#9b580a" stroke-width=".4" opacity=".98"/>
+              <path d="M9.4 19.4A15.3 15.3 0 0 1 21.2 8.2" stroke="#fffdf0" stroke-width="1.2" stroke-linecap="round" opacity=".35"/>
+              <ellipse cx="15.8" cy="14.2" rx="2.8" ry="1.2" transform="rotate(-38 15.8 14.2)" fill="#fff" opacity=".22"/>
               <circle cx="36.4" cy="11.4" r="1.1" fill="#fff6d0" opacity=".9"/>
               <circle cx="40.2" cy="15.2" r=".7" fill="#fff6d0" opacity=".8"/>
             </svg>
@@ -2073,7 +2094,8 @@
         <button id="nextLevelBtn" class="victory-cta" type="button">
           <span class="victory-cta-label">مرحله بعدی</span>
           <svg class="victory-cta-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-            <path d="M14.5 5 7.5 12l7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="10.2" fill="rgba(4,62,30,0.30)" stroke="rgba(255,255,255,0.42)" stroke-width="1"/>
+            <path d="M9.4 6.6 15.2 12l-5.8 5.4" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </div>
@@ -2772,8 +2794,8 @@
 
         <button id="dailyRecordShareBtn" class="daily-share-btn dres-share-btn" type="button">
           <svg class="daily-share-ic" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20.2 3.4 3.6 10.2c-.8.3-.8 1.4 0 1.7l6.1 2.1 2.2 6c.3.8 1.4.8 1.7 0l7-16.1c.3-.7-.4-1.4-1.1-1.1z" fill="currentColor" opacity=".9"/>
-            <path d="M10.1 14.1 20 4.4" stroke="#7A4802" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="10.2" fill="rgba(4,62,30,0.30)" stroke="rgba(255,255,255,0.42)" stroke-width="1"/>
+            <path d="M9.4 6.6 15.2 12l-5.8 5.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span id="dailyResultShareLabel">بفرست تو گروه که بسوزن!</span>
         </button>

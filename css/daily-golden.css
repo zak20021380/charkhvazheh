@@ -994,22 +994,32 @@
   isolation: isolate;
   border-radius: 17px;
   color: #ffffff;
-  background:
-    radial-gradient(84% 110% at 50% 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(180deg, #34d375 0%, #16a34a 58%, #0f7a38 100%);
-  border: 1.5px solid #f6de97;
+  background: linear-gradient(180deg, #36e87c 0%, #14b855 48%, #0a7c38 100%);
+  border: 1.5px solid rgba(255, 224, 130, 0.55);
   animation: none;
   box-shadow:
-    0 5px 0 #095226,
-    0 10px 22px rgba(0, 0, 0, 0.45),
-    inset 0 2px 1px rgba(255, 255, 255, 0.45),
-    inset 0 0 0 1px rgba(255, 228, 152, 0.28),
-    0 0 0 1px rgba(8, 44, 24, 0.65);
+    0 6px 0 #075325,
+    0 12px 22px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -3px 6px rgba(130, 255, 175, 0.35),
+    inset 0 0 0 1px rgba(255, 224, 130, 0.3);
   text-shadow:
-    0 2px 2px rgba(4, 48, 24, 0.8),
-    0 0 10px rgba(7, 66, 34, 0.35);
+    0 2px 0 rgba(5, 62, 26, 0.85),
+    0 4px 8px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: transform 0.12s ease;
+}
+#dailyRecordModal .dres-share-btn::before {
+  content: '';
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 3px;
+  height: 42%;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 70%, rgba(255, 255, 255, 0) 100%);
 }
 #dailyRecordModal .dres-share-btn::after {
   content: '';
@@ -1032,8 +1042,9 @@
 #dailyRecordModal .dres-share-btn .daily-share-ic {
   color: #ffffff;
   filter: drop-shadow(0 1px 1px rgba(3, 44, 22, 0.75));
+  transition: transform 120ms ease;
 }
-#dailyRecordModal .dres-share-btn .daily-share-ic path:last-child { stroke: #0b5a2f; }
+#dailyRecordModal .dres-share-btn:active .daily-share-ic { transform: translateX(3px); }
 @keyframes dCtaSheen {
   0%, 56% { transform: translateX(-180%); opacity: 0; }
   64% { opacity: 0.9; }
@@ -1049,11 +1060,11 @@
 #dailyRecordModal .dres-share-btn:active {
   transform: translateY(4px);
   box-shadow:
-    0 1px 0 #095226,
-    0 4px 10px rgba(0, 0, 0, 0.42),
-    inset 0 2px 1px rgba(255, 255, 255, 0.3),
-    inset 0 0 0 1px rgba(255, 228, 152, 0.24),
-    0 0 0 1px rgba(8, 44, 24, 0.65);
+    0 1px 0 #075325,
+    0 5px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 6px rgba(130, 255, 175, 0.28),
+    inset 0 0 0 1px rgba(255, 224, 130, 0.26);
 }
 #dailyRecordModal .dres-share-btn:focus-visible { outline: 3px solid #9ff7e5; outline-offset: 4px; }
 
