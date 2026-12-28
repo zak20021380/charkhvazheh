@@ -1201,6 +1201,55 @@ test('L2-100 and Endless forbid multi-target single slides, disjoint 1-slide sol
   assert.ok(twoSlideTargetTotal >= 150, `late levels include genuine 2-slide targets (${twoSlideTargetTotal})`);
 });
 
+test('sequential campaign play with the real 45-word cooldown list keeps every stage exploit-free', () => {
+  const g = game();
+  const report = g.json(`(() => {
+    lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+    const out = [];
+    for (let level = 2; level <= 110; level++) {
+      const built = buildLevelBoard(level, 0);
+      const audit = evaluateBoardReadability(built.cells, built.plantedTargets, 2);
+      const base = cellsToLetterMatrix(built.cells);
+      const rows = base.length, cols = base[0].length;
+      let maxAnyTargetPerSlide = 0;
+      for (const axis of ['ROW', 'COL']) {
+        const lineCount = axis === 'ROW' ? rows : cols, span = axis === 'ROW' ? cols : rows;
+        for (let index = 0; index < lineCount; index++) for (let steps = 1; steps < span; steps++) {
+          const next = base.map(row => row.slice());
+          shiftCells(next, axis, index, steps);
+          const found = new Set(scanLetterMatrix(next).map(hit => hit.word));
+          let solved = 0;
+          for (const word of built.targets) if (found.has(word)) solved++;
+          if (solved > maxAnyTargetPerSlide) maxAnyTargetPerSlide = solved;
+        }
+      }
+      out.push({
+        level, planted: built.plantedTargets.length,
+        one: audit.oneSlideAtAGlanceCount,
+        atAGlance: audit.atAGlanceCount,
+        matches: scanLetterMatrix(base).length,
+        duplicates: audit.adjacentDuplicatePairs,
+        maxPerSlide: Math.max(audit.maxTargetsPerSingleSlide, maxAnyTargetPerSlide),
+        cooldown: state.recentTargetWords.length
+      });
+      rememberTargetWords(built.targets);
+    }
+    return out;
+  })()`);
+  assert.equal(report.length, 109);
+  for (const row of report) {
+    const label = `sequential L${row.level}`;
+    assert.equal(row.matches, 0, `${label}: spawn quiet`);
+    assert.equal(row.duplicates, 0, `${label}: zero adjacent duplicates`);
+    assert.equal(row.maxPerSlide, 1, `${label}: maxTargetsPerSingleSlide === 1 (incl. deferred queue)`);
+    assert.equal(row.atAGlance, row.planted, `${label}: 100% L-1 compliance`);
+    if (row.level <= 35) assert.equal(row.one, row.planted, `${label}: all planted targets 1-slide`);
+    else if (row.level <= 60) assert.ok(row.one >= 2, `${label}: >=2 one-slide targets`);
+    else assert.ok(row.one >= 2 && row.planted - row.one >= 1, `${label}: >=2 one-slide and >=1 two-slide targets`);
+  }
+  assert.equal(report.at(-1).cooldown, 45, 'cooldown list fills to its 45-word cap during real play');
+});
+
 test('L-1 silhouettes reject gapped and reversed cores and accept a legal cyclic-row anchor', () => {
   const g = game();
   for (const row of [['د', 'ی', 'ژ', 'ر', 'ا'], ['ا', 'ر', 'ی', 'د', 'ژ']]) {
