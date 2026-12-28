@@ -598,7 +598,7 @@
 #victoryModal #sumScore { color: #fff4d8; }
 
 /* ----------------------------------------------------------------------------
- *  8. JADE PRIMARY CTA — full-width alignment, satin finish, RTL forward chevron
+ *  8. EMERALD-JEWEL PRIMARY CTA — plump tactile 3D gloss, right-pointing chevron
  * -------------------------------------------------------------------------- */
 #victoryModal #nextLevelBtn {
   position: relative;
@@ -611,7 +611,7 @@
   margin: 0;
   padding: 0 20px;
   border-radius: 15px;
-  border: 1px solid rgba(168, 245, 205, 0.32);
+  border: 1px solid rgba(255, 224, 130, 0.4);
   overflow: hidden;
   isolation: isolate;
   cursor: pointer;
@@ -621,12 +621,12 @@
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: 0;
-  text-shadow: 0 1px 2px rgba(4, 46, 25, 0.42);
-  background: linear-gradient(180deg, #1dbd73 0%, #139e5b 50%, #0e8349 100%);
+  text-shadow: 0 2px 0 rgba(5, 62, 26, 0.85);
+  background: linear-gradient(180deg, #3ef084 0%, #15b856 55%, #0a7c38 100%);
   box-shadow:
-    0 5px 0 #0a5c35,
-    0 12px 24px -8px rgba(16, 158, 91, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    0 5px 0 #075225,
+    0 10px 20px rgba(0, 0, 0, 0.48),
+    inset 0 -3px 6px rgba(145, 255, 185, 0.32);
   transition: transform 90ms ease;
   -webkit-tap-highlight-color: transparent;
   animation: none;
@@ -637,11 +637,11 @@
   left: 0;
   right: 0;
   top: 0;
-  height: 48%;
+  height: 42%;
   z-index: 1;
   pointer-events: none;
   border-radius: 14px 14px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 100%);
 }
 #victoryModal #nextLevelBtn::after {
   content: '';
@@ -671,9 +671,9 @@
   width: 20px;
   height: 20px;
   color: #ffffff;
-  filter: none;
-  /* RTL forward direction is left: flip the SVG chevron on the left of the label. */
-  transform: scaleX(-1);
+  filter: drop-shadow(0 2px 0 rgba(5, 62, 26, 0.85));
+  /* Chevron tip points strictly RIGHT (+X): no scaleX flip, no RTL mirroring. */
+  transform: none;
   transition: transform 120ms ease;
 }
 #victoryModal .victory-cta-arrow circle { display: none; }
@@ -681,15 +681,15 @@
 #victoryModal #nextLevelBtn:active {
   transform: translateY(4px);
   box-shadow:
-    0 1px 0 #0a5c35,
-    0 4px 12px -6px rgba(16, 158, 91, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    0 1px 0 #075225,
+    0 6px 14px rgba(0, 0, 0, 0.42),
+    inset 0 -3px 6px rgba(145, 255, 185, 0.32);
 }
-#victoryModal #nextLevelBtn:active .victory-cta-arrow { transform: translateX(-3px) scaleX(-1); }
+#victoryModal #nextLevelBtn:active .victory-cta-arrow { transform: translateX(3px); }
 #victoryModal #nextLevelBtn:focus-visible { outline: 3px solid rgba(126, 240, 214, 0.9); outline-offset: 3px; }
 @media (hover: hover) {
   #victoryModal #nextLevelBtn:hover {
-    background: linear-gradient(180deg, #25c97e 0%, #16aa63 50%, #109050 100%);
+    background: linear-gradient(180deg, #4dff93 0%, #1ec465 55%, #0d8c40 100%);
   }
 }
 
@@ -928,5 +928,5 @@
   #victoryModal .crest-star { opacity: 1; transform: rotate(var(--v-rot, 0deg)); }
   #victoryModal .victory-ribbon { transform: none; }
   #victoryModal .crest-medallion { transform: translateX(-50%); }
-  #victoryModal .victory-cta-arrow { transform: scaleX(-1); }
+  #victoryModal .victory-cta-arrow { transform: none; }
 }
