@@ -1,207 +1,115 @@
 #!/usr/bin/env node
-/* ============================================================================
- *  tools/build-wordbank.cjs — واژه‌نامه‌ی گسترده را از فایل‌های متنی می‌سازد
- *  ----------------------------------------------------------------------------
- *  ورودی : tools/wordbank/words-*.txt  (واژه‌ها با فاصله/خط جدید جدا شده‌اند)
- *  خروجی : بلوک BANK_3 / BANK_4 / BANK_5 درون words.js
- *
- *  هر واژه پیش از نوشتن از همان نرمال‌سازی موتور بازی می‌گذرد:
- *    آ→ا ، ي→ی ، ك→ک ، ة→ه ، حذف نیم‌فاصله، حذف اعراب و کشیده
- *  سپس فقط طول ۳ تا ۵ پذیرفته و بر اساس شکل نرمال‌شده یکتا می‌شود.
- *  املای اصلی (مثلاً «آبشار») برای نمایش در رابط کاربری حفظ می‌شود.
- *
- *  اجرا: node tools/build-wordbank.cjs [--check]
- *    --check  فقط گزارش می‌دهد و words.js را تغییر نمی‌دهد.
- * ==========================================================================*/
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-
-const ROOT = path.join(__dirname, '..');
-const BANK_DIR = path.join(__dirname, 'wordbank');
-const BLOCKLIST = path.join(BANK_DIR, 'blocklist.txt');
-const WORDS_JS = path.join(ROOT, 'words.js');
+const ROOT = path.resolve(__dirname, '..');
+const DIR = path.join(__dirname, 'wordbank');
+const FILE = path.join(ROOT, 'words.js');
 const START = '  /* BONUS_BANK_START */';
 const END = '  /* BONUS_BANK_END */';
-
-const PERSIAN_LETTERS = new Set(
-  'اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'.split('')
-);
-
-// همان زنجیره‌ی normalizeWord در js/state.js به‌همراه حذف اعراب/کشیده
-function normalize(raw) {
-  return String(raw)
-    .trim()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/\u200c/g, '')
-    .replace(/آ/g, 'ا')
-    .replace(/ي/g, 'ی')
-    .replace(/ك/g, 'ک')
-    .replace(/ة/g, 'ه');
-}
-
-// فهرست حذف: واژه‌هایی که به‌عنوان اسم خاص، غلط املایی یا واژه‌ی نامناسب
-// کنار گذاشته می‌شوند. کلید نرمال‌شده مقایسه می‌شود.
-function readBlocklist() {
-  if (!fs.existsSync(BLOCKLIST)) return new Set();
-  const blocked = new Set();
-  const text = fs.readFileSync(BLOCKLIST, 'utf8');
-  for (const line of text.split(/\r?\n/)) {
-    const body = line.replace(/#.*$/, '').trim();
-    if (!body) continue;
-    for (const token of body.split(/[\s,،;؛]+/)) {
-      const key = normalize(token);
-      if (key) blocked.add(key);
-    }
-  }
-  return blocked;
-}
-
-function readSources() {
-  const files = fs.readdirSync(BANK_DIR)
-    .filter(name => /^words-.*\.txt$/.test(name))
-    .sort();
-
-  const blocked = readBlocklist();
-  const entries = [];
-  const rejected = [];
-  const pruned = [];
-
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(BANK_DIR, file), 'utf8');
-    for (const line of text.split(/\r?\n/)) {
-      const body = line.replace(/#.*$/, '').trim();
-      if (!body) continue;
-      for (const token of body.split(/[\s,،;؛]+/)) {
-        const word = token.trim();
-        if (!word) continue;
-
-        const key = normalize(word);
-        const bad = [...key].filter(ch => !PERSIAN_LETTERS.has(ch));
-
-        if (bad.length || key.length < 3 || key.length > 5) {
-          rejected.push({ word, key, file, reason: bad.length ? `حرف نامعتبر: ${bad.join('')}` : `طول ${key.length}` });
-          continue;
-        }
-        if (blocked.has(key)) {
-          pruned.push({ word, key, file });
-          continue;
-        }
-        entries.push({ word, key, file });
-      }
-    }
-  }
-
-  return { files, entries, rejected, pruned };
-}
-
-function dedupe(entries, length) {
-  const seen = new Set();
-  const kept = [];
-  const duplicates = [];
-
-  for (const entry of entries) {
-    if (entry.key.length !== length) continue;
-    if (seen.has(entry.key)) {
-      duplicates.push(entry);
-      continue;
-    }
-    seen.add(entry.key);
-    kept.push(entry);
-  }
-
-  kept.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  return { kept, duplicates };
-}
-
-function formatArray(name, list) {
-  const lines = [];
-  for (let i = 0; i < list.length; i += 8) {
-    lines.push('    ' + list.slice(i, i + 8).map(w => `'${w}'`).join(', '));
-  }
-  return `  var ${name} = [\n${lines.join(',\n')}\n  ];`;
-}
-
-function readCurrentCounts() {
-  const code = fs.readFileSync(WORDS_JS, 'utf8');
+const lengths = [3, 4, 5];
+const normalize = raw => String(raw).trim().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+  .replace(/\u200c/g, '').replace(/آ/g, 'ا').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
+const tokens = text => text.replace(/#.*$/gm, '').split(/[\s,،;؛]+/).filter(Boolean);
+const read = name => tokens(fs.readFileSync(path.join(DIR, name), 'utf8'));
+const load = code => {
   const sandbox = { window: {} };
   vm.runInNewContext(code, sandbox, { filename: 'words.js' });
-  const targets = sandbox.window.TARGET_WORDS || {};
-  return {
-    3: (targets[3] || []).length,
-    4: (targets[4] || []).length,
-    5: (targets[5] || []).length
-  };
-}
+  return sandbox.window;
+};
+const format = (name, list) => {
+  const lines = [];
+  for (let i = 0; i < list.length; i += 8) lines.push('    ' + list.slice(i, i + 8).map(JSON.stringify).join(', '));
+  return `  var ${name} = [\n${lines.join(',\n')}\n  ];`;
+};
 
 function main() {
-  const checkOnly = process.argv.includes('--check');
-  const targetCountsBefore = readCurrentCounts();
-
-  const { files, entries, rejected, pruned } = readSources();
-  const banks = { 3: dedupe(entries, 3), 4: dedupe(entries, 4), 5: dedupe(entries, 5) };
-
-  const total = [3, 4, 5].reduce((sum, len) => sum + banks[len].kept.length, 0);
-
-  console.log(`منابع: ${files.join(', ')}`);
-  console.log(`واژه‌های خام: ${entries.length}`);
-  for (const len of [3, 4, 5]) {
-    console.log(`  ${len} حرفی: ${banks[len].kept.length} یکتا` +
-      (banks[len].duplicates.length ? ` (${banks[len].duplicates.length} تکراری)` : ''));
+  const check = process.argv.includes('--check');
+  const code = fs.readFileSync(FILE, 'utf8');
+  const current = load(code);
+  const rejects = read('quality-rejects.txt');
+  const blockText = fs.readFileSync(path.join(DIR, 'blocklist.txt'), 'utf8');
+  const existingBlocked = new Set(tokens(blockText).map(normalize));
+  const missingRejects = rejects.filter(word => !existingBlocked.has(normalize(word)));
+  const reconciled = blockText.trimEnd() + '\n' + (missingRejects.length
+    ? '\n# Modern-player quality exclusions\n' + missingRejects.join(' ') + '\n' : '');
+  const blocked = new Set(tokens(reconciled).map(normalize));
+  const valid = word => {
+    const key = normalize(word);
+    return /^[ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+$/.test(key) && lengths.includes(key.length) &&
+      !key.endsWith('ها') && !blocked.has(key);
+  };
+  const unique = list => {
+    const seen = new Set();
+    return list.filter(word => {
+      const key = normalize(word);
+      if (!valid(word) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const bonusOnly = read('bonus-only.txt');
+  const moveKeys = new Set(bonusOnly.map(normalize));
+  const targets = {}, tiers = {}, banks = {};
+  const additions = fs.readFileSync(path.join(DIR, 'targets-reviewed.txt'), 'utf8')
+    .split(/\r?\n/).filter(line => /^[123]\s/.test(line)).map(line => {
+      const [tier, ...words] = line.split(/\s+/);
+      return { tier: Number(tier), words };
+    });
+  const sourceFiles = fs.readdirSync(DIR).filter(name => /^words-.*\.txt$/.test(name)).sort();
+  const rawBank = sourceFiles.flatMap(read).concat(bonusOnly, additions.flatMap(item => item.words));
+  const rare = /[ضظذثژغقطصحع]/;
+  for (const len of lengths) {
+    tiers[len] = { 1: [], 2: [], 3: [] };
+    const seen = new Set();
+    const add = (tier, word) => {
+      const key = normalize(word);
+      if (key.length !== len || !valid(word) || seen.has(key) || moveKeys.has(key)) return;
+      seen.add(key);
+      if (tier === 1 && rare.test(key)) tier = 2;
+      tiers[len][tier].push(word);
+    };
+    for (const tier of [1, 2, 3]) (current.TARGET_TIERS[len][tier] || []).forEach(word => add(tier, word));
+    for (const item of additions) item.words.forEach(word => add(item.tier, word));
+    targets[len] = [1, 2, 3].flatMap(tier => tiers[len][tier]);
+    banks[len] = unique(rawBank.filter(word => normalize(word).length === len))
+      .filter(word => !seen.has(normalize(word)))
+      .sort((a, b) => normalize(a) < normalize(b) ? -1 : normalize(a) > normalize(b) ? 1 : 0);
   }
-  console.log(`جمع یکتا: ${total}`);
-  if (pruned.length) console.log(`حذف‌شده با فهرست حذف: ${pruned.length}`);
-  if (rejected.length) {
-    console.log(`ردشده: ${rejected.length}`);
-    rejected.slice(0, 12).forEach(item => console.log(`  - «${item.word}» → ${item.reason}`));
+  let next = code;
+  for (const len of lengths) next = next.replace(new RegExp(`  var TARGET_${len} = \\[.*?\\n  \\];`, 's'), format('TARGET_' + len, targets[len]));
+  const block = [START, '  // Generated from manually reviewed tools/wordbank sources.',
+    ...lengths.map(len => format('BANK_' + len, banks[len])), END].join('\n');
+  const start = next.indexOf(START), end = next.indexOf(END);
+  if (start < 0 || end < start) throw new Error('Missing BONUS_BANK markers');
+  next = next.slice(0, start) + block + next.slice(end + END.length);
+  const tierBlock = '  var TARGET_TIERS = {\n' + lengths.map(len =>
+    `    ${len}: { ` + [1, 2, 3].map(tier => `${tier}: ${JSON.stringify(tiers[len][tier])}`).join(', ') + ' }'
+  ).join(',\n') + '\n  };';
+  next = next.replace(/  var TARGET_TIERS = \{.*?\n  \};/s, tierBlock);
+  next = next.replace('روزمره‌ی جایزه (جمع‌های «ها»، عددها، رنگ‌ها، صفت‌ها،', 'روزمره‌ی جایزه (اسم‌های آشنا، رنگ‌ها، صفت‌ها،')
+    .replace('فعل‌های ساده و اسم‌های آشنا) برای پر کردن قلک.', 'بدون فعل و جمع‌های مکانیکی) برای پر کردن قلک.');
+  const result = load(next);
+  for (const match of next.matchAll(/var (TARGET_[345]|EXTRA_[345]|BANK_[345]) = (\[[\s\S]*?\n  \]);/g)) {
+    const list = vm.runInNewContext(match[2]);
+    if (list.some(word => !valid(word) || normalize(word).length !== Number(match[1].slice(-1)))) throw new Error('Invalid raw array: ' + match[1]);
   }
-
-  if (checkOnly) return;
-
-  const block = [
-    START,
-    '  // این سه آرایه از tools/wordbank ساخته می‌شوند؛ دستی ویرایش نکنید.',
-    '  // اجرای دوباره: node tools/build-wordbank.cjs',
-    formatArray('BANK_3', banks[3].kept.map(item => item.word)),
-    formatArray('BANK_4', banks[4].kept.map(item => item.word)),
-    formatArray('BANK_5', banks[5].kept.map(item => item.word)),
-    END
-  ].join('\n');
-
-  const code = fs.readFileSync(WORDS_JS, 'utf8');
-  const start = code.indexOf(START);
-  const end = code.indexOf(END);
-  if (start === -1 || end === -1 || end < start) {
-    throw new Error('نشانگرهای BONUS_BANK در words.js پیدا نشد.');
-  }
-  const next = code.slice(0, start) + block + code.slice(end + END.length);
-  fs.writeFileSync(WORDS_JS, next, 'utf8');
-
-  // بازبینی پس از نوشتن: TARGET_WORDS دست‌نخورده و بانک یکتا/درست‌طول
-  const sandbox = { window: {} };
-  vm.runInNewContext(fs.readFileSync(WORDS_JS, 'utf8'), sandbox, { filename: 'words.js' });
-  const targets = sandbox.window.TARGET_WORDS || {};
-  const bonus = sandbox.window.BONUS_WORDS || {};
-
-  for (const len of [3, 4, 5]) {
-    if ((targets[len] || []).length !== targetCountsBefore[len]) {
-      throw new Error(`TARGET_WORDS[${len}] تغییر کرد!`);
+  for (const len of lengths) {
+    for (const list of [result.TARGET_WORDS[len], result.BONUS_WORDS[len], ...Object.values(result.TARGET_TIERS[len])]) {
+      if (list.some(word => !valid(word) || normalize(word).length !== len)) throw new Error('Invalid exported pool');
+      if (new Set(list.map(normalize)).size !== list.length) throw new Error('Duplicate exported pool');
     }
+    console.log(`Length ${len}: TARGET=${targets[len].length}, BONUS-exclusive=${banks[len].length}, BONUS-inclusive=${result.BONUS_WORDS[len].length}, tiers=${Object.values(tiers[len]).map(list => list.length).join('/')}`);
   }
-
-  let bonusTotal = 0;
-  for (const len of [3, 4, 5]) {
-    const list = bonus[len] || [];
-    const keys = list.map(normalize);
-    const unique = new Set(keys);
-    if (unique.size !== list.length) throw new Error(`BONUS_WORDS[${len}] تکراری دارد.`);
-    if (keys.some(key => key.length !== len)) throw new Error(`BONUS_WORDS[${len}] طول نادرست دارد.`);
-    bonusTotal += list.length;
-    console.log(`BONUS_WORDS[${len}] = ${list.length}`);
+  console.log(`DICT=${result.WORD_BANK_SIZE}; BONUS-exclusive=${lengths.reduce((n, len) => n + banks[len].length, 0)}`);
+  if (!check) {
+    fs.writeFileSync(path.join(DIR, 'blocklist.txt'), reconciled, 'utf8');
+    // Store only accepted, exclusive entries in the original three source files.
+    for (const len of lengths) fs.writeFileSync(path.join(DIR, `words-${len}.txt`),
+      '# Reviewed bonus-exclusive words; generated by build-wordbank.cjs.\n' + banks[len].join(' ') + '\n', 'utf8');
+    fs.writeFileSync(FILE, next, 'utf8');
   }
-  console.log(`BONUS_WORDS مجموع = ${bonusTotal}`);
 }
-
 main();

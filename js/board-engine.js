@@ -946,6 +946,12 @@ function bounceCurve(p) {
   return 0.34 * Math.sin(Math.PI * ((p - 0.62) / 0.38));
 }
 
+function campaignRefillRng(baseCells, newSlots, attempt = 0) {
+  return createRng(`${levelSeed(state.level, state.boardNonce)}:refill:${attempt}:${state.targetWords.join('|')}:${
+    Array.from(state.foundTargets).sort().join('|')}:${cellsToLetterMatrix(baseCells).map(row => row.join('')).join('|')}:${
+    newSlots.map(slot => `${slot.r}.${slot.c}`).sort().join('|')}`);
+}
+
 function cloneCells(cells) {
   return cells.map(row => row.map(cell => ({
     letter: cell.letter,
@@ -1070,7 +1076,10 @@ function buildScrambleMoves(count, rng, context) {
 function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
   // Daily Challenge: deterministic refill stream seeded by date + move count,
   // so every player gets the exact same board after the same slides.
-  const refillRand = (typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+  const refillRand = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()
+    ? dailyRefillRand : createRng(`${levelSeed(state.level, state.boardNonce)}:layout:${layoutAttempt}:${
+      state.targetWords.join('|')}:${Array.from(state.foundTargets).sort().join('|')}:${
+      cellsToLetterMatrix(baseCells).map(row => row.join('')).join('|')}:${newSlots.map(slot => `${slot.r}.${slot.c}`).sort().join('|')}`);
   const nRows = (Array.isArray(baseCells) && baseCells.length) || getBoardRows();
   const nCols = (nRows && baseCells[0] && baseCells[0].length) || getBoardCols();
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
@@ -1821,9 +1830,9 @@ function planNewSlotsRefill(baseCells, newSlots, options) {
   if (!nRows || !nCols) return null;
 
   const newKeys = refillNewSlotKeySet(newSlots);
-  const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
+  const remaining = opts.waveTargets || state.targetWords.filter(word => !state.foundTargets.has(word));
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-  const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+  const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : campaignRefillRng(baseCells, newSlots, opts.seedAttempt);
 
   for (let r = 0; r < nRows; r++) {
     for (let c = 0; c < nCols; c++) {
@@ -2071,19 +2080,21 @@ function planAutoReshuffleBoard(baseCells, newSlots, quiet) {
   lastRefillScrambleMoves = [];
   const remaining = state.targetWords.filter(word => !state.foundTargets.has(word));
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-  const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+  const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : campaignRefillRng(baseCells, newSlots);
   const allSlots = [];
   for (let r = 0; r < nRows; r++) for (let c = 0; c < nCols; c++) allSlots.push({ r, c });
   const emptyBase = emptyCellMatrix(nRows, nCols);
   const needs = targetWordLetterNeeds(state.targetWords);
   const totalNeeded = remaining.reduce((sum, word) => sum + word.length, 0);
-  const requireFullCoverage = totalNeeded <= nRows * nCols;
+  const requireFullCoverage = totalNeeded <= nRows * nCols && (daily || state.targetWords.length <= nRows);
 
   const validate = planned => {
     if (!planned) return false;
     if (scanLetterMatrix(cellsToLetterMatrix(planned)).length) return false;
     if (requireFullCoverage && remaining.length && !lettersCoverWords(planned, remaining)) return false;
-    if (remaining.length && !refillPlanSolvableByMoves(planned, remaining, lastRefillScrambleMoves, nRows, nCols)) return false;
+    if (remaining.length && !(daily
+      ? refillPlanSolvableByMoves(planned, remaining, lastRefillScrambleMoves, nRows, nCols)
+      : hasProductiveTargetMove(planned, remaining, 2))) return false;
     return true;
   };
 
@@ -2119,6 +2130,19 @@ function planAutoReshuffleBoard(baseCells, newSlots, quiet) {
     }
     planned = enforceQuietRefillBoard(planned, allSlots);
     if (validate(planned)) return planned;
+  }
+
+  if (!daily) {
+    // Deferred targets need only one productive wave, not simultaneous coverage.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      for (const word of remaining) {
+        const planned = planNewSlotsRefill(emptyBase, allSlots, {
+          waveTargets: [word], seedAttempt: attempt, maxNodes: 12000, maxFills: 320
+        });
+        if (planned && scanLetterMatrix(cellsToLetterMatrix(planned)).length === 0 &&
+            hasProductiveTargetMove(planned, remaining, 2)) return planned;
+      }
+    }
   }
 
   lastRefillScrambleMoves = [];
@@ -2301,7 +2325,7 @@ function applyGravityAndRefill(onSettled, options) {
     //    حروف کاشی‌های بازمانده ۱۰۰٪ دست‌نخورده می‌مانند. تنها اگر این کار
     //    ناممکن باشد، چینش خودکارِ آشکار و رایگان اجرا می‌شود.
     const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-    const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : Math.random;
+    const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : campaignRefillRng(baseCells, newSlots);
     const remainingTargets = state.targetWords.filter(word => !state.foundTargets.has(word));
     const planStart = performance.now();
     let planned = null;

@@ -1,0 +1,36 @@
+Campaign/plaque upgrade — final verification
+
+Required command: node --test tests/board-scan.test.cjs tests/economy.test.cjs tests/victory-copy.test.cjs
+Final result: 209 tests, 209 passed, 0 failed, 0 skipped.
+Obsolete campaign count, dictionary cap, editable-file hash, and explicitly requested adjective expectations were updated. Protected behavior assertions retained.
+
+Initial engine audit: 2,500 boards; 0 failures; 0 initial matches; 0 adjacent duplicate pairs; 100% planted L-1 readability; maximum targets per single slide 1.
+Playthrough audit: L2-130, 3 nonces, 387 stages, 1,774 waves, 0 deadlocks.
+Tutorial and 120 Daily dates unchanged against HEAD behavior. Protected tracked audio/tutorial/economy/Daily/Victory/index/assets unchanged.
+
+Wordbank counts:
+Length | TARGET | bonus-exclusive | inclusive BONUS/DICT | T1/T2/T3
+3 | 256 | 262 | 518 | 111/103/42
+4 | 448 | 366 | 814 | 129/210/109
+5 | 354 | 281 | 635 | 75/220/59
+Total | 1058 | 909 | 1967 | 315/533/210
+Dictionary grew from 1607 to 1967. 330 newly accepted bonus-exclusive words. All 165 supported 3-5-letter examples accepted.
+Volume requirement NOT reached: bonus-exclusive is 2291 below 3200; DICT is 2233 below 4200. Semantic familiarity is manually reviewed, not a universal proof.
+
+Plaque: actual L10/L30/L55/L95 target counts 4/5/6/7. Empty and solved layout checks at 320x568,360x640,390x844,412x915 reported no ornament overlap/clipping/off-screen board or buttons.
+Protected-screen exact pixel differences versus HEAD: 0 for Menu, Shop, Daily, Daily gameplay, Victory at 390x844 and 320x568.
+Silent Chrome: --mute-audio and fail-closed audio stubs in tools/_verify.
+New reveal animation properties transform/opacity only. 60 FPS not benchmarked.
+Readability limitation: seven-word cells at 320px are 10px wide; cannot claim immaculate readability.
+
+Screenshots under tools/_verify:
+plaque-4words-390x844.png / plaque-4words-320x568.png
+plaque-5words-390x844.png / plaque-5words-320x568.png
+plaque-6words-390x844.png / plaque-6words-320x568.png
+plaque-7words-390x844.png / plaque-7words-320x568.png
+Detailed reports: glance-audit.json; campaign-playthrough.json; engine-compatibility.json; plaque-proof-20261228/after.json; wordbank-audit-owned-20261228.txt (its earlier test totals are superseded by this final result).
+
+Final git diff --stat: 12 tracked files changed, 590 insertions, 550 deletions. Five new wordbank source files are untracked and excluded from that stat. No commit created.
+
+40 seeded-random newly accepted bonus examples:
+جبر، بخش، آمل، لیست، بزرگ، چوبی، عرض، سمور، ابری، تنگ، نما، توده، راست، بابل، اثر، رتبه، تندی، ملک، آسان، سحر، عنوان، تیزی، دقیق، ضعف، جلگه، ربآلو، ملکه، سالم، تلخی، برفی، حرف، غزل، بهشت، ریال، دینام، سنگین، حالت، شعاع، عالی، درشت

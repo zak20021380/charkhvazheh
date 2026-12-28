@@ -1270,7 +1270,7 @@ test('recentTargetWords is a persisted 45-word FIFO cooldown used by buildLevelB
   assert.equal(pool.includes(picked[0]), false, '3-letter target avoids the cooldown list');
 
   g.run(`TARGET_BY_LEN[3] = ['شنا', 'نان', 'دست']; state.recentTargetWords = ['شنا', 'نان', 'دست'];`);
-  assert.equal(g.json('buildLevelBoard(16, 0).targets').length, 3, 'exhausted cooldown falls back gracefully');
+  assert.equal(g.json('buildLevelBoard(16, 0).targets').length, 4, 'exhausted cooldown preserves the four-target campaign stage');
 
   const fresh = game();
   fresh.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; scheduleVictoryFinale = () => {};

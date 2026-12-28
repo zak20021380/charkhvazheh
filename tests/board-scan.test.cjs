@@ -244,20 +244,15 @@ for (const size of [4, 5]) {
 // قلک را پر می‌کند — حتی اگر واژه‌ی هدف همان مرحله نباشد.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the bonus bank is a curated Amirza-grade dictionary of 1,600–2,400 everyday Persian words', () => {
+test('the expanded bonus bank accounts for unique normalized entries and retains everyday anchors', () => {
   const g = game();
-  const total = g.run('WORD_BANK_SIZE');
-  assert.ok(total >= 1600 && total <= 2400,
-    `curated word bank should hold 1600–2400 words, got ${total}`);
-  const threeLetter = g.run('BONUS_WORDS[3].length');
-  assert.ok(threeLetter >= 380 && threeLetter <= 520,
-    `3-letter dictionary must stay curated at 380–520 words, got ${threeLetter}`);
-  const fourLetter = g.run('BONUS_WORDS[4].length');
-  assert.ok(fourLetter >= 500 && fourLetter <= 700,
-    `4-letter dictionary must stay curated at 500–700 words, got ${fourLetter}`);
-  const fiveLetter = g.run('BONUS_WORDS[5].length');
-  assert.ok(fiveLetter >= 500 && fiveLetter <= 700,
-    `5-letter dictionary must stay curated at 500–700 words, got ${fiveLetter}`);
+  const bank = g.json(`({ total: WORD_BANK_SIZE, accepted: Array.from(DICT_SET),
+    words: [3, 4, 5].flatMap(len => BONUS_WORDS[len].map(normalizeWord)) })`);
+  assert.equal(bank.total, bank.words.length, 'reported size equals the exported bank');
+  assert.equal(new Set(bank.words).size, bank.total, 'no normalized duplicates');
+  assert.deepEqual(bank.accepted.slice().sort(), bank.words.slice().sort(),
+    'scanner dictionary contains exactly the exported bank');
+  // Structural quality checks do not certify the requested 3,200+ bonus volume.
 
   const everyday = [
     'فندک', 'آچار', 'چکمه', 'گیره', 'سینی', 'کارت', 'دکمه', 'قفسه',
@@ -935,19 +930,21 @@ test('finding a word manually after clue reveals works normally and transitions 
 
 // [first, last, 'rows×cols', target lengths, 'min max'] — written out independently of js/state.js
 const CURVE = [
-  [1, 1, '2x3', '33', '11'], [2, 6, '2x3', '33', '11'],
-  [7, 14, '3x3', '33', '11'], [15, 17, '3x3', '333', '11'], [18, 20, '3x3', '333', '12'],
-  [21, 23, '3x3', '333', '12'], [24, 25, '3x3', '333', '22'],
-  [26, 29, '3x4', '34', '11'], [30, 30, '3x4', '44', '11'], [31, 32, '3x4', '44', '12'],
-  [33, 38, '3x4', '334', '12'], [39, 42, '3x4', '344', '12'], [43, 45, '3x4', '344', '22'],
-  [46, 52, '3x4', '444', '22'], [53, 59, '3x4', '3344', '22'],
-  [60, 61, '4x4', '334', '11'], [62, 65, '4x4', '344', '12'], [66, 69, '4x4', '444', '22'],
-  [70, 74, '4x4', '3344', '22'], [75, 78, '4x4', '3444', '22'],
-  [79, 79, '4x4', '4444', '22'], [80, 80, '4x4', '4444', '23'],
-  [81, 81, '4x5', '345', '11'], [82, 83, '4x5', '345', '12'], [84, 86, '4x5', '445', '12'],
-  [87, 89, '4x5', '3445', '22'], [90, 92, '4x5', '4454', '22'],
-  [93, 94, '5x5', '3454', '12'], [95, 96, '5x5', '4454', '22'], [97, 98, '5x5', '4545', '23'],
-  [99, 99, '5x5', '44545', '23'], [100, 100, '5x5', '44545', '33']
+  [1, 1, '2x3', '33', '11'], [2, 4, '2x3', '33', '11'], [5, 6, '2x3', '333', '11'],
+  [7, 8, '3x3', '333', '11'], [9, 14, '3x3', '3333', '11'],
+  [15, 17, '3x3', '3333', '11'], [18, 20, '3x3', '3333', '12'],
+  [21, 23, '3x3', '3333', '12'], [24, 24, '3x3', '3333', '22'], [25, 25, '3x3', '33333', '22'],
+  [26, 29, '3x4', '34343', '11'], [30, 30, '3x4', '44444', '11'], [31, 32, '3x4', '44444', '12'],
+  [33, 38, '3x4', '33433', '12'], [39, 42, '3x4', '34434', '12'], [43, 45, '3x4', '34434', '22'],
+  [46, 52, '3x4', '444444', '22'], [53, 59, '3x4', '334433', '22'],
+  [60, 61, '4x4', '334334', '11'], [62, 65, '4x4', '344344', '12'], [66, 69, '4x4', '444444', '22'],
+  [70, 74, '4x4', '334433', '22'], [75, 78, '4x4', '344434', '22'],
+  [79, 79, '4x4', '444444', '22'], [80, 80, '4x4', '444444', '23'],
+  [81, 81, '4x5', '345345', '11'], [82, 83, '4x5', '345345', '12'],
+  [84, 85, '4x5', '445445', '12'], [86, 86, '4x5', '4454454', '12'],
+  [87, 89, '4x5', '3445344', '22'], [90, 92, '4x5', '4454445', '22'],
+  [93, 94, '5x5', '3454345', '12'], [95, 96, '5x5', '4454445', '22'], [97, 98, '5x5', '4545454', '23'],
+  [99, 99, '5x5', '4454544', '23'], [100, 100, '5x5', '4454544', '33']
 ];
 
 test('levels 1-100 follow the exact shape, target-length and shift curve', () => {
@@ -974,27 +971,67 @@ test('level milestones: every new grid size debuts where promised', () => {
     const p = g.json(`getLevelPlan(${level})`);
     return `${p.rows}x${p.cols} [${p.lengths}]`;
   };
-  for (let level = 1; level <= 6; level++) assert.equal(at(level), '2x3 [3,3]');
-  assert.equal(at(7), '3x3 [3,3]');
-  assert.equal(at(26), '3x4 [3,4]');
-  assert.equal(at(34), '3x4 [3,3,4]');
-  assert.equal(at(60), '4x4 [3,3,4]');
-  assert.equal(at(81), '4x5 [3,4,5]');
-  assert.equal(at(93), '5x5 [3,4,5,4]');
+  for (let level = 1; level <= 4; level++) assert.equal(at(level), '2x3 [3,3]');
+  for (let level = 5; level <= 6; level++) assert.equal(at(level), '2x3 [3,3,3]');
+  assert.equal(at(7), '3x3 [3,3,3]');
+  assert.equal(at(26), '3x4 [3,4,3,4,3]');
+  assert.equal(at(34), '3x4 [3,3,4,3,3]');
+  assert.equal(at(60), '4x4 [3,3,4,3,3,4]');
+  assert.equal(at(81), '4x5 [3,4,5,3,4,5]');
+  assert.equal(at(93), '5x5 [3,4,5,4,3,4,5]');
 });
 
-test('endless levels cycle 4×5 and 5×5 with 4–5 words and never fill the board with targets', () => {
+test('endless levels cycle exact seven-word plans on 4×5 and 5×5 with row-bounded planting', () => {
   const g = game();
   const plans = g.json('Array.from({ length: 60 }, (_, i) => getLevelPlan(101 + i))');
+  const cycle = [
+    [4, 5, '3445344', 2, 2], [5, 5, '4454445', 2, 2],
+    [4, 5, '4454445', 2, 3], [5, 5, '4545454', 2, 3],
+    [4, 5, '4445444', 2, 3], [5, 5, '4454544', 2, 3]
+  ];
   const shapes = new Set();
   plans.forEach((p, i) => {
     shapes.add(`${p.rows}x${p.cols}`);
-    assert.ok(p.lengths.length >= 4 && p.lengths.length <= 5, `L${101 + i} word count`);
-    assert.ok(p.lengths.reduce((a, b) => a + b, 0) < p.rows * p.cols, `L${101 + i} breathing room`);
+    const [rows, cols, lengths, minShifts, maxShifts] = cycle[i % cycle.length];
+    assert.deepEqual(p, { rows, cols, gridSize: 5, lengths: [...lengths].map(Number), minShifts, maxShifts },
+      `L${101 + i} exact endless plan`);
+    assert.equal(p.lengths.length, 7, `L${101 + i} word count`);
     assert.ok(p.lengths.every(len => len <= p.cols), `L${101 + i} words fit`);
     assert.deepEqual(p, plans[i % 6], `L${101 + i} repeats every 6 levels`);
+    if (i < cycle.length) {
+      const built = g.json(`buildLevelBoard(${101 + i}, 0)`);
+      assert.equal(built.targets.length, 7, 'all targets survive the deferred queue');
+      assert.equal(built.plantedTargets.length, rows, 'only one target per row is planted');
+      assert.deepEqual(built.plantedTargets, built.targets.slice(0, rows));
+      assert.ok(built.plantedTargets.reduce((sum, word) => sum + word.length, 0) < rows * cols,
+        'planted words leave breathing room; deferred words do not occupy the board');
+    }
   });
   assert.deepEqual([...shapes].sort(), ['4x5', '5x5']);
+});
+
+test('target-count boundaries build deterministically with the exact planted/deferred split', () => {
+  const boundaries = [[4, 2], [5, 3], [8, 3], [9, 4], [18, 4], [19, 4], [24, 4], [25, 5],
+    [35, 5], [36, 5], [45, 5], [46, 6], [60, 6], [61, 6], [85, 6], [86, 7], [100, 7], [101, 7]];
+  const g = game();
+  for (const [level, count] of boundaries) {
+    const build = () => g.json(`(() => {
+      lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
+      return buildLevelBoard(${level}, 7);
+    })()`);
+    const built = build();
+    assert.deepEqual(build(), built, `L${level}: same nonce produces the same board and queue`);
+    assert.equal(built.targets.length, count, `L${level}: exact stage count`);
+    assert.equal(new Set(built.targets).size, count, `L${level}: unique targets`);
+    assert.deepEqual(built.plantedTargets, built.targets.slice(0, Math.min(count, built.rows)),
+      `L${level}: row-bounded planted prefix leaves ${count - built.rows} deferred targets`);
+    const audit = g.json(`evaluateBoardReadability(${JSON.stringify(built.cells)}, ${JSON.stringify(built.plantedTargets)}, 2)`);
+    assert.equal(audit.initialMatches, 0, `L${level}: quiet initial board`);
+    assert.equal(audit.adjacentDuplicatePairs, 0, `L${level}: no adjacent duplicates`);
+    assert.equal(audit.maxTargetsPerSingleSlide, 1, `L${level}: no multi-target slide`);
+    assert.equal(audit.atAGlanceCount, built.plantedTargets.length, `L${level}: all planted targets are L-1 readable`);
+    assertDistinctSilhouetteRows(assert, built, audit, `L${level}`);
+  }
 });
 
 test('curated easy words are valid, familiar-tier subsets of TARGET_3 / TARGET_4', () => {
@@ -1274,7 +1311,8 @@ test('tutorial and 120 Daily dates remain byte-equivalent to HEAD behavior', () 
   // Both contexts have no browser/audio APIs; current game helper exposes its realm.
   const current = game(), original = game();
   const fresh = vm.createContext({ ...original.sandbox });
-  vm.runInContext(words, fresh); vm.runInContext(originalScript, fresh);
+  const originalWords = execFileSync('git', ['show', 'HEAD:words.js'], { cwd: root, encoding: 'utf8', maxBuffer: 8e6 });
+  vm.runInContext(originalWords, fresh); vm.runInContext(originalScript, fresh);
   const baseline = code => JSON.parse(JSON.stringify(vm.runInContext(code, fresh)));
   assert.deepEqual(current.json('buildLevelBoard(1, 0)'), baseline('buildLevelBoard(1, 0)'));
   const dailyCode = `(() => {
@@ -1286,11 +1324,9 @@ test('tutorial and 120 Daily dates remain byte-equivalent to HEAD behavior', () 
     return out;
   })()`;
   assert.deepEqual(current.json(dailyCode), baseline(dailyCode));
-  // Audio, dictionary, board engine and tutorial state must stay byte-identical
-  // to HEAD. Presentation shells (index.html / CSS) are intentionally free to
-  // evolve with the AAA victory redesign; the behavioural comparisons above
-  // (Level 1 board + 120 Daily puzzles) are what guard those flows.
-  for (const file of ['js/audio.js', 'words.js', 'js/board-engine.js', 'js/state.js']) {
+  // Campaign state, board engine and words.js are explicitly editable. Keep
+  // tutorial/Daily behavior guarded above and genuinely protected files frozen.
+  for (const file of ['js/audio.js', 'css/victory.css', 'js/victory-copy.js', 'js/economy.js']) {
     // Respect Git's checkout line-ending conversion; compare canonical blob hashes.
     const actual = execFileSync('git', ['hash-object', '--path=' + file, file], { cwd: root, encoding: 'utf8' }).trim();
     const expected = execFileSync('git', ['rev-parse', 'HEAD:' + file], { cwd: root, encoding: 'utf8' }).trim();
@@ -1643,14 +1679,14 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     }
   }
 
-  // مراحل چندموجی صریح: ۴ واژه روی تخته‌ی ۳ ردیفه
+  // Explicit multi-wave stages: six words on a three-row board.
   for (const level of [53, 56, 59]) {
     const built = g.json(`(() => {
       lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
       const b = buildLevelBoard(${level}, 0);
       return { rows: b.rows, cols: b.cols, count: b.targets.length };
     })()`);
-    assert.deepEqual(built, { rows: 3, cols: 4, count: 4 }, `L${level} has a deferred target`);
+    assert.deepEqual(built, { rows: 3, cols: 4, count: 6 }, `L${level} has three deferred targets`);
   }
 });
 
@@ -1663,13 +1699,14 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
 function level70FinalWordGame(bonusWord) {
   const g = game();
   g.run('buildObjectiveSlots = () => {}; resizeCanvas = () => {};');
-  // Nonce 2's final target «طناب» has no dictionary substring, so the scan
-  // sees only the final target (and the optional bonus word).
+  // Use the sixth target, with the first five already found, to exercise
+  // the richer stage's actual final-word completion path.
   g.run('loadLevel(70, 2)');
   const targets = g.json('state.targetWords');
   assert.equal(g.run('gridSize'), 4, 'Level 70 is a 4×4 board');
-  assert.equal(targets.length, 4, 'Level 70 has 4 target words');
-  const finalWord = targets[3];
+  assert.equal(targets.length, 6, 'Level 70 has 6 target words');
+  const finalWord = targets[5];
+  assert.equal(finalWord.length, 3, 'the sixth target follows the exact 334433 length plan');
   g.run(`planSolvableRefill = __originals.planSolvableRefill;
     checkLevelCompletion = __originals.checkLevelCompletion;
     scheduleVictoryFinale = () => {};
@@ -1682,15 +1719,15 @@ function level70FinalWordGame(bonusWord) {
     pendingVictory = null;
     state.mode = 'IDLE'; state.inputLocked = false;
     state.coins = 100; state.levelScore = 0;
-    state.foundTargets = new Set(state.targetWords.slice(0, 3));
-    state.claimedWords = new Set(state.targetWords.slice(0, 3).map(word => normalizeWord(word)));
+    state.foundTargets = new Set(state.targetWords.slice(0, 5));
+    state.claimedWords = new Set(state.targetWords.slice(0, 5).map(word => normalizeWord(word)));
     state.scoredSignatures = new Set();
     state.stageBonusWords = [];
     state.revealedClues = {};
-    state.revealedClues[normalizeWord(state.targetWords[3])] = [0, 2];
+    state.revealedClues[normalizeWord(state.targetWords[5])] = [0, 2];
     gridSize = 4;
     const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
-    const finalWord = state.targetWords[3];
+    const finalWord = state.targetWords[5];
     [...finalWord].forEach((ch, k) => { matrix[0][3 - k] = ch; });
     ${bonusWord ? `const bonusWord = ${JSON.stringify(bonusWord)};
     [...bonusWord].forEach((ch, k) => { matrix[2][3 - k] = ch; });` : ''}
@@ -1709,12 +1746,12 @@ test('Level 70 final target beside a 3-letter bonus word wins without crediting 
   const { g, finalWord } = level70FinalWordGame(bonusWord);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
   assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === bonusWord), true, 'bonus word is on the board');
-  assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'a target solve never auto-claims a bonus word');
+  assert.deepEqual(matches, [{ word: finalWord, cells: 3 }], 'a target solve never auto-claims a bonus word');
 
   g.run('resolveBoardScan()');
   settleAllFrames(g);
 
-  assert.equal(g.run('state.foundTargets.size'), 4, 'all four target words are found');
+  assert.equal(g.run('state.foundTargets.size'), 6, 'all six target words are found');
   assert.equal(g.run('state.mode'), 'VICTORY_WAIT', 'stage enters victory wait instead of hanging in POPPING/FALLING');
   assert.equal(g.run('state.mode === "POPPING" || state.mode === "FALLING"'), false);
   assert.equal(g.run('state.cascadeDepth'), 0);
@@ -1729,7 +1766,7 @@ test('Level 70 final target beside a 3-letter bonus word wins without crediting 
   })()`), true, '4×4 letter repeat cap holds after the final refill');
   assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [],
     'refill leaves no pre-formed word for an automatic cascade');
-  assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[3])]'), undefined,
+  assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[5])]'), undefined,
     'clue entry is cleared once the final target word is found');
   assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word is recorded');
   assert.deepEqual(g.json('pendingVictory'), {
@@ -1737,8 +1774,8 @@ test('Level 70 final target beside a 3-letter bonus word wins without crediting 
     reward: 30,
     vipBoost: false,
     isMilestone: true,
-    solved: 4,
-    total: 4,
+    solved: 6,
+    total: 6,
     bonus: 0,
     score: g.run('state.levelScore')
   });
@@ -1747,26 +1784,26 @@ test('Level 70 final target beside a 3-letter bonus word wins without crediting 
   assert.equal(g.run('state.inputLocked'), true, 'input is locked during the victory pause');
 });
 
-test('Level 70 normal 4th-word finish without a bonus word advances cleanly to victory', () => {
+test('Level 70 normal 6th-word finish without a bonus word advances cleanly to victory', () => {
   const { g, finalWord } = level70FinalWordGame(null);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
-  assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'only the final target word is detected');
+  assert.deepEqual(matches, [{ word: finalWord, cells: 3 }], 'only the final target word is detected');
 
   g.run('resolveBoardScan()');
   settleAllFrames(g);
 
-  assert.equal(g.run('state.foundTargets.size'), 4);
+  assert.equal(g.run('state.foundTargets.size'), 6);
   assert.equal(g.run('state.mode'), 'VICTORY_WAIT');
   assert.equal(g.run('state.grid.every(row => row.length === 4 && row.every(tile => !!tile && !!tile.letter))'), true,
     'no null holes remain on the board');
-  assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[3])]'), undefined);
+  assert.equal(g.run('state.revealedClues[normalizeWord(state.targetWords[5])]'), undefined);
   assert.deepEqual(g.json('pendingVictory'), {
     level: 70,
     reward: 30,
     vipBoost: false,
     isMilestone: true,
-    solved: 4,
-    total: 4,
+    solved: 6,
+    total: 6,
     bonus: 0,
     score: g.run('state.levelScore')
   });
@@ -4267,31 +4304,31 @@ test('every target and bonus word is clean Persian, normalized, correctly sized,
   assert.equal(report.bankSize, report.counts.BONUS[3] + report.counts.BONUS[4] + report.counts.BONUS[5]);
 });
 
-test('curated vocabulary meets Amirza-grade target and bonus ranges (quality over bloat)', () => {
+test('expanded vocabulary preserves target variety, bonus supersets and onboarding pool quality', () => {
   const g = game();
-  const counts = g.json(`({
-    target: { 3: window.TARGET_WORDS[3].length, 4: window.TARGET_WORDS[4].length, 5: window.TARGET_WORDS[5].length },
-    bonus: { 3: window.BONUS_WORDS[3].length, 4: window.BONUS_WORDS[4].length, 5: window.BONUS_WORDS[5].length },
-    total: window.WORD_BANK_SIZE,
-    easy3: EASY_TARGET_3.length,
-    easy4: EASY_TARGET_4.length
-  })`);
-  assert.ok(counts.target[3] >= 250 && counts.target[3] <= 340,
-    `3-letter targets must stay in 250–340, got ${counts.target[3]}`);
-  assert.ok(counts.target[4] >= 420 && counts.target[4] <= 550,
-    `4-letter targets must stay in 420–550, got ${counts.target[4]}`);
-  assert.ok(counts.target[5] >= 350 && counts.target[5] <= 480,
-    `5-letter targets must stay in 350–480, got ${counts.target[5]}`);
-  assert.ok(counts.bonus[3] >= 380 && counts.bonus[3] <= 520,
-    `3-letter bonus dictionary must stay in 380–520, got ${counts.bonus[3]}`);
-  assert.ok(counts.bonus[4] >= 500 && counts.bonus[4] <= 700,
-    `4-letter bonus dictionary must stay in 500–700, got ${counts.bonus[4]}`);
-  assert.ok(counts.bonus[5] >= 500 && counts.bonus[5] <= 700,
-    `5-letter bonus dictionary must stay in 500–700, got ${counts.bonus[5]}`);
-  assert.ok(counts.total >= 1600 && counts.total <= 2400,
-    `total accepted dictionary must stay in 1600–2400, got ${counts.total}`);
-  assert.ok(counts.easy3 >= 100 && counts.easy3 <= 140 && counts.easy4 >= 100 && counts.easy4 <= 140,
-    `easy onboarding pools stay in 100–140 (${counts.easy3}/${counts.easy4})`);
+  const report = g.json(`(() => {
+    const target = {}, bonus = {}, exclusive = {}, missing = [];
+    for (const len of [3, 4, 5]) {
+      const targets = TARGET_BY_LEN[len], bonuses = BONUS_BY_LEN[len];
+      const targetSet = new Set(targets), bonusSet = new Set(bonuses);
+      target[len] = targets.length; bonus[len] = bonuses.length;
+      exclusive[len] = bonuses.filter(word => !targetSet.has(word)).length;
+      missing.push(...targets.filter(word => !bonusSet.has(word)));
+    }
+    return { target, bonus, exclusive, missing, total: WORD_BANK_SIZE,
+      easy3: EASY_TARGET_3.length, easy4: EASY_TARGET_4.length };
+  })()`);
+  for (const [len, minimum] of [[3, 250], [4, 420], [5, 350]]) {
+    assert.ok(report.target[len] >= minimum, `${len}-letter targets retain reviewed variety`);
+    assert.ok(report.exclusive[len] > 0, `${len}-letter bank includes bonus-only vocabulary`);
+    assert.equal(report.bonus[len], report.target[len] + report.exclusive[len],
+      `${len}-letter exported bonus pool counts targets once`);
+  }
+  assert.deepEqual(report.missing, [], 'all targets remain accepted bonus words');
+  assert.equal(report.total, Object.values(report.bonus).reduce((sum, count) => sum + count, 0));
+  assert.ok(report.easy3 >= 100 && report.easy3 <= 140 && report.easy4 >= 100 && report.easy4 <= 140,
+    `easy onboarding pools stay in 100–140 (${report.easy3}/${report.easy4})`);
+  // Size accounting is not a claim that the requested huge expansion is complete.
 });
 
 test('pure-noun overhaul: representative verbs, adverbs/fillers and -ها plurals are absent everywhere and blocklisted', () => {
@@ -4371,9 +4408,9 @@ test('progressive difficulty curve: average tier climbs Early (L2-25) < Mid (L46
 test('safety denylist: no offensive, political, violent, adult or sensitive roots exist in any word pool', () => {
   const g = game();
   const banned = [
-    'احمق', 'نادان', 'کور', 'لال', 'زشت', 'لوس', 'پست', 'کثیف', 'خسیس', 'فضول', 'مزخرف', 'مسخره', 'ناسزا',
+    'احمق', 'نادان', 'کور', 'لال', 'زشت', 'لوس', 'پست', 'خسیس', 'فضول', 'مزخرف', 'مسخره', 'ناسزا',
     'بدنام', 'بدبخت', 'ناپاک', 'ناچیز', 'تنبل', 'ترسو', 'مغرور', 'گستاخ', 'بیادب', 'بیشرم', 'بیفکر',
-    'نامرد', 'بدخو', 'ظالم', 'فاسد', 'رسوا', 'بدشکل', 'بدقول', 'چاق', 'چاقی', 'کثیفی',
+    'نامرد', 'بدخو', 'ظالم', 'فاسد', 'رسوا', 'بدشکل', 'بدقول', 'چاقی', 'کثیفی',
     'سیاست', 'سیاسی', 'وزیر', 'وزارت', 'حکومت', 'رهبر', 'رهبری', 'شورا', 'نظام', 'ارتش', 'سرباز', 'افسر',
     'پلیس', 'ژنرال', 'سردار', 'ستوان', 'سرهنگ', 'جاسوس', 'شهید', 'امام',
     'جنگ', 'نبرد', 'بمب', 'تفنگ', 'اسلحه', 'گلوله', 'شمشیر', 'مبارز', 'اسیر', 'حمله', 'دفاع', 'فرار',
@@ -4413,6 +4450,14 @@ test('safety denylist: no offensive, political, violent, adult or sensitive root
   assert.deepEqual(report.bannedHits, [], 'zero banned words in target or bonus pools');
   assert.deepEqual(report.rootHits, [], 'zero unsafe/political/offensive roots in any pool');
   assert.deepEqual(report.newPoolHits, [], 'expansion words are present');
+  for (const word of ['چاق', 'کثیف']) {
+    assert.equal(g.run(`BONUS_BY_LEN[${word.length}].includes(normalizeWord('${word}'))`), true,
+      `${word}: explicitly requested everyday adjective is in the bonus bank`);
+    assert.equal(g.run(`DICT_SET.has(normalizeWord('${word}'))`), true,
+      `${word}: scanner accepts the requested adjective`);
+    assert.equal(g.run(`TARGET_BY_LEN[${word.length}].includes(normalizeWord('${word}'))`), false,
+      `${word}: bonus expansion does not dilute concrete-noun targets`);
+  }
 });
 
 test('anti-archaic regression: literary, poetic, architectural and specialist words never return', () => {

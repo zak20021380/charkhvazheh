@@ -176,7 +176,9 @@ function getLevelPlan(levelNum) {
   const [rows, cols, lengths, minShifts, maxShifts] = lv <= last
     ? LEVEL_CURVE.find(row => lv <= row[0]).slice(1)
     : ENDLESS_CURVE[(lv - last - 1) % ENDLESS_CURVE.length];
-  return { rows, cols, gridSize: Math.max(rows, cols), lengths: Array.from(lengths, Number), minShifts, maxShifts };
+  const targetCount = lv <= 4 ? 2 : lv <= 8 ? 3 : lv <= 24 ? 4 : lv <= 45 ? 5 : lv <= 85 ? 6 : 7;
+  const targetLengths = Array.from({ length: targetCount }, (_, i) => Number(lengths[i % lengths.length]));
+  return { rows, cols, gridSize: Math.max(rows, cols), lengths: targetLengths, minShifts, maxShifts };
 }
 
 // ۴.۱ب — نرمال‌سازی ابعاد تخته با سازگاری کامل با gridSize قدیمی:
