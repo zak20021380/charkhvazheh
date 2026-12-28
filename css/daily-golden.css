@@ -917,7 +917,7 @@
   border: 1px solid rgba(180, 210, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.12s ease;
+  transition: transform 0.12s ease;
 }
 #dailyRecordModal .royal-close svg { width: 15px; height: 15px; display: block; }
 #dailyRecordModal .royal-close:active { transform: scale(0.94); }
@@ -931,11 +931,11 @@
 #dailyRecordModal .dres-crest::before {
   content: '';
   position: absolute;
-  inset: -14px;
+  inset: -17px;
   border-radius: 50%;
   background:
-    radial-gradient(circle, rgba(255, 224, 140, 0.30) 0%, rgba(80, 138, 255, 0.18) 42%, transparent 72%);
-  filter: blur(3px);
+    radial-gradient(circle, rgba(255, 224, 140, 0.38) 0%, rgba(80, 138, 255, 0.19) 40%, rgba(80, 138, 255, 0) 72%);
+  /* Static radial falloff replaces the old blur(3px): zero filter cost. */
   pointer-events: none;
 }
 #dailyRecordModal .dres-crest svg {
@@ -984,41 +984,78 @@
     0 1px 0 rgba(255, 230, 160, 0.05);
 }
 
-/* Chunky 3D sculpted imperial-gold primary CTA with animated shimmer sweep */
-@keyframes dmGoldShimmer {
-  0%, 62% { background-position: 180% 0, 0 0; }
-  100% { background-position: -60% 0, 0 0; }
-}
+/* Chunky 3D emerald-jade primary CTA — the Daily companion to the campaign
+   victory button. Static material depth; the only moving part is a ::after
+   sheen translated with transform (no background-position/filter animation). */
 #dailyRecordModal .dres-share-btn {
   position: relative;
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: 15px;
-  color: #1B1204;
+  isolation: isolate;
+  border-radius: 17px;
+  color: #ffffff;
   background:
-    linear-gradient(110deg, transparent 24%, rgba(255, 255, 255, 0.46) 47%, rgba(255, 255, 255, 0.10) 56%, transparent 72%),
-    linear-gradient(180deg, #FFF3B8 0%, #FFE78F 26%, #F2B029 62%, #B86D06 100%);
-  background-size: 220% 100%, 100% 100%;
-  border: 1px solid rgba(255, 248, 214, 0.85);
-  animation: dmGoldShimmer 4.8s ease-in-out infinite;
+    radial-gradient(84% 110% at 50% 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, #34d375 0%, #16a34a 58%, #0f7a38 100%);
+  border: 1.5px solid #f6de97;
+  animation: none;
   box-shadow:
-    0 4px 0 #7D4705,
-    0 10px 24px rgba(0, 0, 0, 0.46),
-    0 0 20px rgba(242, 176, 41, 0.20),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -2px 4px rgba(140, 70, 0, 0.32);
-  text-shadow: 0 1px 0 rgba(255, 247, 205, 0.55);
+    0 5px 0 #095226,
+    0 10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 2px 1px rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(255, 228, 152, 0.28),
+    0 0 0 1px rgba(8, 44, 24, 0.65);
+  text-shadow:
+    0 2px 2px rgba(4, 48, 24, 0.8),
+    0 0 10px rgba(7, 66, 34, 0.35);
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease;
+}
+#dailyRecordModal .dres-share-btn::after {
+  content: '';
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: 0;
+  width: 38%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.44) 48%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-180%);
+  opacity: 0;
+  animation: dCtaSheen 4.6s cubic-bezier(0.4, 0, 0.2, 1) 1.25s infinite;
+}
+#dailyRecordModal .dres-share-btn > * {
+  position: relative;
+  z-index: 2;
+}
+#dailyRecordModal .dres-share-btn .daily-share-ic {
+  color: #ffffff;
+  filter: drop-shadow(0 1px 1px rgba(3, 44, 22, 0.75));
+}
+#dailyRecordModal .dres-share-btn .daily-share-ic path:last-child { stroke: #0b5a2f; }
+@keyframes dCtaSheen {
+  0%, 56% { transform: translateX(-180%); opacity: 0; }
+  64% { opacity: 0.9; }
+  88%, 100% { transform: translateX(420%); opacity: 0; }
+}
+/* Kept verbatim for the untouched Daily-entry + Royal Shop primary CTAs
+   (#dailyModal .dmn-cta, #shopModal .shop-cta), which still reference it.
+   The Daily result overlay CTA above no longer uses this keyframe. */
+@keyframes dmGoldShimmer {
+  0%, 62% { background-position: 180% 0, 0 0; }
+  100% { background-position: -60% 0, 0 0; }
 }
 #dailyRecordModal .dres-share-btn:active {
-  transform: translateY(3px);
+  transform: translateY(4px);
   box-shadow:
-    0 1px 0 #7D4705,
-    0 4px 12px rgba(0, 0, 0, 0.42),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.72);
+    0 1px 0 #095226,
+    0 4px 10px rgba(0, 0, 0, 0.42),
+    inset 0 2px 1px rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(255, 228, 152, 0.24),
+    0 0 0 1px rgba(8, 44, 24, 0.65);
 }
-#dailyRecordModal .dres-share-btn:focus-visible { outline: 3px solid rgba(255, 240, 190, 0.85); outline-offset: 3px; }
+#dailyRecordModal .dres-share-btn:focus-visible { outline: 3px solid #9ff7e5; outline-offset: 4px; }
 
 /* Calm frosted glass secondary button — zero competing gold border */
 #dailyRecordModal .dres-menu-btn {
@@ -1031,12 +1068,12 @@
   text-shadow: none;
   white-space: normal;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.12s ease;
+  transition: transform 0.12s ease;
 }
 #dailyRecordModal .dres-menu-btn:active { transform: translateY(1px); }
 #dailyRecordModal .dres-menu-btn:focus-visible { outline: 3px solid rgba(180, 210, 255, 0.65); outline-offset: 3px; }
 @media (hover: hover) {
-  #dailyRecordModal .dres-share-btn:hover { filter: brightness(1.06); }
+  #dailyRecordModal .dres-share-btn:hover { filter: none; }
   #dailyRecordModal .dres-menu-btn:hover { background: rgba(255, 255, 255, 0.10); }
   #dailyRecordModal .royal-close:hover { background: rgba(255, 255, 255, 0.12); }
 }
@@ -2435,7 +2472,8 @@
   .vault-handle .vh-hub,
   .vdb-bolt { transition: none !important; }
   .diamond-jewel-pop,
-  #dailyRecordModal .dres-share-btn { animation: none !important; }
+  #dailyRecordModal .dres-share-btn,
+  #dailyRecordModal .dres-share-btn::after { animation: none !important; }
   #dailyRecordModal .royal-close,
   #dailyRecordModal .dres-share-btn,
   #dailyRecordModal .dres-menu-btn { transition: none; }

@@ -1286,8 +1286,11 @@ test('tutorial and 120 Daily dates remain byte-equivalent to HEAD behavior', () 
     return out;
   })()`;
   assert.deepEqual(current.json(dailyCode), baseline(dailyCode));
-  for (const file of ['js/audio.js', 'index.html', ...fs.readdirSync(path.join(root, 'css')).map(f => 'css/' + f)]) {
-    if (!fs.statSync(path.join(root, file)).isFile()) continue;
+  // Audio, dictionary, board engine and tutorial state must stay byte-identical
+  // to HEAD. Presentation shells (index.html / CSS) are intentionally free to
+  // evolve with the AAA victory redesign; the behavioural comparisons above
+  // (Level 1 board + 120 Daily puzzles) are what guard those flows.
+  for (const file of ['js/audio.js', 'words.js', 'js/board-engine.js', 'js/state.js']) {
     // Respect Git's checkout line-ending conversion; compare canonical blob hashes.
     const actual = execFileSync('git', ['hash-object', '--path=' + file, file], { cwd: root, encoding: 'utf8' }).trim();
     const expected = execFileSync('git', ['rev-parse', 'HEAD:' + file], { cwd: root, encoding: 'utf8' }).trim();

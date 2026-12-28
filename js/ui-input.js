@@ -920,38 +920,27 @@ function checkLevelCompletion() {
 }
 
 // Short, conversational praise tied only to facts captured for this stage.
-const VICTORY_COPY = {
-  headlines: ['عجب ذهنِ تیزی!', 'محشر کردی!', 'شاهکار بود!', 'ترکوندی!', 'واقعاً خاصّی!'],
-  ranks: {
-    1: ['🌟 واژه‌شناسِ کاربلد', '🔥 خوش‌فکر و باهوش', '✨ پیروزِ میدان'],
-    2: ['⚡ تیزهوشِ درجه‌یک', '🎯 چشمِ تیزبین', '✨ خاص و حرفه‌ای'],
-    3: ['👑 نابغه‌ی بی‌رقیب', '💎 ذهنِ الماسی', '🦁 سلطانِ واژه‌ها', '🌟 مغزِ متفکر']
-  },
-  onboarding: ['همون اولِ کار نشون دادی چه ذهنِ تیزی داری؛ بزن بریم بعدی!', 'چه شروعِ خوبی! قلقِ کلمه‌ها دستته؛ بریم سراغ بعدی؟'],
-  clean: ['حتی یه راهنما هم نزدی؟ دقتت یه لول دیگه‌ست!', 'بدون کمک و این‌قدر شیک؟ دمت گرم، عالی جمعش کردی!', 'بی‌سروصدا و بدون یه دونه کمک، همه رو پیدا کردی!'],
-  bonus: ['معما رو زدی، کلمه‌های مخفی رو هم شکار کردی! چشمات راداره!', 'عجب دایره لغاتی! کلمه‌های اضافه هم از چشمت دور نموندن.', 'هیچ کلمه‌ای از زیرِ چشمت درنمی‌ره؛ واقعاً تیزبینی!'],
-  milestone: ['یه فتحِ تازه توی مسیرت! هر چی جلوتر می‌ری، بیشتر می‌درخشی.', 'این مرحله هم مالِ تو شد؛ دقت و پشتکارت دیدنیه!'],
-  general: ['خیلی شیک جمعش کردی؛ معلومه قلقِ کلمه‌ها دستته!', 'خوش‌فکر و پیگیر، تا آخرش رفتی؛ دمت گرم!', 'کلمه‌ها رو یکی‌یکی پیدا کردی؛ آماده‌ای بعدی رو هم بترکونی؟']
-};
-const lastVictoryCopy = {};
-function rotateVictoryCopy(key, pool) {
-  let index = Math.floor(Math.random() * pool.length);
-  if (pool[index] === lastVictoryCopy[key]) index = (index + 1) % pool.length;
-  return (lastVictoryCopy[key] = pool[index]);
-}
+// Every line comes verbatim from the handcrafted VictoryCopy pools
+// (js/victory-copy.js) through an anti-repeat shuffle-bag selector.
 function selectVictoryPresentation(summary) {
   const clean = summary.assistanceUsed === 0;
   const tier = clean ? (summary.bonus >= 1 || summary.level % 5 === 0 ? 3 : 2) : 1;
-  const category = summary.level === 1 ? 'onboarding' : summary.bonus >= 1 ? 'bonus'
-    : clean ? 'clean' : summary.level % 5 === 0 || summary.level >= 30 ? 'milestone' : 'general';
+  const copy = VictoryCopy.selectVictoryCopy({
+    level: summary.level,
+    bonusWordsFound: summary.bonus,
+    isChestMilestone: summary.isMilestone,
+    isMajorMilestone: summary.level >= 10 && summary.level % 10 === 0
+  });
+  const hasCoins = summary.reward > 0;
   return {
     tier,
-    headline: rotateVictoryCopy('headline', VICTORY_COPY.headlines),
-    rank: rotateVictoryCopy('rank', VICTORY_COPY.ranks[tier]),
-    praise: rotateVictoryCopy('praise', VICTORY_COPY[category]),
-    highlight: clean ? '⚡ حلِ خالص بدون راهنما' : summary.bonus >= 1
-      ? '💎 شکارچیِ واژه‌های مخفی' : '✨ خوش‌فکر و پیروز',
-    hasCoins: summary.reward > 0
+    category: copy.category,
+    headline: copy.title,
+    praise: copy.sub,
+    rank: copy.chip,
+    // Zero-coin practice sessions show a calm neutral capsule label, never +۰.
+    highlight: hasCoins ? '' : 'تمرین آزاد',
+    hasCoins
   };
 }
 
@@ -968,8 +957,10 @@ function openVictoryModal() {
 
   stopVictoryCounts();
   const presentation = selectVictoryPresentation({ ...summary, assistanceUsed: pendingVictoryAssistance });
-  document.getElementById('victoryModal').dataset.tier = presentation.tier;
-  document.getElementById('victoryEyebrow').textContent = `مرحله ${toPersianNum(summary.level)} • فتح شد`;
+  const modal = document.getElementById('victoryModal');
+  modal.dataset.tier = presentation.tier;
+  modal.dataset.category = presentation.category;
+  document.getElementById('victoryEyebrow').textContent = `مرحله ${toPersianNum(summary.level)}`;
   document.getElementById('victoryTitle').textContent = presentation.headline;
   const coins = document.getElementById('victoryCoins');
   const banner = document.getElementById('victoryRewardPill');
@@ -998,7 +989,6 @@ function openVictoryModal() {
     chestRow.classList.remove('flex');
   }
 
-  const modal = document.getElementById('victoryModal');
   modal.classList.remove('hidden');
   modal.classList.add('flex', 'is-open');
   syncOverlayState();

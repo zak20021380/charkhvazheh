@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="css/royal-shop.css" />
   <!-- Hall of Kings (تالار پادشاهان): same luxury frame, own inline frieze; loaded last -->
   <link rel="stylesheet" href="css/chapters-modal.css" />
+  <!-- AAA victory celebration: loaded last so it solely owns #victoryModal. -->
+  <link rel="stylesheet" href="css/victory.css" />
 </head>
 <body class="girih-bg">
 
@@ -1772,125 +1774,286 @@
     </div><!-- /#game-screen -->
     </div><!-- /.screen-stage -->
 
-    <!-- LEVEL VICTORY MODAL — جشن سلطنتی ایرانی (شمسه و سه ستون طلایی) -->
+    <!-- LEVEL VICTORY MODAL — جشن سلطنتی ایرانی: مدالیون فیروزه‌ای، سه ستاره‌ی برجسته، روبان قرمز-زرین و دکمه‌ی زمردی -->
     <div id="victoryModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
-      <div class="persian-card modal-card victory-card w-full max-w-sm rounded-3xl text-center" role="dialog" aria-modal="true" aria-labelledby="victoryTitle" aria-describedby="victoryPraise">
+      <div class="victory-card modal-card w-full text-center" role="dialog" aria-modal="true" aria-labelledby="victoryTitle" aria-describedby="victoryPraise">
         <div class="victory-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
-        <!-- نشان پیروزی: هاله‌ی خورشیدی چرخان + شمسه‌ی هشت‌پرِ زرین با مینای فیروزه‌ای و سه ستون -->
+        <!-- چهار گوشه‌ی فیروزه‌ای-زرین، هم‌خانواده‌ی پلاک تخته -->
+        <div class="victory-corners" aria-hidden="true">
+          <svg class="victory-symbols" width="0" height="0" focusable="false">
+            <symbol id="vCornerArt" viewBox="0 0 32 32" fill="none">
+              <path d="M4 27C4.5 13 10 6 26.5 4.5" stroke="#f4cf7a" stroke-width="2.1" stroke-linecap="round"/>
+              <path d="M5.5 21C8 12.5 12.5 8 21 5.5" stroke="#fff3c2" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round"/>
+              <path d="M14 3.8C17.4 6.4 19.4 9.6 18.8 14.2 14.2 13.6 11 11.2 8.5 7.6 10.2 5.8 12 4.6 14 3.8Z" fill="#20bfb4" stroke="#ffe6a0" stroke-width=".9" stroke-linejoin="round"/>
+              <path d="M14.3 5.4C16.2 7.5 17.3 9.8 17.4 12.2 14.6 11.7 12.4 10.1 10.7 7.7 11.7 6.6 12.9 5.9 14.3 5.4Z" fill="#8df9e9" opacity=".65"/>
+              <circle cx="6.4" cy="6.4" r="2.4" fill="#1cbcb3" stroke="#ffe6a0" stroke-width=".9"/>
+              <circle cx="5.8" cy="5.8" r=".8" fill="#fffbe0"/>
+              <circle cx="24" cy="4.6" r="1.1" fill="#f7d27e"/>
+              <circle cx="4.6" cy="24" r="1.1" fill="#f7d27e"/>
+            </symbol>
+          </svg>
+          <svg class="v-corner v-corner--tl" viewBox="0 0 32 32" focusable="false"><use href="#vCornerArt"/></svg>
+          <svg class="v-corner v-corner--tr" viewBox="0 0 32 32" focusable="false"><use href="#vCornerArt"/></svg>
+          <svg class="v-corner v-corner--bl" viewBox="0 0 32 32" focusable="false"><use href="#vCornerArt"/></svg>
+          <svg class="v-corner v-corner--br" viewBox="0 0 32 32" focusable="false"><use href="#vCornerArt"/></svg>
+        </div>
+
+        <!-- هاله‌ی خورشیدی گرم + پرتوهای چرخان + مدالیون فیروزه‌ای-زرین + سه ستاره‌ی برجسته (بیرون‌زده از لبه‌ی بالا) -->
         <div class="victory-crest" aria-hidden="true">
           <div class="crest-aura"></div>
-          <svg class="crest-medallion" viewBox="0 0 120 120" fill="none">
+          <svg class="crest-medallion" viewBox="0 0 120 120" fill="none" focusable="false">
             <defs>
-              <linearGradient id="vcGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FFE082"/>
-                <stop offset="55%" stop-color="#F0B94E"/>
-                <stop offset="100%" stop-color="#D4952A"/>
+              <linearGradient id="vcGold" x1="16" y1="12" x2="104" y2="110" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fff3ad"/>
+                <stop offset=".3" stop-color="#ffd65c"/>
+                <stop offset=".62" stop-color="#ec9f1e"/>
+                <stop offset="1" stop-color="#a65b0c"/>
               </linearGradient>
-              <linearGradient id="vcGoldRim" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#FFF3C4"/>
-                <stop offset="100%" stop-color="#B87711"/>
+              <linearGradient id="vcGoldRim" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fffbe6"/>
+                <stop offset=".45" stop-color="#ffd875"/>
+                <stop offset="1" stop-color="#9b5a0c"/>
               </linearGradient>
-              <radialGradient id="vcEnamel" cx="38%" cy="32%" r="80%">
-                <stop offset="0%" stop-color="#1E7F8F"/>
-                <stop offset="55%" stop-color="#135E69"/>
-                <stop offset="100%" stop-color="#0B414C"/>
+              <radialGradient id="vcEnamel" cx="36%" cy="26%" r="86%">
+                <stop offset="0" stop-color="#5af2dc"/>
+                <stop offset=".3" stop-color="#24c5ba"/>
+                <stop offset=".64" stop-color="#0e858e"/>
+                <stop offset="1" stop-color="#063a4a"/>
               </radialGradient>
-              <linearGradient id="vcStarGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FFF6D6"/>
-                <stop offset="50%" stop-color="#F5B942"/>
-                <stop offset="100%" stop-color="#B87711"/>
+              <linearGradient id="vcStarGold" x1="30" y1="14" x2="88" y2="106" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fff9dc"/>
+                <stop offset=".42" stop-color="#ffd760"/>
+                <stop offset=".78" stop-color="#e89a1d"/>
+                <stop offset="1" stop-color="#a9600d"/>
+              </linearGradient>
+              <radialGradient id="vcHalo" cx="50%" cy="46%" r="54%">
+                <stop offset="0" stop-color="#ffe19a" stop-opacity=".55"/>
+                <stop offset=".5" stop-color="#ffb24b" stop-opacity=".2"/>
+                <stop offset="1" stop-color="#ffb24b" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="vcLeaf" x1="10" y1="76" x2="30" y2="106" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fff3bd"/>
+                <stop offset=".55" stop-color="#f5b93a"/>
+                <stop offset="1" stop-color="#a5640d"/>
               </linearGradient>
             </defs>
-            <!-- شاخه‌های laurel زرین در دو سوی پایین -->
+            <circle cx="60" cy="60" r="58" fill="url(#vcHalo)"/>
+            <circle cx="60" cy="60" r="53.5" stroke="url(#vcGoldRim)" stroke-width="1.1" stroke-dasharray=".8 4.3" stroke-linecap="round" opacity=".8"/>
+            <!-- شاخه‌های زرین در دو سوی پایین -->
             <g stroke="url(#vcGoldRim)" stroke-width="2.2" stroke-linecap="round">
-              <path d="M32 110C20 104 13 92 12 78"/>
-              <path d="M88 110C100 104 107 92 108 78"/>
+              <path d="M32 111C19.5 104.5 12 92 11.5 77.5"/>
+              <path d="M88 111C100.5 104.5 108 92 108.5 77.5"/>
             </g>
-            <g fill="url(#vcGold)" stroke="#FFF3C4" stroke-width="0.6">
-              <ellipse cx="23" cy="103" rx="5.2" ry="2.6" transform="rotate(-32 23 103)"/>
-              <ellipse cx="16.5" cy="95" rx="5.2" ry="2.6" transform="rotate(-52 16.5 95)"/>
-              <ellipse cx="13" cy="86" rx="5.2" ry="2.6" transform="rotate(-72 13 86)"/>
-              <ellipse cx="12" cy="77" rx="5.2" ry="2.6" transform="rotate(-88 12 77)"/>
-              <ellipse cx="97" cy="103" rx="5.2" ry="2.6" transform="rotate(32 97 103)"/>
-              <ellipse cx="103.5" cy="95" rx="5.2" ry="2.6" transform="rotate(52 103.5 95)"/>
-              <ellipse cx="107" cy="86" rx="5.2" ry="2.6" transform="rotate(72 107 86)"/>
-              <ellipse cx="108" cy="77" rx="5.2" ry="2.6" transform="rotate(88 108 77)"/>
+            <g fill="url(#vcLeaf)" stroke="#fff4c4" stroke-width=".6">
+              <ellipse cx="23" cy="103.4" rx="5.3" ry="2.7" transform="rotate(-32 23 103.4)"/>
+              <ellipse cx="16.4" cy="95.2" rx="5.3" ry="2.7" transform="rotate(-52 16.4 95.2)"/>
+              <ellipse cx="12.8" cy="86" rx="5.3" ry="2.7" transform="rotate(-72 12.8 86)"/>
+              <ellipse cx="11.6" cy="77" rx="5.3" ry="2.7" transform="rotate(-88 11.6 77)"/>
+              <ellipse cx="97" cy="103.4" rx="5.3" ry="2.7" transform="rotate(32 97 103.4)"/>
+              <ellipse cx="103.6" cy="95.2" rx="5.3" ry="2.7" transform="rotate(52 103.6 95.2)"/>
+              <ellipse cx="107.2" cy="86" rx="5.3" ry="2.7" transform="rotate(72 107.2 86)"/>
+              <ellipse cx="108.4" cy="77" rx="5.3" ry="2.7" transform="rotate(88 108.4 77)"/>
             </g>
-            <!-- شمسه‌ی هشت‌پر: ستون‌های زرین صیقلی -->
-            <polygon points="60,16 71.9,31.4 91.1,28.9 88.6,48.1 104,60 88.6,71.9 91.1,91.1 71.9,88.6 60,104 48.1,88.6 28.9,91.1 31.4,71.9 16,60 31.4,48.1 28.9,28.9 48.1,31.4"
-              fill="url(#vcGold)" stroke="#FFF3C4" stroke-width="1.6" stroke-linejoin="round"/>
+            <!-- شمسه‌ی هشت‌پر زرین -->
+            <polygon points="60,14.5 72.3,30.6 92.4,27.9 89.7,48 105.5,60 89.7,72 92.4,92.1 72.3,89.4 60,105.5 47.7,89.4 27.6,92.1 30.3,72 14.5,60 30.3,48 27.6,27.9 47.7,30.6"
+              fill="#6a3906" opacity=".65" transform="translate(0 1.6)"/>
+            <polygon points="60,14.5 72.3,30.6 92.4,27.9 89.7,48 105.5,60 89.7,72 92.4,92.1 72.3,89.4 60,105.5 47.7,89.4 27.6,92.1 30.3,72 14.5,60 30.3,48 27.6,27.9 47.7,30.6"
+              fill="url(#vcGold)" stroke="#8e5310" stroke-width="2.2" stroke-linejoin="round"/>
+            <polygon points="60,17 71.2,31.8 89.8,29.3 87.3,47.8 102,60 87.3,72.2 89.8,90.7 71.2,88.2 60,102.7 48.8,88.2 30.2,90.7 32.7,72.2 18,60 32.7,47.8 30.2,29.3 48.8,31.8"
+              fill="none" stroke="#fff3bd" stroke-width="1.05" stroke-linejoin="round" opacity=".8"/>
             <!-- حکاکی شعاعی روی بازوهای شمسه -->
-            <g stroke="#8A5A1E" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round">
-              <path d="M60 32V18"/><path d="M79.8 40.2L89.7 30.3"/><path d="M88 60H102"/>
-              <path d="M79.8 79.8L89.7 89.7"/><path d="M60 88V102"/><path d="M40.2 79.8L30.3 89.7"/>
-              <path d="M32 60H18"/><path d="M40.2 40.2L30.3 30.3"/>
+            <g stroke="#7c450b" stroke-opacity=".46" stroke-width="1.25" stroke-linecap="round">
+              <path d="M60 33V18"/><path d="M80.2 40.5L90.5 30.2"/><path d="M88.8 60H102.5"/>
+              <path d="M80.2 79.5L90.5 89.8"/><path d="M60 87V102"/><path d="M39.8 79.5L29.5 89.8"/>
+              <path d="M31.2 60H17.5"/><path d="M39.8 40.5L29.5 30.2"/>
             </g>
             <!-- مینای فیروزه‌ای جواهرنشان -->
-            <circle cx="60" cy="60" r="27" fill="url(#vcEnamel)" stroke="url(#vcGoldRim)" stroke-width="2.5"/>
-            <circle cx="60" cy="60" r="24" stroke="#FFE082" stroke-opacity="0.35" stroke-width="0.8"/>
+            <circle cx="60" cy="60" r="29" fill="url(#vcEnamel)" stroke="#6d3c08" stroke-width="3.4"/>
+            <circle cx="60" cy="60" r="28.2" fill="none" stroke="url(#vcGoldRim)" stroke-width="2.2"/>
+            <circle cx="60" cy="60" r="25.2" fill="none" stroke="#ffe7a2" stroke-width="1.4" stroke-dasharray=".6 4.2" stroke-linecap="round" opacity=".82"/>
+            <circle cx="60" cy="60" r="22.2" fill="none" stroke="#052f3d" stroke-width="1" opacity=".55"/>
             <!-- گل‌برگ‌های زرین پیرامون مرکز -->
-            <g fill="url(#vcGold)" fill-opacity="0.92" stroke="#FFF3C4" stroke-width="0.6">
-              <ellipse cx="60" cy="42" rx="4" ry="7.5"/>
-              <ellipse cx="72.7" cy="47.3" rx="4" ry="7.5" transform="rotate(45 72.7 47.3)"/>
-              <ellipse cx="78" cy="60" rx="4" ry="7.5" transform="rotate(90 78 60)"/>
-              <ellipse cx="72.7" cy="72.7" rx="4" ry="7.5" transform="rotate(135 72.7 72.7)"/>
-              <ellipse cx="60" cy="78" rx="4" ry="7.5"/>
-              <ellipse cx="47.3" cy="72.7" rx="4" ry="7.5" transform="rotate(225 47.3 72.7)"/>
-              <ellipse cx="42" cy="60" rx="4" ry="7.5" transform="rotate(270 42 60)"/>
-              <ellipse cx="47.3" cy="47.3" rx="4" ry="7.5" transform="rotate(315 47.3 47.3)"/>
+            <g fill="url(#vcGold)" stroke="#fff4c4" stroke-width=".55">
+              <ellipse cx="60" cy="42" rx="4.1" ry="7.7"/>
+              <ellipse cx="72.7" cy="47.3" rx="4.1" ry="7.7" transform="rotate(45 72.7 47.3)"/>
+              <ellipse cx="78" cy="60" rx="4.1" ry="7.7" transform="rotate(90 78 60)"/>
+              <ellipse cx="72.7" cy="72.7" rx="4.1" ry="7.7" transform="rotate(135 72.7 72.7)"/>
+              <ellipse cx="60" cy="78" rx="4.1" ry="7.7"/>
+              <ellipse cx="47.3" cy="72.7" rx="4.1" ry="7.7" transform="rotate(225 47.3 72.7)"/>
+              <ellipse cx="42" cy="60" rx="4.1" ry="7.7" transform="rotate(270 42 60)"/>
+              <ellipse cx="47.3" cy="47.3" rx="4.1" ry="7.7" transform="rotate(315 47.3 47.3)"/>
             </g>
-            <circle cx="60" cy="60" r="10.5" fill="url(#vcGold)" stroke="#FFF3C4" stroke-width="1"/>
-            <circle cx="60" cy="60" r="4.8" fill="url(#vcEnamel)" stroke="#FFE082" stroke-width="0.8"/>
-            <circle cx="58.4" cy="58" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/>
+            <circle cx="60" cy="60" r="11.8" fill="#6d3c08" opacity=".7"/>
+            <circle cx="60" cy="60" r="11.2" fill="url(#vcGold)" stroke="#fff3bd" stroke-width="1.15"/>
+            <!-- نگین زمردی فیروزه‌ای -->
             <g class="victory-jewel">
-              <path d="M60 43 73 54 60 77 47 54Z" fill="var(--victory-gem)" stroke="#FFF3C4" stroke-width="1.2"/>
-              <path d="M60 43 60 77 47 54Z" fill="#FFFFFF" opacity=".25"/>
-              <path d="M47 54H73L60 60Z" fill="#FFFFFF" opacity=".55"/>
+              <path d="M60 42.5 74 53.5 60 78.5 46 53.5Z" fill="#7a3f08" opacity=".55" transform="translate(0 1.3)"/>
+              <path d="M60 42.5 74 53.5 60 78.5 46 53.5Z" fill="var(--victory-gem)" stroke="#fff6cf" stroke-width="1.35" stroke-linejoin="round"/>
+              <path d="M60 42.5 60 78.5 46 53.5Z" fill="#032a34" opacity=".22"/>
+              <path d="M60 42.5 74 53.5 60 60Z" fill="#ffffff" opacity=".46"/>
+              <path d="M46 53.5H74L60 60Z" fill="#ffffff" opacity=".62"/>
+              <path d="M60 42.5V60" stroke="#fffbe8" stroke-width=".8" opacity=".6"/>
+              <path d="M52.8 51.8 57.5 47.9" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
             </g>
-            <path class="victory-crown" d="M45 30 42 17 53 23 60 12 67 23 78 17 75 30Z" fill="url(#vcGold)" stroke="#FFF3C4" stroke-width="1.2"/>
+            <circle cx="55.6" cy="55.2" r="1.15" fill="#ffffff" opacity=".9"/>
+            <path class="victory-crown" d="M45 31 41.5 16.8 53 23 60 11.5 67 23 78.5 16.8 75 31Z" fill="url(#vcGold)" stroke="#fff4c4" stroke-width="1.3" stroke-linejoin="round"/>
+            <circle cx="60" cy="14.6" r="1.8" fill="var(--victory-gem)" stroke="#fff4c4" stroke-width=".7"/>
             <!-- بازتاب نور روی مینا -->
-            <ellipse cx="50" cy="48" rx="12" ry="7" transform="rotate(-30 50 48)" fill="#FFFFFF" fill-opacity="0.14"/>
+            <ellipse cx="49.2" cy="49" rx="12" ry="6.6" transform="rotate(-32 49.2 49)" fill="#ffffff" fill-opacity=".17"/>
           </svg>
-          <!-- سه ستون زرین برجسته با درخشش آینه‌ای (پیاپی ظاهر می‌شوند) -->
+          <!-- سه ستاره‌ی بزرگ، براق و سه‌بعدی در قوس جشن (ستاره‌ی وسط بزرگ‌تر و بالاتر) -->
           <div class="crest-stars">
-            <svg class="crest-star" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.6l2.85 5.9 6.45.9-4.7 4.5 1.14 6.45L12 17.2l-5.74 3.15 1.14-6.45-4.7-4.5 6.45-.9z" fill="url(#vcStarGold)" stroke="#8A5A1E" stroke-width="0.8" stroke-linejoin="round"/>
-              <path d="M12 4.4l2.2 4.6 1.6.2-3.8 1.2z" fill="#FFFDF2" fill-opacity="0.55"/>
-              <path class="star-glint" d="M9.4 6.2l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#FFFFFF"/>
+            <svg class="crest-star crest-star--left" viewBox="0 0 64 64" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="vStarGoldL" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff9ce"/><stop offset=".28" stop-color="#ffe16b"/><stop offset=".62" stop-color="#f5b52c"/><stop offset="1" stop-color="#b96b0d"/>
+                </linearGradient>
+                <linearGradient id="vStarRimL" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffd263"/><stop offset="1" stop-color="#9a5a0c"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="#3d1d04" opacity=".7" transform="translate(0 2.4)"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldL)" stroke="#6d3a08" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="none" stroke="url(#vStarRimL)" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M32 9 38.7 22.7 54.7 24.5 42.7 35.8 46.1 51.2 32 43.4Z" fill="#fff9d4" opacity=".24"/>
+              <path d="M32 9 25.3 22.7 9.5 24.5 21.4 35.8 18 51.2 32 43.4Z" fill="#8f4c08" opacity=".18"/>
+              <ellipse cx="24.2" cy="18.8" rx="8" ry="3.2" transform="rotate(-38 24.2 18.8)" fill="#fffdf0" opacity=".82"/>
+              <ellipse cx="19.8" cy="27.2" rx="1.9" ry="1" transform="rotate(-54 19.8 27.2)" fill="#fff" opacity=".7"/>
+              <path class="star-glint" d="M51 7l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fffbe6"/>
             </svg>
-            <svg class="crest-star crest-star-mid" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.6l2.85 5.9 6.45.9-4.7 4.5 1.14 6.45L12 17.2l-5.74 3.15 1.14-6.45-4.7-4.5 6.45-.9z" fill="url(#vcStarGold)" stroke="#8A5A1E" stroke-width="0.8" stroke-linejoin="round"/>
-              <path d="M12 4.4l2.2 4.6 1.6.2-3.8 1.2z" fill="#FFFDF2" fill-opacity="0.55"/>
-              <path class="star-glint" d="M9.4 6.2l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#FFFFFF"/>
+            <svg class="crest-star crest-star-mid" viewBox="0 0 64 64" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="vStarGoldM" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fffbe0"/><stop offset=".28" stop-color="#ffe77c"/><stop offset=".62" stop-color="#ffc133"/><stop offset="1" stop-color="#c0720e"/>
+                </linearGradient>
+                <linearGradient id="vStarRimM" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fffdf0"/><stop offset=".5" stop-color="#ffdd7c"/><stop offset="1" stop-color="#a4600e"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="#3d1d04" opacity=".75" transform="translate(0 2.6)"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldM)" stroke="#6d3a08" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="none" stroke="url(#vStarRimM)" stroke-width="1.25" stroke-linejoin="round"/>
+              <path d="M32 9 38.7 22.7 54.7 24.5 42.7 35.8 46.1 51.2 32 43.4Z" fill="#fffbe0" opacity=".26"/>
+              <path d="M32 9 25.3 22.7 9.5 24.5 21.4 35.8 18 51.2 32 43.4Z" fill="#8f4c08" opacity=".16"/>
+              <ellipse cx="24.2" cy="18.8" rx="8.4" ry="3.4" transform="rotate(-38 24.2 18.8)" fill="#fffdf0" opacity=".88"/>
+              <ellipse cx="19.8" cy="27.2" rx="2" ry="1.05" transform="rotate(-54 19.8 27.2)" fill="#fff" opacity=".74"/>
+              <path class="star-glint" d="M51 7l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fffbe6"/>
             </svg>
-            <svg class="crest-star" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.6l2.85 5.9 6.45.9-4.7 4.5 1.14 6.45L12 17.2l-5.74 3.15 1.14-6.45-4.7-4.5 6.45-.9z" fill="url(#vcStarGold)" stroke="#8A5A1E" stroke-width="0.8" stroke-linejoin="round"/>
-              <path d="M12 4.4l2.2 4.6 1.6.2-3.8 1.2z" fill="#FFFDF2" fill-opacity="0.55"/>
-              <path class="star-glint" d="M9.4 6.2l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#FFFFFF"/>
+            <svg class="crest-star crest-star--right" viewBox="0 0 64 64" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="vStarGoldR" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff9ce"/><stop offset=".28" stop-color="#ffe16b"/><stop offset=".62" stop-color="#f5b52c"/><stop offset="1" stop-color="#b96b0d"/>
+                </linearGradient>
+                <linearGradient id="vStarRimR" x1="14" y1="6" x2="50" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffd263"/><stop offset="1" stop-color="#9a5a0c"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="#3d1d04" opacity=".7" transform="translate(0 2.4)"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="url(#vStarGoldR)" stroke="#6d3a08" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M32 4 39.76 22.32 59.58 24.04 44.55 37.08 49.05 56.46 32 46.2 14.95 56.46 19.45 37.08 4.42 24.04 24.24 22.32Z" fill="none" stroke="url(#vStarRimR)" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M32 9 38.7 22.7 54.7 24.5 42.7 35.8 46.1 51.2 32 43.4Z" fill="#fff9d4" opacity=".24"/>
+              <path d="M32 9 25.3 22.7 9.5 24.5 21.4 35.8 18 51.2 32 43.4Z" fill="#8f4c08" opacity=".18"/>
+              <ellipse cx="24.2" cy="18.8" rx="8" ry="3.2" transform="rotate(-38 24.2 18.8)" fill="#fffdf0" opacity=".82"/>
+              <ellipse cx="19.8" cy="27.2" rx="1.9" ry="1" transform="rotate(-54 19.8 27.2)" fill="#fff" opacity=".7"/>
+              <path class="star-glint" d="M51 7l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#fffbe6"/>
             </svg>
           </div>
         </div>
 
-        <!-- نشان رتبه‌ی بازیکن (بر اساس عملکرد مرحله) -->
-        <div id="victoryRankBadge" class="victory-rank">✨ پیروزِ میدان</div>
-        <div id="victoryEyebrow" class="victory-eyebrow">مرحله ۱ • فتح شد</div>
-        <h2 id="victoryTitle" class="text-2xl font-black text-amber-300 mb-1">محشر کردی!</h2>
+        <!-- روبان سه‌بعدی قرمز-برنزی با حاشیه‌ی زرین؛ برچسب «مرحله N» یا «چالش روزانه» -->
+        <div class="victory-ribbon">
+          <svg class="victory-ribbon-art" viewBox="0 0 300 72" fill="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="vRibbonTail" x1="10" y1="24" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#7e2220"/><stop offset=".55" stop-color="#541519"/><stop offset="1" stop-color="#2c0a0e"/>
+              </linearGradient>
+              <linearGradient id="vRibbonBand" x1="150" y1="6" x2="150" y2="60" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#d05c38"/><stop offset=".22" stop-color="#ab3a28"/><stop offset=".6" stop-color="#7c201e"/><stop offset="1" stop-color="#431012"/>
+              </linearGradient>
+              <linearGradient id="vRibbonTrim" x1="32" y1="0" x2="268" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#7c4a16"/><stop offset=".14" stop-color="#ffe9a8"/><stop offset=".34" stop-color="#eeb64d"/><stop offset=".5" stop-color="#fff8d8"/><stop offset=".66" stop-color="#eeb64d"/><stop offset=".86" stop-color="#ffe9a8"/><stop offset="1" stop-color="#7c4a16"/>
+              </linearGradient>
+              <radialGradient id="vRibbonGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 26) rotate(90) scale(28 132)">
+                <stop offset="0" stop-color="#ffc17c" stop-opacity=".58"/><stop offset="1" stop-color="#ffc17c" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- دنباله‌های روبان -->
+            <path d="M46 21 8 26l15 17-14 22 48-6z" fill="url(#vRibbonTail)" stroke="url(#vRibbonTrim)" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M254 21 292 26l-15 17 14 22-48-6z" fill="url(#vRibbonTail)" stroke="url(#vRibbonTrim)" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M46 21 55 24l-2 35-6 1z" fill="#1d0608" opacity=".5"/>
+            <path d="M254 21 245 24l2 35 6 1z" fill="#1d0608" opacity=".5"/>
+            <!-- سایه‌ی زیر نوار -->
+            <path d="M40 16c56-8 164-8 220 0l8 6-5 38c-56-8-170-8-226 0l-5-38z" fill="#160406" opacity=".48" transform="translate(0 2.5)"/>
+            <!-- بدنه‌ی اصلی روبان -->
+            <path d="M40 14c56-8 164-8 220 0l8 6-5 38c-56-8-170-8-226 0l-5-38z" fill="url(#vRibbonBand)" stroke="url(#vRibbonTrim)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M40 14c56-8 164-8 220 0l8 6-5 38c-56-8-170-8-226 0l-5-38z" fill="url(#vRibbonGlow)"/>
+            <!-- درخشش لبه‌ی بالا -->
+            <path d="M48 17c52-7 152-7 204 0" stroke="#fff5d0" stroke-opacity=".72" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M46 24c54-6 154-6 208 0" stroke="#ffd88b" stroke-opacity=".35" stroke-width="1" stroke-linecap="round"/>
+            <!-- شیار پایین و حاشیه‌ی زرین -->
+            <path d="M44 53c56-8 156-8 212 0" stroke="#2a070a" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+            <path d="M46 55c54-7 152-7 208 0" stroke="#ffd98c" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/>
+            <circle cx="54" cy="36" r="2.2" fill="#ffe6a0" stroke="#8b4b16" stroke-width=".8"/>
+            <circle cx="246" cy="36" r="2.2" fill="#ffe6a0" stroke="#8b4b16" stroke-width=".8"/>
+          </svg>
+          <span id="victoryEyebrow" class="victory-eyebrow victory-ribbon-label">مرحله ۱</span>
+        </div>
+
+        <!-- قرص رتبه‌ی فلزی و جمع‌وجور؛ متن از استخر دست‌نویس VictoryCopy می‌آید -->
+        <div id="victoryRankBadge" class="victory-rank">👑 استادِ جدول</div>
+        <h2 id="victoryTitle" class="victory-title">ایول، دمت گرم!</h2>
         <p id="victoryPraise" class="victory-praise"></p>
 
-        <!-- بنر قهرمانانه‌ی پاداش سکه -->
-        <div id="victoryRewardPill" class="victory-coin-banner">
-          <svg class="victory-coin-ic" aria-hidden="true"><use href="#icoCoin"/></svg>
-          <span id="victoryCoins">+۳۵ سکه</span>
-          <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک زرّین ضرب شده باشد -->
-          <i id="victoryVipBadge" class="victory-vip-badge" dir="ltr" hidden>VIP ×۱.۵</i>
-        </div>
-        <div id="milestoneChestRow" class="hidden items-center justify-between text-xs victory-chest-row">
-          <span>صندوقچه ۵ مرحله‌ای:</span>
-          <span>+۱۰۰ سکه</span>
+        <!-- سینی گنج: کپسول شیشه‌ی عنبری سکه + نشان صندوقچه‌ی ۵ مرحله‌ای -->
+        <div class="victory-reward-tray">
+          <div id="victoryRewardPill" class="victory-coin-banner">
+            <span class="victory-coin-gleam" aria-hidden="true"></span>
+            <svg class="victory-coin-ic" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">
+              <defs>
+                <radialGradient id="vCoinFace" cx="34%" cy="24%" r="86%">
+                  <stop offset="0" stop-color="#fffce8"/><stop offset=".24" stop-color="#ffe88d"/><stop offset=".58" stop-color="#f9bd3a"/><stop offset=".86" stop-color="#dc8a12"/><stop offset="1" stop-color="#a96008"/>
+                </radialGradient>
+                <linearGradient id="vCoinRim" x1="10" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff8d0"/><stop offset=".45" stop-color="#ffdc77"/><stop offset="1" stop-color="#a3600a"/>
+                </linearGradient>
+                <linearGradient id="vCoinSun" x1="16" y1="12" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#fff8cf"/><stop offset=".52" stop-color="#ffd860"/><stop offset="1" stop-color="#df8e13"/>
+                </linearGradient>
+                <linearGradient id="vCoinEdge" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#9c5707"/><stop offset="1" stop-color="#5c2d03"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="24" cy="27" rx="20" ry="19.2" fill="#5f3004"/>
+              <ellipse cx="24" cy="25.2" rx="20" ry="19.6" fill="url(#vCoinEdge)"/>
+              <circle cx="24" cy="22.6" r="19.3" fill="url(#vCoinFace)" stroke="#fff3bd" stroke-width="1.6"/>
+              <circle cx="24" cy="22.6" r="16.5" fill="none" stroke="#99560a" stroke-width="1.35" opacity=".68"/>
+              <circle cx="24" cy="22.6" r="15.2" fill="none" stroke="#fff3bd" stroke-width=".8" opacity=".82"/>
+              <g fill="#9b580a" opacity=".5" transform="translate(0 .9)">
+                <polygon points="24,12 25.72,18.34 31.42,15.08 28.16,20.78 34.5,22.5 28.16,24.22 31.42,29.92 25.72,26.66 24,33 22.28,26.66 16.58,29.92 19.84,24.22 13.5,22.5 19.84,20.78 16.58,15.08 22.28,18.34"/>
+              </g>
+              <g fill="url(#vCoinSun)" stroke="#fff4c4" stroke-width=".65" stroke-linejoin="round">
+                <polygon points="24,12 25.72,18.34 31.42,15.08 28.16,20.78 34.5,22.5 28.16,24.22 31.42,29.92 25.72,26.66 24,33 22.28,26.66 16.58,29.92 19.84,24.22 13.5,22.5 19.84,20.78 16.58,15.08 22.28,18.34"/>
+              </g>
+              <circle cx="24" cy="22.6" r="4.7" fill="#f8c64b" stroke="#fff6ce" stroke-width=".9"/>
+              <path d="M24 19.4l1.25 2.2 2.2 1.25-2.2 1.25L24 26.3l-1.25-2.2-2.2-1.25 2.2-1.25z" fill="#fffbe0" opacity=".96"/>
+              <path d="M9.4 19.4A15.3 15.3 0 0 1 21.2 8.2" stroke="#fffdf0" stroke-width="1.7" stroke-linecap="round" opacity=".78"/>
+              <ellipse cx="15.8" cy="14.2" rx="3.5" ry="1.6" transform="rotate(-38 15.8 14.2)" fill="#fff" opacity=".5"/>
+              <circle cx="36.4" cy="11.4" r="1.1" fill="#fff6d0" opacity=".9"/>
+              <circle cx="40.2" cy="15.2" r=".7" fill="#fff6d0" opacity=".8"/>
+            </svg>
+            <span id="victoryCoins">+۳۵ سکه</span>
+            <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک زرّین ضرب شده باشد -->
+            <i id="victoryVipBadge" class="victory-vip-badge" dir="ltr" hidden>VIP ×۱.۵</i>
+          </div>
+          <div id="milestoneChestRow" class="hidden victory-chest-row">
+            <span class="victory-chest-emblem" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><use href="#icoChest"/></svg></span>
+            <span class="victory-chest-label">صندوقچه ۵ مرحله‌ای</span>
+            <span class="victory-chest-value">+۱۰۰ سکه</span>
+          </div>
         </div>
 
-        <!-- ردیف قرص‌های خلاصه‌ی مرحله (فیروزه‌ی سلطنتی و طلای آفتابی) -->
+        <!-- نوار یکپارچه‌ی آمار: یک لاجوردِ حکاکی‌شده با جداکننده‌های موی‌باریک زرین -->
         <div class="stage-summary" role="group" aria-label="خلاصه مرحله">
           <div class="sum-pill">
             <span class="sum-label">واژه‌های معما</span>
@@ -1906,8 +2069,12 @@
           </div>
         </div>
 
-        <button id="nextLevelBtn" class="gold-btn w-full py-3 rounded-2xl font-black text-base">
-          مرحله بعدی
+        <!-- دکمه‌ی اصلی زمردی سه‌بعدی -->
+        <button id="nextLevelBtn" class="victory-cta" type="button">
+          <span class="victory-cta-label">مرحله بعدی</span>
+          <svg class="victory-cta-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M14.5 5 7.5 12l7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </button>
       </div>
     </div>
@@ -2577,8 +2744,8 @@
         </button>
         <div class="dres-crest" id="dailyResultCrest" aria-hidden="true"></div>
         <span class="dres-eyebrow" id="dailyResultEyebrow">چالش شبانه • #۱</span>
-        <h3 id="dailyRecordTitle" class="dres-title">ترکوندی! الماس مالِ توئه</h3>
-        <p id="dailyRecordSub" class="dres-sub"></p>
+        <h3 id="dailyRecordTitle" class="dres-title">گاوصندوقِ امروز باز شد!</h3>
+        <p id="dailyRecordSub" class="dres-sub">چالش امروز رو با موفقیت رد کردی!</p>
 
         <div id="dailyResultWord" class="dres-word" dir="rtl" role="list" aria-label="واژه‌های یافته و مهرهای قفل‌شده"></div>
 
@@ -2696,6 +2863,7 @@
   <script src="js/board-engine.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/economy.js"></script>
+  <script src="js/victory-copy.js"></script>
   <script src="js/ui-input.js"></script>
   <script src="js/tutorial.js"></script>
   <!-- چیستان‌های چالش شبانه (فایل ویرایش نویسنده؛ باید پیش از ماژول شبانه بارگذاری شود) -->

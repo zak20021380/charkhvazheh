@@ -2110,17 +2110,21 @@ function goldenOpenResultModal() {
   const eyebrow = document.getElementById('dailyResultEyebrow');
   if (eyebrow) eyebrow.textContent = `چالش شبانه • #${toPersianNum(challengeNo)}`;
 
-  const copy = {
-    diamond: ['ترکوندی! الماس مالِ توئه', `فقط تو ${toPersianNum(moves)} حرکت جمعش کردی! عمراً کسی تو گروه به گردِ پات برسه.`, 'بفرست تو گروه که بسوزن!'],
-    gold: ['دمت گرم! طلا رو شکار کردی', `تو ${toPersianNum(moves)} حرکت کلِ جدول رو قورت دادی؛ فرداشب بریم واسه الماس!`, 'ارسال رکورد و کل‌کل'],
-    silver: ['گاوصندوق رو باز کردی!', `تو ${toPersianNum(moves)} حرکت کارو تموم کردی. آفرین!`, 'بفرست ببین رفیقت می‌زنه؟']
-  }[medalKey];
+  // Medal still drives the crest, card tint and share label; the title/sub are
+  // the handcrafted Daily victory lines from js/victory-copy.js.
+  const dailyCopy = (typeof VictoryCopy !== 'undefined' && VictoryCopy.SPECIAL_COPY && VictoryCopy.SPECIAL_COPY.daily)
+    || { title: 'گاوصندوقِ امروز باز شد!', sub: 'چالش امروز رو با موفقیت رد کردی!' };
+  const shareCopy = {
+    diamond: 'بفرست تو گروه که بسوزن!',
+    gold: 'ارسال رکورد و کل‌کل',
+    silver: 'بفرست ببین رفیقت می‌زنه؟'
+  }[medalKey] || 'بفرست تو گروه که بسوزن!';
   const titleEl = document.getElementById('dailyRecordTitle');
   const subEl = document.getElementById('dailyRecordSub');
   const shareLabel = document.getElementById('dailyResultShareLabel');
-  if (titleEl) titleEl.textContent = copy[0];
-  if (subEl) subEl.textContent = copy[1];
-  if (shareLabel) shareLabel.textContent = copy[2];
+  if (titleEl) titleEl.textContent = dailyCopy.title;
+  if (subEl) subEl.textContent = dailyCopy.sub;
+  if (shareLabel) shareLabel.textContent = shareCopy;
 
   const wordEl = document.getElementById('dailyResultWord');
   if (wordEl) wordEl.innerHTML = goldenResultWordsHtml(rec);

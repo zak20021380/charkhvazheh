@@ -910,7 +910,7 @@ test('VIP multiplies the campaign stage reward by 1.5 (rounded) and flags the vi
   assert.equal(practice.run('state.coins'), 150);
 });
 
-test('victory presentation tiers, copy rotation, and zero-coin highlights stay presentation-only', () => {
+test('victory presentation tiers, non-repeating handcrafted copy, and neutral zero-coin practice label stay presentation-only', () => {
   const g = game();
   for (const [level, bonus, assistanceUsed, tier] of [[4, 0, 1, 1], [4, 0, 0, 2], [4, 1, 0, 3], [5, 0, 0, 3], [5, 2, 1, 1]]) {
     const fixture = JSON.stringify({ level, bonus, assistanceUsed, reward: 0 });
@@ -927,8 +927,11 @@ test('victory presentation tiers, copy rotation, and zero-coin highlights stay p
   assert.equal(g.run('selectVictoryPresentation({level: 4, bonus: 0, assistanceUsed: 0, reward: 16}).hasCoins'), true);
   g.run(`pendingVictoryAssistance = 0;
     pendingVictory = {level: 4, reward: 0, bonus: 0, score: 250, solved: 2, total: 2}; openVictoryModal();`);
-  assert.equal(g.elements.get('victoryCoins').textContent, '⚡ حلِ خالص بدون راهنما');
+  assert.equal(g.elements.get('victoryCoins').textContent, 'تمرین آزاد');
   assert.equal(g.elements.get('victoryRewardPill').classList.contains('is-prestige'), true);
+  assert.equal(g.elements.get('victoryModal').dataset.category, 'general');
+  assert.equal(g.elements.get('victoryEyebrow').textContent, 'مرحله ۴');
+  assert.ok(!/\+/.test(g.elements.get('victoryCoins').textContent), 'never renders +۰ for a zero-coin session');
   assert.equal(g.elements.get('sumScore').textContent, '۲۵۰');
   assert.equal(g.elements.get('victoryModal').dataset.tier, 2);
   g.run('victoryAssistanceUsed = 3; loadLevel(4, 0);');

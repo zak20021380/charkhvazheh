@@ -344,13 +344,10 @@
 #victoryModal .victory-motes i:nth-child(5n) { left: 14%; top: 12%; animation-delay: -3.2s; }
 #victoryModal .victory-motes i:nth-child(7n) { left: 85%; top: 83%; }
 #victoryModal[data-tier="3"] .victory-motes i { width: 4px; height: 4px; box-shadow: 0 0 6px #fff1b2; }
-#victoryModal.is-open .victory-card { animation: royalVictoryPop 450ms cubic-bezier(.22,1.2,.4,1) both; }
-#victoryModal.is-open :is(.victory-crest, .victory-rank, .victory-eyebrow, #victoryTitle, .victory-praise, .stage-summary, #nextLevelBtn) { animation: royalVictoryReveal 450ms ease both; }
-#victoryModal.is-open .victory-rank { animation-delay: 100ms; }
-#victoryModal.is-open :is(.victory-eyebrow, #victoryTitle) { animation-delay: 160ms; }
-#victoryModal.is-open .victory-praise { animation-delay: 220ms; }
-#victoryModal.is-open .stage-summary { animation-delay: 280ms; }
-#victoryModal.is-open #nextLevelBtn { animation-delay: 340ms; }
+/* Choreography for the redesigned victory modal lives in css/victory.css.
+   The legacy reveal/pop rules were removed here so their higher-specificity
+   :is(#victoryTitle, …) selector cannot pin transform:none onto the breakout
+   crest or fight the new emerald CTA's :active press. */
 @keyframes royalVictoryPop { from { opacity: 0; transform: scale(.92) translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes royalVictoryReveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes royalSweep { 0%, 65% { transform: translateX(-90%); opacity: 0; } 75% { opacity: .8; } 100% { transform: translateX(90%); opacity: 0; } }
