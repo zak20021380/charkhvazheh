@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>داشبورد مدیریت و بررسی مراحل | چرخ‌واژه</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%230e1730'/%3E%3Cpath d='M10 17l7 6 7-9 7 9 7-6-3 16H13L10 17z' fill='%23f5c45b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="admin.css" />
+
+  <!-- ======================================================================
+       BOOTSTRAP ISOLATION — runs BEFORE the real engine scripts.
+       1) Captures the player's real localStorage (read-only for flags) and
+          shadows window.localStorage with an in-memory stub so the engine can
+          NEVER read or mutate the player's real save.
+       2) Stubs every audio constructor so nothing can ever make a sound
+          (js/audio.js is intentionally NOT loaded by this page).
+       ====================================================================== -->
+  <script>
+  (function () {
+    'use strict';
+    window.__ADMIN_READY__ = false;
+    window.__ADMIN_AUDIO_DISABLED__ = true;
+    window.__ADMIN_AUDIO_CALLS__ = 0;
+    window.__ADMIN_ENGINE_READS__ = 0;
+    window.__ADMIN_ENGINE_WRITES__ = 0;
+    window.__ADMIN_ERRORS__ = [];
+    window.addEventListener('error', function (e) {
+      window.__ADMIN_ERRORS__.push(String((e && (e.message || e.error)) || 'error'));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      window.__ADMIN_ERRORS__.push('rejection: ' + String(e && e.reason));
+    });
+
+    /* 1) Capture real localStorage, then shadow it with a safe in-memory stub */
+    var real = null;
+    try { real = window.localStorage; } catch (e) { real = null; }
+    if (!real) {
+      var mem = Object.create(null);
+      real = {
+        getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+        setItem: function (k, v) { mem[k] = String(v); },
+        removeItem: function (k) { delete mem[k]; },
+        clear: function () { mem = Object.create(null); },
+        key: function (i) { return Object.keys(mem)[i] || null; },
+        get length() { return Object.keys(mem).length; }
+      };
+    }
+    window.__ADMIN_REAL_STORAGE__ = real;
+
+    var engineStore = Object.create(null);
+    var fakeStorage = {
+      getItem: function () { window.__ADMIN_ENGINE_READS__ += 1; return null; },
+      setItem: function (k, v) { window.__ADMIN_ENGINE_WRITES__ += 1; engineStore[k] = String(v); },
+      removeItem: function (k) { window.__ADMIN_ENGINE_WRITES__ += 1; delete engineStore[k]; },
+      clear: function () { window.__ADMIN_ENGINE_WRITES__ += 1; engineStore = Object.create(null); },
+      key: function () { return null; },
+      get length() { return 0; }
+    };
+    window.__ADMIN_ENGINE_STORAGE__ = fakeStorage;
+    try {
+      Object.defineProperty(window, 'localStorage', { value: fakeStorage, configurable: true, writable: true });
+    } catch (e) {
+      try { window.localStorage = fakeStorage; } catch (e2) {}
+    }
+
+    /* 2) Fail-closed silent audio stubs */
+    function SilentAudioContext() {
+      window.__ADMIN_AUDIO_CALLS__ = (window.__ADMIN_AUDIO_CALLS__ || 0) + 1;
+      this.state = 'suspended';
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.destination = {};
+    }
+    SilentAudioContext.prototype.resume = function () { return Promise.resolve(); };
+    SilentAudioContext.prototype.suspend = function () { return Promise.resolve(); };
+    SilentAudioContext.prototype.close = function () { return Promise.resolve(); };
+    SilentAudioContext.prototype.createOscillator = function () {
+      return { connect: function () {}, disconnect: function () {}, start: function () {}, stop: function () {}, type: 'sine', frequency: { value: 0, setValueAtTime: function () {} } };
+    };
+    SilentAudioContext.prototype.createGain = function () {
+      return { connect: function () {}, disconnect: function () {}, gain: { value: 0, setValueAtTime: function () {}, linearRampToValueAtTime: function () {}, exponentialRampToValueAtTime: function () {} } };
+    };
+    SilentAudioContext.prototype.createBufferSource = function () {
+      return { connect: function () {}, disconnect: function () {}, start: function () {}, stop: function () {}, buffer: null };
+    };
+    SilentAudioContext.prototype.createBiquadFilter = function () {
+      return { connect: function () {}, disconnect: function () {}, frequency: { value: 0 }, Q: { value: 0 }, type: 'lowpass' };
+    };
+    window.AudioContext = SilentAudioContext;
+    window.webkitAudioContext = SilentAudioContext;
+    function SilentAudio() {
+      this.play = function () { return Promise.resolve(); };
+      this.pause = function () {};
+      this.load = function () {};
+      this.addEventListener = function () {};
+    }
+    window.Audio = SilentAudio;
+  })();
+  </script>
+</head>
+<body>
+  <!-- Hidden real canvas so js/state.js can bind its drawing context at load time -->
+  <canvas id="boardCanvas" width="1" height="1" hidden aria-hidden="true"></canvas>
+
+  <!-- Fatal error overlay (hidden unless something unexpectedly breaks) -->
+  <div id="fatalError" class="fatal-error" hidden role="alert">
+    <div class="fatal-card">
+      <div class="fatal-title">خطای غیرمنتظره در داشبورد</div>
+      <div class="fatal-detail" id="fatalErrorDetail"></div>
+      <button type="button" class="btn btn-gold" onclick="location.reload()">بارگذاری مجدد</button>
+    </div>
+  </div>
+
+  <!-- Chunked generation progress overlay -->
+  <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="loading-title" id="loadingTitle">در حال ساخت مراحل با موتور واقعی بازی…</div>
+      <div class="loading-detail" id="loadingDetail">آماده‌سازی بانک واژگان…</div>
+      <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="loadingBar"></div></div>
+      <div class="loading-pct" id="loadingPct">۰٪</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ================= HEADER ================= -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
+            <path d="M8 15l8 7 8-11 8 11 8-7-3 19H11L8 15z" fill="url(#goldGrad)" stroke="#fff3c4" stroke-width="1.4" stroke-linejoin="round"/>
+            <rect x="11" y="35" width="26" height="4" rx="2" fill="url(#goldGrad)"/>
+            <circle cx="24" cy="21" r="2.6" fill="#1b1405"/>
+            <defs>
+              <linearGradient id="goldGrad" x1="8" y1="12" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffe7a3"/><stop offset="0.5" stop-color="#f5c45b"/><stop offset="1" stop-color="#c98b25"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>داشبورد مدیریت <span>چرخ‌واژه</span></h1>
+          <p class="brand-sub">بررسی مرحله‌به‌مرحله، تعادل سختی و ممیزی کامل بانک واژگان — کاملاً محلی و آفلاین</p>
+          <div id="engineStatus" class="engine-pill">
+            <span class="engine-dot" aria-hidden="true"></span>
+            <span>موتور واقعی بازی متصل است (words.js + state.js + board-engine.js) · فقط‌خواندنی</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="ctrl-group range-ctrl">
+          <label class="ctrl-label">بازه مراحل <small>(حداکثر ۳۰۰)</small></label>
+          <div class="range-inputs">
+            <label class="range-field">از
+              <input id="rangeFrom" type="number" min="1" max="300" step="1" value="1" inputmode="numeric" aria-label="از مرحله" />
+            </label>
+            <span class="range-sep">تا</span>
+            <label class="range-field">مرحله
+              <input id="rangeTo" type="number" min="1" max="300" step="1" value="150" inputmode="numeric" aria-label="تا مرحله" />
+            </label>
+            <button id="applyRangeBtn" type="button" class="btn btn-gold" data-action="apply-range">اعمال بازه</button>
+          </div>
+          <div class="preset-row" role="group" aria-label="بازه‌های آماده">
+            <button type="button" class="preset-btn active" data-action="preset-range" data-preset-from="1" data-preset-to="150">۱–۱۵۰</button>
+            <button type="button" class="preset-btn" data-action="preset-range" data-preset-from="1" data-preset-to="300">۱–۳۰۰</button>
+            <button type="button" class="preset-btn" data-action="preset-range" data-preset-from="1" data-preset-to="100">۱–۱۰۰</button>
+            <button type="button" class="preset-btn" data-action="preset-range" data-preset-from="46" data-preset-to="60">۴۶–۶۰</button>
+          </div>
+        </div>
+        <div class="ctrl-group nonce-ctrl">
+          <label class="ctrl-label" for="nonceSelect">نانس / Seed <small>(پیش‌فرض ۰)</small></label>
+          <select id="nonceSelect" class="select" aria-label="نانس یا Seed اجرای کمپین">
+            <option value="0" selected>۰ — اجرای اصلی</option>
+            <option value="1">۱</option>
+            <option value="2">۲</option>
+            <option value="3">۳</option>
+            <option value="7">۷</option>
+            <option value="10">۱۰</option>
+            <option value="42">۴۲</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= SUMMARY STATS BAR ================= -->
+    <section class="stats-grid" aria-label="آمار کلی بازی">
+      <article class="stat-card stat-dict">
+        <div class="stat-head"><span class="stat-ico" aria-hidden="true">📚</span><span class="stat-label">کل دیکشنری بازی (DICT_SET)</span></div>
+        <div class="stat-value" id="statDictTotal" data-value="0">—</div>
+        <div class="stat-note" id="statDictNote">در حال محاسبه…</div>
+      </article>
+
+      <article class="stat-card stat-target wide">
+        <div class="stat-head"><span class="stat-ico" aria-hidden="true">🎯</span><span class="stat-label">کلمات هدف (TARGET) — تفکیک طول و سطح</span></div>
+        <div class="stat-target-row">
+          <div class="stat-value" id="statTargetTotal" data-value="0">—</div>
+          <div id="statTargetMatrix" class="tier-matrix">در حال محاسبه…</div>
+        </div>
+      </article>
+
+      <article class="stat-card stat-bonus">
+        <div class="stat-head"><span class="stat-ico" aria-hidden="true">💎</span><span class="stat-label">کلمات فقط ذخیره (BONUS-only)</span></div>
+        <div class="stat-value" id="statBonusTotal" data-value="0">—</div>
+        <div class="stat-note" id="statBonusNote">در حال محاسبه…</div>
+      </article>
+
+      <article class="stat-card stat-avg">
+        <div class="stat-head"><span class="stat-ico" aria-hidden="true">📊</span><span class="stat-label">میانگین تعداد هدف در هر باند</span></div>
+        <div class="stat-value" id="statAvgTargets" data-value="0">—</div>
+        <div class="stat-note" id="statAvgNote">در حال محاسبه…</div>
+      </article>
+
+      <article class="stat-card stat-unique">
+        <div class="stat-head"><span class="stat-ico" aria-hidden="true">🧩</span><span class="stat-label">کلمات هدف یکتا در بازه</span></div>
+        <div class="stat-value" id="statUniqueTargets" data-value="0">—</div>
+        <div class="stat-note" id="statUniqueNote">در حال محاسبه…</div>
+      </article>
+
+      <article class="stat-card stat-health">
+        <div class="stat-head"><span class="stat-ico" aria-hidden="true">🩺</span><span class="stat-label">سلامت سختی: جهش‌ها و بن‌بست‌ها</span></div>
+        <div class="health-pair">
+          <div class="health-cell">
+            <div class="stat-value sm spike-val" id="statSpikes" data-value="0">—</div>
+            <div class="health-lbl">جهش سختی</div>
+          </div>
+          <div class="health-divider" aria-hidden="true"></div>
+          <div class="health-cell">
+            <div class="stat-value sm deadlock-val" id="statDeadlocks" data-value="0">—</div>
+            <div class="health-lbl">بن‌بست (۰ مورد انتظار)</div>
+          </div>
+        </div>
+        <div class="stat-note" id="statSpikesNote">—</div>
+        <div class="stat-note" id="statHealthNote">—</div>
+      </article>
+    </section>
+
+    <!-- ================= TABS ================= -->
+    <nav class="tabs-bar" role="tablist" aria-label="بخش‌های داشبورد">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabStagesBtn" data-action="tab" data-tab="stages" role="tab" aria-selected="true" aria-controls="tab-stages">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 15h18M9 4v16"/></svg>
+          <span>بررسی همه‌ی مراحل</span>
+          <span class="tab-badge" id="tabStagesBadge">—</span>
+        </button>
+        <button type="button" class="tab-btn" id="tabCurveBtn" data-action="tab" data-tab="curve" role="tab" aria-selected="false" aria-controls="tab-curve">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 5-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>نمودار تعادل و سختی مراحل</span>
+        </button>
+        <button type="button" class="tab-btn" id="tabDictBtn" data-action="tab" data-tab="dict" role="tab" aria-selected="false" aria-controls="tab-dict">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 017.5 2H19v18H7.5A2.5 2.5 0 005 22V4.5z"/><path d="M5 18.5A2.5 2.5 0 017.5 16H19M9 7h6M9 11h5"/></svg>
+          <span>ممیزی کامل کلمات</span>
+        </button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- ================= TAB 1: STAGE EXPLORER ================= -->
+      <section id="tab-stages" class="tab-panel active" role="tabpanel" aria-labelledby="tabStagesBtn">
+        <div class="panel-card stage-panel">
+          <div class="filter-bar">
+            <div class="filter-group search-group">
+              <label for="searchWord">جستجوی کلمه فارسی در مراحل</label>
+              <div class="search-field">
+                <svg class="search-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6" stroke-linecap="round"/></svg>
+                <input id="searchWord" type="text" placeholder="مثلاً باران، آجیل، شنا… (همه‌ی مراحل دارای این کلمه)" autocomplete="off" spellcheck="false" />
+                <button type="button" id="clearSearchBtn" class="icon-btn" data-action="clear-search" title="پاک کردن جستجو" aria-label="پاک کردن جستجو" hidden>×</button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label for="filterGrid">ابعاد جدول</label>
+              <select id="filterGrid" class="select">
+                <option value="all" selected>همه‌ی ابعاد</option>
+                <option value="2x3">۲×۳</option>
+                <option value="3x3">۳×۳</option>
+                <option value="3x4">۳×۴</option>
+                <option value="4x4">۴×۴</option>
+                <option value="4x5">۴×۵</option>
+                <option value="5x5">۵×۵</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="filterCount">تعداد کلمه هدف</label>
+              <select id="filterCount" class="select">
+                <option value="all" selected>همه‌ی تعدادها</option>
+                <option value="2">۲ کلمه</option>
+                <option value="3">۳ کلمه</option>
+                <option value="4">۴ کلمه</option>
+                <option value="5">۵ کلمه</option>
+                <option value="6">۶ کلمه (سنگین)</option>
+                <option value="7">۷ کلمه (بیشینه)</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="filterTier">سطح کلمات (Tier)</label>
+              <select id="filterTier" class="select">
+                <option value="all" selected>همه‌ی سطوح</option>
+                <option value="t2">دارای T2</option>
+                <option value="t3">دارای T3</option>
+                <option value="t2or3">فقط مراحل دارای T2/T3</option>
+                <option value="only1">فقط T1</option>
+                <option value="all3">دارای هر سه سطح T1/T2/T3</option>
+              </select>
+            </div>
+
+            <div class="filter-group filter-actions">
+              <label>&nbsp;</label>
+              <button type="button" id="resetFilters" class="btn btn-ghost" data-action="reset-filters">بازنشانی فیلترها</button>
+            </div>
+          </div>
+
+          <div class="filter-summary-row">
+            <div id="filterSummary" class="filter-summary">در حال آماده‌سازی…</div>
+            <div class="export-group" aria-label="خروجی CSV / JSON">
+              <span class="export-label">خروجی CSV / JSON:</span>
+              <button type="button" id="exportCsvBtn" class="btn btn-soft" data-action="export-csv" title="دانلود گزارش مراحل فیلترشده با فرمت CSV">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                خروجی CSV
+              </button>
+              <button type="button" id="exportJsonBtn" class="btn btn-soft" data-action="export-json" title="دانلود گزارش کامل مراحل فیلترشده با فرمت JSON">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                خروجی JSON
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap stage-table-wrap">
+            <table id="stageTable" class="data-table stage-table">
+              <thead>
+                <tr>
+                  <th class="col-level">مرحله</th>
+                  <th class="col-grid">ابعاد جدول</th>
+                  <th class="col-count">تعداد کلمه</th>
+                  <th class="col-targets">کلمات اصلی (Targets)</th>
+                  <th class="col-waves">موج‌ها</th>
+                  <th class="col-tiers">توزیع سطح</th>
+                  <th class="col-details">جزئیات</th>
+                </tr>
+              </thead>
+              <tbody id="stageTableBody">
+                <tr class="empty-row"><td colspan="7">در حال ساخت مراحل…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: DIFFICULTY & PROGRESSION CURVE ================= -->
+      <section id="tab-curve" class="tab-panel" role="tabpanel" aria-labelledby="tabCurveBtn">
+        <div id="pacingStrip" class="pacing-strip" aria-label="نکات کلیدی تعادل"></div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <header class="chart-head">
+              <div>
+                <h2 class="chart-title">۱) تعداد کلمات هدف در هر مرحله</h2>
+                <p class="chart-sub">پرش‌های تعداد کلمه (مثل مرحله ۴۶ که به ۶ کلمه می‌رسد) با نشانگر قرمز مشخص شده‌اند.</p>
+              </div>
+              <div class="chart-legend" aria-hidden="true">
+                <span><i class="lg-dot" style="background:#60a5fa"></i>۲–۳</span>
+                <span><i class="lg-dot" style="background:#2dd4bf"></i>۴–۵</span>
+                <span><i class="lg-dot" style="background:#fbbf24"></i>۶</span>
+                <span><i class="lg-dot" style="background:#f87171"></i>۷</span>
+                <span><i class="lg-tri"></i>جهش</span>
+              </div>
+            </header>
+            <div class="chart-box" id="chartTargets" dir="ltr"></div>
+          </article>
+
+          <article class="chart-card">
+            <header class="chart-head">
+              <div>
+                <h2 class="chart-title">۲) مجموع حروف هدف در هر مرحله</h2>
+                <p class="chart-sub">شاخص واقعی سنگینی مرحله: جمع طول همه‌ی کلمات هدف آن مرحله.</p>
+              </div>
+              <div class="chart-legend" aria-hidden="true">
+                <span><i class="lg-line"></i>مجموع حروف</span>
+                <span><i class="lg-dot" style="background:#fbbf24"></i>پرش حروف (+۴ یا بیشتر)</span>
+                <span><i class="lg-dot" style="background:#f5c45b"></i>بیشترین بار</span>
+              </div>
+            </header>
+            <div class="chart-box" id="chartLetters" dir="ltr"></div>
+          </article>
+
+          <article class="chart-card wide">
+            <header class="chart-head">
+              <div>
+                <h2 class="chart-title">۳) ترکیب سطح کلمات (T1 / T2 / T3) در طول مراحل</h2>
+                <p class="chart-sub">سهم هر سطح از کلمات هدف هر مرحله (۱۰۰٪ انباشته). شروع T2 از مرحله ۲۶ و شروع T3 از مرحله ۵۶ است.</p>
+              </div>
+              <div class="chart-legend">
+                <span><i class="lg-dot" style="background:#34d399"></i>T1 <b id="legendT1Count">—</b></span>
+                <span><i class="lg-dot" style="background:#fbbf24"></i>T2 <b id="legendT2Count">—</b></span>
+                <span><i class="lg-dot" style="background:#c084fc"></i>T3 <b id="legendT3Count">—</b></span>
+              </div>
+            </header>
+            <div class="chart-box" id="chartTiers" dir="ltr"></div>
+          </article>
+        </div>
+
+        <div class="panel-card band-card">
+          <div class="card-head">
+            <div>
+              <h2>خلاصه باندهای پیشرفت</h2>
+              <p class="card-sub">گروه‌بندی خودکار مراحل متوالی هم‌الگو (ابعاد، تعداد کلمه، ترکیب طول و طرح سطح). روی بازه‌ی هر باند کلیک کنید تا همان مراحل را در جدول بررسی کنید.</p>
+            </div>
+            <span id="bandCount" class="muted-chip">—</span>
+          </div>
+          <div class="table-wrap band-table-wrap">
+            <table id="bandTable" class="data-table band-table">
+              <thead>
+                <tr>
+                  <th>بازه مراحل</th>
+                  <th>ابعاد</th>
+                  <th>تعداد کلمه</th>
+                  <th>ترکیب طول (3L / 4L / 5L)</th>
+                  <th>ترکیب سطح (T1 / T2 / T3)</th>
+                  <th>میانگین کلمه</th>
+                  <th>میانگین حروف</th>
+                  <th>تعداد مراحل</th>
+                </tr>
+              </thead>
+              <tbody id="bandTableBody">
+                <tr class="empty-row"><td colspan="8">در حال محاسبه…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: DICTIONARY & WORDBANK AUDITOR ================= -->
+      <section id="tab-dict" class="tab-panel" role="tabpanel" aria-labelledby="tabDictBtn">
+        <div class="panel-card lookup-card">
+          <div class="card-head">
+            <div>
+              <h2>جستجوی فوری کلمه در دیکشنری</h2>
+              <p class="card-sub">هر کلمه فارسی را تایپ کنید تا فوراً وضعیت آن (TARGET با سطح، BONUS-only یا موجود نیست) و همه‌ی مراحلی که با آن ساخته شده‌اند را ببینید.</p>
+            </div>
+          </div>
+          <div class="lookup-search">
+            <svg class="search-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6" stroke-linecap="round"/></svg>
+            <input id="dictLookupInput" type="text" placeholder="کلمه را تایپ کنید… مثلاً باران، آجیل، شنا، کتاب" autocomplete="off" spellcheck="false" aria-label="جستجوی فوری کلمه در دیکشنری" />
+            <button type="button" id="clearLookupBtn" class="icon-btn" data-action="clear-lookup" title="پاک کردن" aria-label="پاک کردن جستجوی کلمه" hidden>×</button>
+          </div>
+          <div class="lookup-examples">
+            <span class="examples-label">نمونه‌های سریع:</span>
+            <button type="button" class="example-chip" data-action="lookup-example" data-lookup-example="دکان">دکان</button>
+            <button type="button" class="example-chip" data-action="lookup-example" data-lookup-example="وبکم">وبکم</button>
+            <button type="button" class="example-chip" data-action="lookup-example" data-lookup-example="آجیل">آجیل</button>
+            <button type="button" class="example-chip" data-action="lookup-example" data-lookup-example="موز">موز</button>
+            <button type="button" class="example-chip" data-action="lookup-example" data-lookup-example="کتاب">کتاب</button>
+            <button type="button" class="example-chip" data-action="lookup-example" data-lookup-example="باران">باران</button>
+          </div>
+          <div id="dictLookupResult" class="lookup-result" aria-live="polite"></div>
+        </div>
+
+        <div class="panel-card dict-card">
+          <div class="card-head">
+            <div>
+              <h2>فهرست کامل کلمات دیکشنری</h2>
+              <p class="card-sub">همه‌ی ۳٬۸۰۹ کلمه‌ی معتبر بازی؛ با استخر، طول، سطح و جستجوی متنی فیلتر کنید. روی هر کلمه بزنید تا جزئیاتش بالا باز شود.</p>
+            </div>
+            <span id="dictListCount" class="muted-chip">—</span>
+          </div>
+          <div class="filter-bar dict-filters">
+            <div class="filter-group">
+              <label for="dictPool">استخر کلمات</label>
+              <select id="dictPool" class="select">
+                <option value="target" selected>کلمات اصلی (TARGET)</option>
+                <option value="bonus">کلمات ذخیره (BONUS-only)</option>
+                <option value="all">همه (کل دیکشنری)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dictLen">طول کلمه</label>
+              <select id="dictLen" class="select">
+                <option value="all" selected>همه‌ی طول‌ها</option>
+                <option value="3">۳ حرفی</option>
+                <option value="4">۴ حرفی</option>
+                <option value="5">۵ حرفی</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dictTier">سطح دشواری</label>
+              <select id="dictTier" class="select">
+                <option value="all" selected>همه‌ی سطوح</option>
+                <option value="1">T1 — بسیار روزمره</option>
+                <option value="2">T2 — آشنا و روزمره</option>
+                <option value="3">T3 — چالش‌برانگیز</option>
+              </select>
+            </div>
+            <div class="filter-group grow">
+              <label for="dictListSearch">جستجوی متنی در فهرست</label>
+              <input id="dictListSearch" type="text" class="text-input" placeholder="بخشی از کلمه را بنویسید…" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="filter-group filter-actions">
+              <label>&nbsp;</label>
+              <button type="button" id="resetDictFilters" class="btn btn-ghost" data-action="reset-dict-filters">بازنشانی</button>
+            </div>
+          </div>
+          <div id="dictWordList" class="dict-word-list" aria-label="فهرست کلمات دیکشنری">
+            <div class="empty-note">در حال آماده‌سازی فهرست کلمات…</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>این داشبورد ۱۰۰٪ محلی و آفلاین است — هیچ فایل بازی تغییر نمی‌کند، هیچ صدایی پخش نمی‌شود و ذخیره‌ی واقعی بازیکن دست‌نخورده می‌ماند.</span>
+    </footer>
+  </div>
+
+  <!-- ================= FLAGGED WORDS TRAY ================= -->
+  <aside id="flagTray" class="flag-tray" hidden aria-label="کلمات نشان‌دارشده">
+    <div class="flag-tray-head">
+      <div class="flag-tray-title">
+        <span aria-hidden="true">🚩</span>
+        <span>کلمات نشان‌دارشده</span>
+        <span class="flag-count" id="flagCount">۰</span>
+      </div>
+      <div class="flag-tray-actions">
+        <button type="button" id="copyFlagsBtn" class="btn btn-gold" data-action="copy-flags">کپی لیست کلمات نشان‌دار</button>
+        <button type="button" id="clearFlagsBtn" class="btn btn-ghost" data-action="clear-flags">پاک کردن همه</button>
+      </div>
+    </div>
+    <div id="flagChips" class="flag-chips"></div>
+  </aside>
+
+  <div id="chartTooltip" class="chart-tooltip" hidden role="tooltip"></div>
+  <div id="adminToast" class="admin-toast" role="status" aria-live="polite"></div>
+
+  <!-- ======================================================================
+       REAL GAME ENGINE — loaded read-only in the exact generation order:
+       words.js → js/state.js → js/board-engine.js (js/audio.js is NOT loaded)
+       ====================================================================== -->
+  <script src="../../words.js"></script>
+  <script src="../../js/state.js"></script>
+  <script src="../../js/board-engine.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
