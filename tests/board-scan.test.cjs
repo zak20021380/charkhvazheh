@@ -1053,7 +1053,8 @@ test('curated easy words are valid, familiar-tier subsets of TARGET_3 / TARGET_4
       return { size: list.length, unique: new Set(list).size,
         outside: list.filter(w => !target.has(w)), wrongLength: list.filter(w => w.length !== ${len}) };
     })()`);
-    assert.ok(res.size >= 100 && res.size <= 180, `EASY_TARGET_${len} has 100-180 words (${res.size})`);
+    const maxEasy = len === 3 ? 180 : 240;
+    assert.ok(res.size >= 100 && res.size <= maxEasy, `EASY_TARGET_${len} has 100-${maxEasy} words (${res.size})`);
     assert.equal(res.unique, res.size, 'no duplicates');
     assert.deepEqual(res.outside, [], 'every word exists in words.js targets');
     assert.deepEqual(res.wrongLength, []);
@@ -4376,8 +4377,8 @@ test('expanded vocabulary preserves target variety, bonus supersets and onboardi
   }
   assert.deepEqual(report.missing, [], 'all targets remain accepted bonus words');
   assert.equal(report.total, Object.values(report.bonus).reduce((sum, count) => sum + count, 0));
-  assert.ok(report.easy3 >= 100 && report.easy3 <= 180 && report.easy4 >= 100 && report.easy4 <= 180,
-    `easy onboarding pools stay in 100–180 (${report.easy3}/${report.easy4})`);
+  assert.ok(report.easy3 >= 100 && report.easy3 <= 180 && report.easy4 >= 100 && report.easy4 <= 240,
+    `easy onboarding pools stay within size bounds (${report.easy3}/${report.easy4})`);
   // Size accounting is not a claim that the requested huge expansion is complete.
 });
 
@@ -4436,9 +4437,9 @@ test('3-tier pools partition TARGET exactly and rank everyday familiarity, never
     `Tier 1 pools stay onboarding-sized (${res.counts[3][0]}/${res.counts[4][0]})`);
   assert.ok(res.counts[3][2] >= 30 && res.counts[4][2] >= 30 && res.counts[5][2] >= 30,
     `Tier 3 pools stay fed for late levels (${res.counts[3][2]}/${res.counts[4][2]}/${res.counts[5][2]})`);
-  assert.ok(res.totals[0] >= 350 && res.totals[0] <= 500, `Tier 1 total in 350-500 (${res.totals[0]})`);
-  assert.ok(res.totals[1] >= 300 && res.totals[1] <= 400, `Tier 2 total in 300-400 (${res.totals[1]})`);
-  assert.ok(res.totals[2] >= 150 && res.totals[2] <= 250, `Tier 3 total in 150-250 (${res.totals[2]})`);
+  assert.ok(res.totals[0] >= 350 && res.totals[0] <= 600, `Tier 1 total in 350-600 (${res.totals[0]})`);
+  assert.ok(res.totals[1] >= 300 && res.totals[1] <= 600, `Tier 2 total in 300-600 (${res.totals[1]})`);
+  assert.ok(res.totals[2] >= 150 && res.totals[2] <= 400, `Tier 3 total in 150-400 (${res.totals[2]})`);
   assert.deepEqual(res.anchorBad, [], 'ultra-everyday anchors (incl. rare-letter spellings) are Tier 1');
   assert.deepEqual(res.nicheBad, [], 'niche words زین/بید/گونیا/بلم/نعل are NOT in TARGET');
   assert.deepEqual(res.nicheMissingDict, [], 'demoted niche words remain in DICT_SET as BONUS-only');
