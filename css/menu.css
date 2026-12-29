@@ -1166,36 +1166,42 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(3px, calc(1.2dvh - 4px), 6px);
+  gap: 0;
 }
 .era-pill {
-  padding: 3px 12px;
+  position: relative;
+  z-index: 2;
+  margin-top: -14px;
+  padding: 2px 11px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
+  line-height: 1.3;
   white-space: nowrap;
-  color: #0C1C45;
-  background: linear-gradient(180deg, #FFE9A3 0%, #F5C249 100%);
-  border: 1px solid #FFF6D6;
-  box-shadow: 0 2px 0 #8F5204;
+  color: #F8D98A;
+  background: linear-gradient(180deg, #3A2117 0%, #24120E 100%);
+  border: 1px solid rgba(226, 168, 78, 0.68);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 231, 181, 0.1);
 }
 .era-title {
-  margin: 0;
-  font-size: clamp(20px, 6vw, 26px);
+  margin: 11px 0 0;
+  font-size: clamp(22px, 6.4vw, 28px);
   font-weight: 900;
   line-height: 1.15;
   color: var(--era-title);
-  text-shadow: 0 2px 0 var(--era-title-shadow), 0 0 12px var(--era-title-glow);
+  text-shadow: 0 1px 0 rgba(255, 244, 196, 0.28), 0 2px 0 var(--era-title-shadow), 0 0 10px var(--era-title-glow);
   transition: color var(--era-ease), text-shadow var(--era-ease);
 }
 .era-trait {
-  padding: 3px 12px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #FFF8E8;
-  background: rgba(8, 12, 28, 0.42);
-  border: 1px solid rgba(255, 226, 150, 0.42);
+  margin-top: 4px;
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: rgba(255, 240, 214, 0.78);
+  background: none;
+  border: 0;
 }
 
 /* گیج پیشرفت زر چکش‌خورده‌ی سلطنتی + برچسب متنی زیر آن (بدون هیچ هم‌پوشانی).
@@ -1203,22 +1209,25 @@
 .era-progress {
   direction: ltr;
   width: 100%;
+  margin-top: 15px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
+  gap: 6px;
 }
 .era-bar {
   direction: ltr;
   position: relative;
   display: block;
-  width: 84%;
-  height: 14px;
+  box-sizing: border-box;
+  width: 72%;
+  max-width: 220px;
+  height: 8px;
   border-radius: 999px;
   overflow: hidden;
   background-color: var(--era-bar-bg);
-  border: 1.5px solid var(--era-bar-border);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(245, 194, 73, 0.22);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: background-color var(--era-ease), border-color var(--era-ease);
 }
 .era-bar > i {
@@ -1229,19 +1238,18 @@
   border-radius: 999px;
   background: linear-gradient(180deg, var(--era-bar-start) 0%, var(--era-bar-mid) 48%, var(--era-bar-end) 100%);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.7),
-    inset 0 -2px 0 var(--era-bar-shadow),
-    3px 0 6px var(--era-bar-glow);
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    2px 0 4px var(--era-bar-glow);
   transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow var(--era-ease);
 }
 .era-progress-txt {
   position: static;
-  margin-top: 2px;
-  font-size: 11.5px;
-  font-weight: 900;
+  margin-top: 0;
+  font-size: 10.5px;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--era-progress-text);
-  text-shadow: 0 1px 2px rgba(5, 10, 28, 0.55);
+  text-shadow: 0 1px 2px rgba(5, 10, 28, 0.4);
   transition: color var(--era-ease);
 }
 
@@ -1257,7 +1265,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-top: clamp(2px, calc(1dvh - 3px), 6px);
+  margin-top: 8px;
   margin-bottom: clamp(5px, calc(2dvh - 7px), 12px);
 }
 
@@ -1360,7 +1368,7 @@
 .stage-pill {
   position: relative;
   z-index: 1;
-  margin-top: 4px;
+  margin-top: 8px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2680,15 +2688,14 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
     --card-gap: 4px;
   }
   .era-card { padding-inline: 12px; }
-  .era-meta { gap: 4px; }
-  .era-pill,
-  .era-trait { padding: 2px 11px; }
-  .era-title { font-size: clamp(18px, 5.2vw, 21px); }
-  .era-progress-txt { margin-top: 1px; }
+  .era-meta { gap: 0; }
+  .era-pill { padding: 2px 10px; }
+  .era-title { font-size: clamp(19px, 5.6vw, 22px); }
+  .era-progress-txt { margin-top: 0; }
   .era-lock { padding: 8px; }
   .era-lock span { font-size: 9px; line-height: 1.4; }
-  .stage-pill { margin-top: 2px; padding: 4px 13px; }
-  .era-nav-row { margin-top: 3px; margin-bottom: 8px; }
+  .stage-pill { margin-top: 8px; padding: 4px 13px; }
+  .era-nav-row { margin-top: 8px; margin-bottom: 8px; }
   .menu-actions { gap: 6px; min-height: 54px; padding-bottom: 2px; margin-bottom: 0; }
   /* نماهای کوتاه: فشرده‌سازی عمودی ملایم داک بدون margin-top منفی (بدون هم‌پوشانی
      با CTA و بدون کاهش ناحیه‌ی لمسی زیر ۶۰px) */
@@ -2735,15 +2742,14 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
     --card-gap: 4px;
   }
   .era-card { padding-inline: 12px; }
-  .era-meta { gap: 3px; }
-  .era-pill,
-  .era-trait { padding: 2px 10px; }
-  .era-title { font-size: clamp(17px, 5vw, 20px); }
-  .era-progress-txt { margin-top: 1px; font-size: 11px; }
+  .era-meta { gap: 0; }
+  .era-pill { padding: 2px 10px; }
+  .era-title { font-size: clamp(18px, 5.4vw, 22px); }
+  .era-progress-txt { margin-top: 0; font-size: 10.5px; }
   .era-lock { padding: 7px; }
   .era-lock span { font-size: 9px; line-height: 1.4; }
-  .stage-pill { margin-top: 0; padding: 3px 12px; }
-  .era-nav-row { margin-top: 2px; margin-bottom: 7px; }
+  .stage-pill { margin-top: 8px; padding: 3px 12px; }
+  .era-nav-row { margin-top: 8px; margin-bottom: 7px; }
   .menu-actions { gap: 5px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
   .menu-dock {
     gap: 4px;
@@ -2797,17 +2803,17 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
     --card-gap: 3px;
   }
   .era-card { padding-inline: 10px; }
-  .era-meta { gap: 2px; }
-  .era-pill,
-  .era-trait { padding: 1px 9px; font-size: 10px; }
-  .era-title { font-size: clamp(16px, 4.6vw, 18px); }
-  .era-bar { height: 12px; }
-  .era-progress-txt { margin-top: 1px; font-size: 10.5px; }
+  .era-meta { gap: 0; }
+  .era-pill { padding: 1px 9px; font-size: 10px; }
+  .era-title { font-size: clamp(17px, 5vw, 20px); }
+  .era-trait { font-size: 10px; }
+  .era-bar { height: 8px; }
+  .era-progress-txt { margin-top: 0; font-size: 10px; }
   .era-lock { padding: 6px; }
   .era-lock svg { width: 20px; height: 20px; }
   .era-lock span { font-size: 8px; line-height: 1.3; }
-  .stage-pill { margin-top: 0; padding: 2px 11px; font-size: 10.5px; }
-  .era-nav-row { margin-top: 2px; margin-bottom: 4px; }
+  .stage-pill { margin-top: 8px; padding: 2px 11px; font-size: 10.5px; }
+  .era-nav-row { margin-top: 8px; margin-bottom: 4px; }
   .era-nav { width: 28px; height: 28px; flex-basis: 28px; }
   .menu-actions { gap: 4px; min-height: 52px; padding-bottom: 0; margin-bottom: 0; }
   .menu-dock {
@@ -2834,8 +2840,8 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   .title-crest .crest-plaque { padding-left: 16px; padding-right: 16px; }
   .era-wrap { width: min(100%, 320px); }
   .era-card { padding-inline: 10px; }
-  .era-pill,
-  .era-trait { max-width: 100%; padding-inline: 9px; font-size: 10px; }
+  .era-pill { max-width: 100%; padding-inline: 9px; font-size: 10px; }
+  .era-trait { max-width: 100%; font-size: 10px; }
   .era-nav-row { gap: 8px; }
   .era-dots { gap: 5px; }
   .stage-pill { padding-inline: 11px; font-size: 10.5px; }
