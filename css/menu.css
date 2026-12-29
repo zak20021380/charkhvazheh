@@ -1765,38 +1765,33 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 }
 
 /* ================================================================
-   STAGE TABLET — سفرنامه‌ی مراحل ۵×۴ (Midnight Lapis & Champagne Gold)
-   لوح لاجورد شبانه با قاب مویی زرین و نور محیطی گرم، سربرگ آرام با نشان
-   نیلوفر حکاکی، قرص کوچک فصل و عنوان استخوانی خوانا؛ کارت پیشرفت
-   تمام‌عرض با ریل ۲۰تکه‌ای؛ راهنمای تایپوگرافیک سبک؛ و شبکه‌ی مراحل با
-   سلسله‌مراتب روشن: جاری (زرین/هاله‌ی زرین) > تکمیل‌شده (زمرد عمیق) >
-   قفل (لاجورد مات با قفل کوچک)، و مراحل صندوقچه با تم آمیتیست عمیق.
+   STAGE TABLET — سفرنامه‌ی مراحل ۵×۴ (Royal Neon · polished game UI)
+   لاجورد عمیق، فیروزه‌ای درخشان و طلای گرم؛ تمام تعامل‌ها و منطق مراحل
+   دست‌نخورده‌اند و این بخش فقط زبان بصری مودال را تعریف می‌کند.
    ================================================================ */
-/* ── پرده و لوح اصلی ───────────────────────────────────────────── */
 #stageModal {
-  --st-gold-hi: #FBE5A7;
-  --st-gold: #E8C372;
-  --st-gold-deep: #C98E2B;
-  --st-ivory: #F7EDD6;
-  --st-text: #CBD5EB;
-  --st-muted: #94A5CC;
-  --st-surface: rgba(10, 18, 42, 0.52);
-  --st-line: rgba(232, 196, 114, 0.14);
+  --st-gold-hi: #FFF3C4;
+  --st-gold: #FFC85A;
+  --st-gold-deep: #D88A22;
+  --st-ivory: #FFF9ED;
+  --st-text: #D8E4FF;
+  --st-muted: #8FA4CF;
+  --st-cyan: #55E7E0;
+  --st-surface: rgba(15, 25, 58, 0.72);
+  --st-line: rgba(150, 180, 255, 0.16);
   padding: clamp(10px, 3.2vw, 20px);
   background:
-    radial-gradient(ellipse 90% 46% at 50% 0%, rgba(216, 168, 76, 0.12) 0%, rgba(216, 168, 76, 0) 68%),
-    radial-gradient(circle at 50% 46%, rgba(36, 68, 142, 0.3) 0%, rgba(8, 14, 34, 0) 70%),
-    linear-gradient(180deg, rgba(5, 10, 25, 0.82) 0%, rgba(3, 6, 17, 0.9) 100%);
+    radial-gradient(circle at 18% 12%, rgba(75, 95, 255, 0.28), transparent 42%),
+    radial-gradient(circle at 84% 82%, rgba(0, 210, 190, 0.17), transparent 42%),
+    linear-gradient(155deg, rgba(6, 10, 32, 0.9), rgba(3, 7, 22, 0.96));
   transition: opacity 0.26s ease, visibility 0s linear 0.26s;
 }
-#stageModal.is-open {
-  transition: opacity 0.26s ease, visibility 0s linear 0s;
-}
+#stageModal.is-open { transition: opacity 0.26s ease, visibility 0s linear 0s; }
 
 #stageModal .stage-card {
   position: relative;
   isolation: isolate;
-  width: min(100%, 416px);
+  width: min(100%, 420px);
   max-width: 100%;
   max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
@@ -1804,26 +1799,22 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   flex-direction: column;
   overflow: hidden;
   padding: 0;
-  border: 1px solid rgba(229, 190, 110, 0.36);
-  border-radius: 26px;
+  border: 1px solid rgba(157, 180, 255, 0.3);
+  border-radius: 30px;
   background:
-    radial-gradient(ellipse 88% 34% at 50% 0%, rgba(222, 176, 84, 0.13) 0%, rgba(222, 176, 84, 0) 72%),
-    radial-gradient(circle at 96% 100%, rgba(20, 166, 164, 0.08) 0%, rgba(20, 166, 164, 0) 46%),
-    linear-gradient(180deg, #1A2952 0%, #121E40 44%, #0B132C 100%);
+    radial-gradient(ellipse 100% 38% at 50% 0%, rgba(111, 91, 255, 0.28), transparent 72%),
+    radial-gradient(circle at 100% 68%, rgba(22, 211, 190, 0.1), transparent 40%),
+    linear-gradient(165deg, #202654 0%, #121A3D 42%, #090F28 100%);
   box-shadow:
-    0 28px 72px rgba(2, 5, 16, 0.72),
-    0 10px 26px rgba(2, 5, 16, 0.42),
-    inset 0 1px 0 rgba(255, 244, 214, 0.16);
-  transform: translateY(16px) scale(0.975);
+    0 32px 90px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(4, 8, 26, 0.8),
+    0 0 50px rgba(78, 87, 235, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transform: translateY(18px) scale(0.965);
   opacity: 0;
-  transition:
-    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.26s ease;
+  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
 }
-#stageModal.is-open .stage-card {
-  transform: translateY(0) scale(1);
-  opacity: 1;
-}
+#stageModal.is-open .stage-card { transform: translateY(0) scale(1); opacity: 1; }
 /* خط مویی درونی بسیار ظریف — بدون قاب‌های زرین رقیب */
 #stageModal .stage-card::before {
   content: "";
@@ -1854,13 +1845,15 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   z-index: 2;
   flex: 0 0 auto;
   margin: 0;
-  padding: 16px 52px 14px;
+  padding: 18px 54px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  background: radial-gradient(ellipse 78% 120% at 50% 0%, rgba(255, 220, 140, 0.05) 0%, rgba(255, 220, 140, 0) 75%);
+  background:
+    radial-gradient(ellipse 70% 100% at 50% 0%, rgba(129, 108, 255, 0.18), transparent 78%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent);
   border-bottom: 0;
 }
 #stageModal .stage-crest {
@@ -1912,19 +1905,19 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   max-width: 100%;
   margin: 0;
-  padding: 2px 11px 3px;
+  padding: 3px 13px 4px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.5;
   letter-spacing: 0;
-  color: #E8C77B;
-  background: rgba(232, 196, 114, 0.08);
-  border: 1px solid rgba(232, 196, 114, 0.2);
-  box-shadow: none;
+  color: #E9E4FF;
+  background: linear-gradient(135deg, rgba(128, 104, 255, 0.26), rgba(59, 205, 214, 0.1));
+  border: 1px solid rgba(174, 161, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(27, 18, 78, 0.22);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1937,41 +1930,44 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   height: 3.5px;
   border-radius: 0.8px;
   transform: rotate(45deg);
-  background: rgba(232, 199, 123, 0.72);
+  background: linear-gradient(135deg, #C6B9FF, #63E4DE);
+  box-shadow: 0 0 8px rgba(118, 218, 238, 0.36);
 }
 #stageModal .stage-head .q-title {
   margin: 0;
   max-width: 100%;
-  font-size: clamp(17px, 4.7vw, 20.5px);
-  font-weight: 800;
+  font-size: clamp(18px, 4.9vw, 22px);
+  font-weight: 900;
   line-height: 1.45;
-  letter-spacing: 0;
+  letter-spacing: -0.2px;
   white-space: normal;
   text-wrap: balance;
   overflow: visible;
   text-overflow: clip;
-  background: none;
-  -webkit-text-fill-color: currentColor;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF4D7 58%, #E7D5FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   color: var(--st-ivory);
   filter: none;
-  text-shadow: 0 1px 2px rgba(2, 6, 20, 0.5);
+  text-shadow: none;
 }
 #stageModal .stage-close {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 16px;
+  left: 16px;
   z-index: 5;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   margin: 0;
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  color: #EED9A8;
-  border: 1px solid rgba(232, 196, 114, 0.22);
-  background: rgba(8, 15, 36, 0.52);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 8px rgba(2, 5, 16, 0.25);
+  border-radius: 13px;
+  color: #E5E9FF;
+  border: 1px solid rgba(179, 191, 255, 0.24);
+  background: linear-gradient(145deg, rgba(82, 91, 165, 0.38), rgba(16, 23, 57, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(2, 5, 20, 0.28);
   transform: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1996,16 +1992,18 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   z-index: 2;
   flex: 0 0 auto;
   margin: 0 18px;
-  padding: 11px 14px 12px;
+  padding: 12px 15px 13px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 9px;
+  gap: 10px;
   direction: rtl;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(9, 17, 40, 0.56) 0%, rgba(7, 13, 32, 0.66) 100%);
-  border: 1px solid rgba(232, 196, 114, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(89, 224, 216, 0.1), transparent 45%),
+    linear-gradient(135deg, rgba(43, 52, 108, 0.72), rgba(12, 20, 51, 0.82));
+  border: 1px solid rgba(145, 165, 237, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 22px rgba(3, 7, 25, 0.2);
 }
 #stageModal .stage-progress-label {
   align-self: flex-start;
@@ -2019,7 +2017,7 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   font-size: 11.5px;
   font-weight: 700;
   line-height: 1.5;
-  color: #EAD7A8;
+  color: #F6E7BD;
   background: none;
   box-shadow: none;
   white-space: nowrap;
@@ -2027,25 +2025,25 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 }
 #stageModal .stage-progress-label::before {
   content: "";
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
   flex: 0 0 auto;
   transform: rotate(45deg);
-  border-radius: 1px;
-  background: var(--st-gold);
-  box-shadow: 0 0 6px rgba(232, 195, 114, 0.35);
+  border-radius: 2px;
+  background: linear-gradient(135deg, #FFF0A6, #F2AD3E);
+  box-shadow: 0 0 10px rgba(255, 199, 83, 0.46);
 }
 #stageModal .stage-progress-track {
   position: relative;
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
-  height: 8px;
+  height: 9px;
   border-radius: 999px;
   overflow: hidden;
-  background: #070D1F;
-  border: 1px solid rgba(232, 196, 114, 0.15);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: rgba(4, 9, 29, 0.9);
+  border: 1px solid rgba(137, 158, 222, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
 }
 #stageModal .stage-progress-track > i {
   position: relative;
@@ -2056,8 +2054,8 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   border-radius: 999px;
   transform: scaleX(0);
   transform-origin: right center;
-  background: linear-gradient(90deg, #C98D2B 0%, #E8B952 52%, #FBE3A1 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 10px rgba(232, 185, 82, 0.2);
+  background: linear-gradient(90deg, #24B8AE 0%, #58E1CD 38%, #F8C95F 78%, #FFF0B0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 0 14px rgba(74, 220, 200, 0.35);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
@@ -2096,17 +2094,19 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 #stageModal .stage-legend-item.is-done > i {
-  background: linear-gradient(160deg, #188062 0%, #0E5A46 100%);
-  border-color: rgba(124, 232, 192, 0.45);
+  background: linear-gradient(145deg, #28CFAF, #087781);
+  border-color: rgba(132, 255, 226, 0.6);
+  box-shadow: 0 0 8px rgba(40, 207, 175, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 #stageModal .stage-legend-item.is-current > i {
-  background: linear-gradient(160deg, #FCE49B 0%, #DDA033 100%);
-  border-color: #FFF0C2;
-  box-shadow: 0 0 0 2px rgba(246, 211, 116, 0.14), 0 0 8px rgba(246, 211, 116, 0.32);
+  background: linear-gradient(145deg, #FFE58A, #F28A2E);
+  border-color: #FFF0B0;
+  box-shadow: 0 0 0 2px rgba(255, 190, 69, 0.14), 0 0 10px rgba(255, 176, 60, 0.32);
 }
 #stageModal .stage-legend-item.is-chest > i {
-  background: linear-gradient(160deg, #5E3488 0%, #381B55 100%);
-  border-color: rgba(232, 187, 102, 0.6);
+  background: linear-gradient(145deg, #9966EB, #4B2E83);
+  border-color: rgba(223, 187, 255, 0.65);
+  box-shadow: 0 0 8px rgba(150, 96, 230, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 /* ── سینی شبکه: سطح لاجوردی نرم بدون جعبه‌ی سیاه فرورفته ────────── */
@@ -2122,7 +2122,7 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(7px, 2.2vw, 10px);
+  gap: clamp(8px, 2.35vw, 11px);
   direction: rtl;
   align-content: start;
   flex: 0 1 auto;
@@ -2132,18 +2132,19 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   overscroll-behavior: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  margin: 12px 16px 18px;
-  padding: 12px;
-  background: linear-gradient(180deg, rgba(12, 23, 52, 0.44) 0%, rgba(8, 16, 38, 0.34) 100%);
-  border: 1px solid rgba(232, 196, 114, 0.09);
-  border-radius: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  margin: 14px 18px 20px;
+  padding: 4px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 #stageModal #stageGrid::-webkit-scrollbar { display: none; }
 
 /* ── کاشی پایه: سطح مات/مینایی مدرن، حاشیه‌ی ظریف و فشار نرم ─────── */
 #stageModal .stage-tile {
   position: relative;
+  isolation: isolate;
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
@@ -2151,8 +2152,8 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   aspect-ratio: 1 / 1;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 15px;
+  border: 1px solid rgba(162, 180, 237, 0.14);
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2203,13 +2204,16 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 
 /* ۱) تکمیل‌شده: زمرد عمیق مینیایی با نشان ✓ زرین کوچک */
 #stageModal .stage-tile.is-done {
-  color: #F4FFFA;
-  background: linear-gradient(160deg, #188062 0%, #137258 52%, #0E5A46 100%);
-  border-color: rgba(118, 226, 185, 0.32);
+  color: #F4FFFC;
+  background:
+    radial-gradient(circle at 22% 4%, rgba(155, 255, 230, 0.24), transparent 48%),
+    linear-gradient(155deg, #20BFA7 0%, #0E8F87 52%, #08616D 100%);
+  border-color: rgba(116, 244, 216, 0.5);
   box-shadow:
-    0 6px 14px rgba(2, 7, 20, 0.3),
-    inset 0 1px 0 rgba(178, 246, 217, 0.18),
-    inset 0 -1px 0 rgba(3, 34, 25, 0.25);
+    0 8px 18px rgba(2, 12, 28, 0.36),
+    0 0 16px rgba(27, 197, 174, 0.1),
+    inset 0 1px 0 rgba(207, 255, 241, 0.32),
+    inset 0 -2px 0 rgba(2, 48, 60, 0.24);
 }
 #stageModal .stage-tile.is-done::after {
   content: "✓";
@@ -2236,15 +2240,17 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 
 /* ۲) مرحله‌ی جاری: طلای ساتن گرم، حلقه‌ی هاله‌ی آرام و قرص «ادامه» لاجوردی */
 #stageModal .stage-tile.is-current {
-  color: #241806;
-  background: linear-gradient(165deg, #FCE49B 0%, #EFC058 54%, #DDA033 100%);
-  border-color: #FFF1C6;
+  color: #351B04;
+  background:
+    radial-gradient(circle at 25% 0%, rgba(255, 255, 255, 0.5), transparent 48%),
+    linear-gradient(155deg, #FFE58A 0%, #FFB73F 52%, #F28A2E 100%);
+  border-color: #FFF1B8;
   box-shadow:
-    0 0 0 3px rgba(246, 211, 116, 0.14),
-    0 10px 24px rgba(224, 166, 52, 0.22),
-    0 6px 14px rgba(2, 6, 20, 0.3),
-    inset 0 1px 0 rgba(255, 251, 234, 0.78),
-    inset 0 -1px 0 rgba(152, 92, 14, 0.2);
+    0 0 0 3px rgba(255, 190, 69, 0.18),
+    0 10px 26px rgba(244, 146, 39, 0.3),
+    0 7px 16px rgba(2, 6, 20, 0.36),
+    inset 0 1px 0 rgba(255, 253, 231, 0.9),
+    inset 0 -2px 0 rgba(164, 79, 10, 0.2);
 }
 #stageModal .stage-tile.is-current::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0) 70%);
@@ -2279,11 +2285,13 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 /* ۳) قفل: لاجورد مات و آرام با رقم خوانا و آیکون قفل کوچک پایین‌مرکز */
 #stageModal .stage-tile.is-locked {
   color: var(--st-muted);
-  background: linear-gradient(165deg, #1B2646 0%, #141D37 100%);
-  border-color: rgba(139, 162, 214, 0.15);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(128, 147, 218, 0.09), transparent 52%),
+    linear-gradient(155deg, #252F58 0%, #171F40 100%);
+  border-color: rgba(143, 163, 220, 0.16);
   box-shadow:
-    0 2px 6px rgba(2, 5, 16, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    0 5px 12px rgba(2, 5, 18, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 #stageModal .stage-tile.is-locked::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 50%);
@@ -2304,10 +2312,10 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   opacity: 0.62;
 }
 #stageModal .stage-tile.is-locked .stage-tile-num {
-  color: #94A5CC;
+  color: #A9B9DF;
   font-weight: 700;
   opacity: 1;
-  transform: translateY(-3px);
+  transform: translateY(-4px);
   text-shadow: none;
 }
 
@@ -2326,12 +2334,14 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 
 /* ۴) مراحل صندوقچه (۱۰ و ۲۰): آمیتیست عمیق هماهنگ با صندوقچه‌ی قرمز-زرین */
 #stageModal .stage-tile.is-chest.is-locked {
-  color: #CDBBE8;
-  background: linear-gradient(160deg, #2B223E 0%, #201A30 100%);
-  border-color: rgba(206, 174, 116, 0.2);
+  color: #D2C3F2;
+  background:
+    radial-gradient(circle at 22% 0%, rgba(174, 131, 255, 0.12), transparent 52%),
+    linear-gradient(155deg, #342A59 0%, #211D42 100%);
+  border-color: rgba(177, 145, 236, 0.26);
   box-shadow:
-    0 2px 6px rgba(2, 5, 16, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    0 5px 12px rgba(2, 5, 18, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 #stageModal .stage-tile.is-chest.is-locked::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 50%);
@@ -2345,12 +2355,15 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   text-shadow: none;
 }
 #stageModal .stage-tile.is-chest.is-done {
-  color: #F8E9C8;
-  background: linear-gradient(160deg, #4D2C6B 0%, #381C52 58%, #2B1342 100%);
-  border-color: rgba(228, 187, 102, 0.34);
+  color: #FFF0C7;
+  background:
+    radial-gradient(circle at 22% 0%, rgba(229, 188, 255, 0.28), transparent 50%),
+    linear-gradient(155deg, #8653D8 0%, #5A359D 54%, #382468 100%);
+  border-color: rgba(221, 178, 255, 0.5);
   box-shadow:
-    0 6px 14px rgba(2, 6, 20, 0.32),
-    inset 0 1px 0 rgba(238, 206, 255, 0.13);
+    0 8px 18px rgba(10, 4, 30, 0.38),
+    0 0 16px rgba(150, 92, 226, 0.12),
+    inset 0 1px 0 rgba(246, 224, 255, 0.28);
 }
 #stageModal .stage-tile.is-chest.is-done::after { content: none; }
 #stageModal .stage-tile.is-chest.is-done .stage-tile-num {
@@ -2367,15 +2380,17 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
 }
 /* صندوقچه‌ی جاری: همان زمینه‌ی طلایی مرحله‌ی جاری (سلسله‌مراتب یکسان) با صندوقچه داخل مدالیون لاجوردی تیره در پایین */
 #stageModal .stage-tile.is-chest.is-current {
-  color: #241806;
-  background: linear-gradient(165deg, #FCE49B 0%, #EFC058 54%, #DDA033 100%);
-  border-color: #FFF1C6;
+  color: #351B04;
+  background:
+    radial-gradient(circle at 25% 0%, rgba(255, 255, 255, 0.5), transparent 48%),
+    linear-gradient(155deg, #FFE58A 0%, #FFB73F 52%, #F28A2E 100%);
+  border-color: #FFF1B8;
   box-shadow:
-    0 0 0 3px rgba(246, 211, 116, 0.14),
-    0 10px 24px rgba(224, 166, 52, 0.22),
-    0 6px 14px rgba(2, 6, 20, 0.3),
-    inset 0 1px 0 rgba(255, 251, 234, 0.78),
-    inset 0 -1px 0 rgba(152, 92, 14, 0.2);
+    0 0 0 3px rgba(255, 190, 69, 0.18),
+    0 10px 26px rgba(244, 146, 39, 0.3),
+    0 7px 16px rgba(2, 6, 20, 0.36),
+    inset 0 1px 0 rgba(255, 253, 231, 0.9),
+    inset 0 -2px 0 rgba(164, 79, 10, 0.2);
 }
 #stageModal .stage-tile.is-chest.is-current::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0) 70%);
