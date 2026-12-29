@@ -2792,7 +2792,7 @@ function royalFormatWeekLeft(ms) {
 
 // آمار زنده‌ی بازیکن از پیشرفت واقعی کمپین + چالش‌های روزانه‌ی حل‌شده
 function royalPlayerStats() {
-  const totalLevels = (typeof MAP_TOTAL === 'number' && MAP_TOTAL) ? MAP_TOTAL : 100;
+  const totalLevels = (typeof MAP_TOTAL === 'number' && MAP_TOTAL) ? MAP_TOTAL : 200;
   const level = Math.max(1, Number(state.level) || 1);
   const stagesDone = Math.max(0, Math.min(totalLevels, level - 1));
   const store = royalLoadDailyStore();

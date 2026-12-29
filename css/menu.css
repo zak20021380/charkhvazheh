@@ -640,7 +640,7 @@
    MENU — IMPERIAL ARCHWAY KING CARD
    ================================================================ */
 /* ================================================================
-   FIVE-ERA GEMSTONE THEMES — custom-property driven palettes
+   TEN-ERA GEMSTONE THEMES — custom-property driven palettes
    توکن‌های رنگی‌ای که درون گرادیان یا توقف‌های رنگ SVG استفاده می‌شوند با
    @property ثبت می‌شوند تا با عوض شدن data-era روی #eraCard به‌نرمی و در
    ۰٫۳۵ ثانیه در هم ذوب شوند؛ border-color و box-shadow و opacity هم با
@@ -811,9 +811,14 @@
   transition: opacity var(--era-ease), color var(--era-ease);
 }
 .era-card[data-era="1"] .era-motif--lattice,
-.era-card[data-era="3"] .era-motif--roundel,
-.era-card[data-era="4"] .era-motif--sunburst,
-.era-card[data-era="5"] .era-motif--arabesque { opacity: var(--era-motif-opacity); }
+.era-card[data-era="3"] .era-motif--parthian,
+.era-card[data-era="4"] .era-motif--roundel,
+.era-card[data-era="5"] .era-motif--saffarid,
+.era-card[data-era="6"] .era-motif--samanid,
+.era-card[data-era="7"] .era-motif--seljuk,
+.era-card[data-era="8"] .era-motif--safavid,
+.era-card[data-era="9"] .era-motif--sunburst,
+.era-card[data-era="10"] .era-motif--arabesque { opacity: var(--era-motif-opacity); }
 
 /* ────────────────────────────────────────────────────────────────
    ۱) دیاکو • دوران مادها — عقیقِ هگمتانه و برنز (Carnelian & Warm Bronze)
@@ -856,12 +861,89 @@
 }
 
 /* ۲) کوروش بزرگ • دوران هخامنشی — لاجوردِ پارسه و زر (Imperial Lapis & Antique Gold)
-   تم اصلی و دست‌نخورده: همان لاجورد، فیروزه، زر، کتیبه‌ی خط میخی و نیلوفرها */
+   تم اصلی و دست‌نخورده: همان توکن‌های پایه‌ی .era-card (لاجورد، فیروزه، زر، کتیبه‌ی خط میخی و نیلوفرهای اصلی)
+   که صریحاً هم تکرار می‌شود تا انتخابگر [data-era="2"] مستقل و کامل باشد. */
+.era-card[data-era="2"] {
+  --era-bg-top: #132A63;
+  --era-bg-bottom: #091536;
+  --era-glow: rgba(36, 212, 230, 0.24);
+  --era-glow-2: rgba(245, 194, 73, 0.14);
+  --era-rim: #F5C249;
+  --era-rim-dark: #8F5B12;
+  --era-rim-hi: #FFF0A6;
+  --era-inner-line: rgba(232, 184, 75, 0.3);
+  --era-ring: #17B8C9;
+  --era-ring-base: #0C1C45;
+  --era-ring-glow: rgba(245, 194, 73, 0.45);
+  --era-ring-inner: rgba(32, 213, 230, 0.35);
+  --era-frame-border: #F5C249;
+  --era-bar-bg: #060E24;
+  --era-bar-border: #D4A138;
+  --era-bar-start: #FFF3AD;
+  --era-bar-mid: #F7C038;
+  --era-bar-end: #CF7D0A;
+  --era-bar-shadow: rgba(143, 82, 4, 0.35);
+  --era-bar-glow: rgba(247, 192, 56, 0.55);
+  --era-dot-start: #FFE46B;
+  --era-dot-end: #E89A10;
+  --era-dot-border: #FFF6D6;
+  --era-dot-glow: rgba(255, 210, 76, 0.7);
+  --era-dot-idle: rgba(245, 194, 73, 0.55);
+  --era-title: #FFE46B;
+  --era-title-shadow: #071029;
+  --era-title-glow: rgba(255, 210, 76, 0.35);
+  --era-progress-text: #FFE49A;
+  --era-lotus-hi: #2BE3F2;
+  --era-lotus-lo: #0996A8;
+  --era-lotus-accent: #F5C249;
+  --era-motif-color: #E8C472;
+  --era-motif-opacity: 0;
+}
 
 /* ────────────────────────────────────────────────────────────────
-   ۳) انوشیروان دادگر • دوران ساسانی — ارغوانِ تیسفون و مروارید
-   (Royal Amethyst & Champagne Pearl) */
+   ۳) مهرداد بزرگ • دوران اشکانیان — «سرمه‌ایِ نسا و نقره‌برنز»
+   (Nisa Midnight Indigo & Silver-Bronze) */
 .era-card[data-era="3"] {
+  --era-bg-top: #141d33;
+  --era-bg-bottom: #0a0f1c;
+  --era-glow: rgba(127, 166, 214, 0.24);
+  --era-glow-2: rgba(216, 195, 158, 0.13);
+  --era-rim: #D8C39E;
+  --era-rim-dark: #6E5B3C;
+  --era-rim-hi: #FFF4DC;
+  --era-inner-line: rgba(216, 195, 158, 0.3);
+  --era-ring: #7FA6D6;
+  --era-ring-base: #0D1628;
+  --era-ring-glow: rgba(127, 166, 214, 0.5);
+  --era-ring-inner: rgba(127, 166, 214, 0.32);
+  --era-frame-border: #D8C39E;
+  --era-bar-bg: #080D18;
+  --era-bar-border: #C4AD84;
+  --era-bar-start: #F7EFD9;
+  --era-bar-mid: #D8C39E;
+  --era-bar-end: #8DA9CF;
+  --era-bar-shadow: rgba(90, 72, 40, 0.35);
+  --era-bar-glow: rgba(216, 195, 158, 0.5);
+  --era-dot-start: #F3E6CC;
+  --era-dot-end: #7FA6D6;
+  --era-dot-border: #FFF5E0;
+  --era-dot-glow: rgba(127, 166, 214, 0.7);
+  --era-dot-idle: rgba(216, 195, 158, 0.55);
+  --era-title: #FFE46B;
+  --era-title-shadow: #0A0F1C;
+  --era-title-glow: rgba(216, 195, 158, 0.32);
+  --era-progress-text: #EADBC0;
+  --era-lotus-hi: #E8D5B0;
+  --era-lotus-lo: #7FA6D6;
+  --era-lotus-accent: #D8C39E;
+  --era-motif-color: #D8C39E;
+  --era-motif-opacity: 0.14;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   ۴) انوشیروان دادگر • دوران ساسانی — ارغوانِ تیسفون و مروارید
+   (Royal Amethyst & Champagne Pearl — حفظ کامل تم ساسانی قبلی) */
+.era-card[data-era="4"] {
   --era-bg-top: #241236;
   --era-bg-bottom: #140921;
   --era-glow: rgba(181, 126, 220, 0.25);
@@ -899,9 +981,169 @@
 }
 
 /* ────────────────────────────────────────────────────────────────
-   ۴) نادرشاه افشار • دوران افشاریه — یاقوتِ رزم و فولاد
-   (Crimson Ruby & Forged Steel): قاب زر آتشین + خط درونی فولادی خنک */
-.era-card[data-era="4"] {
+   ۵) یعقوب لیث صفاری • دوران صفاریان — «مسِ سیستان و زرِ مات»
+   (Sistan Burnished Copper & Matte Gold) */
+.era-card[data-era="5"] {
+  --era-bg-top: #2e1b10;
+  --era-bg-bottom: #1a0f08;
+  --era-glow: rgba(232, 168, 86, 0.24);
+  --era-glow-2: rgba(217, 119, 54, 0.16);
+  --era-rim: #E8A856;
+  --era-rim-dark: #7A4416;
+  --era-rim-hi: #FFE4B8;
+  --era-inner-line: rgba(232, 168, 86, 0.32);
+  --era-ring: #D97736;
+  --era-ring-base: #211209;
+  --era-ring-glow: rgba(217, 119, 54, 0.5);
+  --era-ring-inner: rgba(232, 168, 86, 0.3);
+  --era-frame-border: #E8A856;
+  --era-bar-bg: #150B05;
+  --era-bar-border: #D49546;
+  --era-bar-start: #FFE0A6;
+  --era-bar-mid: #E8A856;
+  --era-bar-end: #C96422;
+  --era-bar-shadow: rgba(120, 58, 14, 0.38);
+  --era-bar-glow: rgba(232, 168, 86, 0.5);
+  --era-dot-start: #FFE0A6;
+  --era-dot-end: #D97736;
+  --era-dot-border: #FFEBD0;
+  --era-dot-glow: rgba(217, 119, 54, 0.7);
+  --era-dot-idle: rgba(232, 168, 86, 0.55);
+  --era-title: #FFE46B;
+  --era-title-shadow: #1A0F08;
+  --era-title-glow: rgba(232, 168, 86, 0.35);
+  --era-progress-text: #FAD8A6;
+  --era-lotus-hi: #F5C46E;
+  --era-lotus-lo: #D97736;
+  --era-lotus-accent: #E8A856;
+  --era-motif-color: #E8A856;
+  --era-motif-opacity: 0.15;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   ۶) اسماعیل سامانی • دوران سامانیان — «کهربای بخارا و فیروزه‌ی کهن»
+   (Bukhara Amber & Antique Turquoise) */
+.era-card[data-era="6"] {
+  --era-bg-top: #2a1912;
+  --era-bg-bottom: #170d09;
+  --era-glow: rgba(240, 196, 107, 0.22);
+  --era-glow-2: rgba(56, 178, 172, 0.15);
+  --era-rim: #F0C46B;
+  --era-rim-dark: #7E5719;
+  --era-rim-hi: #FFF3D1;
+  --era-inner-line: rgba(240, 196, 107, 0.3);
+  --era-ring: #38B2AC;
+  --era-ring-base: #122220;
+  --era-ring-glow: rgba(56, 178, 172, 0.48);
+  --era-ring-inner: rgba(56, 178, 172, 0.32);
+  --era-frame-border: #F0C46B;
+  --era-bar-bg: #120906;
+  --era-bar-border: #D9AA54;
+  --era-bar-start: #FFF0C2;
+  --era-bar-mid: #F0C46B;
+  --era-bar-end: #38B2AC;
+  --era-bar-shadow: rgba(110, 70, 20, 0.35);
+  --era-bar-glow: rgba(240, 196, 107, 0.5);
+  --era-dot-start: #FFE59E;
+  --era-dot-end: #38B2AC;
+  --era-dot-border: #FFF6DC;
+  --era-dot-glow: rgba(56, 178, 172, 0.68);
+  --era-dot-idle: rgba(240, 196, 107, 0.55);
+  --era-title: #FFE46B;
+  --era-title-shadow: #170D09;
+  --era-title-glow: rgba(240, 196, 107, 0.35);
+  --era-progress-text: #F8D89A;
+  --era-lotus-hi: #7ADAD4;
+  --era-lotus-lo: #238C87;
+  --era-lotus-accent: #F0C46B;
+  --era-motif-color: #E8C88A;
+  --era-motif-opacity: 0.14;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   ۷) ملکشاه سلجوقی • دوران سلجوقیان — «لاجوردِ نجومی و طلای اختران»
+   (Astral Night Sapphire & Starlight Gold) */
+.era-card[data-era="7"] {
+  --era-bg-top: #0f1e3a;
+  --era-bg-bottom: #071022;
+  --era-glow: rgba(56, 189, 248, 0.2);
+  --era-glow-2: rgba(242, 201, 107, 0.15);
+  --era-rim: #F2C96B;
+  --era-rim-dark: #7D5B18;
+  --era-rim-hi: #FFF5D6;
+  --era-inner-line: rgba(242, 201, 107, 0.3);
+  --era-ring: #38BDF8;
+  --era-ring-base: #08152C;
+  --era-ring-glow: rgba(56, 189, 248, 0.52);
+  --era-ring-inner: rgba(56, 189, 248, 0.34);
+  --era-frame-border: #F2C96B;
+  --era-bar-bg: #050C1B;
+  --era-bar-border: #D9B254;
+  --era-bar-start: #FFF3C4;
+  --era-bar-mid: #F2C96B;
+  --era-bar-end: #38BDF8;
+  --era-bar-shadow: rgba(20, 80, 130, 0.38);
+  --era-bar-glow: rgba(56, 189, 248, 0.5);
+  --era-dot-start: #FFE99A;
+  --era-dot-end: #38BDF8;
+  --era-dot-border: #FFF8E0;
+  --era-dot-glow: rgba(56, 189, 248, 0.7);
+  --era-dot-idle: rgba(242, 201, 107, 0.52);
+  --era-title: #FFE46B;
+  --era-title-shadow: #071022;
+  --era-title-glow: rgba(56, 189, 248, 0.35);
+  --era-progress-text: #F8E3A8;
+  --era-lotus-hi: #7DD3FC;
+  --era-lotus-lo: #2563EB;
+  --era-lotus-accent: #F2C96B;
+  --era-motif-color: #F2C96B;
+  --era-motif-opacity: 0.14;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   ۸) شاه عباس بزرگ • دوران صفویه — «فیروزه‌ی نقشِ جهان و زر»
+   (Naqsh-e Jahan Royal Turquoise & Gleaming Gold) */
+.era-card[data-era="8"] {
+  --era-bg-top: #0b2936;
+  --era-bg-bottom: #06161f;
+  --era-glow: rgba(34, 211, 238, 0.25);
+  --era-glow-2: rgba(248, 206, 94, 0.15);
+  --era-rim: #F8CE5E;
+  --era-rim-dark: #8A6410;
+  --era-rim-hi: #FFF8DC;
+  --era-inner-line: rgba(248, 206, 94, 0.32);
+  --era-ring: #22D3EE;
+  --era-ring-base: #06202B;
+  --era-ring-glow: rgba(34, 211, 238, 0.52);
+  --era-ring-inner: rgba(34, 211, 238, 0.35);
+  --era-frame-border: #F8CE5E;
+  --era-bar-bg: #041118;
+  --era-bar-border: #E0B648;
+  --era-bar-start: #FFF4B8;
+  --era-bar-mid: #F8CE5E;
+  --era-bar-end: #22D3EE;
+  --era-bar-shadow: rgba(180, 130, 20, 0.35);
+  --era-bar-glow: rgba(34, 211, 238, 0.5);
+  --era-dot-start: #FFF0A8;
+  --era-dot-end: #22D3EE;
+  --era-dot-border: #FFFBEB;
+  --era-dot-glow: rgba(34, 211, 238, 0.72);
+  --era-dot-idle: rgba(248, 206, 94, 0.55);
+  --era-title: #FFE46B;
+  --era-title-shadow: #06161F;
+  --era-title-glow: rgba(34, 211, 238, 0.36);
+  --era-progress-text: #FFF0B8;
+  --era-lotus-hi: #67E8F9;
+  --era-lotus-lo: #0891B2;
+  --era-lotus-accent: #F8CE5E;
+  --era-motif-color: #8CEEF8;
+  --era-motif-opacity: 0.13;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   ۹) نادرشاه افشار • دوران افشاریه — یاقوتِ رزم و فولاد
+   (Crimson Ruby & Forged Steel — حفظ کامل تم افشاری قبلی) */
+.era-card[data-era="9"] {
   --era-bg-top: #2c1016;
   --era-bg-bottom: #18080c;
   --era-glow: rgba(224, 82, 99, 0.24);
@@ -939,9 +1181,9 @@
 }
 
 /* ────────────────────────────────────────────────────────────────
-   ۵) کریم‌خان زند • دوران زندیه — زمردِ شیراز و طلا
-   (Shiraz Emerald & Bright Gold) */
-.era-card[data-era="5"] {
+   ۱۰) کریم‌خان زند • دوران زندیه — زمردِ شیراز و طلا
+   (Shiraz Emerald & Bright Gold — حفظ کامل تم زندی قبلی) */
+.era-card[data-era="10"] {
   --era-bg-top: #0e2b24;
   --era-bg-bottom: #071814;
   --era-glow: rgba(52, 211, 153, 0.23);
@@ -1007,6 +1249,9 @@
   --era-title-glow: rgba(210, 180, 120, 0.28);
   --era-progress-text: #EAD6AE;
   --era-motif-opacity: 0.065;
+  --era-lotus-hi: #D8BE8C;
+  --era-lotus-lo: #9A7745;
+  --era-lotus-accent: #C49B62;
   --era-lock-bg: rgba(12, 10, 8, 0.68);
   --era-lock-border: rgba(183, 155, 114, 0.7);
   --era-lock-text: #EAD6AE;
@@ -1022,21 +1267,48 @@
   --era-motif-color: #E8C472;
 }
 .era-card[data-era="3"].is-locked {
+  --era-glow: rgba(110, 145, 195, 0.12);
+  --era-glow-2: rgba(185, 165, 125, 0.08);
+  --era-motif-color: #C8C0AE;
+}
+.era-card[data-era="4"].is-locked {
   --era-glow: rgba(150, 110, 178, 0.13);
   --era-glow-2: rgba(185, 160, 120, 0.08);
   --era-motif-color: #D8C4A0;
 }
-.era-card[data-era="4"].is-locked {
+.era-card[data-era="5"].is-locked {
+  --era-glow: rgba(195, 120, 60, 0.12);
+  --era-glow-2: rgba(180, 140, 85, 0.08);
+  --era-motif-color: #DDB07E;
+}
+.era-card[data-era="6"].is-locked {
+  --era-glow: rgba(180, 135, 75, 0.13);
+  --era-glow-2: rgba(95, 150, 145, 0.08);
+  --era-motif-color: #DEC294;
+}
+.era-card[data-era="7"].is-locked {
+  --era-glow: rgba(85, 130, 195, 0.13);
+  --era-glow-2: rgba(190, 160, 100, 0.08);
+  --era-motif-color: #C5CEE0;
+}
+.era-card[data-era="8"].is-locked {
+  --era-glow: rgba(45, 150, 165, 0.13);
+  --era-glow-2: rgba(185, 155, 90, 0.08);
+  --era-motif-color: #A9D4D2;
+}
+.era-card[data-era="9"].is-locked {
   --era-glow: rgba(175, 82, 94, 0.13);
   --era-glow-2: rgba(130, 140, 158, 0.08);
   --era-motif-color: #D9B48A;
 }
-.era-card[data-era="5"].is-locked {
+.era-card[data-era="10"].is-locked {
   --era-glow: rgba(70, 152, 118, 0.13);
   --era-glow-2: rgba(175, 148, 82, 0.08);
   --era-motif-color: #A8C8B4;
 }
-/* کتیبه‌ی خط میخی زرین روی پایه‌ی لوح (میان دو پیچک نیلوفر) */
+/* زیربند پایین لوح (میان دو پیچک نیلوفر):
+   • خط میخی (#icoCunei) فقط روی دوران‌های باستانی ۱ (ماد) و ۲ (هخامنشی) دیده می‌شود.
+   • روی دوران‌های ۳ تا ۱۰ خط تزیین هندسی ظریف با رنگ فلزی هر دوران (و برنز در حالت قفل) جایگزین می‌شود. */
 .era-filigree {
   position: absolute;
   left: 50px;
@@ -1046,7 +1318,27 @@
   z-index: 0;
   pointer-events: none;
   opacity: 0.85;
+  color: var(--era-rim);
+  transition: color var(--era-ease);
 }
+.era-filigree-cunei { display: block; }
+.era-filigree-geom { display: none; }
+.era-card[data-era="3"] .era-filigree-cunei,
+.era-card[data-era="4"] .era-filigree-cunei,
+.era-card[data-era="5"] .era-filigree-cunei,
+.era-card[data-era="6"] .era-filigree-cunei,
+.era-card[data-era="7"] .era-filigree-cunei,
+.era-card[data-era="8"] .era-filigree-cunei,
+.era-card[data-era="9"] .era-filigree-cunei,
+.era-card[data-era="10"] .era-filigree-cunei { display: none; }
+.era-card[data-era="3"] .era-filigree-geom,
+.era-card[data-era="4"] .era-filigree-geom,
+.era-card[data-era="5"] .era-filigree-geom,
+.era-card[data-era="6"] .era-filigree-geom,
+.era-card[data-era="7"] .era-filigree-geom,
+.era-card[data-era="8"] .era-filigree-geom,
+.era-card[data-era="9"] .era-filigree-geom,
+.era-card[data-era="10"] .era-filigree-geom { display: block; }
 /* پیچک‌های نیلوفر فیروزه‌ای-زرین در دو گوشه‌ی پایینی */
 .era-corner {
   position: absolute;
@@ -1067,11 +1359,21 @@
 .era-card[data-era="1"] .era-lotus-themed,
 .era-card[data-era="3"] .era-lotus-themed,
 .era-card[data-era="4"] .era-lotus-themed,
-.era-card[data-era="5"] .era-lotus-themed { opacity: 1; }
+.era-card[data-era="5"] .era-lotus-themed,
+.era-card[data-era="6"] .era-lotus-themed,
+.era-card[data-era="7"] .era-lotus-themed,
+.era-card[data-era="8"] .era-lotus-themed,
+.era-card[data-era="9"] .era-lotus-themed,
+.era-card[data-era="10"] .era-lotus-themed { opacity: 1; }
 .era-card[data-era="1"] .era-lotus-base,
 .era-card[data-era="3"] .era-lotus-base,
 .era-card[data-era="4"] .era-lotus-base,
-.era-card[data-era="5"] .era-lotus-base { opacity: 0; }
+.era-card[data-era="5"] .era-lotus-base,
+.era-card[data-era="6"] .era-lotus-base,
+.era-card[data-era="7"] .era-lotus-base,
+.era-card[data-era="8"] .era-lotus-base,
+.era-card[data-era="9"] .era-lotus-base,
+.era-card[data-era="10"] .era-lotus-base { opacity: 0; }
 .era-portrait,
 .era-meta,
 .era-nav-row,
@@ -1104,22 +1406,83 @@
 }
 .portrait-img { display: block; }
 .portrait-img.is-broken { display: none; }
-/* جانشین: نشان عدد فارسی با قاب زرین */
+/* جانشین پرتره: مدالیون سلطنتی برجسته و هم‌رنگ با پالت هر دوران
+   (حلقه‌ی مرواریدنشان + تاج حکاکی با گوهر حلقه‌ی دوران + کارتوس شماره‌ی فصل) */
 .portrait-fallback {
   display: none;
   position: absolute;
   inset: 0;
-  place-items: center;
+  overflow: hidden;
   border-radius: 50%;
-  border: 2px solid rgba(245, 194, 73, 0.7);
-  background: radial-gradient(circle at 50% 30%, #23479B 0%, #0C1C45 100%);
-  font-size: calc(var(--portrait-size) * 0.38);
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255, 248, 224, 0.18) 0%, rgba(255, 248, 224, 0) 44%),
+    radial-gradient(circle at 50% 34%, var(--era-bg-top) 0%, var(--era-bg-bottom) 100%);
+  box-shadow:
+    inset 0 0 0 2px var(--era-ring-base),
+    inset 0 0 0 3.5px var(--era-rim),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.45),
+    inset 0 4px 8px rgba(255, 244, 210, 0.12);
+  transition: background-color var(--era-ease), box-shadow var(--era-ease);
+}
+.portrait-img.is-broken + .portrait-fallback { display: block; }
+.portrait-fallback-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.portrait-fallback-art .fb-medal-ring {
+  fill: none;
+  stroke: var(--era-rim);
+  stroke-width: 1.2;
+  stroke-dasharray: 0.5 3.4;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.portrait-fallback-art .fb-medal-ring-inner {
+  fill: none;
+  stroke: var(--era-rim);
+  stroke-width: 0.9;
+  opacity: 0.55;
+}
+.portrait-fallback-art .fb-crown-fill {
+  fill: var(--era-rim);
+  stroke: var(--era-rim-hi);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  opacity: 0.92;
+}
+.portrait-fallback-art .fb-crown-hi {
+  stroke: var(--era-rim-dark);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+.portrait-fallback-art .fb-jewel {
+  fill: var(--era-ring);
+  stroke: var(--era-rim-hi);
+  stroke-width: 0.8;
+}
+.portrait-fallback-art .fb-cartouche {
+  fill: var(--era-bg-bottom);
+  stroke: var(--era-rim);
+  stroke-width: 1.4;
+}
+.portrait-fallback-num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 72%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: calc(var(--portrait-size) * 0.15);
   font-weight: 900;
   line-height: 1;
-  color: #FFE46B;
-  text-shadow: 0 2px 4px rgba(7, 16, 41, 0.8);
+  color: var(--era-title);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
-.portrait-img.is-broken + .portrait-fallback { display: grid; }
 
 /* بنر قفل فصل‌های آینده: شیشه‌ی تیره‌ی نرم روی مدالیون پرتره */
 .era-lock {
@@ -1253,8 +1616,8 @@
   transition: color var(--era-ease);
 }
 
-/* ردیف پیمایش فصل‌ها در پایین کارت: فلش چپ، پنج نقطه در مرکز، فلش راست —
-   درست بالای کتیبه‌ی خط میخی. جهت صریحاً چپ‌به‌راست است تا فصل اول
+/* ردیف پیمایش فصل‌ها در پایین کارت: فلش چپ، ده نقطه در مرکز، فلش راست —
+   درست بالای زیربند پایین کارت. جهت صریحاً چپ‌به‌راست است تا فصل اول
    (دوران مادها • دیاکو) چپ‌ترین نقطه باشد و فصل‌ها به‌ترتیب چپ‌به‌راست بچینند. */
 .era-nav-row {
   direction: ltr;
@@ -1262,27 +1625,30 @@
   z-index: 1;
   width: 100%;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   margin-top: 8px;
   margin-bottom: clamp(5px, calc(2dvh - 7px), 12px);
 }
 
-/* نقطه‌های صفحه‌بندی پنج فصل */
+/* نقطه‌های صفحه‌بندی ده فصل: جمع‌وجور و بدون سرریز حتی در ۳۶۰px و ۳۲۰px */
 .era-dots {
   direction: ltr;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   margin: 0;
   padding: 0;
+  max-width: 100%;
 }
 .era-dot {
   flex: 0 0 auto;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   padding: 0;
   border-radius: 50%;
   background: rgba(255, 246, 205, 0.2);
@@ -1291,7 +1657,7 @@
 }
 .era-dot:active { transform: scale(0.9); }
 .era-dot.is-active {
-  width: 22px;
+  width: 20px;
   border-radius: 999px;
   background: linear-gradient(180deg, var(--era-dot-start) 0%, var(--era-dot-end) 100%);
   border-color: var(--era-dot-border);
@@ -1330,7 +1696,7 @@
   transform: translateY(1px);
   box-shadow: 0 1px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.4);
 }
-/* کم‌رنگ/غیرفعال در فصل اول (‎<‎) و فصل پنجم (‎>‎) */
+/* کم‌رنگ/غیرفعال در فصل اول (‎<‎) و فصل دهم (‎>‎) */
 .era-nav:disabled,
 .era-nav.is-disabled {
   opacity: 0.35;
@@ -2857,8 +3223,9 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
   .era-card { padding-inline: 10px; }
   .era-pill { max-width: 100%; padding-inline: 9px; font-size: 10px; }
   .era-trait { max-width: 100%; font-size: 10px; }
-  .era-nav-row { gap: 8px; }
-  .era-dots { gap: 5px; }
+  .era-nav-row { gap: 6px; }
+  .era-dots { gap: 4px; }
+  .era-dot.is-active { width: 18px; }
   .stage-pill { padding-inline: 11px; font-size: 10.5px; }
   /* هم‌عرض با کارت فصل در نماهای باریک (۳۲۰px) و متن خوانای ۱۲px با حاشیه‌ی امن */
   .menu-dock {

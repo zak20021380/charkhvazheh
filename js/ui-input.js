@@ -6,7 +6,7 @@
  *  Top-level declarations live in the shared global lexical scope, exactly like
  *  the single inline <script> they came from — load order in index.html matters.
  *  Contents: pointer/touch conveyor drag · objective-card slots & reveal orbs ·
- *  fitBoardFrame · HUD + power-up state · toasts · 100-level saga map & menu
+ *  fitBoardFrame · HUD + power-up state · toasts · 200-level saga map & menu
  *  HUD · modal open/close + focus trap · bindEvents + window.onload bootstrap.
  * ==========================================================================*/
 
@@ -2285,21 +2285,27 @@ function bindEvents() {
 /********************************************************************
  * ۱۴. منوی اصلی: کارت شاهانه‌ی فصل‌ها، کشوی انتخاب مرحله و تالار پادشاهان
  ********************************************************************/
-const MAP_TOTAL = 100;   // تعداد کل مراحل
+const MAP_TOTAL = 200;   // تعداد کل مراحل
 const CHAPTER_SIZE = 20; // هر فصل ۲۰ مرحله
 
-// پنج دوران تاریخ ایران؛ هر کدام یک فصل ۲۰ مرحله‌ای با پرتره و نماد اختصاصی
+// ده دوران تاریخ ایران به ترتیب گاه‌شماری؛ هر کدام یک فصل ۲۰ مرحله‌ای با پرتره و نماد اختصاصی
 const ERAS = [
   { label: 'فصل اول • دوران مادها', era: 'دوران مادها', title: 'دیاکو', trait: 'نماد سلحشوری و عدالت' },
   { label: 'فصل دوم • دوران هخامنشی', era: 'دوران هخامنشی', title: 'کوروش بزرگ', trait: 'نماد تدبیر و شکوه' },
-  { label: 'فصل سوم • دوران ساسانی', era: 'دوران ساسانی', title: 'انوشیروان دادگر', trait: 'نماد دانش و معماری' },
-  { label: 'فصل چهارم • دوران افشاریه', era: 'دوران افشاریه', title: 'نادرشاه افشار', trait: 'نماد قدرت و صلابت' },
-  { label: 'فصل پنجم • دوران زندیه', era: 'دوران زندیه', title: 'کریم‌خان زند', trait: 'نماد هوش و زیرکی' }
+  { label: 'فصل سوم • دوران اشکانیان', era: 'دوران اشکانیان', title: 'مهرداد بزرگ', trait: 'نماد استقامت و همبستگی' },
+  { label: 'فصل چهارم • دوران ساسانی', era: 'دوران ساسانی', title: 'انوشیروان دادگر', trait: 'نماد دانش و معماری' },
+  { label: 'فصل پنجم • دوران صفاریان', era: 'دوران صفاریان', title: 'یعقوب لیث صفاری', trait: 'نماد شجاعت و پاسدار پارسی' },
+  { label: 'فصل ششم • دوران سامانیان', era: 'دوران سامانیان', title: 'اسماعیل سامانی', trait: 'نماد ادب و عصر زرین' },
+  { label: 'فصل هفتم • دوران سلجوقیان', era: 'دوران سلجوقیان', title: 'ملکشاه سلجوقی', trait: 'نماد دانش، نجوم و شکوفایی' },
+  { label: 'فصل هشتم • دوران صفویه', era: 'دوران صفویه', title: 'شاه عباس بزرگ', trait: 'نماد هنر و شکوه اصفهان' },
+  { label: 'فصل نهم • دوران افشاریه', era: 'دوران افشاریه', title: 'نادرشاه افشار', trait: 'نماد قدرت و صلابت' },
+  { label: 'فصل دهم • دوران زندیه', era: 'دوران زندیه', title: 'کریم‌خان زند', trait: 'نماد هوش، هنر و مردم‌داری' }
 ];
 const CHAPTER_COUNT = ERAS.length;
 
-// بیست رویداد شاخص تاریخ ایران: چهار رویداد در هر فصل (مراحل ۵، ۱۰، ۱۵ و ۲۰)
+// چهل رویداد شاخص تاریخ ایران: چهار رویداد در هر فصل (مراحل ۵، ۱۰، ۱۵ و ۲۰)
 const CHRONICLE_EVENTS = [
+  // ۱) مادها
   [
     {
       stage: 5,
@@ -2322,6 +2328,7 @@ const CHRONICLE_EVENTS = [
       story: 'مرزهای ایران‌زمین از زاگرس تا فلات مرکزی گسترش یافت و پایه‌های نخستین امپراتوری بزرگ ایرانی شکل گرفت.'
     }
   ],
+  // ۲) هخامنشی
   [
     {
       stage: 5,
@@ -2344,6 +2351,30 @@ const CHRONICLE_EVENTS = [
       story: 'در برابر یورش اسکندر مقدونی، سرداران ایرانی همچون آریوبرزن با مقاومتی افسانه‌ای در دربند پارس از خاک وطن دفاع کردند.'
     }
   ],
+  // ۳) اشکانیان
+  [
+    {
+      stage: 5,
+      title: 'بنیان‌گذاری سلسله اشکانی',
+      story: 'ارشک نخست در سال ۲۴۷ پیش از میلاد فرمانروایی اشکانیان را در پارثیا بنیان نهاد و زمینه‌ی بازگشت اقتدار ایران را فراهم ساخت.'
+    },
+    {
+      stage: 10,
+      title: 'فتح‌های مهرداد بزرگ',
+      story: 'مهرداد یکم با متحد ساختن ماد، پارس و بین‌النهرین، اشکانیان را به امپراتوری بزرگ و صاحب‌قدرت شرق تبدیل کرد.'
+    },
+    {
+      stage: 15,
+      title: 'نبرد کاراته و سپاه سورنا',
+      story: 'کمانداران اسب‌سوار اشکانی به فرماندهی سورنا در نبرد کاراته سپاه روم را درهم شکستند و اقتدار دفاعی ایران را به رخ جهان کشیدند.'
+    },
+    {
+      stage: 20,
+      title: 'رونق جاده ابریشم و معماری ایوان',
+      story: 'اشکانیان راه‌های بازرگانی ابریشم را زنده نگه داشتند و ایوان‌های بلند طاق‌کماندار به نماد ماندگار معماری ایرانی بدل شدند.'
+    }
+  ],
+  // ۴) ساسانی
   [
     {
       stage: 5,
@@ -2366,6 +2397,99 @@ const CHRONICLE_EVENTS = [
       story: 'سپاه ساسانی با ایجاد دژهای استوار مرزی، امنیت جاده ابریشم و آرامش سرزمین‌های ایرانی را تضمین کرد.'
     }
   ],
+  // ۵) صفاریان
+  [
+    {
+      stage: 5,
+      title: 'قیام یعقوب لیث در سیستان',
+      story: 'یعقوب لیث صفاری با فرماندهی دلاورمردان سیستان فرمانروایی تازه‌ای بنیان نهاد و استقلال ایران‌زمین را از تسلط بیگانگان بازپس گرفت.'
+    },
+    {
+      stage: 10,
+      title: 'یکپارچگی سرزمین‌های ایرانی',
+      story: 'صفاریان با متحد ساختن سیستان، فارس، کرمان و خراسان، بخش بزرگی از مرزهای تاریخی ایران را زیر یک فرمان واحد گرد آوردند.'
+    },
+    {
+      stage: 15,
+      title: 'نخستین قصیده‌ی فارسی در دربار صفاری',
+      story: 'در دربار یعقوب لیث، محمد بن واصف قصیده‌ی معروف خود را به زبان فارسی سرود تا زبان پارسی بار دیگر جایگاه ادبی دربار را بیابد.'
+    },
+    {
+      stage: 20,
+      title: 'زمینه‌سازی احیای فرهنگ پارسی',
+      story: 'صفاریان با پاسداری از زبان و سنت ایرانی، زمینه‌ساز احیای شکوهمند ادب و فرهنگ فارسی در قرن‌های پس از خود شدند.'
+    }
+  ],
+  // ۶) سامانیان
+  [
+    {
+      stage: 5,
+      title: 'یکپارچگی فرمانروایی سامانی',
+      story: 'اسماعیل سامانی با هم‌افزایی خراسان و ماوراءالنهر، دولت سامانیان را به نیرومندترین مرکز فرهنگی و سیاسی ایران تبدیل ساخت.'
+    },
+    {
+      stage: 10,
+      title: 'بخارا و مجالس بزرگ علم',
+      story: 'کتابخانه‌های پرگهر بخارا و حمایت سامانیان از دانشمندان، میزبان دانشورانی چون رازی و ابوعلی سینا شد.'
+    },
+    {
+      stage: 15,
+      title: 'رودکی و احیای ادب فارسی',
+      story: 'رودکی سمرقندی در دربار سامانیان دیوان اشعار فارسی آفرید و شاعران و نویسندگان بسیاری مسیر شکوفایی زبان فارسی را هموار کردند.'
+    },
+    {
+      stage: 20,
+      title: 'مروارید معماری آرامگاه بخارا',
+      story: 'آرامگاه اسماعیل سامانی در بخارا با نسج ظریف هندسی خشت و هماهنگی بی‌نقص، یادگار ابدی معماری سامانی ماند.'
+    }
+  ],
+  // ۷) سلجوقیان
+  [
+    {
+      stage: 5,
+      title: 'گسترش قلمرو سلجوقیان',
+      story: 'طغرل بیک با متحد کردن فرمانروایی‌های پهناور آسیایی، امپراتوری سلجوقیان را بنیان نهاد و قلمرویی نیرومند آفرید.'
+    },
+    {
+      stage: 10,
+      title: 'دوران ملکشاه و نظام‌الملک',
+      story: 'در دوران ملکشاه سلجوقی و وزارت خواجه نظام‌الملک، امنیت راه‌های تجاری، آبادی شهرها و دانشگاه‌های نظامیه به اوج رسید.'
+    },
+    {
+      stage: 15,
+      title: 'رصدخانه‌ی ملکشاهی و تقویم جلالی',
+      story: 'عمر خیام و گروهی از ستاره‌شناسان بزرگ با رصد دقیق نجومی در اصفهان، تقویم جلالی را که مبنای تقویم خورشیدی امروز ماست تدوین کردند.'
+    },
+    {
+      stage: 20,
+      title: 'شکوفایی معماری چهارایوانی',
+      story: 'معماران سلجوقی با گسترش طرح چهارایوان، مسجد جامع اصفهان و گنبدهای آجری، میراث معماری اصیل ایرانی را غنی ساختند.'
+    }
+  ],
+  // ۸) صفویه
+  [
+    {
+      stage: 5,
+      title: 'احیای یکپارچگی ایران',
+      story: 'شاه اسماعیل صفوی با یکپارچه ساختن سرزمین‌های ایران، پایه‌های یک دولت مرکزی و مستقل ایرانی را برای دو قرن مستحکم ساخت.'
+    },
+    {
+      stage: 10,
+      title: 'اصفهان، نقش جهان',
+      story: 'شاه عباس بزرگ پایتخت را به اصفهان برد و میدان نقش جهان، مسجد شاه، مسجد شیخ لطف‌الله و عالی قاپو را به شگفتی معماری جهان تبدیل کرد.'
+    },
+    {
+      stage: 15,
+      title: 'شکوه نگارگری و هنر اصفهان',
+      story: 'استادانی چون رضا عباسی و میر عماد در مکتب هنری صفوی، مینیاتور، خوشنویسی و قالی‌بافی ایرانی را به قله‌ی ظرافت رساندند.'
+    },
+    {
+      stage: 20,
+      title: 'چهارباغ، سی‌وسه‌پل و رونق تجارت',
+      story: 'ساخت خیابان چهارباغ، پل سی‌وسه‌پل و شبکه وسیع کاروانسراها و بازارهای زرین، رونق بزرگی به تجارت ایران بخشید.'
+    }
+  ],
+  // ۹) افشاریه
   [
     {
       stage: 5,
@@ -2388,6 +2512,7 @@ const CHRONICLE_EVENTS = [
       story: 'نادرشاه برای نخستین بار کشتی‌های جنگی مدرن ایران را در خلیج فارس و دریای مازندران به آب انداخت.'
     }
   ],
+  // ۱۰) زندیه
   [
     {
       stage: 5,
@@ -2438,7 +2563,7 @@ let activeScreen = 'menu';
 let viewEraIndex = 0;   // فصلی که کارت شاهانه و موزاییک سفرنامه اکنون نشان می‌دهند
 let practiceScrambleSeed = 0; // هر اجرای تمرین برهم‌ریخت تازه‌ای می‌گیرد
 
-// اندیس فصل (۰ تا ۴) برای هر مرحله
+// اندیس فصل (۰ تا ۹) برای هر مرحله (۱ تا ۲۰۰)
 function chapterIndexOf(level) {
   const safe = Math.max(1, Math.min(MAP_TOTAL, level));
   return Math.min(CHAPTER_COUNT - 1, Math.floor((safe - 1) / CHAPTER_SIZE));
@@ -2452,8 +2577,8 @@ function isEraLocked(index) {
   return index > chapterIndexOf(state.level);
 }
 
-// ساخت ۱۰۰ کاشی (۲۰ کاشی در هر فصل)؛ در شبکه‌ی ۵×۴ فقط ۲۰ کاشیِ فصلِ
-// انتخاب‌شده روی #menu-screen دیده می‌شود (بقیه با is-hidden پنهان‌اند)
+// ساخت ۲۰۰ کاشی (۲۰ کاشی در هر فصل × ۱۰ فصل)؛ در شبکه‌ی ۵×۴ فقط ۲۰ کاشیِ فصلِ
+// انتخاب‌شده در نقشه دیده می‌شود (بقیه با is-hidden پنهان‌اند)
 function buildMapNodes() {
   if (!stageGrid) return;
   const frag = document.createDocumentFragment();
@@ -2485,8 +2610,8 @@ function buildMapNodes() {
   stageGrid.appendChild(frag);
 }
 
-// وضعیت کاشی‌های موزاییک: تکمیل‌شده / فعلی / قفل + پنهان‌سازی ۸۰ کاشیِ
-// چهار فصل دیگر، و وضعیت صندوقچه‌های مراحل ۱۰ و ۲۰ هر فصل
+// وضعیت کاشی‌های موزاییک: تکمیل‌شده / فعلی / قفل + پنهان‌سازی ۱۸۰ کاشیِ
+// نُه فصل دیگر، و وضعیت ۲۰ صندوقچه‌ی مراحل ۱۰ و ۲۰ هر ۱۰ فصل
 function updateMapStates() {
   const current = Math.min(Math.max(state.level, 1), MAP_TOTAL);
 
@@ -2669,7 +2794,7 @@ function syncEraCard() {
   const locked = isEraLocked(viewEraIndex);
   const done = eraLevelsDone(viewEraIndex);
   card.classList.toggle('is-locked', locked);
-  // پوسته‌ی جواهری دوران روی کارت (۱ تا ۵)؛ فقط ویژگی داده تغییر می‌کند، بدون هیچ تغییری در چیدمان
+  // پوسته‌ی جواهری دوران روی کارت (۱ تا ۱۰)؛ فقط ویژگی داده تغییر می‌کند، بدون هیچ تغییری در چیدمان
   const eraThemeAttr = String(viewEraIndex + 1);
   if (card.dataset.era !== eraThemeAttr) card.dataset.era = eraThemeAttr;
 
@@ -2680,7 +2805,11 @@ function syncEraCard() {
     portrait.alt = `پرتره‌ی ${era.title}`;
   }
   const portraitFallback = document.getElementById('eraPortraitFallback');
-  if (portraitFallback) portraitFallback.textContent = toPersianNum(viewEraIndex + 1);
+  if (portraitFallback) {
+    const numEl = portraitFallback.querySelector('.portrait-fallback-num');
+    if (numEl) numEl.textContent = toPersianNum(viewEraIndex + 1);
+    else portraitFallback.textContent = toPersianNum(viewEraIndex + 1);
+  }
 
   const pill = document.getElementById('eraPill');
   if (pill) pill.textContent = era.label;
@@ -2701,7 +2830,7 @@ function syncEraCard() {
     dot.setAttribute('aria-selected', String(active));
   });
 
-  // فلش‌های دو سوی نقطه‌ها (LTR): چپ فقط در فصل اول و راست فقط در فصل پنجم کم‌رنگ/غیرفعال است
+  // فلش‌های دو سوی نقطه‌ها (LTR): چپ فقط در فصل اول و راست فقط در فصل دهم کم‌رنگ/غیرفعال است
   const prevBtn = document.getElementById('eraPrevBtn');
   if (prevBtn) {
     const atFirst = viewEraIndex <= 0;
@@ -2736,7 +2865,7 @@ function syncEraCard() {
   }
 }
 
-// تالار پادشاهان: وضعیت هر پنج فصل، نشانگر فصلِ انتخاب‌شده و پیشرفت کل سفر
+// تالار پادشاهان: وضعیت هر ده فصل، نشانگر فصلِ انتخاب‌شده و پیشرفت کل سفر (از ۲۰۰ مرحله)
 function syncKingsList() {
   const currentIndex = chapterIndexOf(state.level);
   let totalDone = 0;
@@ -2779,11 +2908,18 @@ function buildKingsList() {
     row.type = 'button';
     row.className = 'king-row';
     row.dataset.era = String(index);
+    row.dataset.kingEra = String(index + 1);   // پالت رنگی ۱ تا ۱۰ برای مدالیون جانشین پرتره
     row.innerHTML =
       '<span class="king-medal">'
       + '<span class="king-portrait">'
       + `<img class="king-img" src="assets/king-${index + 1}.jpg" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" onerror="this.classList.add('is-broken')">`
-      + `<span class="king-thumb-fallback" aria-hidden="true">${toPersianNum(index + 1)}</span>`
+      + '<span class="king-thumb-fallback" aria-hidden="true">'
+      + '<svg class="king-fallback-emblem" viewBox="0 0 32 32" focusable="false">'
+      + '<path class="fb-crown-body" d="M4.5 9.5L10.5 15 16 6l5.5 9 6-5.5-2.8 12.5H7.3z"/>'
+      + '<path class="fb-crown-band" d="M7.6 25.6h16.8" fill="none" stroke-linecap="round"/>'
+      + '</svg>'
+      + `<i class="king-fallback-num">${toPersianNum(index + 1)}</i>`
+      + '</span>'
       + `<span class="king-coin" aria-hidden="true"><i>${toPersianNum(index + 1)}</i></span>`
       + '</span>'
       + '<span class="king-check" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icoVipCheck"/></svg></span>'
@@ -2805,6 +2941,28 @@ function buildKingsList() {
   });
 
   host.appendChild(frag);
+}
+
+// ساخت پویا و کاملِ هر ۱۰ دکمه‌ی .era-dot از ERAS در #eraDots؛ با هر فراخوانی از نو
+// ساخته می‌شوند تا تعدادشان همیشه دقیقاً CHAPTER_COUNT و شنونده‌ی کلیکشان یکتا باشد.
+function buildEraDots() {
+  const host = document.getElementById('eraDots');
+  if (!host) return;
+  host.innerHTML = '';
+  ERAS.forEach((era, index) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'era-dot' + (index === viewEraIndex ? ' is-active' : '');
+    dot.dataset.era = String(index);
+    dot.setAttribute('role', 'tab');
+    dot.setAttribute('aria-label', era.label);
+    dot.setAttribute('aria-selected', String(index === viewEraIndex));
+    dot.addEventListener('click', () => {
+      sound.playSnap();
+      setViewEra(Number(dot.dataset.era));
+    });
+    host.appendChild(dot);
+  });
 }
 
 // پیمایش فصل‌ها با دکمه‌های ‹ ›، نقطه‌ها و تالار پادشاهان
@@ -3126,12 +3284,8 @@ function bindMenuEvents() {
       setViewEra(viewEraIndex + 1);
     });
   }
-  document.querySelectorAll('#eraDots .era-dot').forEach(dot => {
-    dot.addEventListener('click', () => {
-      sound.playSnap();
-      setViewEra(Number(dot.dataset.era));
-    });
-  });
+  // نقطه‌های صفحه‌بندی از ERAS ساخته می‌شوند (۱۰ نقطه) و هر کدام شنونده‌ی خود را دارند
+  buildEraDots();
 
   const eraCard = document.getElementById('eraCard');
   if (eraCard) {
@@ -3241,6 +3395,7 @@ function initMenuScreen() {
   initMenuDust();
   syncEconomyCopy();
   viewEraIndex = chapterIndexOf(state.level);
+  buildEraDots();
   syncKingsList();
   syncMenuHUD();
   syncSettingsUI();

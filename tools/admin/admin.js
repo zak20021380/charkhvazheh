@@ -87,7 +87,7 @@
   const ADMIN = {
     nonce: 0,
     rangeFrom: 1,
-    rangeTo: 150,
+    rangeTo: 200,
     levels: [],                 // records for levels 1..generatedUpTo (continuous campaign)
     wordUsage: new Map(),       // normalized target word -> [levels]
     flags: new Map(),           // normalized key -> display word
@@ -274,7 +274,7 @@
 
     const rewardBase = 15 + Math.min(Math.floor(level / 4), 15);
     const milestone = level % 5 === 0;
-    const chest = level % 10 === 0 && level <= 100;
+    const chest = level % 10 === 0 && level <= 200;
     const rewardBonus = milestone ? milestoneBonus() : 0;
     const rewardTotal = rewardBase + rewardBonus;
     const chestReward = chest ? chestBonus() : 0;
@@ -2038,7 +2038,7 @@
       ADMIN.nonce = nonceSel ? Math.max(0, Math.floor(Number(nonceSel.value) || 0)) : 0;
       const fromEl = $('rangeFrom'), toEl = $('rangeTo');
       let from = clampInt(fromEl ? fromEl.value : 1, 1, MAX_LEVEL, 1);
-      let to = clampInt(toEl ? toEl.value : 150, 1, MAX_LEVEL, 150);
+      let to = clampInt(toEl ? toEl.value : 200, 1, MAX_LEVEL, 200);
       if (from > to) from = 1;
       ADMIN.rangeFrom = from;
       ADMIN.rangeTo = to;
