@@ -5058,3 +5058,1023 @@ function runFinale(style, onDone) {
   finaleTimers.push(setTimeout(() => { endFinale(); if (onDone) onDone(); }, Math.max(0, wait - spent)));
   return { style: mode, duration: wait, tiles: tiles.length };
 }
+
+
+/********************************************************************
+ * ۸. چیدمان آغازین با «پرایمینگ فضایی» (Spatial Priming Layout)
+ * ----------------------------------------------------------------------------
+ *  این پاس فقط برای تخته‌ی آغازینِ تازه‌ی مرحله (موج ۱) اجرا می‌شود و صرفاً
+ *  جای خانه‌ی همان حروفِ تأییدشده را عوض می‌کند: هیچ حرفی کم یا زیاد نمی‌شود،
+ *  هیچ واژه‌ی هدفی عوض نمی‌شود و خروجی از seed مرحله کاملاً قطعی است.
+ *  (buildLevelBoard دست‌نخورده می‌ماند؛ loadLevel و پنل مدیریت همین پاس را
+ *   روی تخته‌ی خامِ تأییدشده اجرا می‌کنند تا خروجی هر دو یکی باشد.)
+ *
+ *  مختصات دیداری (بر پایه‌ی renderer.js: x = layout.x + c * pitch):
+ *    c = 0        ⇒ ستونِ چپِ دیداری
+ *    c = cols - 1 ⇒ ستونِ راستِ دیداری
+ *    r = 0        ⇒ ردیفِ بالا
+ *  پس گامِ خوانشِ فارسی (راست‌به‌چپ) یعنی visualStepLeft(r, c) = (r, c - 1).
+ *
+ *  باندها:
+ *    ۱ (مراحل ۲–۱۵): ۲ واژه‌ی آغازگر (یا ۱ اگر موج ۱ حداکثر ۲ هدف باشد):
+ *        قلاب = خمِ L راست‌به‌چپ، پژواک = خوشه‌ی فشرده‌ی ۲×۲
+ *    ۲ (۱۶–۶۰): قلابِ خمِ L یا پله‌ی Z؛ و اگر موج ۱ ≥ ۴ هدف باشد، خوشه‌ی نرم ۲×۲/۲×۳
+ *    ۳ (۶۱+): یک قلابِ ظریف (خمِ L، پله‌ی Z، جریان مورب یا نفس‌گیر یک‌خانه‌ای)
+ *        + جفتِ پیشوندی دوحرفی از واژه‌ی دوم اگر موج ۱ ≥ ۵ هدف باشد
+ *  هر الگوی آغازگر یک مسیر حلِ واقعیِ ۲ تا ۳ لغزشی دارد که پیش از پذیرش بررسی می‌شود.
+ ********************************************************************/
+
+// گام‌های دیداریِ صریح: ستون ۰ چپِ دیداری است، پس «بعدی» در خوانش فارسی = c - 1.
+function visualStepLeft(r, c) { return { r: r, c: c - 1 }; }
+function visualStepRight(r, c) { return { r: r, c: c + 1 }; }
+function visualStepDown(r, c) { return { r: r + 1, c: c }; }
+function visualStepUp(r, c) { return { r: r - 1, c: c }; }
+
+// باند پرایمینگ: ۰ = مرحله‌ی دست‌ساز/خارج از کمپین (هرگز پرایم نمی‌شود)
+function initialPrimingBand(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  if (!(lv >= 2)) return 0;   // مرحله‌ی ۱ تخته‌ی دست‌ساز آموزشی است
+  if (lv <= 15) return 1;     // آغازین
+  if (lv <= 60) return 2;     // میانی
+  return 3;                   // پیشرفته / بی‌پایان
+}
+
+function primingInBounds(pos, rows, cols) {
+  return !!pos && Number.isInteger(pos.r) && Number.isInteger(pos.c) &&
+    pos.r >= 0 && pos.r < rows && pos.c >= 0 && pos.c < cols;
+}
+
+// آیا خانه‌ها یک رانِ افقیِ پیوسته‌ی راست‌به‌چپ‌اند؟ (هر حرف یک ستون به چپ)
+function primingIsRtlRun(cells) {
+  if (!Array.isArray(cells) || !cells.length) return false;
+  const row = cells[0].r;
+  for (let k = 0; k < cells.length; k++) {
+    if (cells[k].r !== row) return false;
+    if (k > 0 && cells[k].c !== cells[k - 1].c - 1) return false;
+  }
+  return true;
+}
+
+function primingManhattan(a, b) {
+  return Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+}
+
+// طبقه‌بندی هندسیِ یک الگو: ورودی خانه‌های مرتبِ حروفِ واژه (حرف ۰ = راست‌ترین/اولین حرف).
+// خروجی { kind, variant, ... } یا null. این تابع هم مولد و هم آزمون‌ها را هم‌مرجع می‌کند.
+function classifyPrimingPattern(positions, rows, cols) {
+  if (!Array.isArray(positions) || positions.length < 2) return null;
+  const L = positions.length;
+  const seen = new Set();
+  for (let i = 0; i < L; i++) {
+    const p = positions[i];
+    if (!primingInBounds(p, rows, cols)) return null;
+    const key = p.r + '.' + p.c;
+    if (seen.has(key)) return null;
+    seen.add(key);
+  }
+
+  // ۱) خط راستِ افقیِ راست‌به‌چپ (فقط ۳ حرفی؛ در تولید فقط به‌عنوان آخرین سنگر)
+  if (L >= 3 && primingIsRtlRun(positions)) return { kind: 'rtl_straight', length: L };
+
+  if (L >= 3) {
+    // ۲) خمِ L با دنباله‌ی راست‌به‌چپ: L-1 حرف اول روی یک ردیف (راست→چپ)، حرف آخر
+    //    یک خانه پایین/بالای آخرین (چپ‌ترین) حرفِ آن ران.
+    const tailRun = positions.slice(0, L - 1);
+    const tailEnd = positions[L - 1];
+    if (primingIsRtlRun(tailRun) && tailEnd.c === tailRun[L - 2].c &&
+        Math.abs(tailEnd.r - tailRun[0].r) === 1) {
+      return { kind: 'rtl_l_bend', variant: 'tail', dir: tailEnd.r > tailRun[0].r ? 'down' : 'up', length: L };
+    }
+    // خمِ L با سرِ آویزان: L-1 حرف آخر روی یک ردیف (راست→چپ)، حرف اول یک خانه
+    // پایین/بالای اولین (راست‌ترین) حرفِ آن ران.
+    const headRun = positions.slice(1);
+    const headStart = positions[0];
+    if (primingIsRtlRun(headRun) && headStart.c === headRun[0].c &&
+        Math.abs(headStart.r - headRun[0].r) === 1) {
+      return { kind: 'rtl_l_bend', variant: 'head', dir: headStart.r > headRun[0].r ? 'down' : 'up', length: L };
+    }
+  }
+
+  if (L >= 4) {
+    // ۳) پله‌ی Z: s حرف راست‌به‌چپ روی ردیف اول، یک پله‌ی عمودی، بقیه راست‌به‌چپ روی ردیف دوم.
+    for (let s = 2; s <= L - 2; s++) {
+      const top = positions.slice(0, s);
+      const bottom = positions.slice(s);
+      if (primingIsRtlRun(top) && primingIsRtlRun(bottom) &&
+          Math.abs(bottom[0].r - top[0].r) === 1 &&
+          bottom[0].c === top[s - 1].c && bottom[1].c === top[s - 1].c - 1) {
+        return { kind: 'rtl_z_step', variant: bottom[0].r > top[0].r ? 'down' : 'up', split: s, length: L };
+      }
+    }
+  }
+
+  if (L >= 3) {
+    // ۴) نفس‌گیرِ یک‌خانه‌ای: ۲–۳ حرف راست‌به‌چپ، یک ستون فاصله، بقیه راست‌به‌چپ.
+    for (let g = 2; g <= Math.min(3, L - 1); g++) {
+      if (positions.every(p => p.r === positions[0].r) &&
+          positions.every((p, k) => k === 0 || p.c === positions[k - 1].c - (k === g ? 2 : 1))) {
+        return { kind: 'rtl_gap', gapAfter: g, length: L };
+      }
+    }
+    // ۵) جریان موربِ ملایمِ راست‌به‌چپ: هر حرف یک ستون چپ‌تر و یک ردیف پایین‌تر/بالاتر.
+    const dr = positions[1].r - positions[0].r;
+    if ((dr === 1 || dr === -1) &&
+        positions.every((p, k) => k === 0 || (p.r === positions[k - 1].r + dr && p.c === positions[k - 1].c - 1))) {
+      return { kind: 'diagonal_rtl', variant: dr > 0 ? 'down' : 'up', length: L };
+    }
+  }
+
+  // ۶) خوشه‌ی فشرده‌ی ۲×۲: کل حروف در یک بلوک ۲×۲؛ دو حرف اول یک جفتِ راست‌به‌چپ‌اند.
+  if (L === 3 || L === 4) {
+    const rMin = Math.min(...positions.map(p => p.r));
+    const rMax = Math.max(...positions.map(p => p.r));
+    const cMin = Math.min(...positions.map(p => p.c));
+    const cMax = Math.max(...positions.map(p => p.c));
+    if (rMax - rMin === 1 && cMax - cMin === 1 &&
+        positions[0].r === positions[1].r && positions[0].c === positions[1].c + 1) {
+      return { kind: 'cluster_2x2', length: L };
+    }
+  }
+
+  // ۷) خوشه‌ی نرمِ ۲×۲ / ۲×۳: جفتِ چسبیده‌ی راست‌به‌چپ، بقیه در فاصله‌ی منهتن ≤ ۲ از جفت،
+  //    غیرخطی (دقیقاً دو ردیف) و در گستره‌ی حداکثر سه ستون.
+  if (L >= 3 && positions[0].r === positions[1].r && positions[0].c === positions[1].c + 1) {
+    const rest = positions.slice(2);
+    const rMin = Math.min(...positions.map(p => p.r));
+    const rMax = Math.max(...positions.map(p => p.r));
+    const cMin = Math.min(...positions.map(p => p.c));
+    const cMax = Math.max(...positions.map(p => p.c));
+    const near = rest.every(p => Math.min(primingManhattan(p, positions[0]), primingManhattan(p, positions[1])) <= 2);
+    if (rMax - rMin === 1 && cMax - cMin <= 2 && near) {
+      return { kind: 'soft_cluster', length: L };
+    }
+  }
+  return null;
+}
+
+// انتخاب‌های مرتب (جای‌گشت جزئی) از یک فهرست کوچک
+function primingOrderedSelections(list, count) {
+  const out = [];
+  const used = new Array(list.length).fill(false);
+  const cur = [];
+  const walk = () => {
+    if (cur.length === count) { out.push(cur.slice()); return; }
+    for (let i = 0; i < list.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      cur.push(list[i]);
+      walk();
+      cur.pop();
+      used[i] = false;
+    }
+  };
+  if (count >= 0 && count <= list.length) walk();
+  return out;
+}
+
+// تولید همه‌ی جای‌گذاری‌های هندسیِ معتبر برای یک واژه با انواع خواسته‌شده.
+// خروجی: [{ kind, variant, split, gapAfter, cells: [{r,c}...] }] با kind از طبقه‌بند.
+function buildPrimingPlacements(wordLength, rows, cols, kinds) {
+  const L = wordLength;
+  const want = new Set(Array.isArray(kinds) ? kinds : []);
+  const placements = [];
+  const seen = new Set();
+  const add = cells => {
+    const classified = classifyPrimingPattern(cells, rows, cols);
+    if (!classified) return;
+    const key = cells.map(p => p.r + '.' + p.c).join('|');
+    if (seen.has(key)) return;
+    seen.add(key);
+    placements.push({
+      kind: classified.kind, variant: classified.variant || '', split: classified.split,
+      gapAfter: classified.gapAfter, cells: cells.map(p => ({ r: p.r, c: p.c }))
+    });
+  };
+
+  if (want.has('rtl_straight')) {
+    for (let r = 0; r < rows; r++) {
+      for (let c0 = L - 1; c0 < cols; c0++) {
+        const cells = [];
+        for (let k = 0; k < L; k++) cells.push({ r: r, c: c0 - k });
+        add(cells);
+      }
+    }
+  }
+
+  if (want.has('rtl_l_bend') && L >= 3) {
+    for (let r = 0; r < rows; r++) {
+      for (const dr of [1, -1]) {
+        const r2 = r + dr;
+        if (r2 < 0 || r2 >= rows) continue;
+        for (let c0 = L - 2; c0 < cols; c0++) {
+          // دنباله‌ی راست‌به‌چپ + حرف آخر یک خانه پایین/بالا
+          const tail = [];
+          for (let k = 0; k <= L - 2; k++) tail.push({ r: r, c: c0 - k });
+          tail.push({ r: r2, c: c0 - (L - 2) });
+          add(tail);
+          // سرِ آویزان + دنباله‌ی راست‌به‌چپ
+          const head = [{ r: r2, c: c0 }];
+          for (let k = 1; k < L; k++) head.push({ r: r, c: c0 - (k - 1) });
+          add(head);
+        }
+      }
+    }
+  }
+
+  if (want.has('rtl_z_step') && L >= 4) {
+    // فقط split = L-2 تا مسیر حلِ ۳لغزشی تضمین شود (L=4 ⇒ ۲+۲ و L=5 ⇒ ۳+۲).
+    const s = L - 2;
+    for (let r = 0; r < rows; r++) {
+      for (const dr of [1, -1]) {
+        const r2 = r + dr;
+        if (r2 < 0 || r2 >= rows) continue;
+        for (let c0 = L - 2; c0 < cols; c0++) {
+          const cells = [];
+          for (let k = 0; k < s; k++) cells.push({ r: r, c: c0 - k });
+          for (let k = s; k < L; k++) cells.push({ r: r2, c: c0 - (s - 1) - (k - s) });
+          add(cells);
+        }
+      }
+    }
+  }
+
+  if (want.has('rtl_gap') && L >= 3 && L <= 4) {
+    // فقط یک حرف پس از شکاف (g = L-1) تا مسیر حلِ ۳لغزشی (پارک‌کردن، لغزش ردیف، بازگرداندن) برقرار باشد.
+    const g = L - 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c0 = L; c0 < cols; c0++) {
+        const cells = [];
+        for (let k = 0; k < L; k++) cells.push({ r: r, c: c0 - k - (k >= g ? 1 : 0) });
+        add(cells);
+      }
+    }
+  }
+
+  if (want.has('diagonal_rtl') && L >= 3) {
+    for (const dr of [1, -1]) {
+      for (let r0 = 0; r0 < rows; r0++) {
+        const rLast = r0 + (L - 1) * dr;
+        if (rLast < 0 || rLast >= rows) continue;
+        for (let c0 = L - 1; c0 < cols; c0++) {
+          const cells = [];
+          for (let k = 0; k < L; k++) cells.push({ r: r0 + k * dr, c: c0 - k });
+          add(cells);
+        }
+      }
+    }
+  }
+
+  if (want.has('cluster_2x2') && L >= 3 && L <= 4) {
+    for (let r = 0; r + 1 < rows; r++) {
+      for (let c = 0; c + 1 < cols; c++) {
+        // جفتِ راست‌به‌چپ روی ردیف بالا (یا پایین) + ادامه در ردیف دیگر با چرخشِ غیرخطی
+        if (L === 3) {
+          add([{ r: r, c: c + 1 }, { r: r, c: c }, { r: r + 1, c: c + 1 }]);
+          add([{ r: r + 1, c: c + 1 }, { r: r + 1, c: c }, { r: r, c: c + 1 }]);
+        } else {
+          add([{ r: r, c: c + 1 }, { r: r, c: c }, { r: r + 1, c: c + 1 }, { r: r + 1, c: c }]);
+          add([{ r: r + 1, c: c + 1 }, { r: r + 1, c: c }, { r: r, c: c + 1 }, { r: r, c: c }]);
+        }
+      }
+    }
+  }
+
+  if (want.has('soft_cluster') && L >= 3) {
+    for (let r0 = 0; r0 < rows; r0++) {
+      for (let c0 = 1; c0 < cols; c0++) {
+        for (const dr of [1, -1]) {
+          const r2 = r0 + dr;
+          if (r2 < 0 || r2 >= rows) continue;
+          const windows = [];
+          if (c0 - 2 >= 0) windows.push([c0 - 2, c0 - 1, c0]);
+          if (c0 + 1 < cols) windows.push([c0 - 1, c0, c0 + 1]);
+          for (const win of windows) {
+            for (const seq of primingOrderedSelections(win, L - 2)) {
+              const cells = [{ r: r0, c: c0 }, { r: r0, c: c0 - 1 }];
+              for (const cc of seq) cells.push({ r: r2, c: cc });
+              add(cells);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return placements;
+}
+
+// جست‌وجوی مستقلِ الگوهای پرایمینگ برای یک واژه روی یک شبکه‌ی حروف (برای آزمون/بازبینی).
+function findPrimedPatternsInGrid(cells, word, kinds) {
+  const rows = Array.isArray(cells) ? cells.length : 0;
+  const cols = rows && Array.isArray(cells[0]) ? cells[0].length : 0;
+  const w = normalizeWord(String(word || ''));
+  if (!rows || !cols || w.length < 3) return [];
+  const allowed = Array.isArray(kinds) && kinds.length ? kinds : [
+    'rtl_l_bend', 'rtl_z_step', 'rtl_gap', 'diagonal_rtl', 'cluster_2x2', 'soft_cluster'
+  ];
+  const placements = buildPrimingPlacements(w.length, rows, cols, allowed);
+  const found = [];
+  for (const pl of placements) {
+    if (allowed.indexOf(pl.kind) === -1) continue;
+    let ok = true;
+    for (let k = 0; k < w.length; k++) {
+      const cell = cells[pl.cells[k].r] && cells[pl.cells[k].r][pl.cells[k].c];
+      const ch = typeof cell === 'string' ? cell : (cell && cell.letter);
+      if (ch !== w[k]) { ok = false; break; }
+    }
+    if (ok) found.push({ word: w, kind: pl.kind, variant: pl.variant, cells: pl.cells.map(p => ({ r: p.r, c: p.c })) });
+  }
+  return found;
+}
+
+// مسیرهای حلِ شناخته‌شده‌ی هر الگوی آغازگر (۲ تا ۳ لغزش). هر مسیر آرایه‌ای از حرکت‌هاست
+// با قرارداد cyclic shift بازی: خانه‌ی c به (c + steps) mod span می‌رود.
+function primingPatternSolvePlans(placement, wordLength, rows, cols) {
+  const pos = placement && placement.cells;
+  const L = wordLength;
+  const plans = [];
+  if (!Array.isArray(pos) || pos.length !== L || !rows || !cols || L < 3) return plans;
+  const mod = (v, n) => ((v % n) + n) % n;
+  const kind = placement.kind;
+
+  if (kind === 'rtl_l_bend') {
+    if (placement.variant === 'tail') {
+      const runRow = pos[0].r, bendRow = pos[L - 1].r;
+      const c0 = pos[0].c, cEnd = pos[L - 1].c;
+      const colSteps = mod(runRow - bendRow, rows);
+      if (!colSteps) return plans;
+      // الف) حرف آخر را یک خانه چپ‌تر در همان ردیفِ خم ببر، سپس ستونش را بالا/پایین بیاور.
+      const targetCol = cEnd - 1;
+      if (targetCol >= 0) {
+        plans.push([
+          { axis: 'ROW', index: bendRow, steps: mod(targetCol - cEnd, cols) },
+          { axis: 'COL', index: targetCol, steps: colSteps }
+        ]);
+      }
+      // ب) ردیفِ ران را یک خانه راست ببر تا ستونِ خم یک خانه چپ‌تر از ران بنشیند.
+      if (c0 + 1 <= cols - 1) {
+        plans.push([
+          { axis: 'ROW', index: runRow, steps: 1 },
+          { axis: 'COL', index: cEnd, steps: colSteps }
+        ]);
+      }
+      return plans;
+    }
+    if (placement.variant === 'head') {
+      // ران = L-1 حرف آخر روی runRow (از c0 تا c0-L+2)، حرف اول در (bendRow, c0).
+      // برای کامل‌شدن، حرف اول باید سمتِ راستِ ران بنشیند (ستون c0+1 یا c0 پس از لغزش ران).
+      const runRow = pos[1].r, bendRow = pos[0].r;
+      const c0 = pos[0].c;
+      const colSteps = mod(runRow - bendRow, rows);
+      if (!colSteps) return plans;
+      // الف) ردیفِ خم را یک خانه راست ببر تا حرف اول به ستون c0+1 برسد، سپس ستون را بالا/پایین بیاور.
+      if (c0 + 1 <= cols - 1) {
+        plans.push([
+          { axis: 'ROW', index: bendRow, steps: 1 },
+          { axis: 'COL', index: c0 + 1, steps: colSteps }
+        ]);
+      }
+      // ب) ردیفِ ران را یک خانه چپ ببر و حرف اول را در ستونِ خودش (c0) بالا/پایین بیاور.
+      if (c0 - L + 1 >= 0) {
+        plans.push([
+          { axis: 'ROW', index: runRow, steps: cols - 1 },
+          { axis: 'COL', index: c0, steps: colSteps }
+        ]);
+      }
+      return plans;
+    }
+    return plans;
+  }
+
+  if (kind === 'diagonal_rtl') {
+    const plan = [];
+    for (let k = 1; k < L; k++) {
+      const steps = mod(pos[0].r - pos[k].r, rows);
+      if (!steps) return [];
+      plan.push({ axis: 'COL', index: pos[k].c, steps: steps });
+    }
+    if (plan.length) plans.push(plan);
+    return plans;
+  }
+
+  if (kind === 'rtl_z_step') {
+    const split = placement.split;
+    if (!(split >= 2 && split <= L - 2) || pos[L - 1].c < 1) return plans;
+    const r0 = pos[0].r, r2 = pos[L - 1].r;
+    const colSteps = mod(r0 - r2, rows);
+    if (!colSteps) return plans;
+    const plan = [{ axis: 'ROW', index: r2, steps: cols - 1 }];
+    for (let k = split; k < L; k++) plan.push({ axis: 'COL', index: pos[k].c - 1, steps: colSteps });
+    plans.push(plan);
+    return plans;
+  }
+
+  if (kind === 'rtl_gap') {
+    const parkCol = pos[L - 1].c;
+    const r0 = pos[0].r;
+    plans.push([
+      { axis: 'COL', index: parkCol, steps: rows - 1 },
+      { axis: 'ROW', index: r0, steps: cols - 1 },
+      { axis: 'COL', index: parkCol, steps: 1 }
+    ]);
+    return plans;
+  }
+
+  return plans;
+}
+
+// آیا الگوی آغازگرِ entry روی این شبکه یک مسیر حلِ واقعیِ ≤ maxSlides دارد؟
+// (لغزش‌های میانی باید تخته را آرام نگه دارند و لغزش آخر واژه را بسازد.)
+function initialBoardHasPrimedSolvePath(cells, entry, maxSlides) {
+  if (!Array.isArray(cells) || !cells.length || !entry || !entry.word) return false;
+  if (entry.kind === 'rtl_prefix_pair' || entry.kind === 'rtl_straight') return false;
+  const rows = cells.length;
+  const cols = Array.isArray(cells[0]) ? cells[0].length : 0;
+  const word = normalizeWord(String(entry.word));
+  const L = word.length;
+  if (!cols || !L) return false;
+  const plans = primingPatternSolvePlans(entry, L, rows, cols);
+  if (!plans.length) return false;
+  const base = cells.map(row => row.map(cell => (typeof cell === 'string' ? cell : (cell && cell.letter) || '')));
+  const limit = maxSlides == null ? 3 : maxSlides;
+  for (const plan of plans) {
+    if (!plan.length || plan.length > limit) continue;
+    let matrix = base;
+    let ok = true;
+    for (let i = 0; i < plan.length; i++) {
+      const mv = plan[i];
+      const span = mv.axis === 'ROW' ? cols : rows;
+      const lineCount = mv.axis === 'ROW' ? rows : cols;
+      if (!Number.isInteger(mv.index) || mv.index < 0 || mv.index >= lineCount) { ok = false; break; }
+      const steps = ((mv.steps % span) + span) % span;
+      if (!steps) { ok = false; break; }
+      matrix = shiftLetterMatrix(matrix, mv.axis, mv.index, 1, steps);
+      const hits = scanLetterMatrix(matrix);
+      if (i < plan.length - 1) {
+        if (hits.length) { ok = false; break; }
+      } else if (!hits.some(hit => hit.word === word)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+// وضعیت مسیرِ حلِ قلاب روی یک شبکه: آیا مسیری با لغزش‌های میانیِ آرام هست؟
+// اگر نه، کمترین شمار واژه‌های ناخواسته‌ی میانی (minBlocks) و خانه‌های اولیه‌ی
+// دخیل در آن‌ها (sources) را برمی‌گرداند تا پخشِ حروف هدفمند ترمیم شود.
+function primingPathBlockInfo(cells, entry, rows, cols) {
+  const word = normalizeWord(String((entry && entry.word) || ''));
+  const L = word.length;
+  const plans = primingPatternSolvePlans(entry, L, rows, cols);
+  const base = cells.map(row => row.map(cell => (typeof cell === 'string' ? cell : (cell && cell.letter) || '')));
+  let bestBlocks = Infinity;
+  let bestSources = [];
+  let okAny = false;
+
+  for (const plan of plans) {
+    if (!plan.length || plan.length > 3) continue;
+    let matrix = base;
+    const applied = [];
+    const planSources = [];
+    const seen = new Set();
+    let blocks = 0;
+    let clean = true;
+    let ok = true;
+    const addSource = (pos, moves) => {
+      let r = pos.r, c = pos.c;
+      for (let i = moves.length - 1; i >= 0; i--) {
+        const mv = moves[i];
+        const span = mv.axis === 'ROW' ? cols : rows;
+        const steps = ((mv.steps % span) + span) % span;
+        if (mv.axis === 'ROW') c = ((c - steps) % cols + cols) % cols;
+        else r = ((r - steps) % rows + rows) % rows;
+      }
+      const key = r + '.' + c;
+      if (seen.has(key)) return;
+      seen.add(key);
+      planSources.push({ r: r, c: c });
+    };
+    for (let i = 0; i < plan.length; i++) {
+      const mv = plan[i];
+      const span = mv.axis === 'ROW' ? cols : rows;
+      const steps = ((mv.steps % span) + span) % span;
+      if (!steps) { ok = false; break; }
+      matrix = shiftLetterMatrix(matrix, mv.axis, mv.index, 1, steps);
+      applied.push({ axis: mv.axis, index: mv.index, steps: steps });
+      const hits = scanLetterMatrix(matrix);
+      if (i < plan.length - 1) {
+        if (hits.length) {
+          clean = false;
+          blocks += hits.length;
+          if (blocks >= bestBlocks) { ok = false; break; }   // از بهترینِ فعلی بدتر می‌شود
+          for (const hit of hits) for (const p of hit.cells) addSource(p, applied);
+        }
+      } else if (!hits.some(hit => hit.word === word)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok && clean) { okAny = true; bestBlocks = 0; bestSources = []; break; }
+    if (!clean && blocks < bestBlocks) { bestBlocks = blocks; bestSources = planSources; }
+  }
+  return {
+    ok: okAny,
+    minBlocks: okAny ? 0 : (bestBlocks === Infinity ? 4 : bestBlocks),
+    sources: okAny ? [] : bestSources
+  };
+}
+
+// بلندترین تکه‌ی پیوسته‌ی یک واژه که به‌صورت خط راست (ردیف راست‌به‌چپ یا ستون بالا‌به‌پایین)
+// روی شبکه دیده می‌شود؛ برای جریمه‌ی «چیده‌شدن خطیِ حروفِ واژه‌های پرایم‌نشده».
+function longestStraightWordFragmentInLines(lines, word) {
+  const L = word.length;
+  if (!Array.isArray(lines) || !lines.length || L < 3) return 0;
+  for (let len = L; len >= 3; len--) {
+    for (let start = 0; start + len <= L; start++) {
+      const sub = word.slice(start, start + len);
+      if (lines.some(line => line.indexOf(sub) !== -1)) return len;
+    }
+  }
+  return 0;
+}
+
+function longestStraightWordFragment(matrix, word) {
+  const L = word.length;
+  if (!Array.isArray(matrix) || !matrix.length || L < 3) return 0;
+  const lines = [];
+  for (let r = 0; r < matrix.length; r++) lines.push(matrix[r].slice().reverse().join(''));
+  const cols = matrix[0] ? matrix[0].length : 0;
+  for (let c = 0; c < cols; c++) {
+    let col = '';
+    for (let r = 0; r < matrix.length; r++) col += matrix[r][c] || '';
+    lines.push(col);
+  }
+  return longestStraightWordFragmentInLines(lines, word);
+}
+
+function primingMultisetKey(cells) {
+  const counts = {};
+  for (const row of (Array.isArray(cells) ? cells : [])) {
+    for (const cell of (Array.isArray(row) ? row : [])) {
+      const ch = typeof cell === 'string' ? cell : (cell && cell.letter);
+      if (ch) counts[ch] = (counts[ch] || 0) + 1;
+    }
+  }
+  return Object.keys(counts).sort().map(ch => ch + ':' + counts[ch]).join('|');
+}
+
+// ── پاس اصلی: فقط جای حروفِ همان چندمجموعه را عوض می‌کند (قطعی، بی‌افت حرف) ──
+function arrangeInitialGridWithPriming(cells, targets, options) {
+  const opts = options || {};
+  const rows = Array.isArray(cells) ? cells.length : 0;
+  const cols = rows && Array.isArray(cells[0]) ? cells[0].length : 0;
+  const original = (Array.isArray(cells) ? cells : []).map(row => (Array.isArray(row) ? row : []).map(cell => ({
+    letter: cell && cell.letter != null ? String(cell.letter) : '',
+    isTarget: !!(cell && cell.isTarget)
+  })));
+  const copyCells = () => original.map(row => row.map(cell => ({ letter: cell.letter, isTarget: cell.isTarget })));
+  const unchanged = (band, reason) => ({
+    applied: false, band: band || 0, cells: copyCells(), primed: [], prefixPair: null, reason: reason || 'skipped'
+  });
+
+  const levelNum = Math.floor(Number(opts.levelNum));
+  const band = initialPrimingBand(levelNum);
+  if (opts.enabled === false) return unchanged(band, 'disabled');
+  if (!band) return unchanged(0, 'not-campaign-stage');
+  if (rows < 2 || cols < 2) return unchanged(band, 'tiny-grid');
+
+  const rawTargets = Array.isArray(targets) ? targets : [];
+  const wave1 = rawTargets.slice(0, Math.min(rawTargets.length, rows))
+    .map(word => normalizeWord(String(word || '')))
+    .filter(word => word.length >= 3 && word.length <= cols);
+  if (!wave1.length) return unchanged(band, 'no-wave1-targets');
+
+  // چندمجموعه‌ی ورودی باید همه‌ی هدف‌های موج ۱ را بسازد؛ وگرنه اصلاً دست نمی‌زنیم.
+  const inputCounts = {};
+  original.forEach(row => row.forEach(cell => {
+    if (cell.letter) inputCounts[cell.letter] = (inputCounts[cell.letter] || 0) + 1;
+  }));
+  const canForm = word => {
+    const need = {};
+    for (let i = 0; i < word.length; i++) need[word[i]] = (need[word[i]] || 0) + 1;
+    return Object.keys(need).every(ch => (inputCounts[ch] || 0) >= need[ch]);
+  };
+  if (!wave1.every(canForm)) return unchanged(band, 'not-formable');
+
+  const seedBase = opts.seed != null
+    ? String(opts.seed)
+    : (typeof levelSeed === 'function' ? levelSeed(levelNum, opts.nonce || 0) : `priming:${levelNum}:${opts.nonce || 0}`);
+  const seed = `${seedBase}:priming`;
+  const rng = createRng(seed);
+  const trace = Array.isArray(opts.trace) ? opts.trace : null;
+
+  // رتبه‌بندی آغازگرها: T1/آشناترین اول، طول ۳–۴ پیش از ۵، سپس ترتیب سینی
+  const ranked = wave1.map((word, index) => {
+    const tier = typeof wordDifficultyTier === 'function' ? wordDifficultyTier(word) : 2;
+    const lenPenalty = word.length === 5 ? 20 : word.length === 4 ? 2 : 0;
+    return { word: word, index: index, rank: tier * 100 + lenPenalty };
+  }).sort((a, b) => a.rank - b.rank || a.index - b.index);
+  const w1 = ranked[0].word;
+  const L1 = w1.length;
+
+  let primedCount = 1;
+  if (band === 1) primedCount = wave1.length >= 3 ? 2 : 1;
+  else if (band === 2) primedCount = wave1.length >= 4 ? 2 : 1;
+  primedCount = Math.max(1, Math.min(2, primedCount, ranked.length));
+  const wantPrefixPair = band === 3 && wave1.length >= 5 && ranked.length >= 2 && cols >= 2;
+
+  const allTargetsNorm = rawTargets.map(word => normalizeWord(String(word || ''))).filter(Boolean);
+  const allTargetSet = new Set(allTargetsNorm);
+
+  // ترتیب اولویتِ الگوهای قلاب با seed مرحله؛ خمِ L همیشه گزینه‌ی امنِ ۲لغزشی است.
+  function hookKindOrder() {
+    if (band === 1) return ['rtl_l_bend'];
+    if (band === 2) {
+      if (L1 < 4) return ['rtl_l_bend'];
+      return rng() < 0.45 ? ['rtl_z_step', 'rtl_l_bend'] : ['rtl_l_bend', 'rtl_z_step'];
+    }
+    const pool = ['rtl_l_bend', 'rtl_l_bend', 'rtl_l_bend', 'rtl_l_bend'];
+    if (L1 <= 4) { pool.push('diagonal_rtl', 'diagonal_rtl', 'diagonal_rtl'); }
+    if (L1 <= 4) { pool.push('rtl_gap', 'rtl_gap'); }
+    if (L1 >= 4) { pool.push('rtl_z_step', 'rtl_z_step'); }
+    shuffleInPlace(pool, rng);
+    const order = [];
+    for (const kind of pool) if (order.indexOf(kind) === -1) order.push(kind);
+    if (order.indexOf('rtl_l_bend') === -1) order.push('rtl_l_bend');
+    return order;
+  }
+
+  // ترکیب یک جای‌گذاریِ قلاب با پژواک/جفت پیشوندی و پخشِ باقی حروف.
+  // خروجی: بهترین نامزد (با مسیر حلِ معتبر) یا null.
+  function buildWithHook(hook) {
+    const pool = [];
+    original.forEach(row => row.forEach(cell => {
+      if (cell.letter) pool.push({ letter: cell.letter, isTarget: cell.isTarget });
+    }));
+    const takeTile = letter => {
+      // ترجیح کاشیِ «حرف هدف» تا نشانه‌ی هدف روی حروف پرایم‌شده بماند
+      let idx = -1;
+      for (let i = 0; i < pool.length; i++) {
+        if (pool[i].letter === letter && pool[i].isTarget) { idx = i; break; }
+      }
+      if (idx === -1) {
+        for (let i = 0; i < pool.length; i++) if (pool[i].letter === letter) { idx = i; break; }
+      }
+      return idx === -1 ? null : pool.splice(idx, 1)[0];
+    };
+    const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const primed = [];
+
+    for (let k = 0; k < L1; k++) {
+      const tile = takeTile(w1[k]);
+      if (!tile) return null;
+      grid[hook.cells[k].r][hook.cells[k].c] = tile;
+    }
+    primed.push({
+      word: w1, kind: hook.kind, variant: hook.variant || '', split: hook.split,
+      role: 'hook', cells: hook.cells.map(p => ({ r: p.r, c: p.c }))
+    });
+
+    // ── واژه‌ی دوم: خوشه‌ی فشرده‌ی ۲×۲ (باند ۱) یا خوشه‌ی نرم ۲×۲/۲×۳ (باند ۲) ──
+    if (primedCount >= 2 && ranked[1]) {
+      const w2 = ranked[1].word;
+      const kinds2 = band === 1 ? ['cluster_2x2'] : ['soft_cluster', 'cluster_2x2'];
+      const candidates = buildPrimingPlacements(w2.length, rows, cols, kinds2);
+      const avail = {};
+      for (const t of pool) avail[t.letter] = (avail[t.letter] || 0) + 1;
+      const c1r = hook.cells.reduce((s, p) => s + p.r, 0) / L1;
+      const c1c = hook.cells.reduce((s, p) => s + p.c, 0) / L1;
+      let best2 = null;
+      for (const pl of candidates) {
+        const need = {};
+        let shared = 0, fits = true;
+        for (let k = 0; k < w2.length; k++) {
+          const p = pl.cells[k];
+          const cur = grid[p.r][p.c];
+          if (cur) {
+            if (cur.letter !== w2[k]) { fits = false; break; }
+            shared++;
+          } else {
+            need[w2[k]] = (need[w2[k]] || 0) + 1;
+          }
+        }
+        if (!fits) continue;
+        for (const ch of Object.keys(need)) {
+          if ((avail[ch] || 0) < need[ch]) { fits = false; break; }
+        }
+        if (!fits) continue;
+        // صفحه‌ی تُنُک: همین دو جای‌گذاری به‌تنهایی نباید واژه‌ای از واژه‌نامه بسازد
+        const sparse = grid.map(row => row.map(cell => (cell ? cell.letter : '')));
+        for (let k = 0; k < w2.length; k++) {
+          const p = pl.cells[k];
+          if (!sparse[p.r][p.c]) sparse[p.r][p.c] = w2[k];
+        }
+        if (scanLetterMatrix(sparse).length) continue;
+        const c2r = pl.cells.reduce((s, p) => s + p.r, 0) / w2.length;
+        const c2c = pl.cells.reduce((s, p) => s + p.c, 0) / w2.length;
+        const dist = Math.abs(c1r - c2r) + Math.abs(c1c - c2c);
+        let touching = 0;
+        for (const p of pl.cells) {
+          if (grid[p.r][p.c]) continue;
+          for (const q of hook.cells) {
+            if (Math.abs(p.r - q.r) + Math.abs(p.c - q.c) === 1) { touching++; break; }
+          }
+        }
+        // اشتراک حرف (مینی‌کراس‌ورد) مطلوب، چسبیدنِ بی‌اشتراک نامطلوب، فاصله‌ی متعادل؛
+        // در باند میانی شکلِ خوشه‌ایِ غیرخم بهتر از تکرارِ همان خمِ واژه‌ی اول است.
+        const shapeBonus = band === 2 && pl.kind === 'rtl_l_bend' ? 2.2
+          : band === 2 && pl.kind === 'soft_cluster' ? -1.2 : 0;
+        const score = -9 * shared + 2.5 * touching - 0.5 * dist + shapeBonus + rng() * 1.8;
+        if (!best2 || score < best2.score) best2 = { pl: pl, score: score };
+      }
+      if (best2) {
+        const pl = best2.pl;
+        for (let k = 0; k < w2.length; k++) {
+          const p = pl.cells[k];
+          if (grid[p.r][p.c]) continue;
+          const tile = takeTile(w2[k]);
+          if (!tile) return null;
+          grid[p.r][p.c] = tile;
+        }
+        primed.push({
+          word: w2, kind: pl.kind, variant: pl.variant || '', split: pl.split,
+          role: 'echo', cells: pl.cells.map(p => ({ r: p.r, c: p.c }))
+        });
+      }
+      // اگر دو آغازگر لازم است ولی این جای‌گذاریِ قلاب جا برای خوشه‌ی دوم نگذارد
+      // (مثلاً خمِ گوشه‌ی بالا-راست روی ۳×۳ همه‌ی بلوک‌های ۲×۲ را می‌گیرد)، این
+      // جای‌گذاری رد می‌شود تا جای‌گذاری بعدیِ قلاب آزمایش شود.
+      if (primedCount >= 2 && primed.length < 2) return null;
+    }
+
+    // ── باند ۳: جفتِ پیشوندیِ دوحرفی از واژه‌ی دوم (فقط اگر موج ۱ ≥ ۵ هدف باشد) ──
+    let prefixPair = null;
+    if (wantPrefixPair) {
+      const w3 = ranked[1].word;
+      const a = w3[0], b = w3[1];
+      const avail = {};
+      for (const t of pool) avail[t.letter] = (avail[t.letter] || 0) + 1;
+      const needAB = a === b ? { [a]: 2 } : { [a]: 1, [b]: 1 };
+      const hasTiles = Object.keys(needAB).every(ch => (avail[ch] || 0) >= needAB[ch]);
+      if (hasTiles) {
+        const c1r = hook.cells.reduce((s, p) => s + p.r, 0) / L1;
+        const c1c = hook.cells.reduce((s, p) => s + p.c, 0) / L1;
+        let bestP = null;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 1; c < cols; c++) {
+            if (grid[r][c] || grid[r][c - 1]) continue;
+            const pair = [{ r: r, c: c }, { r: r, c: c - 1 }];
+            let touch = 0;
+            for (const p of pair) {
+              for (const q of hook.cells) {
+                if (Math.abs(p.r - q.r) + Math.abs(p.c - q.c) === 1) { touch++; break; }
+              }
+            }
+            const dist = Math.abs((r + 0.5) - c1r) + Math.abs((c - 0.5) - c1c);
+            const score = 2.5 * touch - 0.55 * dist + rng() * 1.8;
+            if (!bestP || score < bestP.score) bestP = { pair: pair, score: score };
+          }
+        }
+        if (bestP) {
+          const t0 = takeTile(a);
+          const t1 = takeTile(b);
+          if (t0 && t1) {
+            grid[bestP.pair[0].r][bestP.pair[0].c] = t0;
+            grid[bestP.pair[1].r][bestP.pair[1].c] = t1;
+            prefixPair = {
+              word: w3, letters: a + b,
+              cells: [{ r: bestP.pair[0].r, c: bestP.pair[0].c }, { r: bestP.pair[1].r, c: bestP.pair[1].c }]
+            };
+          }
+        }
+      }
+    }
+
+    // ── پخشِ باقی حروف: بهترین از ۱۲ تا ۲۸ پخشِ seeded با جریمه‌ی خط‌های تصادفی ──
+    const empty = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!grid[r][c]) empty.push({ r: r, c: c });
+    if (empty.length !== pool.length) return null;
+
+    const fixedKeys = new Set();
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (grid[r][c]) fixedKeys.add(r + '.' + c);
+    const primedSet = new Set(primed.map(p => p.word));
+    const nonPrimedWave1 = wave1.filter(word => !primedSet.has(word));
+
+    const evaluate = trial => {
+      const matrix = trial.map(row => row.map(cell => cell.letter));
+      const matches = scanLetterMatrix(matrix);
+      let targetHits = 0, bonusHits = 0, straightRowTargets = 0;
+      for (const m of matches) {
+        if (allTargetSet.has(m.word)) {
+          targetHits++;
+          if (m.axis === 'ROW') straightRowTargets++;
+        } else {
+          bonusHits++;
+        }
+      }
+      // خط‌های راستِ شبکه یک‌بار ساخته می‌شوند و برای همه‌ی واژه‌های پرایم‌نشده به کار می‌روند
+      const lines = [];
+      for (let r = 0; r < rows; r++) lines.push(matrix[r].slice().reverse().join(''));
+      for (let c = 0; c < cols; c++) {
+        let col = '';
+        for (let r = 0; r < rows; r++) col += matrix[r][c] || '';
+        lines.push(col);
+      }
+      let linearPenalty = 0;
+      for (const word of nonPrimedWave1) {
+        const frag = longestStraightWordFragmentInLines(lines, word);
+        if (frag >= word.length) linearPenalty += 500;
+        else if (frag === word.length - 1) linearPenalty += 80;
+        else if (word.length >= 4 && frag === word.length - 2) linearPenalty += 12;
+      }
+      let adjacentDup = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 1; c < cols; c++) {
+          if (!matrix[r][c] || matrix[r][c] !== matrix[r][c - 1]) continue;
+          // زوجِ ثابتِ خودِ الگو (هر دو خانه در جای‌گذاری آغازگر) جریمه ندارد
+          if (fixedKeys.has(r + '.' + c) && fixedKeys.has(r + '.' + (c - 1))) continue;
+          adjacentDup++;
+        }
+      }
+      const baseScore = targetHits * 1000 + bonusHits * 120 + straightRowTargets * 400 +
+        linearPenalty + adjacentDup * 3;
+      return {
+        matrix: matrix, matches: matches, baseScore: baseScore, targetHits: targetHits, bonusHits: bonusHits,
+        straightRowTargets: straightRowTargets, linearPenalty: linearPenalty, adjacentDup: adjacentDup
+      };
+    };
+
+    const scatteredKeys = new Set(empty.map(p => p.r + '.' + p.c));
+    // cutoff = کرانِ پایینِ امتیاز فعلی: اگر امتیاز پایه از آن بدتر باشد، بررسی مسیر لازم نیست
+    const scoreTrial = (trial, cutoff) => {
+      const verdict = evaluate(trial);
+      if (cutoff != null && verdict.baseScore >= cutoff) {
+        return {
+          trial: trial, verdict: verdict, pathOk: false, pathBlocks: 4, pathSources: [],
+          score: verdict.baseScore, pruned: true
+        };
+      }
+      const path = primingPathBlockInfo(trial, primed[0], rows, cols);
+      // مسیر حلِ قلاب بخشی از کیفیت است؛ شمار واژه‌های مزاحمِ میانی پله‌ی ترمیم می‌دهد
+      const pathPenalty = path.ok ? 0 : 4000 + 150 * path.minBlocks;
+      return {
+        trial: trial, verdict: verdict, pathOk: path.ok, pathBlocks: path.minBlocks,
+        pathSources: path.sources, score: verdict.baseScore + pathPenalty, pruned: false
+      };
+    };
+    // ترمیم هدفمند: جابه‌جایی حروفِ پخش‌شده‌ای که در واژه‌ی ناخواسته (تخته‌ی اولیه یا
+    // لغزش میانیِ مسیر قلاب) یا زوج تکراری دخیل‌اند، فقط اگر امتیاز را واقعاً بهتر کند.
+    const repairRng = createRng(`${seed}:repair:${hook.kind}:${hook.variant || ''}:${hook.cells[0].r}.${hook.cells[0].c}`);
+    const repairTrial = start => {
+      let current = start;
+      let best = start;
+      for (let pass = 0; pass < 7 && best.score > 0; pass++) {
+        const bad = [];
+        const pushBad = p => {
+          if (!p || p.r < 0 || p.r >= rows || p.c < 0 || p.c >= cols) return;
+          if (!scatteredKeys.has(p.r + '.' + p.c)) return;
+          if (bad.some(q => q.r === p.r && q.c === p.c)) return;
+          bad.push({ r: p.r, c: p.c });
+        };
+        for (const m of current.verdict.matches) for (const p of m.cells) pushBad(p);
+        if (!current.pathOk) for (const p of current.pathSources) pushBad(p);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 1; c < cols; c++) {
+            const a = current.trial[r][c], b = current.trial[r][c - 1];
+            if (!a || !b || a.letter !== b.letter) continue;
+            if (fixedKeys.has(r + '.' + c) && fixedKeys.has(r + '.' + (c - 1))) continue;
+            pushBad({ r: r, c: c });
+            pushBad({ r: r, c: c - 1 });
+          }
+        }
+        if (!bad.length && empty.length) pushBad(empty[(pass * 7 + 3) % empty.length]);
+        if (!bad.length) break;
+        const swapAt = (cell, other) => {
+          const trial = current.trial.map(row => row.slice());
+          const tmp = trial[cell.r][cell.c];
+          trial[cell.r][cell.c] = trial[other.r][other.c];
+          trial[other.r][other.c] = tmp;
+          return trial;
+        };
+        let improved = false;
+        const badLimit = Math.min(bad.length, 5);
+        for (let bi = 0; bi < badLimit && !improved; bi++) {
+          const cell = bad[bi];
+          const offset = Math.floor(repairRng() * empty.length);
+          const probes = Math.min(empty.length, 9);
+          for (let k = 0; k < probes; k++) {
+            const other = empty[(offset + k) % empty.length];
+            if (other.r === cell.r && other.c === cell.c) continue;
+            const next = scoreTrial(swapAt(cell, other), current.score);
+            if (next.score < current.score) { current = next; improved = true; break; }
+          }
+        }
+        if (!improved) {
+          // گریزِ قطعی از کمینه‌ی محلی: یک جابه‌جایی تصادفیِ seeded روی خانه‌ی بد
+          const cell = bad[Math.floor(repairRng() * bad.length)];
+          const other = empty[Math.floor(repairRng() * empty.length)];
+          if (other && (other.r !== cell.r || other.c !== cell.c)) current = scoreTrial(swapAt(cell, other));
+        }
+        if (current.score < best.score) best = current;
+      }
+      return best;
+    };
+
+    const MIN_CANDIDATES = 12, MAX_CANDIDATES = 22;
+    let best = null;
+    let evaluated = 0;
+    for (let cand = 0; cand < MAX_CANDIDATES; cand++) {
+      const candRng = createRng(`${seed}:scatter:${cand}`);
+      const tiles = shuffleInPlace(pool.map(t => ({ letter: t.letter, isTarget: t.isTarget })), candRng);
+      const trial = grid.map(row => row.map(cell => (cell ? { letter: cell.letter, isTarget: cell.isTarget } : null)));
+      for (let i = 0; i < empty.length; i++) trial[empty[i].r][empty[i].c] = tiles[i];
+      // مسیر حلِ قلاب هم بخشی از کیفیت است: تخته‌ی آرام ولی مسدود در لغزش میانی پذیرفته نیست
+      const scored = scoreTrial(trial, best ? best.score : null);
+      evaluated++;
+      if (scored.pruned) {
+        // امتیاز پایه‌اش از بهترینِ فعلی بدتر است؛ حتی با مسیر سالم هم برنده نمی‌شود
+      } else if (!best || scored.score < best.score) {
+        best = scored;
+      }
+      if (evaluated >= MIN_CANDIDATES && best.score === 0) break;
+      // اگر ۱۲ پخشِ نخست عالی نشد، بهترین را هدفمند ترمیم کن
+      if (evaluated === MIN_CANDIDATES && best.score > 0) {
+        const repaired = repairTrial(best);
+        if (repaired.score < best.score) best = repaired;
+        if (best.score === 0) break;
+      }
+    }
+    if (!best) return null;
+    if (best.score > 0) {
+      const repaired = repairTrial(best);
+      if (repaired.score < best.score) best = repaired;
+    }
+    if (trace) {
+      trace.push({
+        kind: hook.kind, variant: hook.variant || '', cells: hook.cells.map(p => ({ r: p.r, c: p.c })),
+        pathOk: best.pathOk, baseScore: best.verdict.baseScore, score: best.score,
+        targetHits: best.verdict.targetHits, bonusHits: best.verdict.bonusHits, scatterTries: evaluated
+      });
+    }
+
+    // تور ایمنی چندمجموعه: خروجی باید مو‌به‌مو همان حروف ورودی باشد
+    if (primingMultisetKey(best.trial) !== primingMultisetKey(original)) return null;
+
+    const verdict = {
+      targetHits: best.verdict.targetHits, bonusHits: best.verdict.bonusHits,
+      straightRowTargets: best.verdict.straightRowTargets, linearPenalty: best.verdict.linearPenalty,
+      adjacentDup: best.verdict.adjacentDup
+    };
+    return {
+      trial: best.trial, primed: primed, prefixPair: prefixPair, pathOk: best.pathOk,
+      score: best.score, verdict: verdict
+    };
+  }
+
+  const kindOrder = hookKindOrder();
+  let bestOk = null;     // بهترین تلاش با مسیر حلِ معتبر (۲ تا ۳ لغزش)
+  let fallback = null;   // بهترین تلاشِ بی‌مسیر (آخرین سنگر، فقط اگر هیچ مسیری نبود)
+  let attempts = 0;
+  const MAX_ATTEMPTS = 20;
+  search:
+  for (const kind of kindOrder) {
+    // فقط جای‌گذاری‌هایی که دست‌کم یک مسیر حلِ شناخته‌شده دارند
+    const placements = buildPrimingPlacements(L1, rows, cols, [kind]).filter(pl =>
+      pl.kind === kind && primingPatternSolvePlans(pl, L1, rows, cols).length > 0);
+    if (!placements.length) continue;
+    // سوگیریِ «بالا-راست» برای ورودِ چشمِ فارسی‌خوان + تنوعِ قطعی با seed
+    for (const pl of placements) {
+      const avgR = pl.cells.reduce((s, p) => s + p.r, 0) / L1;
+      const avgC = pl.cells.reduce((s, p) => s + p.c, 0) / L1;
+      pl._score = (rows > 1 ? avgR / (rows - 1) : 0) * 0.65 +
+        (cols > 1 ? ((cols - 1) - avgC) / (cols - 1) : 0) * 0.35 + rng() * 0.55;
+    }
+    placements.sort((a, b) => a._score - b._score);
+    const limit = kind === 'rtl_l_bend' ? 8 : 3;
+    for (let i = 0; i < Math.min(limit, placements.length) && attempts < MAX_ATTEMPTS; i++) {
+      attempts++;
+      const attempt = buildWithHook(placements[i]);
+      if (!attempt) continue;
+      if (attempt.pathOk) {
+        if (!bestOk || attempt.score < bestOk.attempt.score) bestOk = { attempt: attempt, kind: kind };
+        if (attempt.score === 0) break search;   // عالی شد؛ همین را برگردان
+      } else if (!fallback || attempt.score < fallback.score) {
+        fallback = attempt;
+      }
+    }
+  }
+
+  const winner = bestOk || (fallback ? { attempt: fallback, kind: '' } : null);
+  if (winner) {
+    const attempt = winner.attempt;
+    return {
+      applied: true, band: band, cells: attempt.trial, primed: attempt.primed,
+      prefixPair: attempt.prefixPair, score: attempt.score,
+      stats: Object.assign({ seed: seed, hookKind: winner.kind, pathOk: attempt.pathOk }, attempt.verdict)
+    };
+  }
+  return unchanged(band, 'no-placement');
+}

@@ -233,6 +233,16 @@
 
   function buildRecord(level, nonce) {
     const built = buildLevelBoard(level, nonce);
+    // چیدمان آغازین با «پرایمینگ فضایی»: دقیقاً همان پاس موتور بازی (loadLevel) با
+    // همان seed، تا شبکه‌ی «جزئیات مرحله» مو‌به‌مو همان تخته‌ی آغازین بازیکن باشد.
+    let priming = null;
+    if (level >= 2 && !built.handcrafted && typeof arrangeInitialGridWithPriming === 'function') {
+      const arranged = arrangeInitialGridWithPriming(built.cells, built.targets, { levelNum: level, nonce: nonce });
+      if (arranged && arranged.applied) {
+        built.cells = arranged.cells;
+        priming = { band: arranged.band, primed: arranged.primed, prefixPair: arranged.prefixPair };
+      }
+    }
     const targets = built.targets.slice();
     const displayTargets = targets.map(disp);
     const tiers = targets.map(function (w) { return wordDifficultyTier(w); });
@@ -288,7 +298,16 @@
       if (missing) { deadlockReasons.push('missing-letters:' + w); break; }
     }
     try {
-      if (!hasProductiveTargetMove(cells, plantedTargets, 2)) deadlockReasons.push('no-productive-move');
+      let productive = hasProductiveTargetMove(cells, plantedTargets, 2);
+      // تخته‌ی پرایم‌شده عمداً غیرخطی است؛ مسیر حلِ ۲–۳ لغزشیِ خودِ الگوی آغازگر هم
+      // «حرکت بازتولیدکننده» است و مرحله را بن‌بست‌شده نشان نمی‌دهد.
+      if (!productive && priming && priming.primed && priming.primed.length &&
+          typeof initialBoardHasPrimedSolvePath === 'function') {
+        productive = priming.primed.some(function (entry) {
+          return initialBoardHasPrimedSolvePath(cells, entry, 3);
+        });
+      }
+      if (!productive) deadlockReasons.push('no-productive-move');
     } catch (e) {
       deadlockReasons.push('audit-error:' + (e && e.message ? e.message : e));
     }
@@ -329,6 +348,7 @@
       cells: cells,
       movesCount: movesCount,
       handcrafted: handcrafted,
+      priming: priming,
       rewardBase: rewardBase,
       rewardBonus: rewardBonus,
       rewardTotal: rewardTotal,
@@ -705,12 +725,30 @@
 
   function detailRowHtml(r, q) {
     const cols = r.cols;
+    // خانه‌های «پرایم‌شده» (حروف ۱–۲ واژه‌ی آغازگر) برای نمایش در شبکه‌ی جزئیات
+    const primedCellRoles = {};
+    const primedList = r.priming && Array.isArray(r.priming.primed) ? r.priming.primed : [];
+    primedList.forEach(function (entry) {
+      (entry.cells || []).forEach(function (p) {
+        const key = p.r + '.' + p.c;
+        const label = entry.role === 'hook' ? 'قلاب' : 'پژواک';
+        if (!primedCellRoles[key]) primedCellRoles[key] = label + ' «' + disp(entry.word) + '»';
+      });
+    });
+    if (r.priming && r.priming.prefixPair) {
+      (r.priming.prefixPair.cells || []).forEach(function (p) {
+        const key = p.r + '.' + p.c;
+        if (!primedCellRoles[key]) primedCellRoles[key] = 'جفت پیشوندی «' + disp(r.priming.prefixPair.letters) + '»';
+      });
+    }
     let cellsHtml = '';
     r.cells.forEach(function (row, ri) {
       row.forEach(function (c, ci) {
         const isTarget = !!c.isTarget;
-        cellsHtml += '<div class="board-cell ' + (isTarget ? 'is-target' : 'filler') + '" data-r="' + ri + '" data-c="' + ci + '"' +
-          ' title="ردیف ' + faInt(ri + 1) + ' · ستون ' + faInt(ci + 1) + (isTarget ? ' · حرف هدف' : ' · حرف پرکننده') + '">' +
+        const primedRole = primedCellRoles[ri + '.' + ci] || '';
+        cellsHtml += '<div class="board-cell ' + (isTarget ? 'is-target' : 'filler') + (primedRole ? ' is-primed' : '') + '" data-r="' + ri + '" data-c="' + ci + '"' +
+          ' title="ردیف ' + faInt(ri + 1) + ' · ستون ' + faInt(ci + 1) + (isTarget ? ' · حرف هدف' : ' · حرف پرکننده') +
+          (primedRole ? ' · ' + escapeHtml(primedRole) : '') + '">' +
           escapeHtml(c.letter) + '</div>';
       });
     });
@@ -735,6 +773,20 @@
     metaItems.push('<div class="meta-item"><div class="meta-label">لغزش‌های برهم‌زنی</div><div class="meta-value">' + faInt(r.movesCount) + ' لغزش</div></div>');
     metaItems.push('<div class="meta-item"><div class="meta-label">مجموع حروف هدف</div><div class="meta-value">' + faInt(r.totalLetters) + ' حرف</div></div>');
     metaItems.push('<div class="meta-item"><div class="meta-label">نوع تولید</div><div class="meta-value">' + (r.handcrafted ? 'دست‌ساز آموزشی' : 'مولد خودکار موتور') + '</div></div>');
+    if (primedList.length) {
+      const kindLabels = {
+        rtl_l_bend: 'خم L راست‌به‌چپ', rtl_z_step: 'پله Z', diagonal_rtl: 'جریان مورب',
+        rtl_gap: 'نفس‌گیر یک‌خانه‌ای', cluster_2x2: 'خوشه ۲×۲', soft_cluster: 'خوشه نرم ۲×۲/۲×۳'
+      };
+      const primedText = primedList.map(function (entry) {
+        return disp(entry.word) + ' (' + (kindLabels[entry.kind] || entry.kind) + ')';
+      });
+      if (r.priming.prefixPair) {
+        primedText.push('جفت پیشوندی «' + disp(r.priming.prefixPair.letters) + '» از ' + disp(r.priming.prefixPair.word));
+      }
+      metaItems.push('<div class="meta-item"><div class="meta-label">پرایمینگ فضایی (باند ' + faInt(r.priming.band) + ')</div>' +
+        '<div class="meta-value">' + escapeHtml(primedText.join(' · ')) + '</div></div>');
+    }
 
     return '<tr class="detail-row" data-detail-for="' + r.level + '" data-for="' + r.level + '">' +
       '<td colspan="7"><div class="detail-wrap"><div class="detail-grid">' +
@@ -744,6 +796,7 @@
       '<div class="board-legend-row">' +
       '<span class="board-legend"><i class="lg-target"></i>حرف هدف (کاشته‌شده در موج ۱)</span>' +
       '<span class="board-legend"><i class="lg-filler"></i>حرف پرکننده</span>' +
+      (primedList.length ? '<span class="board-legend"><i class="lg-primed"></i>حرف آغازگرِ پرایم‌شده</span>' : '') +
       '<span>خوانش ردیف‌ها: راست‌به‌چپ · ستون‌ها: بالا‌به‌پایین</span>' +
       '</div></div>' +
       '<div class="detail-info">' +

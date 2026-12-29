@@ -2388,6 +2388,25 @@ function loadLevel(levelNum, nonce, options) {
     : opts;
   const built = buildLevelBoard(levelNum, nonce || 0, buildOpts);
   if (resume) applyRestoredStage(built, resume);
+  // ── چیدمان آغازین با «پرایمینگ فضایی» (فقط شروع تازه‌ی مرحله‌ی کمپین) ──
+  // فقط جای حروفِ همان چندمجموعه‌ی تأییدشده عوض می‌شود؛ نه تخته‌ی دست‌ساز مرحله ۱،
+  // نه تخته‌ی بازگردانی‌شده از ذخیره، نه چالش شبانه و نه ابعاد/طرح سفارشی.
+  const customBoardShape = ['rows', 'cols', 'lengths', 'minShifts', 'maxShifts', 'targets']
+    .some(key => opts[key] != null);
+  const canPrimeInitialBoard = typeof arrangeInitialGridWithPriming === 'function' &&
+    levelNum >= 2 && !built.handcrafted && !built.resumed && !customBoardShape &&
+    !(typeof isDailyGoldenActive === 'function' && isDailyGoldenActive());
+  if (canPrimeInitialBoard) {
+    const arranged = arrangeInitialGridWithPriming(built.cells, built.targets, {
+      levelNum: levelNum, nonce: nonce || 0
+    });
+    if (arranged && arranged.applied) {
+      built.cells = arranged.cells;
+      built.priming = {
+        band: arranged.band, primed: arranged.primed, prefixPair: arranged.prefixPair
+      };
+    }
+  }
   // دنباله‌ی برهم‌زدن مرحله برای وارون‌سازی سریعِ راهنمای عمق ۳ ثبت می‌شود
   if (typeof rememberBoardScramble === 'function') {
     rememberBoardScramble(levelNum, nonce || 0, built.moves);
