@@ -2979,6 +2979,24 @@ function syncOverlayState() {
   body.classList.toggle('is-covered', boardIsObscured());
 }
 
+/* فروشگاه: سوییچ دو تب «بسته‌های سکه» / «اشتراک زرّین».
+ * کاملاً نمایشی است: نه قیمتی، نه هندلر خریدی و نه وضعیت فروشگاهی را تغییر می‌دهد. */
+function setShopTab(name) {
+  const tab = name === 'vip' ? 'vip' : 'coins';
+  const modal = document.getElementById('shopModal');
+  if (!modal) return tab;
+  modal.querySelectorAll('[data-shop-tab]').forEach(button => {
+    const on = button.dataset.shopTab === tab;
+    button.classList.toggle('is-active', on);
+    button.setAttribute('aria-selected', String(on));
+  });
+  const coins = document.getElementById('shopPanelCoins');
+  const vip = document.getElementById('shopPanelVip');
+  if (coins) coins.hidden = tab !== 'coins';
+  if (vip) vip.hidden = tab !== 'vip';
+  return tab;
+}
+
 function openModalById(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
@@ -2996,6 +3014,7 @@ function openModalById(id) {
   });
   if (id === 'shopModal') {
     vipRenewing = false;   // هر بار گشایش، کارت VIP از حالت «تمدید» خارج می‌شود
+    setShopTab('coins');   // و فروشگاه همیشه روی تب پیش‌فرضِ بسته‌های سکه باز می‌شود
     syncShopUI();
     const shopScroll = modal.querySelector('.shop-scroll');
     if (shopScroll) shopScroll.scrollTop = 0;
@@ -3163,6 +3182,10 @@ function bindMenuEvents() {
   // کارت VIP: سوییچ ۱ ماهه/۳ ماهه، دریافت جیره‌ی روزانه و تمدید اشتراک
   document.querySelectorAll('#shopModal [data-plan]').forEach(tab => {
     tab.addEventListener('click', () => selectVipPlan(tab.dataset.plan));
+  });
+  // تب‌های فروشگاه: فقط نمایشِ پنل فعال را عوض می‌کنند
+  document.querySelectorAll('#shopModal [data-shop-tab]').forEach(tab => {
+    tab.addEventListener('click', () => setShopTab(tab.dataset.shopTab));
   });
   const vipClaimBtn = document.getElementById('shopVipClaimBtn');
   if (vipClaimBtn) vipClaimBtn.addEventListener('click', claimVipRationFromShop);

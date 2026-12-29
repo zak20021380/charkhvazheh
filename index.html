@@ -2164,12 +2164,9 @@
           <svg class="shop-boss shop-boss--br" viewBox="0 0 24 24" focusable="false"><use href="#royalLotusBoss"/></svg>
         </div>
 
-        <!-- سربرگ ثابت: عنوان و زیرعنوان در راست، موجودی سکه و دکمه‌ی بستن در چپ -->
+        <!-- سربرگ ثابت: فقط عنوان، موجودی سکه و دکمه‌ی بستن (بدون زیرعنوانِ اضافی) -->
         <header class="shop-head">
-          <div class="shop-head-titles">
-            <h3 id="shopModalTitle" class="q-title shop-title">فروشگاه زرّین</h3>
-            <span class="shop-eyebrow">گنجینه‌ی سکه‌ها</span>
-          </div>
+          <h3 id="shopModalTitle" class="q-title shop-title">فروشگاه زرّین</h3>
           <div class="shop-head-tools">
             <span id="shopBalancePill" class="shop-balance" title="موجودی سکه">
               <svg class="shop-balance-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
@@ -2181,8 +2178,23 @@
           </div>
         </header>
 
+        <!-- سوییچ دو تب: بسته‌های سکه (پیش‌فرض) · اشتراک زرّین -->
+        <div class="shop-tabs" role="tablist" aria-label="بخش‌های فروشگاه">
+          <button id="shopTabCoins" class="shop-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="shopPanelCoins" data-shop-tab="coins">
+            <svg class="shop-tab-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg>
+            <span>بسته‌های سکه</span>
+          </button>
+          <button id="shopTabVip" class="shop-tab" type="button" role="tab" aria-selected="false" aria-controls="shopPanelVip" data-shop-tab="vip">
+            <svg class="shop-tab-ic shop-tab-ic--crown" viewBox="0 0 24 18" aria-hidden="true"><use href="#icoVipCrown"/></svg>
+            <span>اشتراک زرّین</span>
+          </button>
+        </div>
+
         <div id="shopScroll" class="shop-scroll">
-          <!-- ۱) قهرمان: اشتراک زرّین — data-vip="offer|active" (+ is-renewing) از js می‌آید -->
+          <!-- تب ۲: اشتراک زرّین — data-vip="offer|active" (+ is-renewing) از js می‌آید.
+               در DOM نخست می‌نشیند تا ترتیب skuها و همه‌ی هندلرهای خرید دست‌نخورده بماند؛
+               تب پیش‌فرض آن را پنهان نگه می‌دارد -->
+          <section id="shopPanelVip" class="shop-panel" role="tabpanel" aria-labelledby="shopTabVip" hidden>
           <section id="shopVipCard" class="shop-vip" data-vip="offer" aria-labelledby="shopVipTitle">
             <div class="shop-vip-head">
               <span class="shop-vip-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoVipCrest"/></svg></span>
@@ -2223,15 +2235,16 @@
             </button>
             <p class="shop-trust">بدون تمدید خودکار • کاملاً اختیاری</p>
           </section>
+          </section>
 
-          <!-- ۲) پیشنهاد یک‌باره‌ی آغاز: کل ردیف یک دکمه است؛ جایزه‌ها در راست و قیمت زرین در چپ -->
+          <!-- تب ۱: بسته‌های سکه (پیش‌فرض) -->
+          <section id="shopPanelCoins" class="shop-panel" role="tabpanel" aria-labelledby="shopTabCoins">
+          <!-- ۱) بنر آغازین: کل کارت یک دکمه است؛ صندوقچه در راست، خلاصه‌ی جایزه در میانه و قیمت در چپ -->
           <button id="shopStarterCard" class="shop-starter" type="button" data-sku="starter_pack">
+            <span class="shop-starter-ribbon">فقط یک‌بار • ۲× ارزش</span>
             <span class="shop-starter-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopStarter"/></svg></span>
             <span class="shop-starter-info">
-              <span class="shop-starter-name-row">
-                <b class="shop-starter-title">گنجینه‌ی آغازین</b>
-                <span class="shop-starter-ribbon">۲× ارزش • فقط یک‌بار</span>
-              </span>
+              <b class="shop-starter-title">گنجینه‌ی آغازین</b>
               <span class="shop-starter-rewards">
                 <span class="shop-reward"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۷۵۰</b><span>سکه</span></span>
                 <span class="shop-reward"><svg class="shop-gift-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoFreeReveal"/></svg><b data-pack-reveals>۳</b><span>کشف حرف رایگان</span></span>
@@ -2240,33 +2253,29 @@
             <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۲۹,۰۰۰ تومان</b></span>
           </button>
 
-          <!-- ۳) بسته‌های سکه: سه پله‌ی تمیز -->
-          <h4 class="shop-section-title">بسته‌های سکه</h4>
+          <!-- ۲) بسته‌های سکه: کارت‌های عمودی در شبکه‌ی دو ستونه — عدد سکه قهرمانِ کارت است -->
           <div class="shop-grid" role="group" aria-label="بسته‌های سکه">
             <button class="shop-pack" type="button" data-sku="coins_400" data-coins="400">
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopPouch"/></svg></span>
-              <span class="shop-pack-info">
-                <span class="shop-pack-name-row"><span class="shop-pack-name">کیسه طلا</span></span>
-                <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۴۰۰</b><span>سکه</span></span>
-              </span>
+              <span class="shop-pack-amount"><b data-pack-coins>۴۰۰</b><span>سکه</span></span>
+              <span class="shop-pack-name">کیسه طلا</span>
               <span class="shop-price"><b class="shop-price-amount" data-product-price>۲۹,۰۰۰ تومان</b></span>
             </button>
 
             <button class="shop-pack is-featured" type="button" data-sku="coins_1200" data-coins="1200">
+              <span class="shop-pack-ribbon">پرطرفدارترین</span>
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopChest"/></svg></span>
-              <span class="shop-pack-info">
-                <span class="shop-pack-name-row"><span class="shop-pack-name">صندوقچه محبوب</span><span class="shop-pack-badge shop-pack-badge--gold">پرطرفدارترین</span></span>
-                <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۱,۲۰۰</b><span>سکه</span><span class="shop-pack-bonus">+۲۰٪ هدیه</span></span>
-              </span>
-              <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۶۹,۰۰۰ تومان</b></span>
+              <span class="shop-pack-amount"><b data-pack-coins>۱,۲۰۰</b><span>سکه</span></span>
+              <span class="shop-pack-bonus">+۲۰٪ هدیه</span>
+              <span class="shop-pack-name">صندوقچه محبوب</span>
+              <span class="shop-price"><b class="shop-price-amount" data-product-price>۶۹,۰۰۰ تومان</b></span>
             </button>
 
-            <button class="shop-pack is-royal" type="button" data-sku="coins_3500" data-coins="3500">
+            <button class="shop-pack" type="button" data-sku="coins_3500" data-coins="3500">
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopVault"/></svg></span>
-              <span class="shop-pack-info">
-                <span class="shop-pack-name-row"><span class="shop-pack-name">خزانه‌ی زرّین</span><span class="shop-pack-badge shop-pack-badge--emerald">بهترین ارزش</span></span>
-                <span class="shop-pack-amount"><svg class="shop-coin-ic" viewBox="0 0 36 36" aria-hidden="true"><use href="#icoCoin"/></svg><b data-pack-coins>۳,۵۰۰</b><span>سکه</span><span class="shop-pack-bonus">+۵۰٪ هدیه</span></span>
-              </span>
+              <span class="shop-pack-amount"><b data-pack-coins>۳,۵۰۰</b><span>سکه</span></span>
+              <span class="shop-pack-bonus">+۵۰٪ هدیه</span>
+              <span class="shop-pack-name">خزانه‌ی زرّین</span>
               <span class="shop-price"><b class="shop-price-amount" data-product-price>۱۴۹,۰۰۰ تومان</b></span>
             </button>
           </div>
@@ -2280,6 +2289,7 @@
             </span>
             <span id="rewardedAdBadge" class="shop-ad-pill">+۵۰ سکه</span>
           </button>
+          </section>
 
           <div class="shop-foot">
             <p id="shopModeNote" class="shop-mode-note">حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه</p>

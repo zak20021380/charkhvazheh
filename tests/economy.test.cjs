@@ -607,11 +607,11 @@ test('SHOP_CATALOG: six Cafe Bazaar / Myket SKUs priced in Toman, three coin pac
   const shop = html.slice(html.indexOf('id="shopModal"'), html.indexOf('<!-- STAGE TABLET MODAL'));
   assert.doesNotMatch(shop, /ستاره|⭐|icoTelegramStar|data-pack-price|۶۰ سکه|pack_300|pack_1000|pack_2500|pack_6000|starter_750/);
   assert.doesNotMatch(shop, /\p{Extended_Pictographic}/u, 'the shop uses inline SVG emblems, not OS emojis');
-  for (const text of ['فروشگاه زرّین', 'گنجینه‌ی سکه‌ها', 'اشتراک زرّین', '۱ ماهه', '۳ ماهه', 'data-plan-badge',
+  for (const text of ['فروشگاه زرّین', 'اشتراک زرّین', '۱ ماهه', '۳ ماهه', 'data-plan-badge',
     'بدون تبلیغات', 'روزانه ۵۰ سکه + ۱ کشف', '۱.۵× سکه‌ی مراحل', 'نشان طلایی برترین‌ها', 'بدون تمدید خودکار • کاملاً اختیاری',
     'فعال‌سازی اشتراک زرّین', '۵۹,۰۰۰ تومان',
-    'گنجینه‌ی آغازین', '۲× ارزش • فقط یک‌بار', '۳</b><span>کشف حرف رایگان',
-    'بسته‌های سکه', 'کیسه طلا', 'صندوقچه محبوب', 'پرطرفدارترین', '+۲۰٪ هدیه', 'خزانه‌ی زرّین', 'بهترین ارزش', '+۵۰٪ هدیه',
+    'گنجینه‌ی آغازین', 'فقط یک‌بار • ۲× ارزش', '۳</b><span>کشف حرف رایگان',
+    'بسته‌های سکه', 'کیسه طلا', 'صندوقچه محبوب', 'پرطرفدارترین', '+۲۰٪ هدیه', 'خزانه‌ی زرّین', '+۵۰٪ هدیه',
     'سکه رایگان • تماشای ویدیو', 'حالت پیش‌نمایش فعال است • خرید بدون کسر هزینه']) {
     assert.ok(shop.includes(text), `shop copy present: ${text}`);
   }
