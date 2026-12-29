@@ -1234,8 +1234,8 @@ function celebrateWord(match, info) {
   const tileSize = L.tile * pts[0].s;
   const stack = info.stack || 0;   // واژه‌های هم‌زمان روی هم نیفتند
 
-  // ۱) موج پاپ راست‌به‌چپ روی کاشی‌های واژه (کاشی‌هایی که قرار است بشکنند
-  //    خودشان در shatterMatchedCells بزرگ می‌شوند، پس اینجا تکرار نمی‌شود)
+  // ۱) موج پاپ راست‌به‌چپ روی کاشی‌های واژه (کاشی‌ها روی تخته می‌مانند و
+  //    درخشش/جرقه‌ی طلایی در pulseMatchedCells اجرا می‌شود)
   if (!info.shatter) fxTilePopWave(cells);
 
   // ۲) حلقه‌ی طلایی و ذرات درخشان از مرکز واژه

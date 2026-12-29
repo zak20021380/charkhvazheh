@@ -262,7 +262,9 @@
     const plantedTargets = plantedRaw.slice();
     const plantedSet = new Set(plantedTargets);
     const deferredTargets = targets.filter(function (w) { return !plantedSet.has(w); });
-    const waves = plantedTargets.length ? Math.ceil(targets.length / plantedTargets.length) : 0;
+    // Static-board rule: every level uses ONE persistent grid (no tile removal, no
+    // Wave 2+ refill), so there is always exactly one board per stage.
+    const waves = targets.length ? 1 : 0;
 
     const cells = built.cells.map(function (row) {
       return row.map(function (c) { return { letter: c.letter, isTarget: !!c.isTarget }; });
@@ -287,18 +289,23 @@
     cells.forEach(function (row) {
       row.forEach(function (c) { letterCounts[c.letter] = (letterCounts[c.letter] || 0) + 1; });
     });
-    for (let i = 0; i < plantedTargets.length; i++) {
-      const w = plantedTargets[i];
+    // Static-board rule: EVERY target word (planted or not) must be constructible
+    // from the single initial board's letter multiset: count(L, board) >= max count(L, word).
+    let staticCovered = true;
+    for (let i = 0; i < targets.length; i++) {
+      const w = targets[i];
       const need = {};
       for (let k = 0; k < w.length; k++) need[w[k]] = (need[w[k]] || 0) + 1;
       let missing = false;
       Object.keys(need).forEach(function (ch) {
         if ((letterCounts[ch] || 0) < need[ch]) missing = true;
       });
-      if (missing) { deadlockReasons.push('missing-letters:' + w); break; }
+      if (missing) { staticCovered = false; deadlockReasons.push('missing-letters:' + w); }
     }
     try {
-      let productive = hasProductiveTargetMove(cells, plantedTargets, 2);
+      // The initial static board must also be quiet (zero pre-formed dictionary words).
+      if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) deadlockReasons.push('preformed-words');
+      let productive = hasProductiveTargetMove(cells, targets, 2);
       // تخته‌ی پرایم‌شده عمداً غیرخطی است؛ مسیر حلِ ۲–۳ لغزشیِ خودِ الگوی آغازگر هم
       // «حرکت بازتولیدکننده» است و مرحله را بن‌بست‌شده نشان نمی‌دهد.
       if (!productive && priming && priming.primed && priming.primed.length &&
@@ -345,6 +352,11 @@
       plantedTargets: plantedTargets,
       deferredTargets: deferredTargets,
       waves: waves,
+      staticBoard: {
+        covered: staticCovered,
+        capacity: built.rows * built.cols,
+        targetLetters: targets.length
+      },
       cells: cells,
       movesCount: movesCount,
       handcrafted: handcrafted,
@@ -716,7 +728,7 @@
       '<td class="col-grid"><span class="grid-pill">' + gridFa + '</span></td>' +
       '<td class="col-count"><span class="count-pill ' + countClass + '">' + faInt(c) + ' کلمه</span></td>' +
       '<td class="col-targets"><div class="chips-wrap">' + chips + '</div></td>' +
-      '<td class="col-waves"><span class="wave-pill">' + faInt(r.waves) + ' موج</span></td>' +
+      '<td class="col-waves"><span class="wave-pill" title="تخته‌ی ثابت: بدون حذف کاشی و بدون موج بازکاشت">تخته‌ی ثابت</span></td>' +
       '<td class="col-tiers"><div class="tier-dist">' + tierDistHtml(r) + '</div></td>' +
       '<td class="col-details"><button type="button" class="btn-details' + (isOpen ? ' open' : '') + '" data-action="details" data-level="' + r.level + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
       '<span>جزئیات</span><svg class="chev" viewBox="0 0 12 8" width="10" height="7" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>' +
@@ -757,7 +769,7 @@
     const wave1Chips = r.plantedTargets.map(function (w) { return chipHtml(w, { hit: hitFor(w) }); }).join('');
     const deferredChips = r.deferredTargets.length
       ? r.deferredTargets.map(function (w) { return chipHtml(w, { hit: hitFor(w) }); }).join('')
-      : '<span class="muted">همه‌ی کلمات این مرحله در موج ۱ کاشته شده‌اند.</span>';
+      : '<span class="muted">همه‌ی کلمات این مرحله روی تخته‌ی ثابت اولیه کاشته شده‌اند.</span>';
 
     const rewardExtra = r.rewardBonus
       ? ' <small>(پایه ' + faInt(r.rewardBase) + ' + پاداش نقطه عطف ' + faInt(r.rewardBonus) + ')</small>'
@@ -769,7 +781,7 @@
     if (r.chest) {
       metaItems.push('<div class="meta-item"><div class="meta-label">صندوقچه مرحله</div><div class="meta-value gold">+' + faInt(r.chestReward) + ' سکه <small>(جمع با صندوقچه: ' + faInt(r.rewardTotal + r.chestReward) + ' سکه)</small></div></div>');
     }
-    metaItems.push('<div class="meta-item"><div class="meta-label">موج‌های موردنیاز</div><div class="meta-value">' + faInt(r.waves) + ' موج <small>(' + faInt(r.plantedTargets.length) + ' کلمه در موج ۱ · ' + faInt(r.deferredTargets.length) + ' کلمه در صف بازکاشت)</small></div></div>');
+    metaItems.push('<div class="meta-item"><div class="meta-label">قاعده‌ی تخته‌ی ثابت</div><div class="meta-value">۱ تخته <small>(' + faInt(r.plantedTargets.length) + ' کلمه کاشته‌شده · ' + faInt(r.deferredTargets.length) + ' کلمه با حروفِ ذخیره روی همان تخته · بدون حذف کاشی و بدون موج بازکاشت)</small></div></div>');
     metaItems.push('<div class="meta-item"><div class="meta-label">لغزش‌های برهم‌زنی</div><div class="meta-value">' + faInt(r.movesCount) + ' لغزش</div></div>');
     metaItems.push('<div class="meta-item"><div class="meta-label">مجموع حروف هدف</div><div class="meta-value">' + faInt(r.totalLetters) + ' حرف</div></div>');
     metaItems.push('<div class="meta-item"><div class="meta-label">نوع تولید</div><div class="meta-value">' + (r.handcrafted ? 'دست‌ساز آموزشی' : 'مولد خودکار موتور') + '</div></div>');
@@ -794,7 +806,7 @@
       '<div class="detail-box-title"><span>🧩</span><span>جدول اولیه‌ی دقیق مرحله (خروجی موتور واقعی)</span></div>' +
       '<div class="board-grid" dir="ltr" style="--cols:' + cols + '">' + cellsHtml + '</div>' +
       '<div class="board-legend-row">' +
-      '<span class="board-legend"><i class="lg-target"></i>حرف هدف (کاشته‌شده در موج ۱)</span>' +
+      '<span class="board-legend"><i class="lg-target"></i>حرف هدف (روی تخته‌ی ثابت)</span>' +
       '<span class="board-legend"><i class="lg-filler"></i>حرف پرکننده</span>' +
       (primedList.length ? '<span class="board-legend"><i class="lg-primed"></i>حرف آغازگرِ پرایم‌شده</span>' : '') +
       '<span>خوانش ردیف‌ها: راست‌به‌چپ · ستون‌ها: بالا‌به‌پایین</span>' +
@@ -803,8 +815,8 @@
       (r.handcrafted ? '<div class="handcrafted-note">مرحله ۱ تخته‌ی دست‌ساز آموزشی است: ابعاد ۲×۳، واژه‌های «موز» و «فیل» با دو لغزش مشخص.</div>' : '') +
       '<div class="detail-meta">' + metaItems.join('') + '</div>' +
       '<div class="wave-lists">' +
-      '<div class="wave-box wave-planted"><div class="wave-title"><span>موج ۱ — کاشته‌شده روی تخته اولیه</span><span class="wave-hint">(' + faInt(r.plantedTargets.length) + ' کلمه)</span></div><div class="chips-wrap">' + wave1Chips + '</div></div>' +
-      '<div class="wave-box wave-deferred"><div class="wave-title"><span>موج ۲+ — در صف بازکاشت پس از شکستن</span><span class="wave-hint">(' + faInt(r.deferredTargets.length) + ' کلمه)</span></div><div class="chips-wrap">' + deferredChips + '</div></div>' +
+      '<div class="wave-box wave-planted"><div class="wave-title"><span>کاشته‌شده روی تخته‌ی ثابت اولیه</span><span class="wave-hint">(' + faInt(r.plantedTargets.length) + ' کلمه)</span></div><div class="chips-wrap">' + wave1Chips + '</div></div>' +
+      '<div class="wave-box wave-deferred"><div class="wave-title"><span>غیرکاشته — حروفشان روی همان تخته‌ی ثابت نشسته</span><span class="wave-hint">(' + faInt(r.deferredTargets.length) + ' کلمه)</span></div><div class="chips-wrap">' + deferredChips + '</div></div>' +
       '</div></div></div></div></td></tr>';
   }
 
@@ -1180,7 +1192,7 @@
     if (r.spike) badges.push('جهش سختی: ' + spikeReasonsFa(r));
     if (r.deadlock) badges.push('بن‌بست!');
     return '<div class="tt-head"><b>مرحله ' + faInt(r.level) + '</b><span class="tt-grid">' + faInt(r.rows) + '×' + faInt(r.cols) + '</span></div>' +
-      '<div class="tt-row">کلمات هدف: <b>' + faInt(r.targets.length) + '</b> · مجموع حروف: <b>' + faInt(r.totalLetters) + '</b> · موج‌ها: <b>' + faInt(r.waves) + '</b></div>' +
+      '<div class="tt-row">کلمات هدف: <b>' + faInt(r.targets.length) + '</b> · مجموع حروف: <b>' + faInt(r.totalLetters) + '</b> · تخته: <b>ثابت</b></div>' +
       '<div class="tt-row"><span class="tt-t1">T1: ' + faInt(r.tierCounts[1]) + '</span> · <span class="tt-t2">T2: ' + faInt(r.tierCounts[2]) + '</span> · <span class="tt-t3">T3: ' + faInt(r.tierCounts[3]) + '</span></div>' +
       '<div class="tt-words">' + r.displayTargets.map(escapeHtml).join(' · ') + '</div>' +
       (badges.length ? '<div class="tt-badges">' + badges.join(' · ') + '</div>' : '');
@@ -1561,8 +1573,8 @@
     const rows = getFilteredLevels();
     const header = [
       'مرحله', 'ابعاد', 'تعداد کلمه', 'کلمات هدف (نمایش)', 'کلمات هدف (کلید نرمال‌شده)', 'سطح‌ها', 'طول‌ها',
-      'موج‌ها', 'مجموع حروف', 'توزیع سطح', 'جایزه پایه', 'پاداش نقطه عطف', 'جایزه کل', 'صندوقچه',
-      'جهش سختی', 'دلایل جهش', 'بن‌بست', 'دلایل بن‌بست', 'تعداد لغزش', 'کلمات موج ۱', 'کلمات موج ۲+', 'جدول اولیه'
+      'تخته‌ی ثابت', 'مجموع حروف', 'توزیع سطح', 'جایزه پایه', 'پاداش نقطه عطف', 'جایزه کل', 'صندوقچه',
+      'جهش سختی', 'دلایل جهش', 'بن‌بست', 'دلایل بن‌بست', 'تعداد لغزش', 'کلمات کاشته‌شده', 'کلمات غیرکاشته (روی همان تخته)', 'جدول اولیه'
     ];
     const lines = [header.map(csvCell).join(',')];
     rows.forEach(function (r) {
@@ -1624,7 +1636,7 @@
           level: r.level, nonce: r.nonce, rows: r.rows, cols: r.cols, gridSize: r.gridSize,
           targets: r.targets, displayTargets: r.displayTargets, tiers: r.tiers, lengths: r.lengths,
           tierCounts: r.tierCounts, lengthCounts: r.lengthCounts, totalLetters: r.totalLetters,
-          plantedTargets: r.plantedTargets, deferredTargets: r.deferredTargets, waves: r.waves,
+          plantedTargets: r.plantedTargets, deferredTargets: r.deferredTargets, waves: r.waves, staticBoard: r.staticBoard,
           cells: r.cells, movesCount: r.movesCount, handcrafted: r.handcrafted,
           rewardBase: r.rewardBase, rewardBonus: r.rewardBonus, rewardTotal: r.rewardTotal,
           milestone: r.milestone, chest: r.chest, chestReward: r.chestReward, tutorial: r.tutorial,

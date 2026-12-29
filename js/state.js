@@ -143,12 +143,14 @@ const ENDLESS_CURVE = [
 
 // ۴.۱الف — مرحله‌ی ۱: تخته‌ی دست‌ساز آموزشی (ماتریس‌ها به ترتیب ستون کد: ۰ = چپِ دیداری)
 //   شروع:  ردیف بالا «م و ف»، ردیف پایین «ی ل ز» (خوانش راست‌به‌چپ)
-//   گام ۱: ستون چپ عمودی ⇒ «موز» بالا؛ ردیف پایین «ی ل ف» می‌شود
-//   گام ۲: پس از پر شدنِ آرامِ ردیف بالا («د ن ک»)، ردیف پایین یک خانه به چپ ⇒ «فیل»
+//   گام ۱: ستون چپ عمودی ⇒ «موز» بالا؛ ردیف پایین «ی ل ف» می‌شود.
+//          قاعده‌ی «تخته‌ی ثابت»: کاشی‌ها هرگز حذف/جایگزین نمی‌شوند؛ «موز» روی تخته می‌ماند.
+//   گام ۲: همان ردیف پایین یک خانه به چپ ⇒ «فیل» (بدون هیچ کاشی تازه‌ای)
 const LEVEL_ONE_LESSON = {
   targets: ['موز', 'فیل'],
   start: [['ف', 'و', 'م'], ['ز', 'ل', 'ی']],
-  afterFirst: [['ک', 'ن', 'د'], ['ف', 'ل', 'ی']],
+  // تخته‌ی ثابت پس از گام ۱ (لغزش ستون چپ به بالا): ردیف بالا «م و ز» و ردیف پایین «ف ل ی»
+  afterFirst: [['ز', 'و', 'م'], ['ف', 'ل', 'ی']],
   // وارونِ این دو لغزش (به ترتیب معکوس) تخته را حل می‌کند
   moves: [{ axis: 'ROW', index: 1, steps: 1 }, { axis: 'COL', index: 0, steps: 1 }]
 };
@@ -156,18 +158,6 @@ const LEVEL_ONE_LESSON = {
 function levelOneCells(matrix) {
   const targetLetters = new Set(LEVEL_ONE_LESSON.targets.join(''));
   return matrix.map(row => row.map(letter => ({ letter, isTarget: targetLetters.has(letter) })));
-}
-
-// پر شدنِ قطعی پس از «موز»: ردیف پایین دست‌نخورده می‌ماند و سه کاشی آرام بالا می‌نشینند.
-// هر وضعیت دیگری (بازی آزاد) ⇒ null و برنامه‌ریز عادیِ پر شدن اجرا می‌شود.
-function levelOneScriptedRefill(baseCells, newSlots, remaining) {
-  const [first, second] = LEVEL_ONE_LESSON.targets;
-  if (state.level !== 1 || state.targetWords.join('|') !== `${first}|${second}`) return null;
-  if (remaining.length !== 1 || remaining[0] !== second) return null;
-  if (baseCells.length !== 2 || newSlots.length !== 3 || !newSlots.every(slot => slot.r === 0)) return null;
-  const after = LEVEL_ONE_LESSON.afterFirst;
-  if (!baseCells[1].every((cell, c) => cell.letter === after[1][c])) return null;
-  return levelOneCells(after);
 }
 
 function getLevelPlan(levelNum) {
@@ -1355,6 +1345,269 @@ function fillEmptyCells(cells, N, rng, goalWords) {
   enforceBoardLetterCap(cells, nRows, rng, goals, null, null);
 }
 
+/********************************************************************
+ * ۵.۳ب — قاعده‌ی «تخته‌ی ثابت»: چندمجموعه‌ی حروفِ یک تخته برای همه‌ی هدف‌ها
+ * ----------------------------------------------------------------------------
+ * چون هیچ کاشی‌ای میان مرحله حذف یا جایگزین نمی‌شود، تخته‌ی اولیه باید از همان
+ * ابتدا چندمجموعه‌ای از حروف داشته باشد که ساخت همه‌ی واژه‌های هدف را ممکن کند:
+ * برای هر حرف L:  count(L, board) >= max(count(L, word) for word in targets)
+ * به‌علاوه‌ی حروفِ واژه‌های کاشته‌شده (پیشوند) که خانه‌هایشان از قبل پر است.
+ ********************************************************************/
+
+// طرح حروف موردنیاز تخته‌ی ثابت: maxNeed (بیشینه‌ی نیاز هر حرف در میان همه‌ی
+// هدف‌ها)، planted (جمع حروفِ پیشوندِ کاشته‌شده) و need (بیشینه‌ی این دو).
+function staticBoardLetterPlan(targets, plantedCount) {
+  const list = Array.isArray(targets) ? targets : [];
+  const plantedLimit = Math.max(0, Math.min(list.length, Number(plantedCount) || 0));
+  const maxNeed = {};
+  const planted = {};
+  list.forEach((raw, index) => {
+    const word = normalizeWord(String(raw || ''));
+    const counts = {};
+    for (let i = 0; i < word.length; i++) counts[word[i]] = (counts[word[i]] || 0) + 1;
+    Object.keys(counts).forEach(ch => {
+      maxNeed[ch] = Math.max(maxNeed[ch] || 0, counts[ch]);
+      if (index < plantedLimit) planted[ch] = (planted[ch] || 0) + counts[ch];
+    });
+  });
+  const need = {};
+  let total = 0;
+  let plantedTotal = 0;
+  const letters = new Set([...Object.keys(maxNeed), ...Object.keys(planted)]);
+  letters.forEach(ch => {
+    const n = Math.max(maxNeed[ch] || 0, planted[ch] || 0);
+    if (n > 0) { need[ch] = n; total += n; }
+    if (planted[ch]) plantedTotal += planted[ch];
+  });
+  return { need, maxNeed, planted, total, plantedTotal };
+}
+
+// انتخاب قطعیِ واژه‌های هدف با تضمین ظرفیت «تخته‌ی ثابت»:
+//   sum_L max(maxNeed(L), planted(L)) <= rows × cols
+// ترتیب انتخاب همان ترتیب طرح است (طول‌ها یکی‌یکی)؛ پیشوندِ کاشته‌شده
+// (P = min(تعداد هدف‌ها، ردیف‌ها)) با کشیدن seeded و سپس پسوند با جست‌وجوی
+// پس‌گردِ محدود و بودجه‌ی کمبودِ حروف تکمیل می‌شود. خروجی null ⇒ این تلاش
+// ناموفق بود و فراخواننده با seed بعدی دوباره می‌کوشد.
+function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capacity) {
+  const list = Array.isArray(lengths) ? lengths : [];
+  const totalSlots = list.length;
+  if (!totalSlots) return [];
+  const plantedCount = Math.max(0, Math.min(totalSlots, Math.floor(Number(rows) || 0)));
+  const cap = Math.max(0, Math.floor(Number(capacity) || 0));
+  const excluded = new Set(Array.isArray(excludeWords) ? excludeWords : []);
+  const mix = tierMixForLevel(levelNum);
+  const used = new Set();
+  const chosen = [];
+  const maxNeed = {};
+  const plantedCounts = {};
+
+  const countsOf = word => {
+    const c = {};
+    for (let i = 0; i < word.length; i++) c[word[i]] = (c[word[i]] || 0) + 1;
+    return c;
+  };
+  // Only tiers allowed by the stage's familiarity mix are ever drawn:
+  // L2-25 100% Tier 1, L26-55 Tier 1+2 (never Tier 3), L56+ progressive 1/2/3.
+  const allowedTiers = mix
+    ? [1, 2, 3].filter(t => (mix[t - 1] || 0) > 0)
+    : [1];
+  const rollTier = () => {
+    if (!mix) return 1;
+    const roll = rng();
+    let acc = 0;
+    for (let t = 1; t <= 3; t++) {
+      acc += mix[t - 1] || 0;
+      if (roll < acc) return t;
+    }
+    return allowedTiers[allowedTiers.length - 1] || 1;
+  };
+  const tierOrder = tier => [tier].concat(allowedTiers.filter(t => t !== tier));
+  const poolFor = (len, tier) => (TARGET_TIER_POOLS[len] && TARGET_TIER_POOLS[len][tier]) || [];
+  const totalAfter = (counts, planted) => {
+    let total = 0;
+    for (const ch in maxNeed) {
+      const c = counts[ch] || 0;
+      const m = c > maxNeed[ch] ? c : maxNeed[ch];
+      const p = planted ? (plantedCounts[ch] || 0) + c : (plantedCounts[ch] || 0);
+      total += m > p ? m : p;
+    }
+    for (const ch in counts) {
+      if (ch in maxNeed) continue;
+      const c = counts[ch];
+      const p = planted ? (plantedCounts[ch] || 0) + c : (plantedCounts[ch] || 0);
+      total += c > p ? c : p;
+    }
+    return total;
+  };
+
+  // ۱) پیشوندِ کاشته‌شده: کشیدن seeded با رعایت ظرفیت (بدون پس‌گرد)
+  for (let i = 0; i < plantedCount; i++) {
+    const len = list[i];
+    const tier = rollTier();
+    let picked = null;
+    for (const t of tierOrder(tier)) {
+      const pool = poolFor(len, t).filter(w => !used.has(w) && !excluded.has(w));
+      shuffleInPlace(pool, rng);
+      for (let k = 0; k < pool.length; k++) {
+        const w = pool[k];
+        const c = countsOf(w);
+        if (totalAfter(c, true) <= cap) { picked = { w, c }; break; }
+      }
+      if (picked) break;
+    }
+    // Never relax the recency cooldown to satisfy capacity: fail this attempt and
+    // let the caller draw fresh words with the next seed instead.
+    if (!picked) return null;
+    used.add(picked.w);
+    chosen.push(picked.w);
+    for (const ch in picked.c) {
+      if (picked.c[ch] > (maxNeed[ch] || 0)) maxNeed[ch] = picked.c[ch];
+      plantedCounts[ch] = (plantedCounts[ch] || 0) + picked.c[ch];
+    }
+  }
+  if (plantedCount === totalSlots) return chosen.slice();
+
+  // ۲) پسوند (هدف‌های غیرکاشته): جست‌وجوی پس‌گرد با بودجه‌ی کمبودِ حروف
+  let budgetLeft = cap - totalAfter({}, false);
+  let nodes = 0;
+  const NODE_BUDGET = 320;
+  function chooseSuffix(i) {
+    if (i === totalSlots) return true;
+    if (++nodes > NODE_BUDGET) return false;
+    const len = list[i];
+    const tier = rollTier();
+    const tOrder = tierOrder(tier);
+    const candidates = [];
+    const seen = new Set();
+    const collect = allowExcluded => {
+      for (let ti = 0; ti < tOrder.length; ti++) {
+        const t = tOrder[ti];
+        const pool = poolFor(len, t);
+        for (let j = 0; j < pool.length; j++) {
+          const w = pool[j];
+          if (used.has(w) || seen.has(w)) continue;
+          if (!allowExcluded && excluded.has(w)) continue;
+          seen.add(w);
+          const c = countsOf(w);
+          let cost = 0;
+          for (const ch in c) {
+            const have = maxNeed[ch] || 0;
+            const p = plantedCounts[ch] || 0;
+            const avail = have > p ? have : p;
+            if (c[ch] > avail) cost += c[ch] - avail;
+          }
+          if (cost <= budgetLeft) {
+            candidates.push({ w, c, cost, rank: t === tier ? 0 : 1, tie: rng() });
+          }
+        }
+      }
+    };
+    collect(false);
+    if (!candidates.length) return false;
+    candidates.sort((a, b) => (a.cost - b.cost) || (a.rank - b.rank) || (a.tie - b.tie));
+
+    for (let k = 0; k < candidates.length; k++) {
+      const cand = candidates[k];
+      const prev = {};
+      for (const ch in cand.c) {
+        prev[ch] = maxNeed[ch];
+        if (cand.c[ch] > (maxNeed[ch] || 0)) maxNeed[ch] = cand.c[ch];
+      }
+      used.add(cand.w);
+      chosen.push(cand.w);
+      budgetLeft -= cand.cost;
+      if (chooseSuffix(i + 1)) return true;
+      budgetLeft += cand.cost;
+      chosen.pop();
+      used.delete(cand.w);
+      for (const ch in prev) {
+        if (prev[ch] === undefined) delete maxNeed[ch];
+        else maxNeed[ch] = prev[ch];
+      }
+    }
+    return false;
+  }
+
+  return chooseSuffix(plantedCount) ? chosen.slice() : null;
+}
+
+// جای‌گذاری حروفِ کمبودِ چندمجموعه‌ی هدف روی خانه‌های خالی (بدون ساخت هیچ
+// واژه‌ی ناخواسته و بدون همسایگی افقیِ تکراری). حروف کمبود isTarget می‌شوند.
+// در صورت شکست، تخته دست‌نخورده برمی‌گردد و false برمی‌گردد.
+function placeStaticDeficitLetters(cells, rng, deficit) {
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : 0;
+  const need = Array.isArray(deficit) ? deficit.slice() : [];
+  if (!need.length) return true;
+  if (!nRows || !nCols) return false;
+  const empties = [];
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      const cell = cells[r][c];
+      if (!cell || !cell.letter) empties.push({ r, c });
+    }
+  }
+  if (need.length > empties.length) return false;
+  const random = typeof rng === 'function' ? rng : Math.random;
+  shuffleInPlace(empties, random);
+  const remaining = {};
+  need.forEach(ch => { remaining[ch] = (remaining[ch] || 0) + 1; });
+  const letters = Object.keys(remaining).sort();
+
+  const fits = (r, c, ch) => {
+    if (c > 0 && cells[r][c - 1] && cells[r][c - 1].letter === ch) return false;
+    if (c + 1 < nCols && cells[r][c + 1] && cells[r][c + 1].letter === ch) return false;
+    cells[r][c] = { letter: ch, isTarget: true };
+    const ok = !refillCellCreatesMatch(cells, r, c);
+    cells[r][c] = { letter: '', isTarget: false };
+    return ok;
+  };
+
+  let steps = 0;
+  const STEP_BUDGET = 2600;
+  function place(index, left) {
+    if (left === 0) return true;
+    if (index >= empties.length || empties.length - index < left) return false;
+    if (++steps > STEP_BUDGET) return false;
+    const pos = empties[index];
+    for (let k = 0; k < letters.length; k++) {
+      const ch = letters[k];
+      if (!remaining[ch]) continue;
+      if (!fits(pos.r, pos.c, ch)) continue;
+      cells[pos.r][pos.c] = { letter: ch, isTarget: true };
+      remaining[ch] -= 1;
+      if (place(index + 1, left - 1)) return true;
+      remaining[ch] += 1;
+      cells[pos.r][pos.c] = { letter: '', isTarget: false };
+    }
+    return place(index + 1, left);
+  }
+  return place(0, need.length);
+}
+
+// پر کردن خانه‌های خالیِ مسیر عمومی با حروف کمبودِ چندمجموعه‌ی هدف + پرکننده‌ی تمیز
+function fillEmptyCellsStatic(cells, N, rng, goalWords, plantedCount) {
+  const nRows = Array.isArray(cells) ? cells.length : 0;
+  const nCols = nRows && Array.isArray(cells[0]) ? cells[0].length : 0;
+  if (!nRows || !nCols) return cells;
+  const plan = staticBoardLetterPlan(goalWords || [], plantedCount);
+  const counts = {};
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      const cell = cells[r][c];
+      if (cell && cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1;
+    }
+  }
+  const deficit = [];
+  Object.keys(plan.need).sort().forEach(ch => {
+    const missing = Math.max(0, plan.need[ch] - (counts[ch] || 0));
+    for (let k = 0; k < missing; k++) deficit.push(ch);
+  });
+  if (deficit.length) placeStaticDeficitLetters(cells, rng, deficit);
+  fillEmptyCells(cells, N, rng, goalWords);
+  return cells;
+}
+
 function matrixToTileGrid(cells) {
   return cells.map((row, r) => row.map((cell, c) => {
     const tile = createTile(cell.letter, r, c);
@@ -1683,6 +1936,10 @@ function glanceHasDistinctCoreRows(silhouettes) {
 function evaluateGlanceCandidate(cells, plantedTargets, allTargets, tier, unitOnly, unitSolveNeeded) {
   const rows = cells.length, cols = cells[0].length;
   const base = cellsToLetterMatrix(cells);
+  // قاعده‌ی «تخته‌ی ثابت»: هر هدف (کاشته یا در انتظار) باید از چندمجموعه‌ی همین
+  // یک تخته ساختنی باشد؛ وگرنه نامزد رد می‌شود.
+  const coverage = Array.isArray(allTargets) && allTargets.length ? allTargets : plantedTargets;
+  if (!coverage.every(word => canFormWordFromGrid(cells, word))) return null;
   for (let r = 0; r < rows; r++) {
     for (let c = 1; c < cols; c++) {
       if (base[r][c] && base[r][c] === base[r][c - 1]) return null;
@@ -1850,8 +2107,11 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const rng = createRng(`${levelSeed(levelNum, nonce)}:glance:${attempt}`);
-    const targets = forced ? forced.slice() : pickTargetWords(plan.lengths, rng, exclude, levelNum);
-    if (targets.length !== plan.lengths.length) continue;
+    // قاعده‌ی «تخته‌ی ثابت»: واژه‌ها باید چنان انتخاب شوند که چندمجموعه‌ی یک
+    // تخته‌ی واحد (همراه با حروف کاشته‌شده) ساخت همه‌ی هدف‌ها را ممکن کند.
+    const targets = forced ? forced.slice()
+      : pickStaticTargetWords(plan.lengths, rng, exclude, levelNum, rows, rows * cols);
+    if (!targets || targets.length !== plan.lengths.length) continue;
     const plantedTargets = targets.slice(0, P);
     if (new Set(plantedTargets).size !== P) continue;
 
@@ -1869,11 +2129,12 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     const occupied = Array.from({ length: rows }, () => Array(cols).fill(false));
     const avoidLetter = Array.from({ length: rows }, () => Array.from({ length: cols }, () => new Set()));
     const s1Constraints = [];
-    const opts = [];
-    const usedSolveKeys = new Set();
-    const usedStartCounts = {};
     let planOk = true;
 
+    // Build every planted target's candidate placements up front (seeded). A small
+    // backtracking search then assigns them, so a greedy early choice can never
+    // starve a later target on tight boards where all target letters are present.
+    const candidateLists = [];
     for (let i = 0; i < P; i++) {
       const w = plantedTargets[i], L = w.length, r = rowOrder[i];
       const candidates = [];
@@ -1900,7 +2161,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
               mPos: { r: (r + d) % rows, c: cHome },
               mLetter: w[mIdx],
               solve: [{ axis: 'COL', index: cHome, steps: solveSteps }],
-              solveKey: `COL:${cHome}:${solveSteps}`,
+              solveKey: 'COL:' + cHome + ':' + solveSteps,
               pen: (prefKinds[i] === 'COL' ? 0 : 4) + rng() * 4
             });
           }
@@ -1929,7 +2190,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
               mPos: scr[mIdx],
               mLetter: w[mIdx],
               solve: [{ axis: 'ROW', index: r, steps: solveSteps }],
-              solveKey: `ROW:${r}:${solveSteps}`,
+              solveKey: 'ROW:' + r + ':' + solveSteps,
               pen: (prefKinds[i] === 'ROW' ? 0 : 4) + rng() * 4
             });
           }
@@ -1967,7 +2228,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
                     { axis: 'ROW', index: rM, steps: s1Steps },
                     { axis: 'COL', index: homeC, steps: s2Steps }
                   ],
-                  solveKey: `TWO:${rM}:${homeC}:${s1Steps}`,
+                  solveKey: 'TWO:' + rM + ':' + homeC + ':' + s1Steps,
                   pen: (wantTwo.has(i) ? 0 : 18) + rng() * 4
                 });
               }
@@ -1976,15 +2237,27 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
         }
       }
 
-      for (const o of candidates) {
-        o.pen += (usedSolveKeys.has(o.solveKey) ? 40 : 0) + (usedStartCounts[o.start] || 0) * 2.5;
-      }
       candidates.sort((a, b) => a.pen - b.pen);
+      candidateLists.push(candidates);
+    }
 
-      let chosen = null;
-      let twoAlready = 0;
-      for (const x of opts) if (x.kind === 'TWO') twoAlready++;
-      for (const o of candidates) {
+    const opts = new Array(P).fill(null);
+    const usedSolveKeys = new Set();
+    const usedStartCounts = {};
+    let dfsNodes = 0;
+    const DFS_NODE_BUDGET = 900;
+    const DFS_BRANCH_LIMIT = 28;
+
+    function placeTargetAt(i, twoAlready) {
+      if (i === P) return true;
+      if (++dfsNodes > DFS_NODE_BUDGET) return false;
+      const w = plantedTargets[i];
+      const candidates = candidateLists[i];
+      let tried = 0;
+      for (let ci = 0; ci < candidates.length && tried < DFS_BRANCH_LIMIT; ci++) {
+        const o = candidates[ci];
+        // Two targets sharing one solving slide would be a multi-target slide ⇒ banned.
+        if (usedSolveKeys.has(o.solveKey)) continue;
         if (o.kind === 'TWO' && !wantTwo.has(i)) {
           if (tier === 'mid') continue;
           if (twoAlready >= twoWanted + 1) continue;
@@ -1993,6 +2266,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
         let free = true;
         for (const p of o.corePlaced) if (occupied[p.r][p.c]) { free = false; break; }
         if (!free) continue;
+        tried++;
 
         // Place temporarily on the sparse board; skip if these letters already form
         // any dictionary word (target or incidental) on their row or column.
@@ -2002,27 +2276,38 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
         }
         cells[o.mPos.r][o.mPos.c] = { letter: o.mLetter, isTarget: true };
         let sparseQuiet = true;
-        for (const p of o.corePlaced.concat([o.mPos])) {
+        for (const p of o.corePlaced) {
           if (refillCellCreatesMatch(cells, p.r, p.c)) { sparseQuiet = false; break; }
         }
-        if (!sparseQuiet) {
-          for (const p of o.corePlaced) cells[p.r][p.c] = { letter: '', isTarget: false };
-          cells[o.mPos.r][o.mPos.c] = { letter: '', isTarget: false };
-          continue;
+        if (sparseQuiet && refillCellCreatesMatch(cells, o.mPos.r, o.mPos.c)) sparseQuiet = false;
+
+        if (sparseQuiet) {
+          for (const p of o.corePlaced) occupied[p.r][p.c] = true;
+          occupied[o.mPos.r][o.mPos.c] = true;
+          usedSolveKeys.add(o.solveKey);
+          usedStartCounts[o.start] = (usedStartCounts[o.start] || 0) + 1;
+          opts[i] = o;
+          if (placeTargetAt(i + 1, twoAlready + (o.kind === 'TWO' ? 1 : 0))) return true;
+          opts[i] = null;
+          usedStartCounts[o.start] -= 1;
+          usedSolveKeys.delete(o.solveKey);
+          for (const p of o.corePlaced) occupied[p.r][p.c] = false;
+          occupied[o.mPos.r][o.mPos.c] = false;
         }
-        chosen = o;
-        break;
+        for (const p of o.corePlaced) cells[p.r][p.c] = { letter: '', isTarget: false };
+        cells[o.mPos.r][o.mPos.c] = { letter: '', isTarget: false };
       }
-      if (!chosen) { planOk = false; break; }
+      return false;
+    }
 
-      for (const p of chosen.corePlaced) occupied[p.r][p.c] = true;
-      occupied[chosen.mPos.r][chosen.mPos.c] = true;
-      opts.push(chosen);
-      usedSolveKeys.add(chosen.solveKey);
-      usedStartCounts[chosen.start] = (usedStartCounts[chosen.start] || 0) + 1;
+    planOk = placeTargetAt(0, 0);
+    if (!planOk) continue;
 
-      // Soft letter-avoidance guide so filler does not hand out accidental 1-slide
-      // solves (especially for intended 2-slide targets) or cross-target shortcuts.
+    // Soft letter-avoidance guide so filler does not hand out accidental 1-slide
+    // solves (especially for intended 2-slide targets) or cross-target shortcuts.
+    for (let i = 0; i < P; i++) {
+      const chosen = opts[i];
+      const r = rowOrder[i];
       if (chosen.kind === 'TWO') {
         s1Constraints.push({ row: chosen.solve[0].index, steps: chosen.solve[0].steps });
         for (let c = 0; c < cols; c++) avoidLetter[r][c].add(chosen.mLetter);
@@ -2034,13 +2319,30 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
         }
       }
     }
+    if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) continue;
     if (!planOk) continue;
     if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) continue;
 
     // Quiet filler fill (never overwrites a single core or displaced target letter).
+    // قاعده‌ی «تخته‌ی ثابت»: حروفِ کمبودِ همه‌ی هدف‌ها (به‌جز آنچه در کاشته‌ها هست)
+    // همین‌جا به‌عنوان کاشیِ هدف روی خانه‌های خالی می‌نشینند تا هیچ حرفی میان
+    // مرحله لازم نباشد؛ سپس باقی خانه‌ها با پرکننده‌ی تمیز پر می‌شوند.
     const needs = targetWordLetterNeeds(targets);
     const counts = {};
     cells.forEach(row => row.forEach(cell => { if (cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1; }));
+    const staticPlan = staticBoardLetterPlan(targets, P);
+    const deficit = [];
+    Object.keys(staticPlan.need).sort().forEach(ch => {
+      const missing = Math.max(0, staticPlan.need[ch] - (counts[ch] || 0));
+      for (let k = 0; k < missing; k++) deficit.push(ch);
+    });
+    let emptySlots = 0;
+    cells.forEach(row => row.forEach(cell => { if (!cell.letter) emptySlots++; }));
+    if (deficit.length > emptySlots) continue;
+    if (deficit.length && !placeStaticDeficitLetters(cells, rng, deficit)) continue;
+    cells.forEach(row => row.forEach(cell => {
+      if (cell.letter) counts[cell.letter] = (counts[cell.letter] || 0) + 1;
+    }));
     const goalLetters = new Set(targets.join(''));
     const pool = CLEAN_FILLER_POOL.concat(RARE_FILLER_LETTERS.filter(ch => goalLetters.has(ch)));
     const capped = rows * cols >= LETTER_CAP_MIN_CELLS;
@@ -2196,17 +2498,17 @@ function buildLevelBoard(levelNum, nonce, options) {
       const rng = createRng(`${seed}:layout:${attempt}`);
       const trialCells = emptyCellMatrix(nRows, nCols);
       const trialTargets = forcedTargets ? forcedTargets.slice()
-        : pickTargetWords(plan.lengths, rng, phase.exclude, levelNum);
-      let ok = trialTargets.length > 0;
+        : pickStaticTargetWords(plan.lengths, rng, phase.exclude, levelNum, nRows, nRows * nCols);
+      let ok = !!trialTargets && trialTargets.length === plan.lengths.length;
 
-      // چندموجی: روی تخته‌ی اولیه حداکثر به اندازه‌ی تعداد ردیف‌ها واژه می‌کاریم؛
-      // باقی واژه‌های هدف در صف می‌مانند و هنگام پر شدن مجدد وارد تخته می‌شوند.
-      // بلندترین واژه اول کاشته می‌شود: وگرنه یک واژه‌ی عمودیِ کوتاه همه‌ی ردیف‌ها را
-      // برای واژه‌ی ۴ حرفی می‌بندد و پس از شکست‌های پیاپی، سرد شدن واژه‌ها کنار می‌رفت.
-      const plantTargets = trialTargets.slice(0, Math.min(trialTargets.length, nRows))
-        .sort((a, b) => b.length - a.length);
+      // قاعده‌ی «تخته‌ی ثابت»: روی تخته‌ی اولیه حداکثر به اندازه‌ی تعداد ردیف‌ها
+      // واژه کاشته می‌شود؛ حروفِ کمبودِ باقی هدف‌ها هنگام پر کردن خانه‌ها به‌عنوان
+      // کاشیِ هدف روی همان تخته می‌نشیند (هیچ حرفی میان مرحله اضافه نمی‌شود).
+      // بلندترین واژه اول کاشته می‌شود تا واژه‌ی عمودیِ کوتاه جای واژه‌ی بلند را نبندد.
+      const plantTargets = ok ? trialTargets.slice(0, Math.min(trialTargets.length, nRows))
+        .sort((a, b) => b.length - a.length) : [];
       const placements = [];
-      for (let i = 0; i < plantTargets.length; i++) {
+      for (let i = 0; i < plantTargets.length && ok; i++) {
         const orientation = policy.horizontalOnly || (policy.horizontalAnchor && i === 0)
           ? 'ROW' : (levelNum <= 59 ? 'PREFER_ROW' : undefined);
         if (!placeWord(trialCells, nCols, plantTargets[i], rng, orientation, placements)) { ok = false; break; }
@@ -2217,26 +2519,25 @@ function buildLevelBoard(levelNum, nonce, options) {
     if (cells) break;
   }
 
-  // پشتیبان: هر واژه در یک ردیف مستقل؛ واژه‌های بیش از ظرفیت در صف می‌مانند
+  // پشتیبان: هر واژه در یک ردیف مستقل؛ حروف کمبود بعداً روی همان تخته می‌نشینند
   if (!cells) {
     cells = emptyCellMatrix(nRows, nCols);
-    targets = [];
-    plan.lengths.forEach((len, i) => {
-      const pool = targetPoolFor(len, levelNum);
-      if (!pool.length) return;
-      let word = forcedTargets ? forcedTargets[i] : pool[i % pool.length];
-      const pickAllowed = exclude => {
-        if (exclude.indexOf(word) === -1 && targets.indexOf(word) === -1) return true;
-        for (let offset = 1; offset < pool.length; offset++) {
-          const candidate = pool[(i + offset) % pool.length];
-          if (exclude.indexOf(candidate) === -1 && targets.indexOf(candidate) === -1) {
-            word = candidate;
-            return true;
-          }
-        }
-        return false;
-      };
-      if (!forcedTargets && !pickAllowed(cooldownExclude)) pickAllowed(adjacentExclude);
+    let fallbackTargets = null;
+    for (let attempt = 0; attempt < 24 && !fallbackTargets; attempt++) {
+      const rng = createRng(`${seed}:fallback:${attempt}`);
+      const picked = forcedTargets ? forcedTargets.slice()
+        : pickStaticTargetWords(plan.lengths, rng, cooldownExclude, levelNum, nRows, nRows * nCols);
+      if (picked && picked.length === plan.lengths.length) fallbackTargets = picked;
+    }
+    if (!fallbackTargets) {
+      fallbackTargets = [];
+      plan.lengths.forEach((len, i) => {
+        const pool = targetPoolFor(len, levelNum);
+        if (pool.length) fallbackTargets.push(forcedTargets ? forcedTargets[i] : pool[i % pool.length]);
+      });
+    }
+    targets = fallbackTargets;
+    targets.forEach((word, i) => {
       if (i < nRows) {
         plantedOrientations.push({ word, axis: 'ROW' });
         for (let k = 0; k < word.length && k < nCols; k++) {
@@ -2244,12 +2545,11 @@ function buildLevelBoard(levelNum, nonce, options) {
           cells[i][word.length - 1 - k] = { letter: word[k], isTarget: true };
         }
       }
-      targets.push(word);
     });
   }
 
   const rng = createRng(`${seed}:scramble`);
-  fillEmptyCells(cells, nCols, rng, targets);
+  fillEmptyCellsStatic(cells, nCols, rng, targets, Math.min(targets.length, nRows));
 
   // مسیر حل: وارونِ این حرکت‌ها (به ترتیب معکوس) تخته را حل می‌کند
   const moves = [];
@@ -2264,8 +2564,10 @@ function buildLevelBoard(levelNum, nonce, options) {
   for (let layout = 0; layout < 32 && !valid; layout++) {
     if (layout > 0) {
       const layoutRng = createRng(`${seed}:alternate:${layout}`);
-      targets = forcedTargets ? forcedTargets.slice()
-        : pickTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum);
+      const nextTargets = forcedTargets ? forcedTargets.slice()
+        : pickStaticTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum, nRows, nRows * nCols);
+      if (!nextTargets || nextTargets.length !== plan.lengths.length) continue;
+      targets = nextTargets;
       cells = emptyCellMatrix(nRows, nCols);
       const rowOrder = shuffleInPlace(Array.from({ length: nRows }, (_, i) => i), layoutRng);
       plantedOrientations = [];
@@ -2276,9 +2578,10 @@ function buildLevelBoard(levelNum, nonce, options) {
           cells[pos.r][pos.c] = { letter: word[k], isTarget: true };
         });
       });
-      fillEmptyCells(cells, nCols, layoutRng, targets);
+      fillEmptyCellsStatic(cells, nCols, layoutRng, targets, Math.min(targets.length, nRows));
     }
     const cleanSnapshot = snapshotCells(cells);
+    const staticFits = staticBoardLetterPlan(targets, Math.min(targets.length, nRows)).total <= nRows * nCols;
     for (let attempt = 0; attempt < 80 && !valid; attempt++) {
       restoreCells(cells, cleanSnapshot);
       moves.length = 0;
@@ -2291,7 +2594,8 @@ function buildLevelBoard(levelNum, nonce, options) {
       }, plan.minShifts, plan.maxShifts, nRows, nCols, policy.edgeBias);
       const plantedTargets = targets.slice(0, nRows);
       const matches = scanLetterMatrix(cellsToLetterMatrix(cells)).length;
-      const productive = matches === 0 && hasProductiveTargetMove(cells, plantedTargets,
+      const covered = !staticFits || targets.every(word => canFormWordFromGrid(cells, word));
+      const productive = matches === 0 && covered && hasProductiveTargetMove(cells, plantedTargets,
         levelNum <= ONE_SLIDE_MAX_LEVEL ? 1 : 2);
       if (!productive) continue;
       // Ordinary master stages retain the original first-valid candidate and RNG path.
@@ -2334,6 +2638,16 @@ function buildLevelBoard(levelNum, nonce, options) {
 // ۵.۴ب — ادامه‌ی دقیق مرحله از ذخیره: عکس تخته (حروف + هدف‌ها) فقط وقتی معتبر
 // است که به همین مرحله تعلق داشته باشد و ابعاد/تعداد هدف‌هایش با طرح مرحله بخواند.
 // یک‌بارمصرف است تا loadLevelهای بعدی عکس کهنه را دوباره مصرف نکنند.
+// آیا هدف‌های ذخیره‌شده در ظرفیت چندمجموعه‌ای یک تخته‌ی ثابتِ همین طرح جا می‌شوند؟
+function staticTargetsFitStage(levelNum, targets) {
+  const plan = getLevelPlan(levelNum);
+  const list = Array.isArray(targets) ? targets : [];
+  if (!list.length || list.length !== plan.lengths.length) return false;
+  if (!list.every(word => typeof word === 'string' && word.length <= plan.cols)) return false;
+  const planted = Math.min(list.length, plan.rows);
+  return staticBoardLetterPlan(list, planted).total <= plan.rows * plan.cols;
+}
+
 function resolveRestoredStage(levelNum, explicit) {
   const candidates = [explicit, state.restoredStage];
   state.restoredStage = null;
@@ -2379,10 +2693,12 @@ function loadLevel(levelNum, nonce, options) {
   // تخته‌ی تازه ⇒ هیچ لایه/قرص/قفلِ آموزشِ قبلی باقی نمی‌ماند (updateHUD دوباره می‌سازد)
   if (typeof resetTutorial === 'function') resetTutorial();
   // ادامه‌ی مرحله (بارگذاری مجدد صفحه / بازگشت از تمرین): تخته‌ی ذخیره‌شده همان‌طور
-  // که بود بازگردانی می‌شود. اگر ذخیره عکس تخته نداشته باشد (نسخه‌ی قدیمی)، تخته با
-  // همان هدف‌های ذخیره‌شده از نو ساخته می‌شود و تور ایمنی پایین، موجِ باقی‌مانده را
-  // می‌نشاند؛ در هیچ حالتی پیشرفت بازیکن با هدف‌های تازه از دست نمی‌رود.
-  const resume = opts.keepProgress ? resolveRestoredStage(levelNum, opts.stageBoard) : null;
+  // که بود بازگردانی می‌شود. اگر ذخیره عکس تخته نداشته باشد (نسخه‌ی قدیمی)، تخته‌ی
+  // ثابت با همان هدف‌های ذخیره‌شده از نو ساخته می‌شود؛ اگر آن هدف‌های قدیمی در ظرفیت
+  // یک تخته‌ی ثابت جا نشوند، مرحله با هدف‌های تازه‌ی همین طرح ساخته می‌شود تا هرگز
+  // بن‌بستِ حروف رخ ندهد.
+  let resume = opts.keepProgress ? resolveRestoredStage(levelNum, opts.stageBoard) : null;
+  if (resume && !resume.grid && !staticTargetsFitStage(levelNum, resume.targets)) resume = null;
   const buildOpts = resume && !resume.grid
     ? Object.assign({}, opts, { targets: resume.targets })
     : opts;

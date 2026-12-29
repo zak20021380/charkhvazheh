@@ -1,5 +1,5 @@
 /* ============================================================================
- *  js/board-engine.js — dictionary, scan, shatter, gravity, hints, reveal
+ *  js/board-engine.js — dictionary, scan, persistent tiles, hints, reveal
  *  ----------------------------------------------------------------------------
  *  Classic script on purpose (no type="module"): the game must keep running from
  *  file:// , plain HTTP and a Capacitor APK with zero CORS issues.
@@ -7,8 +7,9 @@
  *  the single inline <script> they came from — load order in index.html matters.
  *  Contents: dictionary buckets + display spelling · RTL/vertical line scan ·
  *  full-board intentional scan (no auto-cascade) ·
- *  match signatures & claimed-word dedup · combo scoring · shatter + gravity +
- *  solvable refill planner (4×4 letter cap) · reveal/hint/shuffle.
+ *  match signatures & claimed-word dedup · combo scoring · static-board golden
+ *  pulse celebration (no tile removal / no wave refills) · reveal/hint/shuffle.
+ *  (Legacy refill planners remain as pure, uncalled audit helpers.)
  * ==========================================================================*/
 
 /********************************************************************
@@ -354,6 +355,10 @@ function collectNewMatches(scanOptions) {
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
   const eligible = findAllBoardMatches().filter(match => {
     const isTarget = isTargetStageWord(match.word);
+    // قاعده‌ی «تخته‌ی ثابت»: کاشی‌های واژه‌ی یافته‌شده روی تخته می‌مانند؛ پس واژه‌ی
+    // هدفی که قبلاً پیدا شده (حتی اگر هنوز روی شبکه ردیف خورده باشد) هرگز دوباره
+    // ثبت نمی‌شود و هیچ پاداش/امتیاز تکراری نمی‌گیرد.
+    if (isTarget && state.foundTargets.has(match.word)) return false;
     // گام غیرفعال (پس از گرانش/پر شدن): واژه‌ی خزانه هرگز خودکار نمی‌سوزد
     if (passive && !isTarget) return false;
     // گام میانیِ راهنمای چندمرحله‌ای: واژه‌ی خزانه‌ی غیرهدف جمع‌آوری/شکسته نمی‌شود
@@ -397,6 +402,9 @@ function scoreMatch(match, cascadeDepth) {
   // نه قلک، نه کمبو و نه پیل تازه.
   const wordKey = normalizeWord(match.word);
   if (state.claimedWords.has(wordKey)) return null;
+  // واژه‌ی هدفِ یافته‌شده حتی اگر claimedWords پاک شده باشد (مثلاً چالش/بازیابی)
+  // هرگز دوباره پاداش نمی‌گیرد.
+  if (isTargetStageWord(match.word) && state.foundTargets.has(match.word)) return null;
   state.claimedWords.add(wordKey);
 
   state.scoredSignatures.add(matchSignature(match));
@@ -529,22 +537,20 @@ function playMatchLock(cells, onDone, options) {
   requestAnimationFrame(step);
 }
 
-// ضربه ۲ — شکستن و محو شدن کاشی‌های واژه: بزرگ‌نمایی ۱.۱۴ برابر با
-// درخشش طلایی، سپس متلاشی شدن به ترکش چوب و جرقه‌ی طلایی روی #fx-canvas
-function shatterMatchedCells(cells, onDone) {
+// ضربه ۲ — پالس/درخشش طلایی روی کاشی‌های واژه بدون حذف یا جابه‌جایی
+// (قاعده‌ی «تخته‌ی ثابت»: هیچ کاشی‌ای حذف، جابه‌جا یا جایگزین نمی‌شود)
+function pulseMatchedCells(cells, onDone) {
   const items = [];
   cells.forEach(cell => {
     const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
     if (!tile || items.some(item => item.tile === tile)) return;
     tile.matched = true;
-    tile.locked = false;   // از این لحظه رویه‌ی طلاییِ شکستن نمایان می‌شود
-    tile.bonusMatch = false;
-    tile.bonusShimmer = 0;
+    tile.locked = false;   // از این لحظه درخشش طلاییِ پالس نمایان می‌شود
     items.push({ cell, tile });
   });
 
   state.mode = 'POPPING';
-  // شکستن کاشی‌ها به‌تنهایی راهنمای پولی را لغو نمی‌کند؛ تصمیم نگه‌داری/پاک‌سازی
+  // پالس کاشی‌ها به‌تنهایی راهنمای پولی را لغو نمی‌کند؛ تصمیم نگه‌داری/پاک‌سازی
   // بر اساس هدف/خزانه در playMatchSequence و بازمحاسبه‌ی رایگان در finishCascade است.
   lockBoardInput();
   wakeBoardLoop();
@@ -558,10 +564,10 @@ function shatterMatchedCells(cells, onDone) {
   function step(now) {
     try {
       const p = Math.min(1, (now - t0) / SHATTER_MS);
-      const scale = 1 + (SHATTER_SCALE - 1) * easeOutCubic(p);
+      const swell = Math.sin(Math.PI * p);
       items.forEach(item => {
-        item.tile.scale = scale;
-        item.tile.flash = 0.45 + 0.55 * p;
+        item.tile.flash = 0.45 + 0.55 * swell;
+        if (item.tile.bonusMatch) item.tile.bonusShimmer = 0.3 + 0.7 * swell;
       });
       wakeBoardLoop();
 
@@ -576,17 +582,25 @@ function shatterMatchedCells(cells, onDone) {
           L.x + item.cell.c * L.pitch + L.tile / 2,
           L.y + item.cell.r * L.pitch + L.tile / 2
         );
-        fxShards(center.x, center.y, L.tile * center.s);   // ترکش چوب
-        fxSparks(center.x, center.y, 7, 0.62);             // جرقه‌ی طلایی
-        if (state.grid[item.cell.r] && state.grid[item.cell.r][item.cell.c] === item.tile) {
-          state.grid[item.cell.r][item.cell.c] = null;
-        }
+        fxSparks(center.x, center.y, 7, 0.62);             // جرقه‌ی طلایی روی همان کاشی
+        item.tile.matched = false;
+        item.tile.locked = false;
+        item.tile.bonusMatch = false;
+        item.tile.bonusShimmer = 0;
+        item.tile.flash = 0;
+        item.tile.scale = 1;
+        item.tile.foundPulse = 1;   // درخشش طلاییِ نرم که آرام محو می‌شود؛ کاشی سرِ جایش می‌ماند
       });
 
       if (onDone) onDone();
     } catch (err) {
-      console.error('[چرخ‌واژه] خطای شکستن کاشی‌ها؛ بازگردانی جریان:', err);
-      ensureBoardFilled();
+      console.error('[چرخ‌واژه] خطای پالس کاشی‌ها؛ بازگردانی جریان:', err);
+      items.forEach(item => {
+        item.tile.matched = false;
+        item.tile.locked = false;
+        item.tile.flash = 0;
+        item.tile.scale = 1;
+      });
       finishCascade();
     }
   }
@@ -689,22 +703,17 @@ function resetTargetPraiseState() {
   targetPraiseLast.genius = '';
 }
 
-// یک موج آبشار: واژه‌ها یکی پس از دیگری ضربه‌ی ۱ و ۲ را می‌گیرند
-// (بدون سقوط میان‌شان، تا تخته ثابت بماند) و در پایان موج، یک بار
-// ضربه‌ی ۳ (سقوط و پر شدن) اجرا می‌شود.
+// یک موج واژه: واژه‌ها یکی پس از دیگری ضربه‌ی ۱ (قفل/هاله) و ضربه‌ی ۲
+// (پالس طلایی و جرقه) را می‌گیرند، اما کاشی‌ها هرگز حذف/جابه‌جا/جایگزین
+// نمی‌شوند. پس از پایان موج، تخته همان چندمجموعه‌ی ثابت را نگه می‌دارد و
+// مستقیم به finishCascade می‌رود (بدون گرانش، بدون پر شدن، بدون موج تازه).
 function playMatchSequence(matches, depth) {
   const queue = matches.slice();
-  const cleared = [];
-  const clearedKeys = new Set();
   let index = 0;
 
   function playNext() {
     if (index >= queue.length) {
-      if (!cleared.length) {
-        finishCascade();
-        return;
-      }
-      applyGravityAndRefill(null, { quiet: depth >= MAX_CASCADE_DEPTH });
+      finishCascade();
       return;
     }
 
@@ -712,7 +721,6 @@ function playMatchSequence(matches, depth) {
     const stack = index;
     index += 1;
 
-    // واژه‌ای که واژه‌ی قبلی یکی از خانه‌هایش را برده، دیگر وجود ندارد
     if (!matchStillOnBoard(match)) {
       playNext();
       return;
@@ -733,8 +741,8 @@ function playMatchSequence(matches, depth) {
       // حداقل یک واژه‌ی هدف پیدا شد ⇒ بازیکن به نتیجه‌ی راهنما رسید
       clearActiveHint();
     } else if (state.hint) {
-      // شکستن/پر شدن مجدد واژه‌ی خزانه هرگز راهنما را لغو نمی‌کند؛ فقط بعد از
-      // نشستن کامل تخته در finishCascade() رایگان از نو محاسبه می‌شود.
+      // پالس واژه‌ی خزانه هرگز راهنما را لغو نمی‌کند؛ فقط بعد از نشستن کامل
+      // تخته در finishCascade() رایگان از نو محاسبه می‌شود.
       state.hint.needsRecompute = true;
     }
     lockBoardInput();
@@ -746,7 +754,8 @@ function playMatchSequence(matches, depth) {
     }
 
     playMatchLock(match.cells, () => {
-      // ضربه ۲ — متلاشی شدن کاشی‌ها + پرتاب گوی پاداش
+      // ضربه ۲ — پالس/درخشش طلایی روی کاشی‌ها + گوی/حروف پرنده به خانه‌ی هدف
+      // (shatter:false ⇒ موج پاپ کاشی‌ها هم اجرا می‌شود؛ کاشی‌ها روی تخته می‌مانند)
       celebrateWord(match, {
         gained: info.gained,
         combo: info.combo,
@@ -756,7 +765,7 @@ function playMatchSequence(matches, depth) {
         piggyTicket: info.piggyTicket,
         bonusPillActive: info.bonusPillActive,
         stack,
-        shatter: true,
+        shatter: false,
         cascade: depth,
         multiplier: Math.max(1, depth)
       });
@@ -768,15 +777,7 @@ function playMatchSequence(matches, depth) {
       // پیاپی واژه‌های هدف نگه داشته می‌شود. واژه‌ی خزانه زنجیره را می‌شکند.
       if (!info.isTargetWord) registerNonTargetWord();
 
-      shatterMatchedCells(match.cells, () => {
-        match.cells.forEach(cell => {
-          const key = `${cell.r}.${cell.c}`;
-          if (clearedKeys.has(key)) return;
-          clearedKeys.add(key);
-          cleared.push({ r: cell.r, c: cell.c });
-        });
-        playNext();
-      });
+      pulseMatchedCells(match.cells, playNext);
     }, { isBonus: !info.isTargetWord });
   }
 
@@ -858,9 +859,27 @@ function clearBonusTileFlags() {
   }
 }
 
+// پاک‌سازی قطعی پرچم‌های قفل/هاله/فلاش پس از پایان پالس واژه (کاشی‌ها می‌مانند)
+function clearMatchedTileFlags() {
+  if (!Array.isArray(state.grid)) return;
+  for (let r = 0; r < state.grid.length; r++) {
+    const row = state.grid[r];
+    if (!row) continue;
+    for (let c = 0; c < row.length; c++) {
+      const tile = row[c];
+      if (!tile) continue;
+      if (tile.matched) tile.matched = false;
+      if (tile.locked) tile.locked = false;
+      if (tile.flash) tile.flash = 0;
+      if (tile.scale !== undefined && tile.scale !== 1) tile.scale = 1;
+    }
+  }
+}
+
 // تخته به حالت پایدار رسید: ورودی فوراً آزاد می‌شود
 function finishCascade() {
   ensureBoardFilled();
+  clearMatchedTileFlags();
   clearBonusTileFlags();
   state.cascadeDepth = 0;
   state.mode = 'IDLE';
@@ -1570,7 +1589,7 @@ function planSolvableRefill(baseCells, newSlots, quiet, layoutAttempt = 0) {
 
 // ── Zero-Silent-Mutation refill state (for tests/audit) ────────────────────
 let lastRefillAutoReshuffled = false;
-let lastRefillMode = 'newSlots';
+let lastRefillMode = 'static';
 let lastRefillPlanMs = 0;
 let lastRefillSilentMutations = 0;
 let lastNewSlotsRefillMoves = [];
@@ -2263,425 +2282,30 @@ function planPreservedRefill(baseCells) {
   return null;
 }
 
-// سقوط کاشی‌های بالایی به پایین، ورود کاشی‌های تازه از بالای لبه‌ی تخته
-// و جهش میرای فرود — همه درون ضربه‌ی سومِ ۴۲۰ میلی‌ثانیه‌ای
+// قاعده‌ی «تخته‌ی ثابت»: هیچ کاشی‌ای حذف نمی‌شود و هیچ حرف تازه‌ای میان مرحله
+// وارد تخته نمی‌شود؛ پس گرانش و پر شدنِ موج ۲+ کاملاً غیرفعال است. این تابع
+// فقط برای سازگاری با فراخوانی‌های قدیمی، جریان را بی‌درنگ به گام بعد می‌رساند
+// و چندمجموعه‌ی کاشی‌های تخته را مو‌به‌مو دست‌نخورده نگه می‌دارد.
 function applyGravityAndRefill(onSettled, options) {
-  const opts = options || {};
-  const nRows = getBoardRows();
-  const nCols = getBoardCols();
-  const pitch = getBoardLayout().pitch;
-
-  state.mode = 'FALLING';
-  lockBoardInput();
-  wakeBoardLoop();
-
-  try {
-    // ۱) فشرده‌سازی ستون‌ها: کاشی‌های بازمانده به خانه‌های خالی پایین می‌افتند و
-    //    خانه‌های خالی بالای هر ستون «خانه‌های تازه» می‌شوند
-    const baseCells = emptyCellMatrix(nRows, nCols);
-    const newSlots = [];
-    const survivors = [];
-    const colDelay = c => (nCols - 1 - c) * REFILL_STAGGER_MS;   // راست‌به‌چپ
-
-    for (let c = 0; c < nCols; c++) {
-      let writeRow = nRows - 1;
-      for (let r = nRows - 1; r >= 0; r--) {
-        const tile = state.grid[r] && state.grid[r][c];
-        if (!tile) continue;
-
-        if (writeRow !== r) {
-          state.grid[writeRow][c] = tile;
-          state.grid[r][c] = null;
-          tile.r = writeRow;
-          tile.c = c;
-
-          // مسیر سقوط، تأخیر ستونی و زمان متناسب با همان مسیر
-          const dropRows = writeRow - r;
-          tile.yOffset = -dropRows * pitch;
-          tile.dropFrom = tile.yOffset;
-          tile.dropDelay = colDelay(c);
-          tile.dropDur = DROP_SURVIVOR_MS * (0.62 + 0.38 * (dropRows / nRows));
-          tile.bounceAt = -1;
-          tile.bounceAmp = 0;
-          tile.scale = 1;
-          tile.matched = false;
-          tile.locked = false;
-          tile.bonusMatch = false;
-          tile.bonusShimmer = 0;
-          tile.flash = 0;
-        } else {
-          tile.dropFrom = 0;
-          tile.bounceAt = -1;
-          tile.scale = 1;
-          tile.locked = false;
-          tile.bonusMatch = false;
-          tile.bonusShimmer = 0;
-        }
-
-        baseCells[writeRow][c] = {
-          letter: tile.letter,
-          isTarget: tile.isTarget
-        };
-        survivors.push({ tile, r: writeRow, c });
-        writeRow--;
-      }
-      for (let r = writeRow; r >= 0; r--) newSlots.push({ r, c });
-    }
-
-    // ۲) برنامه‌ریزی حروف: نخست فقط خانه‌های تازه (newSlots) پر می‌شوند و
-    //    حروف کاشی‌های بازمانده ۱۰۰٪ دست‌نخورده می‌مانند. تنها اگر این کار
-    //    ناممکن باشد، چینش خودکارِ آشکار و رایگان اجرا می‌شود.
-    const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-    const refillRand = (daily && typeof dailyRefillRand === 'function') ? dailyRefillRand : campaignRefillRng(baseCells, newSlots);
-    const remainingTargets = state.targetWords.filter(word => !state.foundTargets.has(word));
-    const planStart = performance.now();
-    let planned = null;
-    let autoReshuffled = false;
-    const survivorsUnchanged = plan => Array.isArray(plan) && plan.length === nRows &&
-      survivors.every(item => plan[item.r] && plan[item.r][item.c] &&
-        plan[item.r][item.c].letter === item.tile.letter);
-    try {
-      // مرحله‌ی ۱: پر شدنِ دست‌ساز پس از «موز» (js/state.js)
-      const scripted = !daily && typeof levelOneScriptedRefill === 'function'
-        ? levelOneScriptedRefill(baseCells, newSlots, remainingTargets) : null;
-      if (scripted) planned = scripted;
-      const candidate = scripted ? null
-        : planNewSlotsRefill(baseCells, newSlots, { quiet: !!opts.quiet, daily });
-      if (candidate && survivorsUnchanged(candidate)) {
-        const beforeLetters = cellsToLetterMatrix(candidate);
-        const quieted = enforceQuietRefillBoard(candidate, newSlots);
-        const afterLetters = cellsToLetterMatrix(quieted);
-        let quietChanged = false;
-        for (let r = 0; r < nRows && !quietChanged; r++) {
-          for (let c = 0; c < nCols; c++) {
-            if (beforeLetters[r][c] !== afterLetters[r][c]) { quietChanged = true; break; }
-          }
-        }
-        if (!quietChanged || isNewSlotsRefillPlanValid(quieted, baseCells, newSlots, remainingTargets)) {
-          planned = quieted;
-        }
-      }
-    } catch (err) {
-      console.error('[چرخ‌واژه] برنامه‌ریزی پر شدن ناموفق بود؛ چینش خودکار تخته:', err);
-      planned = null;
-    }
-    if (!planned) {
-      autoReshuffled = true;
-      try {
-        planned = planAutoReshuffleBoard(baseCells, newSlots, !!opts.quiet);
-      } catch (err) {
-        console.error('[چرخ‌واژه] چینش خودکار تخته ناموفق بود؛ پر کردن ساده‌ی خانه‌های تازه:', err);
-        planned = null;
-      }
-      if (!planned) {
-        planned = cloneCells(baseCells);
-        newSlots.forEach(slot => {
-          if (!planned[slot.r][slot.c] || !planned[slot.r][slot.c].letter) {
-            planned[slot.r][slot.c] = {
-              letter: pickCleanFillerLetter(refillRand, [], remainingTargets),
-              isTarget: false
-            };
-          }
-        });
-      }
-    }
-    lastRefillPlanMs = performance.now() - planStart;
-    lastRefillAutoReshuffled = autoReshuffled;
-    lastRefillMode = autoReshuffled ? 'autoReshuffle' : 'newSlots';
-    lastRefillSilentMutations = 0;
-
-    // خانه‌های تازه‌ی هر مسیر باید حرف داشته باشند؛ هرگز خانه‌ی بازمانده را
-    // در مسیر عادی بازنویسی نمی‌کنیم.
-    newSlots.forEach(slot => {
-      if (!planned[slot.r] || !planned[slot.r][slot.c] || !planned[slot.r][slot.c].letter) {
-        if (!planned[slot.r]) planned[slot.r] = [];
-        planned[slot.r][slot.c] = {
-          letter: pickCleanFillerLetter(refillRand, [], remainingTargets),
-          isTarget: false
-        };
-      }
-    });
-    const letters = cellsToLetterMatrix(planned);
-
-    if (autoReshuffled) {
-      // چینش خودکارِ آشکار: همه‌ی کاشی‌ها با درخشش کوتاه جابه‌جا می‌شوند؛
-      // رایگان است و هیچ سکه‌ای کم نمی‌شود.
-      survivors.forEach(item => {
-        const next = letters[item.r][item.c];
-        item.tile.letter = next;
-        item.tile.isTarget = !!(planned[item.r][item.c] && planned[item.r][item.c].isTarget);
-        item.tile.morph = 1;
-      });
-      try {
-        if (typeof showToast === 'function') showToast('چینش خودکار تخته', 'info');
-      } catch (err) { /* نمایش نوتیفیکیشن نباید جریان بازی را متوقف کند */ }
-      try {
-        if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
-      } catch (err) { /* افکت بصری اختیاری است */ }
-    } else {
-      // مسیر عادی: حرف کاشی‌های بازمانده هرگز عوض نمی‌شود.
-      survivors.forEach(item => {
-        item.tile.isTarget = !!(planned[item.r][item.c] && planned[item.r][item.c].isTarget);
-        item.tile.morph = 0;
-      });
-    }
-
-    // ۳) کاشی‌های تازه از بالای لبه‌ی بالایی تخته (y < 0) وارد می‌شوند
-    newSlots.forEach(slot => {
-      const tile = createTile(letters[slot.r][slot.c], slot.r, slot.c);
-      tile.isTarget = !!(planned[slot.r][slot.c] && planned[slot.r][slot.c].isTarget);
-      if (autoReshuffled) tile.morph = 1;
-      tile.yOffset = -(slot.r + 1) * pitch;
-      tile.dropFrom = tile.yOffset;
-      tile.dropDelay = DROP_NEW_DELAY_MS + colDelay(slot.c);
-      tile.dropDur = DROP_NEW_MS;
-      tile.bounceAt = -1;
-      tile.bounceAmp = 0;
-      state.grid[slot.r][slot.c] = tile;
-    });
-
-    // اطمینان: هیچ خانه‌ی خالی روی تخته نماند
-    ensureBoardFilled();
-
-    // ۴) فیزیک سقوط: زمان‌محور با شتاب ملایم جاذبه (p²) + جهش میرای فرود
-    const pending = new Array(nCols).fill(0);
-    for (let r = 0; r < nRows; r++) {
-      for (let c = 0; c < nCols; c++) {
-        const tile = state.grid[r][c];
-        if (tile && tile.dropFrom < 0) pending[c]++;
-      }
-    }
-
-    const t0 = performance.now();
-
-    // سقفِ صدای فرود در هر موج: در تخته‌ی ۵×۵ تا پنج ستون پشت سر هم می‌نشستند و
-    // پنج صدای هم‌زمان (هر کدام سه نوسان‌ساز) روی گوشی ترک می‌شد. حداکثر سه
-    // تیک در هر موج کافی است تا ریتم شنیده شود و بار صوتی نصف شود.
-    let landTicksPlayed = 0;
-    const MAX_LAND_TICKS_PER_WAVE = 3;
-
-    function stepGravity(now) {
-      try {
-        const elapsed = now - t0;
-        let moving = false;
-
-        for (let r = 0; r < nRows; r++) {
-          for (let c = 0; c < nCols; c++) {
-            const tile = state.grid[r][c];
-            if (!tile || !(tile.dropFrom < 0)) continue;
-
-            // ستون هنوز در نوبت خودش است (تأخیر ظریف راست‌به‌چپ)
-            if (elapsed < tile.dropDelay) {
-              moving = true;
-              continue;
-            }
-
-            // جهش میرای فرود (فنر خاموش‌شونده)
-            if (tile.bounceAt >= 0) {
-              const bp = (elapsed - tile.bounceAt) / DROP_BOUNCE_MS;
-              if (bp >= 1) {
-                tile.bounceAt = -1;
-                tile.yOffset = 0;
-                tile.dropFrom = 0;
-              } else {
-                tile.yOffset = -tile.bounceAmp * bounceCurve(bp);
-                moving = true;
-              }
-              continue;
-            }
-
-            // سقوط با شتاب ملایم: p² حس جاذبه می‌دهد بدون پرش یک‌باره
-            const p = Math.min(1, (elapsed - tile.dropDelay) / tile.dropDur);
-            tile.yOffset = tile.dropFrom * (1 - p * p);
-
-            if (p >= 1) {
-              tile.yOffset = 0;
-              tile.bounceAt = elapsed;
-              tile.bounceAmp = Math.min(DROP_BOUNCE_PX, 1.2 + tile.dropDur * 0.01);
-              if (--pending[c] === 0 && landTicksPlayed < MAX_LAND_TICKS_PER_WAVE) {
-                landTicksPlayed++;
-                SFX.landTick(nCols - 1 - c);   // ستون نشست
-              }
-            }
-            moving = true;
-          }
-        }
-
-        wakeBoardLoop();
-
-        if (moving) {
-          requestAnimationFrame(stepGravity);
-        } else if (onSettled) {
-          onSettled();
-        } else {
-          // پایان بدون واکنش زنجیره‌ای خودکار: کاشی‌های تازه که نشستند، اسکن
-          // نمی‌شوند؛ واژه‌ی بعدی فقط با لغزش آگاهانه‌ی بعدی بازیکن ساخته می‌شود.
-          finishCascade();
-        }
-      } catch (err) {
-        console.error('[چرخ‌واژه] خطای سقوط کاشی‌ها؛ بازگردانی جریان:', err);
-        ensureBoardFilled();
-        finishCascade();
-      }
-    }
-
-    requestAnimationFrame(stepGravity);
-  } catch (err) {
-    console.error('[چرخ‌واژه] خطای پر شدن تخته؛ بازگردانی جریان:', err);
-    ensureBoardFilled();
-    finishCascade();
-  }
+  lastRefillAutoReshuffled = false;
+  lastRefillMode = 'static';
+  lastRefillSilentMutations = 0;
+  lastRefillPlanMs = 0;
+  lastRefillScrambleMoves = [];
+  if (onSettled) onSettled();
+  else finishCascade();
 }
 
 
 /********************************************************************
- * ۷.۴ب — تور ایمنی ضد بن‌بست (موج تازه‌ی قطعی)
+ * ۷.۴ب — تور ایمنی ضد بن‌بست در قاعده‌ی «تخته‌ی ثابت»
  *  ----------------------------------------------------------------------------
- *  قرارداد قطعی: روی هر تخته‌ی نشسته‌ی ناتمام، دست‌کم یک هدفِ حل‌نشده باید از
- *  نظر چندمجموعه‌ایِ حروف ساختنی باشد (canFormWordFromGrid). اگر نباشد — مثلاً
- *  تخته‌ی «موج ۱» پس از بازگشت از ذخیره‌ی قدیمی، یا پر شدنِ اضطراری با پرکننده‌ی
- *  خالی — همان‌جا یک موج تازه‌ی قطعی کاشته می‌شود: با همان مولد L-1 «یک نگاه»،
- *  بدون تکرار مجاور و با حداکثر یک هدف در هر لغزش؛ بدون کسر سکه، با گذار نرمِ
- *  GPU (morph + pulseBoardShuffle) و ذخیره‌ی بی‌درنگ.
+ *  چون هیچ کاشی‌ای حذف یا جایگزین نمی‌شود، هیچ «موج تازه‌ای» وسط مرحله کاشته
+ *  نمی‌شود. مولد تخته (js/state.js) از ابتدا چندمجموعه‌ای از حروف را تضمین
+ *  می‌کند که ساخت همه‌ی هدف‌های مرحله را ممکن می‌کند؛ پس این تور فقط ممیزی
+ *  می‌کند و هرگز حرفی به تخته اضافه یا از آن کم نمی‌کند.
  ********************************************************************/
 let lastWaveRefillInfo = null;
-
-// هدف‌هایی که یک موج تازه می‌تواند هم‌زمان در خود جای دهد (ترتیب سینی هدف)
-function pickWaveRefillTargets(unsolved, nRows, nCols) {
-  const picked = [];
-  const budget = nRows * nCols;
-  let used = 0;
-  for (let i = 0; i < unsolved.length; i++) {
-    const word = unsolved[i];
-    if (picked.length >= nRows) break;
-    if (!word || word.length > nCols) continue;
-    if (used + word.length > budget) continue;
-    picked.push(word);
-    used += word.length;
-  }
-  if (!picked.length) {
-    const fit = unsolved.filter(word => word && word.length <= nCols)
-      .sort((a, b) => a.length - b.length)[0];
-    if (fit) picked.push(fit);
-  }
-  return picked;
-}
-
-// ساخت قطعیِ تخته‌ی موج تازه: اول مولد L-1 «یک نگاه» با هدف‌های اجباریِ همین موج،
-// بعد چینش خودکارِ آشکار، و در آخر مولد حل‌پذیرِ وارون‌پذیر.
-function planWaveRefillBoard(waveTargets) {
-  const nRows = getBoardRows();
-  const nCols = getBoardCols();
-  if (!nRows || !nCols || !Array.isArray(waveTargets) || !waveTargets.length) return null;
-  const allSlots = [];
-  for (let r = 0; r < nRows; r++) for (let c = 0; c < nCols; c++) allSlots.push({ r, c });
-  const valid = cells => {
-    if (!Array.isArray(cells) || cells.length !== nRows) return false;
-    for (let r = 0; r < nRows; r++) {
-      if (!Array.isArray(cells[r]) || cells[r].length !== nCols) return false;
-      for (let c = 0; c < nCols; c++) {
-        if (!cells[r][c] || !cells[r][c].letter) return false;
-      }
-    }
-    if (scanLetterMatrix(cellsToLetterMatrix(cells)).length) return false;
-    if (!hasFormableUnsolvedTarget(cells, state.targetWords, state.foundTargets)) return false;
-    if (!lettersCoverWords(cells, waveTargets)) return false;
-    return hasProductiveTargetMove(cells, waveTargets, 2);
-  };
-
-  // ۱) مولد «یک نگاه»: همان مولد تخته‌ی مرحله، با هدف‌های اجباریِ همین موج
-  if (state.level >= 2 && typeof buildGlanceCampaignBoard === 'function') {
-    const basePlan = getLevelPlan(state.level);
-    const plan = {
-      rows: nRows,
-      cols: nCols,
-      gridSize: Math.max(nRows, nCols),
-      lengths: waveTargets.map(word => word.length),
-      minShifts: basePlan.minShifts,
-      maxShifts: basePlan.maxShifts
-    };
-    // با یک هدف، سطح «اوایل» تنها یک شرط دارد: همان هدف یک‌لغزشی باشد؛ با دو هدف،
-    // سطح «میانه» هر دو را یک‌لغزشی می‌خواهد.
-    const tier = waveTargets.length <= 1 ? 'early'
-      : waveTargets.length === 2 ? 'mid'
-      : (state.level <= 35 ? 'early' : state.level <= 60 ? 'mid' : 'late');
-    const nonceBase = (Number(state.boardNonce) || 0) + 1013 * ((state.foundTargets ? state.foundTargets.size : 0) + 1);
-    for (let attempt = 0; attempt < 3; attempt++) {
-      let built = null;
-      try {
-        built = buildGlanceCampaignBoard(state.level, nonceBase + attempt * 17, plan, [], waveTargets, {
-          tier, maxAttempts: 48
-        });
-      } catch (err) { built = null; }
-      if (built && valid(built.cells)) {
-        return {
-          cells: built.cells,
-          source: 'glance',
-          moves: Array.isArray(built.moves) ? built.moves.slice() : []
-        };
-      }
-    }
-  }
-
-  // ۲) چینش خودکارِ آشکار (همان مسیر آزادِ موجود: تخته‌ی آرام + هدف حل‌شدنی)
-  try {
-    const planned = planAutoReshuffleBoard(emptyCellMatrix(nRows, nCols), allSlots, true);
-    if (valid(planned)) {
-      return { cells: planned, source: 'autoReshuffle', moves: (lastRefillScrambleMoves || []).slice() };
-    }
-  } catch (err) { /* آزمایش بعدی */ }
-
-  // ۳) آخرین سنگر: کاشتِ حل‌پذیر با لغزش‌های وارون‌پذیر
-  try {
-    const planned = planSolvableRefill(emptyCellMatrix(nRows, nCols), allSlots, true);
-    fillEmptyPlannedCells(planned, nCols, campaignRefillRng(emptyCellMatrix(nRows, nCols), allSlots), waveTargets);
-    if (valid(planned)) {
-      return { cells: planned, source: 'solvable', moves: (lastRefillScrambleMoves || []).slice() };
-    }
-  } catch (err) { /* هیچ برنامه‌ای جواب نداد */ }
-  return null;
-}
-
-// نشاندن تخته‌ی موج تازه روی کاشی‌های زنده: همان آبجکت‌های کاشی می‌مانند (کش
-// اسپرایت‌ها باطل نمی‌شود) و فقط حرف/پرچم و درخشش کوتاه morph عوض می‌شود.
-function applyWaveRefillBoard(cells, meta) {
-  const nRows = getBoardRows();
-  const nCols = getBoardCols();
-  if (!Array.isArray(state.grid)) state.grid = [];
-  for (let r = 0; r < nRows; r++) {
-    if (!Array.isArray(state.grid[r])) state.grid[r] = [];
-    for (let c = 0; c < nCols; c++) {
-      const cell = cells[r][c];
-      let tile = state.grid[r][c];
-      if (!tile || typeof tile !== 'object') tile = createTile(cell.letter, r, c);
-      tile.letter = cell.letter;
-      tile.isTarget = !!cell.isTarget;
-      tile.r = r;
-      tile.c = c;
-      tile.morph = 1;              // درخشش کوتاهِ نشستن حروف تازه (گذار GPU)
-      tile.foundPulse = 0;
-      tile.matched = false;
-      tile.locked = false;
-      tile.bonusMatch = false;
-      tile.bonusShimmer = 0;
-      tile.flash = 0;
-      tile.scale = 1;
-      tile.yOffset = 0;
-      tile.dropFrom = 0;
-      tile.dropDelay = 0;
-      tile.dropDur = 0;
-      tile.bounceAt = -1;
-      tile.bounceAmp = 0;
-      state.grid[r][c] = tile;
-    }
-  }
-  ensureBoardFilled();
-  lastRefillScrambleMoves = meta && Array.isArray(meta.moves) ? meta.moves.slice() : [];
-  try {
-    if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
-  } catch (err) { /* جلوه‌ی بصری اختیاری است */ }
-  wakeBoardLoop();
-}
 
 // تبار تخته: آیا هدف‌های فعلی همان هدف‌هایی هستند که loadLevel روی این تخته نشانده؟
 // (تخته‌های ساختگیِ تست‌ها یا چالش شبانه که هدف‌هایشان بیرون از loadLevel عوض شده
@@ -2698,8 +2322,11 @@ function stageProvenanceMatches() {
   return true;
 }
 
-// تور ایمنی: اگر مرحله ناتمام است و هیچ هدفِ حل‌نشده‌ای روی تخته ساختنی نیست،
-// موج تازه را قطعی می‌کارد. خروجی true یعنی تخته واقعاً تازه‌سازی شد.
+// تور ایمنی (قاعده‌ی «تخته‌ی ثابت»): فقط ممیزیِ چندمجموعه‌ی ثابت تخته.
+// اگر همه‌ی هدف‌های حل‌نشده از همین کاشی‌ها ساختنی باشند (قرارداد تخته‌های
+// تولیدشده) ⇒ false. اگر تخته‌ی زنده‌ی ناتمامی حرفِ هدفی را کم داشته باشد،
+// این تور به‌هیچ‌وجه کاشی/حرف تازه تزریق نمی‌کند و فقط false برمی‌گرداند؛
+// خروجی true فقط وقتی است که واقعاً چیزی روی تخته عوض شود (هرگز).
 function ensureBoardSolvable(options) {
   const opts = options || {};
   try {
@@ -2713,34 +2340,13 @@ function ensureBoardSolvable(options) {
     if (!unsolved.length) return false;
     if (!Array.isArray(state.grid) || !state.grid.length) return false;
     const grid = boardLetterMatrix();
-    // قرارداد: تا وقتی حروفِ دست‌کم یک هدفِ حل‌نشده روی تخته هست، دست نمی‌زنیم.
     if (hasFormableUnsolvedTarget(grid, targets, found)) return false;
-    const nRows = getBoardRows();
-    const nCols = getBoardCols();
-    const waveTargets = pickWaveRefillTargets(unsolved, nRows, nCols);
-    if (!waveTargets.length) return false;
-    const plan = planWaveRefillBoard(waveTargets);
-    if (!plan) return false;
-    applyWaveRefillBoard(plan.cells, plan);
-    lastWaveRefillInfo = {
-      at: (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0,
-      source: opts.source || 'settle',
-      waveTargets: waveTargets.slice(),
-      plan: plan.source
-    };
-    clearActiveHint();
-    try {
-      if (typeof showToast === 'function' && typeof document !== 'undefined' && document &&
-          typeof document.createElement === 'function') {
-        showToast('موج تازه‌ی واژه‌ها نشست', 'info');
-      }
-    } catch (err) { /* نمایش نوتیفیکیشن نباید جریان بازی را متوقف کند */ }
-    try {
-      if (typeof saveProgress === 'function') saveProgress();
-    } catch (err) { /* ذخیره‌ی تعویقی هرگز جریان بازی را متوقف نمی‌کند */ }
-    return true;
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[چرخ‌واژه] تخته‌ی ثابت حرف لازم برای هدف‌های باقی‌مانده را ندارد:', unsolved.join('، '), opts.source || '');
+    }
+    return false;
   } catch (err) {
-    console.error('[چرخ‌واژه] تور ایمنی ضد بن‌بست ناموفق بود:', err);
+    console.error('[چرخ‌واژه] ممیزی تخته‌ی ثابت ناموفق بود:', err);
     return false;
   }
 }
@@ -4139,6 +3745,9 @@ function shuffleMatrixHasFreshMatch(matrix) {
     const wordKey = normalizeWord(match.word);
     if (state.claimedWords && state.claimedWords.has(wordKey)) continue;
     if (state.scoredSignatures && state.scoredSignatures.has(matchSignature(match))) continue;
+    // واژه‌ی هدفِ یافته‌شده روی تخته می‌ماند و هرگز «تازه» حساب نمی‌شود
+    if (state.foundTargets && state.targetWords.indexOf(match.word) !== -1 &&
+        state.foundTargets.has(match.word)) continue;
     return true;
   }
   return false;
