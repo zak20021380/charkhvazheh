@@ -2199,6 +2199,7 @@
             <div class="shop-vip-head">
               <span class="shop-vip-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoVipCrest"/></svg></span>
               <b id="shopVipTitle" class="shop-vip-title">اشتراک زرّین</b>
+              <span class="shop-vip-sub">تجربه‌ی کامل و بدون محدودیت</span>
               <span class="shop-vip-tag" aria-hidden="true">VIP</span>
               <span id="shopVipDays" class="shop-vip-days">۰ روز باقی‌مانده</span>
             </div>
@@ -2217,8 +2218,16 @@
 
             <!-- سوییچ طرح: ۱ ماهه / ۳ ماهه -->
             <div id="shopVipPlan" class="shop-plan-tabs" role="tablist" aria-label="مدت اشتراک">
-              <button class="shop-plan-tab is-active" type="button" role="tab" aria-selected="true" data-plan="vip_1m">۱ ماهه</button>
-              <button class="shop-plan-tab" type="button" role="tab" aria-selected="false" data-plan="vip_3m">۳ ماهه<span class="shop-plan-badge" data-plan-badge></span></button>
+              <button class="shop-plan-tab is-active" type="button" role="tab" aria-selected="true" data-plan="vip_1m">
+                <span class="shop-plan-name">۱ ماهه</span>
+                <span class="shop-plan-badge" data-plan-badge></span>
+                <span class="shop-plan-sub">ماهانه ۵۹,۰۰۰ تومان</span>
+              </button>
+              <button class="shop-plan-tab" type="button" role="tab" aria-selected="false" data-plan="vip_3m">
+                <span class="shop-plan-name">۳ ماهه</span>
+                <span class="shop-plan-badge" data-plan-badge></span>
+                <span class="shop-plan-sub">ماهانه ۴۳,۰۰۰ تومان</span>
+              </button>
             </div>
 
             <!-- چهار امتیاز: شبکه‌ی ۲×۲ یکپارچه و بدون کادر با نشانک‌های خطی زرین -->
@@ -2242,6 +2251,7 @@
           <!-- ۱) بنر آغازین: کل کارت یک دکمه است؛ صندوقچه در راست، خلاصه‌ی جایزه در میانه و قیمت در چپ -->
           <button id="shopStarterCard" class="shop-starter" type="button" data-sku="starter_pack">
             <span class="shop-starter-ribbon">فقط یک‌بار • ۲× ارزش</span>
+            <span class="shop-starter-tag">پیشنهاد ویژه</span>
             <span class="shop-starter-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopStarter"/></svg></span>
             <span class="shop-starter-info">
               <b class="shop-starter-title">گنجینه‌ی آغازین</b>
@@ -2250,7 +2260,10 @@
                 <span class="shop-reward"><svg class="shop-gift-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoFreeReveal"/></svg><b data-pack-reveals>۳</b><span>کشف حرف رایگان</span></span>
               </span>
             </span>
-            <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۲۹,۰۰۰ تومان</b></span>
+            <span class="shop-starter-buy">
+              <span class="shop-price-was">۵۸,۰۰۰</span>
+              <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۲۹,۰۰۰ تومان</b></span>
+            </span>
           </button>
 
           <!-- ۲) بسته‌های سکه: کارت‌های عمودی در شبکه‌ی دو ستونه — عدد سکه قهرمانِ کارت است -->
@@ -2263,7 +2276,8 @@
             </button>
 
             <button class="shop-pack is-featured" type="button" data-sku="coins_1200" data-coins="1200">
-              <span class="shop-pack-ribbon">پرطرفدارترین</span>
+              <span class="shop-pack-sheen" aria-hidden="true"></span>
+              <span class="shop-pack-ribbon"><svg class="shop-pack-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.95 6.2 6.75.9-4.95 4.7 1.25 6.7L12 17.7l-6 3.3 1.25-6.7L2.3 9.5l6.75-.9z" fill="currentColor"/></svg>پرطرفدارترین</span>
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopChest"/></svg></span>
               <span class="shop-pack-amount"><b data-pack-coins>۱,۲۰۰</b><span>سکه</span></span>
               <span class="shop-pack-bonus">+۲۰٪ هدیه</span>
@@ -2271,12 +2285,13 @@
               <span class="shop-price"><b class="shop-price-amount" data-product-price>۶۹,۰۰۰ تومان</b></span>
             </button>
 
-            <button class="shop-pack" type="button" data-sku="coins_3500" data-coins="3500">
+            <button class="shop-pack is-vault" type="button" data-sku="coins_3500" data-coins="3500">
+              <span class="shop-pack-emblem">بهترین ارزش</span>
               <span class="shop-pack-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#icoShopVault"/></svg></span>
               <span class="shop-pack-amount"><b data-pack-coins>۳,۵۰۰</b><span>سکه</span></span>
-              <span class="shop-pack-bonus">+۵۰٪ هدیه</span>
+              <span class="shop-pack-bonus">+۵۰٪ هدیه ویژه</span>
               <span class="shop-pack-name">خزانه‌ی زرّین</span>
-              <span class="shop-price"><b class="shop-price-amount" data-product-price>۱۴۹,۰۰۰ تومان</b></span>
+              <span class="shop-price shop-price--gold"><b class="shop-price-amount" data-product-price>۱۴۹,۰۰۰ تومان</b></span>
             </button>
           </div>
 

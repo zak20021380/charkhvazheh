@@ -25,15 +25,29 @@
 #shopModal {
   padding: 12px;
   background:
-    radial-gradient(circle at 50% 34%, rgba(36, 92, 190, 0.42) 0%, rgba(6, 14, 38, 0) 62%),
-    linear-gradient(180deg, rgba(7, 16, 42, 0.88) 0%, rgba(3, 8, 24, 0.94) 100%);
+    radial-gradient(circle at 50% 30%, rgba(52, 104, 210, 0.46) 0%, rgba(6, 14, 38, 0) 58%),
+    radial-gradient(120% 46% at 50% 0%, rgba(255, 198, 100, 0.16) 0%, rgba(255, 198, 100, 0) 70%),
+    linear-gradient(180deg, rgba(6, 14, 40, 0.9) 0%, rgba(2, 6, 20, 0.96) 100%);
 }
 #shopModal [hidden] { display: none !important; }
 
-/* clean royal-navy card: soft elevation + ONE low-opacity gold hairline.
+/* Royal Treasury shell: lapis-midnight radial vignette, a warm golden ambient
+   glow from the crown, and a faint embossed geometric filigree tile.
    The heavy beveled antique-gold border and the inner rings of the shared
    plaque skin are dropped here (the Persepolis frieze + lotus bosses stay). */
 #shopModal .q-card.shop-shell {
+  /* faint embossed eight-point geometric filigree (dark seam + gold hairline) */
+  --shop-filigree: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.32' stroke-width='1.4' transform='translate(0 1)'%3E%3Cpath d='M28 3 53 28 28 53 3 28z'/%3E%3Cpath d='M28 15 41 28 28 41 15 28z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f6dc93' stroke-opacity='.085' stroke-width='1'%3E%3Cpath d='M28 3 53 28 28 53 3 28z'/%3E%3Cpath d='M28 15 41 28 28 41 15 28z'/%3E%3Ccircle cx='28' cy='28' r='3.4'/%3E%3Cpath d='M0 0h9v9H0zM47 0h9v9h-9zM0 47h9v9H0zM47 47h9v9h-9z'/%3E%3C/g%3E%3C/svg%3E");
+  --shop-gold-hi: #fff6cc;
+  --shop-gold: #f8cf62;
+  --shop-gold-deep: #de9f2e;
+  --shop-bronze: #a96a12;
+  --shop-lip: #5c3a06;
+  --shop-espresso: #2a1502;
+  --shop-emerald-hi: #3fd992;
+  --shop-emerald: #14a960;
+  --shop-emerald-deep: #055c33;
+  --shop-emerald-lip: #0a5c36;
   display: flex;
   flex-direction: column;
   width: min(100%, 400px);
@@ -43,12 +57,18 @@
   overflow: hidden;            /* the inner .shop-scroll scrolls; header stays put */
   direction: rtl;
   text-align: right;
-  border: 1px solid rgba(255, 215, 130, 0.16);
-  background: linear-gradient(180deg, #14224a 0%, #0c1738 48%, #080f26 100%);
+  border: 1px solid rgba(255, 215, 130, 0.24);
+  background:
+    var(--shop-filigree) padding-box,
+    radial-gradient(130% 58% at 50% 0%, rgba(255, 200, 105, 0.18) 0%, rgba(255, 200, 105, 0) 66%),
+    radial-gradient(95% 55% at 50% 40%, rgba(46, 98, 200, 0.34) 0%, rgba(46, 98, 200, 0) 72%),
+    radial-gradient(130% 90% at 50% 108%, rgba(2, 5, 16, 0.95) 0%, rgba(2, 5, 16, 0) 70%),
+    linear-gradient(180deg, #18275e 0%, #0d183c 46%, #070e26 100%);
   box-shadow:
     0 0 0 1px rgba(3, 7, 20, 0.9),
-    0 18px 40px rgba(0, 0, 0, 0.6),
-    0 0 40px rgba(36, 92, 190, 0.2);
+    inset 0 1px 0 rgba(255, 246, 205, 0.14),
+    0 18px 40px rgba(0, 0, 0, 0.62),
+    0 0 44px rgba(36, 92, 190, 0.24);
 }
 #shopModal .q-card.shop-shell::before { content: none; }
 
@@ -116,14 +136,22 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 169, 76, 0.55) transparent;
+  scrollbar-color: rgba(212, 169, 76, 0.26) transparent;
   padding: 12px 12px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+/* ultra-slim, low-opacity golden thumb: it only steps forward while the
+   scroll area is hovered or being dragged, so it never fights the offers */
 #shopModal .shop-scroll::-webkit-scrollbar { width: 4px; }
-#shopModal .shop-scroll::-webkit-scrollbar-thumb { background: rgba(212, 169, 76, 0.55); border-radius: 999px; }
+#shopModal .shop-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 169, 76, 0.26);
+  border-radius: 999px;
+  transition: background 0.3s ease;
+}
+#shopModal .shop-scroll:hover::-webkit-scrollbar-thumb,
+#shopModal .shop-scroll:active::-webkit-scrollbar-thumb { background: rgba(246, 220, 147, 0.6); }
 #shopModal .shop-scroll::-webkit-scrollbar-track { background: transparent; }
 #shopModal .shop-scroll > * { flex: 0 0 auto; }
 
@@ -136,13 +164,20 @@
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
   margin: 10px 12px 0;
-  padding: 4px;
-  border-radius: 14px;
-  background: rgba(4, 9, 26, 0.72);
-  border: 1px solid rgba(255, 215, 130, 0.16);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+  padding: 5px;
+  border-radius: 16px;
+  /* recessed dark-marble track: a lit lip on top, faint golden veining inside */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(115deg, rgba(255, 215, 130, 0.05) 0%, rgba(255, 215, 130, 0) 38%, rgba(255, 215, 130, 0.04) 62%, rgba(255, 215, 130, 0) 100%),
+    linear-gradient(180deg, #04081a 0%, #0a1432 100%);
+  border: 1px solid rgba(255, 215, 130, 0.28);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.8),
+    inset 0 -1px 0 rgba(255, 246, 205, 0.08),
+    0 1px 0 rgba(255, 246, 205, 0.1);
 }
 #shopModal .shop-tab {
   display: inline-flex;
@@ -166,13 +201,34 @@
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 #shopModal .shop-tab-ic { width: 16px; height: 16px; flex: 0 0 16px; display: block; }
-#shopModal .shop-tab-ic--crown { width: 17px; height: 13px; flex-basis: 17px; opacity: 0.85; }
-#shopModal .shop-tab[aria-selected="true"] {
-  color: #FFE082;
-  border-color: rgba(255, 215, 130, 0.16);
-  background: linear-gradient(180deg, #24386a 0%, #17274e 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 205, 0.22);
+/* faint shimmering golden halo on the crown so the VIP tab is noticed on its own */
+#shopModal .shop-tab-ic--crown {
+  width: 17px;
+  height: 13px;
+  flex-basis: 17px;
+  opacity: 1;
+  filter: drop-shadow(0 0 5px rgba(255, 214, 120, 0.9));
+  animation: shopCrownHalo 3.4s ease-in-out infinite;
 }
+@keyframes shopCrownHalo {
+  0%, 100% { opacity: 0.84; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+/* embossed golden active pill: bevel + bronze lip + soft gold glow */
+#shopModal .shop-tab[aria-selected="true"] {
+  color: var(--shop-espresso);
+  border-color: #fff0b8;
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 36%, var(--shop-gold-deep) 72%, #b0701a 100%);
+  box-shadow:
+    0 3px 0 var(--shop-lip),
+    0 4px 0 1px #2e1c02,
+    0 0 14px rgba(245, 194, 73, 0.32),
+    inset 0 1.5px 0 rgba(255, 252, 232, 0.95),
+    inset 0 -2px 3px rgba(92, 58, 6, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#shopModal .shop-tab[aria-selected="true"] .shop-tab-ic { filter: drop-shadow(0 1px 1px rgba(74, 40, 4, 0.85)); }
+#shopModal .shop-tab[aria-selected="true"] .shop-tab-ic--crown { animation: none; }
 #shopModal .shop-tab:focus-visible { outline: 2px solid #f6dc93; outline-offset: 2px; }
 
 /* tab panels: the hidden one is display:none through the [hidden] rule above */
@@ -194,54 +250,120 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 16px 16px;      /* its own tab: generous, airy showcase */
-  border-radius: 20px;
+  gap: 14px;
+  padding: 20px 16px 18px;      /* its own tab: generous, airy showcase */
+  border-radius: 22px;
+  /* imperial membership surface: obsidian-and-gold metallic card */
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(245, 194, 73, 0.16) 0%, rgba(245, 194, 73, 0) 58%),
-    linear-gradient(180deg, #14254f 0%, #0b1738 100%);
-  border: 1px solid rgba(255, 215, 130, 0.16);
+    radial-gradient(120% 62% at 50% 0%, rgba(255, 200, 100, 0.24) 0%, rgba(255, 200, 100, 0) 62%),
+    linear-gradient(180deg, #1c1830 0%, #0e0c1c 52%, #07060f 100%);
+  border: 1px solid rgba(255, 215, 130, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 205, 0.12),
-    0 10px 24px rgba(0, 0, 0, 0.4);
+    inset 0 1px 0 rgba(255, 246, 205, 0.26),
+    inset 0 -14px 22px rgba(0, 0, 0, 0.45),
+    0 14px 30px rgba(0, 0, 0, 0.55),
+    0 0 30px rgba(212, 169, 76, 0.16);
 }
+/* faint ornamental inner frame + four golden corner studs */
+#shopModal .shop-vip::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(246, 220, 147, 0.14);
+  background:
+    radial-gradient(circle at 0 0, rgba(255, 233, 163, 0.55) 0 2px, rgba(255, 233, 163, 0) 2.5px),
+    radial-gradient(circle at 100% 0, rgba(255, 233, 163, 0.55) 0 2px, rgba(255, 233, 163, 0) 2.5px),
+    radial-gradient(circle at 0 100%, rgba(255, 233, 163, 0.55) 0 2px, rgba(255, 233, 163, 0) 2.5px),
+    radial-gradient(circle at 100% 100%, rgba(255, 233, 163, 0.55) 0 2px, rgba(255, 233, 163, 0) 2.5px);
+  pointer-events: none;
+  z-index: 0;
+}
+/* imperial crest hero header: crest over a sunburst, gold-foil title, prestige subtitle */
 #shopModal .shop-vip-head {
+  position: relative;
   display: flex;
-  flex-wrap: nowrap;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 5px;
+  padding-top: 16px;
+  text-align: center;
 }
-#shopModal .shop-vip-art { width: 44px; height: 44px; flex: 0 0 44px; display: block; }
-#shopModal .shop-vip-art svg { width: 100%; height: 100%; display: block; }
+#shopModal .shop-vip-art {
+  position: relative;
+  z-index: 0;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  display: block;
+}
+#shopModal .shop-vip-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+/* slowly rotating warm golden sunburst behind the crest (transform only) */
+#shopModal .shop-vip-art::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 214, 120, 0.55) 0%, rgba(255, 200, 100, 0.2) 36%, rgba(255, 200, 100, 0) 68%),
+    repeating-conic-gradient(from 0deg, rgba(255, 232, 165, 0.3) 0deg 8deg, rgba(255, 232, 165, 0) 8deg 20deg);
+  animation: slowSpin 26s linear infinite;
+}
+@keyframes slowSpin { to { transform: rotate(360deg); } }
 #shopModal .shop-vip-title {
-  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   white-space: nowrap;
-  font-size: 17px;
+  font-size: 21px;
+  font-weight: 900;
   line-height: 1.3;
+  /* gold-foil lettering */
+  background: linear-gradient(180deg, #fff8d8 0%, #f8cf62 44%, #c98a1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
 }
-/* subtle gold micro-tag on the open side of the header; days pill replaces it when active */
+#shopModal .shop-vip-sub {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #D9C9A6;
+}
+/* gold micro-tag in the corner of the header; the days pill replaces it when active */
 #shopModal .shop-vip-tag {
-  flex: 0 0 auto;
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 1px 8px 2px;
+  padding: 2px 9px 3px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 900;
   line-height: 1.5;
   letter-spacing: 0.8px;
   white-space: nowrap;
-  color: var(--vg-text);
-  background: rgba(212, 169, 76, 0.1);
-  border: 1px solid rgba(212, 169, 76, 0.45);
+  color: var(--shop-espresso);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 40%, var(--shop-gold-deep) 100%);
+  border: 1px solid #fff0b8;
+  box-shadow: 0 2px 0 var(--shop-lip), 0 0 10px rgba(245, 194, 73, 0.3);
 }
 #shopModal .shop-vip-days {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
   display: none;
-  flex: 0 0 auto;
   align-items: center;
-  padding: 1px 9px 2px;
+  padding: 2px 10px 3px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 800;
@@ -272,118 +394,184 @@
 #shopModal .shop-vip.is-renewing #shopVipClaimBtn { display: none; }
 #shopModal .shop-vip.is-renewing .shop-vip-active-row { gap: 0; }
 
-/* slim segmented switch: one soft recessed track, crisp gold-rimmed active tab (no stacked rings) */
+/* twin billing cards: the 3-month option carries the glowing savings badge and
+   its per-month breakdown underneath, so the value clicks at a glance */
 #shopModal .shop-plan-tabs {
-  gap: 3px;
-  padding: 3px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #060c1f 0%, #0b1531 100%);
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(212, 169, 76, 0.28);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 #shopModal .shop-plan-tab {
-  display: inline-flex;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 28px;
-  height: 28px;
-  padding: 0 4px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  font-size: 11.5px;
+  gap: 1px;
+  min-width: 0;
+  min-height: 60px;
+  height: auto;
+  padding: 9px 6px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 215, 130, 0.26);
+  background: linear-gradient(180deg, rgba(255, 224, 160, 0.09) 0%, rgba(255, 224, 160, 0.02) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 205, 0.12),
+    inset 0 -6px 10px rgba(0, 0, 0, 0.3);
+  font-size: 13px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.3;
   white-space: nowrap;
-  color: #A9B8D6;
-  background: transparent;
-  box-shadow: none;
+  color: #C6D0E6;
   text-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
+#shopModal .shop-plan-tab:active { transform: translateY(1px); }
 #shopModal .shop-plan-tab[aria-selected="true"] {
-  color: #FFE082;
-  border-color: rgba(212, 169, 76, 0.9);
-  background: linear-gradient(180deg, #2b3f6e 0%, #1a2b52 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 205, 0.3);
-  text-shadow: none;
+  color: var(--shop-espresso);
+  border-color: #fff0b8;
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 38%, var(--shop-gold-deep) 72%, #b0701a 100%);
+  box-shadow:
+    0 3px 0 var(--shop-lip),
+    0 4px 0 1px #2e1c02,
+    0 0 16px rgba(245, 194, 73, 0.3),
+    inset 0 1.5px 0 rgba(255, 252, 232, 0.95),
+    inset 0 -2px 3px rgba(92, 58, 6, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
+#shopModal .shop-plan-name { font-size: 13.5px; font-weight: 900; }
+#shopModal .shop-plan-sub { font-size: 10.5px; font-weight: 700; opacity: 0.92; }
+/* glowing emerald-gold savings badge on the 3-month card */
 #shopModal .shop-plan-badge {
+  position: absolute;
+  top: -9px;
+  inset-inline-end: -3px;
+  z-index: 1;
   display: inline-block;
-  flex: 0 0 auto;
-  margin-inline-start: 5px;
-  padding: 0 5px;
+  padding: 1px 7px 2px;
   border-radius: 999px;
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 900;
-  line-height: 1.65;
+  line-height: 1.6;
   white-space: nowrap;
-  color: #06281a;
+  color: #FFFFFF;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #8cf6c8 0%, #34d399 55%, #0e9f6e 100%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: none;
+  background: linear-gradient(180deg, var(--shop-emerald-hi) 0%, var(--shop-emerald) 55%, var(--shop-emerald-deep) 100%);
+  border: 1px solid rgba(214, 255, 232, 0.85);
+  box-shadow: 0 2px 0 var(--shop-emerald-lip), 0 0 10px rgba(52, 211, 153, 0.5);
+  text-shadow: 0 1px 1px rgba(2, 34, 20, 0.85);
 }
 #shopModal .shop-plan-badge:empty { display: none; }
 
-/* 2×2 perks: ONE calm borderless grid directly on the sapphire surface with soft
-   top/bottom hairlines; crisp gold inline glyphs and single-line labels — zero inner boxes */
+/* 2×2 luxury mini-cards: recessed dark-gold glass tiles, each with a glowing
+   golden icon badge — the perks must be felt as a bundle, not read as a list */
 #shopModal .shop-perks {
   margin: 0;
-  padding: 12px 0;
+  padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 12px;
-  row-gap: 10px;
+  gap: 8px;
   background: none;
   border: 0;
-  border-top: 1px solid rgba(255, 215, 130, 0.16);
-  border-bottom: 1px solid rgba(255, 215, 130, 0.16);
   box-shadow: none;
 }
 #shopModal .shop-perk {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   margin: 0;
-  padding: 2px 2px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 215, 130, 0.26);
+  background: linear-gradient(180deg, rgba(255, 224, 160, 0.11) 0%, rgba(255, 224, 160, 0.03) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 205, 0.16),
+    inset 0 -6px 10px rgba(0, 0, 0, 0.32);
   font-size: 12px;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--vg-ink);
+  font-weight: 800;
+  line-height: 1.4;
+  color: #FFF1CF;
 }
 #shopModal .shop-perk i {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   display: grid;
   place-items: center;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+  border-radius: 50%;
+  border: 1px solid rgba(246, 220, 147, 0.7);
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 244, 205, 0.45) 0%, rgba(255, 244, 205, 0) 58%),
+    linear-gradient(180deg, #3d2c09 0%, #1a1204 100%);
+  box-shadow:
+    0 0 10px rgba(245, 194, 73, 0.35),
+    inset 0 1px 0 rgba(255, 246, 205, 0.3);
 }
-#shopModal .shop-perk i svg { width: 18px; height: 18px; display: block; }
-#shopModal .shop-perk > span { min-width: 0; white-space: nowrap; text-wrap: none; }
+#shopModal .shop-perk i svg { width: 17px; height: 17px; display: block; }
+#shopModal .shop-perk > span { min-width: 0; }
 
-/* gold CTA: label • price, always one crisp horizontal row (price is an unbreakable unit) */
+/* liquid hammered-gold activation CTA: label • price in one crisp horizontal row
+   (the price is an unbreakable unit) + a diagonal gleam every ~4s */
 #shopModal .shop-cta {
-  min-height: 42px;
-  padding: 6px 12px;
+  min-height: 48px;
+  padding: 8px 12px;
   gap: 6px;
-  border-radius: 13px;
-  font-size: 13px;
+  border-radius: 15px;
+  font-size: 13.5px;
   line-height: 1.4;
   flex-wrap: nowrap;
   white-space: nowrap;
+  color: var(--shop-espresso);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 30%, var(--shop-gold-deep) 64%, var(--shop-bronze) 100%);
+  border: 1px solid #fff0b8;
+  box-shadow:
+    0 4px 0 var(--shop-lip),
+    0 5px 0 1px #2e1c02,
+    0 10px 20px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(245, 194, 73, 0.28),
+    inset 0 2px 0 rgba(255, 253, 238, 0.95),
+    inset 0 -3px 5px rgba(92, 58, 6, 0.4);
+  animation: none;   /* the shared background-position shimmer is replaced by the transform sheen */
+}
+#shopModal .shop-cta::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 44%;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-170%) skewX(-18deg);
+  opacity: 0;
+  animation: shopSheen 4s ease-in-out infinite;
+}
+@keyframes shopSheen {
+  0%, 58% { transform: translateX(-170%) skewX(-18deg); opacity: 0; }
+  66% { opacity: 1; }
+  92%, 100% { transform: translateX(330%) skewX(-18deg); opacity: 0; }
+}
+#shopModal .shop-cta:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--shop-lip),
+    0 2px 0 1px #2e1c02,
+    0 4px 10px rgba(0, 0, 0, 0.42),
+    0 0 18px rgba(245, 194, 73, 0.28),
+    inset 0 2px 0 rgba(255, 253, 238, 0.8),
+    inset 0 -2px 4px rgba(92, 58, 6, 0.45);
 }
 #shopModal .shop-cta-label { min-width: 0; white-space: nowrap; text-wrap: none; }
 #shopModal .shop-cta-price,
@@ -404,12 +592,12 @@
   margin-inline-end: 5px;
 }
 #shopModal .shop-trust {
-  margin: -1px 0 0;
+  margin: -2px 0 0;
   text-align: center;
-  font-size: 9.5px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
   line-height: 1.5;
-  color: var(--vg-muted);
+  color: #B9AE94;
   white-space: nowrap;
 }
 
@@ -485,6 +673,8 @@
 }
 #shopModal .shop-cta--claim.is-claimed .shop-cta-ic .shop-claim-gift { display: none; }
 #shopModal .shop-cta--claim.is-claimed .shop-cta-ic .shop-claim-check { display: block; }
+/* the claimed state is a calm emerald check: no gleam sweep over it */
+#shopModal .shop-cta--claim.is-claimed::before { display: none; }
 /* the gold perk icon needs a dark seat on the gold button: a small lapis medallion */
 #shopModal .shop-cta--claim .shop-cta-ic {
   width: 24px;
@@ -528,145 +718,271 @@
 #shopModal .shop-coin-ic { width: 14px; height: 14px; flex: 0 0 auto; display: block; }
 #shopModal .shop-gift-ic { width: 15px; height: 15px; flex: 0 0 auto; display: block; }
 
-/* ── starter pack: compact horizontal hero — chest on the right, bold reward
-      summary in the middle, one clean gold price CTA on the left ── */
+/* ── starter pack: high-urgency royal velvet hero — an overflowing chest on the
+      right, a bold reward summary in the middle, anchored price + gold CTA on the left ── */
 #shopModal .shop-starter {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 24px 11px 12px 12px;   /* the top band stays clear of the corner ribbon */
-  border-radius: 18px;
+  padding: 32px 12px 14px 12px;   /* the top band stays clear of both corner ribbons */
+  border-radius: 20px;
   text-align: right;
+  /* deep royal crimson-to-mahogany velvet + a warm golden glow behind the chest */
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(245, 194, 73, 0.2) 0%, rgba(245, 194, 73, 0) 58%),
-    linear-gradient(180deg, #172a5c 0%, #0e1b42 100%);
-  border: 1px solid rgba(255, 205, 110, 0.36);  /* the single warm accent border of the tab */
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+    radial-gradient(88% 120% at 100% 46%, rgba(255, 196, 96, 0.34) 0%, rgba(255, 196, 96, 0) 64%),
+    radial-gradient(120% 100% at 0% 0%, rgba(178, 38, 66, 0.5) 0%, rgba(178, 38, 66, 0) 62%),
+    linear-gradient(160deg, #7d162e 0%, #540f21 46%, #2c0813 100%);
+  /* ornate double-bevel gold frame */
+  border: 2px solid #d4a94c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 240, 190, 0.42),
+    inset 0 0 0 3px rgba(52, 8, 20, 0.9),
+    inset 0 0 0 4px rgba(212, 169, 76, 0.55),
+    inset 0 -14px 22px rgba(0, 0, 0, 0.42),
+    0 12px 26px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(212, 169, 76, 0.2);
 }
 #shopModal .shop-starter-art {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
+  position: relative;
+  z-index: 0;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
   display: grid;
   place-items: center;
 }
-#shopModal .shop-starter-art svg { width: 44px; height: 44px; display: block; }
+#shopModal .shop-starter-art svg {
+  width: 70px;
+  height: 70px;
+  display: block;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
+}
+/* soft rotating golden sunburst behind the chest (transform only) */
+#shopModal .shop-starter-art::before {
+  content: '';
+  position: absolute;
+  inset: -24%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 214, 120, 0.58) 0%, rgba(255, 200, 100, 0.22) 38%, rgba(255, 200, 100, 0) 68%),
+    repeating-conic-gradient(from 0deg, rgba(255, 232, 165, 0.32) 0deg 9deg, rgba(255, 232, 165, 0) 9deg 22.5deg);
+  animation: slowSpin 28s linear infinite;
+}
 #shopModal .shop-starter-info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
   flex: 1 1 auto;
 }
 #shopModal .shop-starter-title {
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 13.5px;
+  font-weight: 900;
   line-height: 1.4;
-  color: var(--vg-muted);
+  color: #FFE9A8;
 }
-/* one crisp corner ribbon (physical top-left in RTL) */
+/* corner ribbon (physical top-left in RTL): «فقط یک‌بار • ۲× ارزش» */
 #shopModal .shop-starter-ribbon {
   position: absolute;
-  top: -1px;
-  inset-inline-end: -1px;
-  padding: 2px 9px 3px;
-  border-radius: 18px 0 10px 0;
-  font-size: 9.5px;
+  top: -2px;
+  inset-inline-end: -2px;
+  z-index: 2;
+  padding: 3px 11px 4px;
+  border-radius: 20px 0 12px 0;
+  font-size: 10px;
   font-weight: 900;
   line-height: 1.5;
   white-space: nowrap;
-  color: #3b1e02;
+  color: var(--shop-espresso);
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffe9a3 0%, #f3c451 60%, #d99a2b 100%);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 40%, var(--shop-gold-deep) 100%);
   border: 0;
-  box-shadow: 0 1px 0 rgba(92, 58, 6, 0.45);
+  box-shadow: 0 2px 0 var(--shop-lip), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-#shopModal .shop-starter-rewards { display: flex; flex-direction: column; gap: 2px; }
+/* sculpted 3D corner ribbon on the chest side: «پیشنهاد ویژه» */
+#shopModal .shop-starter-tag {
+  position: absolute;
+  top: -2px;
+  inset-inline-start: -2px;
+  z-index: 2;
+  padding: 3px 12px 4px;
+  border-radius: 0 20px 0 12px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #FFF7E0;
+  background: linear-gradient(180deg, #c93a55 0%, #8f1830 58%, #5c0d20 100%);
+  border: 1px solid rgba(255, 214, 150, 0.75);
+  box-shadow:
+    0 2px 0 #2c0813,
+    0 0 12px rgba(255, 150, 90, 0.35),
+    inset 0 1px 0 rgba(255, 210, 210, 0.5);
+}
+#shopModal .shop-starter-rewards { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 #shopModal .shop-reward {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   line-height: 1.5;
   white-space: nowrap;
-  color: var(--vg-muted);
+  color: #F6DDB8;
 }
 #shopModal .shop-reward b {
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 900;
-  color: var(--vg-ink);
+  color: #FFF7E0;
   font-variant-numeric: tabular-nums;
 }
 /* «+ ۳ کشف حرف رایگان»: the plus is presentational, the number stays the catalog value */
 #shopModal .shop-starter-rewards .shop-reward:last-child b::before { content: '+'; margin-inline-end: 1px; }
+/* the free reveals are a distinct glowing jewel pill (icon-free, so it never
+   crowds the reward column) */
+#shopModal .shop-starter-rewards .shop-reward:last-child {
+  padding: 3px 7px 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, var(--shop-emerald-hi) 0%, var(--shop-emerald) 48%, var(--shop-emerald-deep) 100%);
+  border: 1px solid rgba(214, 255, 232, 0.8);
+  box-shadow:
+    0 2px 0 var(--shop-emerald-lip),
+    0 0 12px rgba(52, 211, 153, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 1px rgba(2, 34, 20, 0.85);
+}
+#shopModal .shop-starter-rewards .shop-reward:last-child b { font-size: 12.5px; color: #FFFFFF; }
+#shopModal .shop-starter-rewards .shop-reward:last-child .shop-gift-ic { display: none; }
+/* the starter CTA stays compact so the reward column keeps its room */
+#shopModal .shop-starter .shop-price { padding: 0 9px; }
+/* price anchoring: the crossed-out anchor sits right above the live price */
+#shopModal .shop-starter-buy {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+#shopModal .shop-price-was {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #FFE6C4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 92, 92, 0.9);
+  text-decoration-thickness: 1px;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 /* price CTA: the Toman amount never breaks across lines */
 #shopModal .shop-price {
+  position: relative;
+  overflow: hidden;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 13px;
   font-size: 12.5px;
   font-weight: 900;
   line-height: 1.2;
   white-space: nowrap;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-/* sculpted gold price CTA — the featured starter banner only */
+/* liquid hammered-gold price CTA — hero offers only (starter banner + imperial vault) */
 #shopModal .shop-price--gold {
-  color: #0d1629;
-  background: linear-gradient(180deg, #fff2b8 0%, #f3c451 34%, #d99a2b 68%, #a96a0f 100%);
-  border: 1px solid #ffedb0;
+  color: var(--shop-espresso);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 30%, var(--shop-gold-deep) 64%, var(--shop-bronze) 100%);
+  border: 1px solid #fff0b8;
   box-shadow:
-    0 3px 0 #5c3a06,
-    0 4px 0 1px #2e1c02,
-    0 0 14px rgba(212, 169, 76, 0.25),
-    inset 0 1.5px 0 rgba(255, 252, 232, 0.9),
-    inset 0 -2px 3px rgba(92, 58, 6, 0.3);
+    0 4px 0 var(--shop-lip),
+    0 5px 0 1px #2e1c02,
+    0 8px 16px rgba(0, 0, 0, 0.42),
+    0 0 16px rgba(245, 194, 73, 0.28),
+    inset 0 2px 0 rgba(255, 253, 238, 0.95),
+    inset 0 -3px 5px rgba(92, 58, 6, 0.4);
 }
-#shopModal .shop-starter:not(:disabled):active .shop-price--gold {
+/* periodic diagonal light sheen (transform/opacity only, ~4s) */
+#shopModal .shop-price--gold::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 44%;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-170%) skewX(-18deg);
+  opacity: 0;
+  animation: shopSheen 4s ease-in-out infinite;
+}
+#shopModal .shop-starter:not(:disabled):active .shop-price--gold,
+#shopModal .shop-pack:not(:disabled):active .shop-price--gold {
+  transform: translateY(2px);
   box-shadow:
-    0 1px 0 #5c3a06,
-    0 2px 0 1px #2e1c02,
-    0 0 14px rgba(212, 169, 76, 0.25),
-    inset 0 1.5px 0 rgba(255, 252, 232, 0.8),
-    inset 0 -2px 3px rgba(92, 58, 6, 0.35);
+    0 2px 0 var(--shop-lip),
+    0 3px 0 1px #2e1c02,
+    0 4px 8px rgba(0, 0, 0, 0.4),
+    0 0 16px rgba(245, 194, 73, 0.28),
+    inset 0 2px 0 rgba(255, 253, 238, 0.8),
+    inset 0 -2px 4px rgba(92, 58, 6, 0.45);
 }
 
-/* ── coin packs: compact vertical cards in a 2-column grid ──────────────────
-   Anatomy (top → bottom, centered): optional top-edge ribbon · icon · HERO coin
-   amount · tiny bonus tag · muted pack name · full-width price CTA. */
+/* ── coin packs: visual tier escalation in a 2-column grid ──────────────────
+   Anatomy (top → bottom, centered): optional top-edge badge · icon · HERO coin
+   amount · bonus pill · muted pack name · full-width tactile buy CTA.
+   The highest tier spans both columns as a horizontal imperial vault, so an odd
+   pack count never leaves an empty orphan cell behind. */
 #shopModal .shop-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 #shopModal .shop-pack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  padding: 22px 10px 10px;       /* the top band stays clear of the ribbon */
-  border-radius: 18px;
+  padding: 26px 12px 12px;       /* the top band stays clear of the badge */
+  border-radius: 20px;
   text-align: center;
-  background: linear-gradient(180deg, #111f47 0%, #0b1636 100%);
-  border: 1px solid rgba(255, 215, 130, 0.16);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  /* sculpted dark-lapis bevel card with an inner top highlight */
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(132, 172, 255, 0.18) 0%, rgba(132, 172, 255, 0) 62%),
+    linear-gradient(180deg, #182a60 0%, #0e1a40 52%, #0a1230 100%);
+  border: 1px solid rgba(255, 215, 130, 0.26);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 246, 205, 0.26),
+    inset 0 -10px 16px rgba(0, 0, 0, 0.35),
+    0 10px 20px rgba(0, 0, 0, 0.42);
 }
 #shopModal .shop-pack-art {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  position: relative;
+  z-index: 0;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
   display: grid;
   place-items: center;
   margin-bottom: 2px;
 }
-#shopModal .shop-pack-art svg { width: 54px; height: 54px; display: block; }
+#shopModal .shop-pack-art svg {
+  width: 72px;
+  height: 72px;
+  display: block;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.5));
+}
 /* HERO text: the coin amount is the biggest thing on the card */
 #shopModal .shop-pack-amount {
   display: inline-flex;
@@ -674,77 +990,235 @@
   justify-content: center;
   gap: 4px;
   max-width: 100%;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--vg-muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #C4D2EE;
   white-space: nowrap;
 }
 #shopModal .shop-pack-amount b {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 900;
   line-height: 1.15;
-  color: var(--vg-ink);
+  color: #FFF7E0;
   font-variant-numeric: tabular-nums;
 }
-/* quiet bonus tag — never a neon pill */
+/* bonus pill: a glowing emerald jewel, never a quiet text tag */
 #shopModal .shop-pack-bonus {
-  font-size: 10px;
-  font-weight: 800;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
   line-height: 1.5;
-  color: var(--vg-emerald);
+  color: #FFFFFF;
+  background: linear-gradient(180deg, var(--shop-emerald-hi) 0%, var(--shop-emerald) 48%, var(--shop-emerald-deep) 100%);
+  border: 1px solid rgba(214, 255, 232, 0.78);
+  box-shadow:
+    0 2px 0 var(--shop-emerald-lip),
+    0 0 10px rgba(52, 211, 153, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 1px rgba(2, 34, 20, 0.85);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 #shopModal .shop-pack-name {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.4;
-  color: var(--vg-muted);
+  color: #A9B8D6;
   margin-bottom: 8px;
 }
-/* the ONE ribbon of the tab: a tiny top-edge tag on the popular pack only */
+/* sculpted 3D crown badge overlapping the top border of the popular pack */
 #shopModal .shop-pack-ribbon {
   position: absolute;
-  top: -1px;
+  top: -11px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 10px 3px;
-  border-radius: 0 0 10px 10px;
-  font-size: 9.5px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 12px 4px;
+  border-radius: 999px;
+  font-size: 10.5px;
   font-weight: 900;
   line-height: 1.5;
   white-space: nowrap;
-  color: #3b1e02;
-  background: linear-gradient(180deg, #ffe9a3 0%, #f3c451 60%, #d99a2b 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-top: 0;
+  color: var(--shop-espresso);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 40%, var(--shop-gold-deep) 100%);
+  border: 1px solid #fff0b8;
+  box-shadow:
+    0 3px 0 var(--shop-lip),
+    0 4px 0 1px #2e1c02,
+    0 6px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
 }
-/* the popular pack: same card, one notch warmer */
+#shopModal .shop-pack-star { width: 11px; height: 11px; flex: 0 0 11px; display: block; }
+/* Tier 2 — the primary conversion target: elevated above tier 1, illuminated
+   royal blue with a warm golden inner spotlight, gold border and a soft aura */
 #shopModal .shop-pack.is-featured {
-  border-color: rgba(255, 205, 110, 0.34);
+  transform: translateY(-3px);
+  border: 1.5px solid #f5c451;
   background:
-    radial-gradient(110% 80% at 50% 0%, rgba(255, 198, 100, 0.16) 0%, rgba(255, 198, 100, 0) 62%),
-    linear-gradient(180deg, #162a5c 0%, #0e1b42 100%);
+    radial-gradient(100% 72% at 50% 20%, rgba(255, 200, 100, 0.36) 0%, rgba(255, 200, 100, 0) 66%),
+    linear-gradient(180deg, #27448f 0%, #182c62 52%, #0e1a40 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 250, 220, 0.55),
+    inset 0 -12px 18px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(92, 58, 6, 0.55),
+    0 14px 26px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(245, 194, 73, 0.3);
 }
-/* unified price CTA: ONE inviting emerald button pinned to the bottom of every pack */
+#shopModal .shop-pack.is-featured:not(:disabled):active { transform: translateY(-1px); }
+#shopModal .shop-pack.is-featured .shop-pack-art { width: 84px; height: 84px; flex-basis: 84px; }
+#shopModal .shop-pack.is-featured .shop-pack-art svg { width: 80px; height: 80px; }
+/* subtle periodic shimmer sweep across the featured card (transform/opacity only) */
+#shopModal .shop-pack-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+#shopModal .shop-pack-sheen::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 60%;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 246, 214, 0.36) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-140%) skewX(-16deg);
+  opacity: 0;
+  animation: shopCardSweep 5.2s ease-in-out infinite;
+}
+@keyframes shopCardSweep {
+  0%, 66% { transform: translateX(-140%) skewX(-16deg); opacity: 0; }
+  74% { opacity: 1; }
+  94%, 100% { transform: translateX(280%) skewX(-16deg); opacity: 0; }
+}
+/* unified buy CTA: ONE tactile emerald-jewel button pinned to the bottom of every
+   regular pack — crisp WHITE lettering, physical bottom lip, satisfying press */
 #shopModal .shop-pack .shop-price {
   width: 100%;
   margin-top: auto;
-  color: #04281a;
-  background: linear-gradient(180deg, #8cf6c8 0%, #34d399 46%, #0e9f6e 100%);
-  border: 1px solid rgba(234, 255, 244, 0.85);
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(2, 34, 20, 0.9), 0 0 2px rgba(2, 34, 20, 0.6);
+  background: linear-gradient(180deg, #4be39b 0%, var(--shop-emerald) 32%, #0a8049 66%, var(--shop-emerald-deep) 100%);
+  border: 1px solid rgba(214, 255, 232, 0.85);
   box-shadow:
-    0 3px 0 #064a31,
-    0 4px 0 1px #03271a,
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -2px 3px rgba(6, 74, 49, 0.35);
+    0 4px 0 var(--shop-emerald-lip),
+    0 5px 0 1px #04291a,
+    0 8px 16px rgba(0, 0, 0, 0.38),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -3px 5px rgba(3, 52, 30, 0.5);
 }
 #shopModal .shop-pack:not(:disabled):active .shop-price {
+  transform: translateY(2px);
   box-shadow:
-    0 1px 0 #064a31,
-    0 2px 0 1px #03271a,
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -2px 3px rgba(6, 74, 49, 0.4);
+    0 2px 0 var(--shop-emerald-lip),
+    0 3px 0 1px #04291a,
+    0 4px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 4px rgba(3, 52, 30, 0.55);
+}
+/* Tier 3 — the imperial vault: a full-width horizontal showcase (grid-column 1 / -1),
+   so an odd pack count never leaves an orphan cell and the top tier anchors the tab */
+#shopModal .shop-pack.is-vault {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "art amount price"
+    "art bonus  price"
+    "art name   price";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  padding: 24px 14px 16px;
+  text-align: right;
+  border: 1.5px solid #f5c451;
+  /* royal obsidian-violet & gold */
+  background:
+    radial-gradient(70% 120% at 100% 50%, rgba(255, 200, 100, 0.32) 0%, rgba(255, 200, 100, 0) 62%),
+    linear-gradient(155deg, #2c1d56 0%, #19113a 48%, #0c0a1c 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 250, 220, 0.45),
+    inset 0 -12px 18px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(92, 58, 6, 0.55),
+    0 14px 26px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(245, 194, 73, 0.26);
+}
+#shopModal .shop-pack.is-vault .shop-pack-art {
+  grid-area: art;
+  width: 88px;
+  height: 88px;
+  flex-basis: 88px;
+  margin-bottom: 0;
+}
+#shopModal .shop-pack.is-vault .shop-pack-art svg { width: 84px; height: 84px; }
+/* grand overflowing crown chest over a warm radial sunburst */
+#shopModal .shop-pack.is-vault .shop-pack-art::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 214, 120, 0.55) 0%, rgba(255, 200, 100, 0.2) 38%, rgba(255, 200, 100, 0) 68%),
+    repeating-conic-gradient(from 0deg, rgba(255, 232, 165, 0.3) 0deg 9deg, rgba(255, 232, 165, 0) 9deg 22.5deg);
+  animation: slowSpin 30s linear infinite;
+}
+/* the hero number sits over its unit, so the middle column never has to grow */
+#shopModal .shop-pack.is-vault .shop-pack-amount {
+  grid-area: amount;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+#shopModal .shop-pack.is-vault .shop-pack-amount b { font-size: 26px; line-height: 1.05; }
+#shopModal .shop-pack.is-vault .shop-pack-amount > span { font-size: 12px; line-height: 1.3; }
+#shopModal .shop-pack.is-vault .shop-pack-bonus { grid-area: bonus; justify-self: start; font-size: 10px; padding: 2px 9px 3px; }
+#shopModal .shop-pack.is-vault .shop-pack-name { grid-area: name; margin-bottom: 0; }
+#shopModal .shop-pack.is-vault .shop-price {
+  grid-area: price;
+  width: auto;
+  min-width: 0;
+  margin-top: 0;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+/* the vault CTA is a gleaming gold anchor, not the standard emerald button */
+#shopModal .shop-pack .shop-price--gold {
+  color: var(--shop-espresso);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 30%, var(--shop-gold-deep) 64%, var(--shop-bronze) 100%);
+  border: 1px solid #fff0b8;
+  box-shadow:
+    0 4px 0 var(--shop-lip),
+    0 5px 0 1px #2e1c02,
+    0 8px 16px rgba(0, 0, 0, 0.42),
+    0 0 16px rgba(245, 194, 73, 0.28),
+    inset 0 2px 0 rgba(255, 253, 238, 0.95),
+    inset 0 -3px 5px rgba(92, 58, 6, 0.4);
+}
+/* «بهترین ارزش» emblem */
+#shopModal .shop-pack-emblem {
+  position: absolute;
+  top: -10px;
+  inset-inline-end: 14px;
+  z-index: 2;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--shop-espresso);
+  background: linear-gradient(180deg, var(--shop-gold-hi) 0%, var(--shop-gold) 40%, var(--shop-gold-deep) 100%);
+  border: 1px solid #fff0b8;
+  box-shadow: 0 2px 0 var(--shop-lip), 0 4px 10px rgba(0, 0, 0, 0.45);
 }
 
 /* free rewarded video: a calm secondary row that never fights the paid offers */
@@ -958,50 +1432,83 @@
   #shopModal .shop-balance { height: 30px; padding: 0 9px 0 8px; }
   #shopModal .shop-balance b { font-size: 12.5px; }
   #shopModal .shop-tabs { margin: 8px 10px 0; }
-  #shopModal .shop-tab { min-height: 34px; padding: 5px 4px; gap: 5px; font-size: 12px; }
+  #shopModal .shop-tab { min-height: 36px; padding: 5px 4px; gap: 5px; font-size: 12px; }
   #shopModal .shop-scroll { padding: 10px 10px 16px; gap: 10px; }
   #shopModal .shop-panel { gap: 10px; }
-  #shopModal .shop-vip { padding: 14px 12px 12px; gap: 10px; }
-  #shopModal .shop-vip-art { width: 40px; height: 40px; flex-basis: 40px; }
-  #shopModal .shop-vip-title { font-size: 15.5px; }
-  #shopModal .shop-perks { padding: 10px 0; column-gap: 10px; row-gap: 8px; }
-  #shopModal .shop-perk { padding: 2px; gap: 6px; font-size: 11.5px; }
-  #shopModal .shop-perk i { width: 16px; height: 16px; flex-basis: 16px; }
-  #shopModal .shop-perk i svg { width: 16px; height: 16px; }
-  #shopModal .shop-cta { min-height: 42px; font-size: 13px; padding: 6px 8px; border-radius: 12px; }
+
+  #shopModal .shop-vip { padding: 16px 12px 14px; gap: 11px; }
+  #shopModal .shop-vip-head { padding-top: 12px; gap: 4px; }
+  #shopModal .shop-vip-art { width: 62px; height: 62px; flex-basis: 62px; }
+  #shopModal .shop-vip-title { font-size: 19px; }
+  #shopModal .shop-vip-sub { font-size: 11.5px; }
+  #shopModal .shop-plan-tab { min-height: 54px; padding: 8px 4px 7px; font-size: 12.5px; }
+  #shopModal .shop-plan-name { font-size: 13px; }
+  #shopModal .shop-plan-sub { font-size: 10px; }
+  #shopModal .shop-perks { gap: 7px; }
+  #shopModal .shop-perk { padding: 8px; gap: 7px; font-size: 11.5px; }
+  #shopModal .shop-perk i { width: 26px; height: 26px; flex-basis: 26px; }
+  #shopModal .shop-perk i svg { width: 15px; height: 15px; }
+  #shopModal .shop-cta { min-height: 44px; font-size: 13px; padding: 7px 8px; border-radius: 14px; }
   #shopModal .shop-cta-price { font-size: 13px; }
   #shopModal .shop-cta--claim { min-height: 40px; padding: 6px 10px; font-size: 12px; }
-  #shopModal .shop-starter { padding: 22px 9px 10px 10px; gap: 8px; border-radius: 16px; }
-  #shopModal .shop-starter-art { width: 42px; height: 42px; flex-basis: 42px; }
-  #shopModal .shop-starter-art svg { width: 38px; height: 38px; }
-  #shopModal .shop-starter-title { font-size: 12px; }
-  #shopModal .shop-reward b { font-size: 13px; }
-  #shopModal .shop-grid { gap: 10px; }
-  #shopModal .shop-pack { padding: 22px 8px 8px; border-radius: 16px; }
-  #shopModal .shop-pack-art { width: 48px; height: 48px; flex-basis: 48px; }
-  #shopModal .shop-pack-art svg { width: 46px; height: 46px; }
-  #shopModal .shop-pack-amount b { font-size: 18px; }
+
+  #shopModal .shop-starter { padding: 28px 10px 12px; gap: 10px; border-radius: 18px; }
+  #shopModal .shop-starter-art { width: 64px; height: 64px; flex-basis: 64px; }
+  #shopModal .shop-starter-art svg { width: 58px; height: 58px; }
+  #shopModal .shop-starter-title { font-size: 13px; }
+  #shopModal .shop-reward b { font-size: 18px; }
+  #shopModal .shop-starter-rewards .shop-reward:last-child b { font-size: 13px; }
+  #shopModal .shop-price { min-height: 38px; padding: 0 9px; font-size: 12px; }
+
+  #shopModal .shop-grid { gap: 11px; }
+  #shopModal .shop-pack { padding: 24px 9px 10px; border-radius: 18px; }
+  #shopModal .shop-pack-art { width: 66px; height: 66px; flex-basis: 66px; }
+  #shopModal .shop-pack-art svg { width: 62px; height: 62px; }
+  #shopModal .shop-pack.is-featured .shop-pack-art { width: 72px; height: 72px; flex-basis: 72px; }
+  #shopModal .shop-pack.is-featured .shop-pack-art svg { width: 68px; height: 68px; }
+  #shopModal .shop-pack-amount b { font-size: 20px; }
   #shopModal .shop-pack-name { font-size: 11px; margin-bottom: 6px; }
-  #shopModal .shop-price { min-height: 34px; padding: 0 8px; font-size: 11.5px; }
+  #shopModal .shop-pack.is-vault { padding: 20px 12px 14px; column-gap: 11px; }
+  #shopModal .shop-pack.is-vault .shop-pack-art { width: 74px; height: 74px; flex-basis: 74px; }
+  #shopModal .shop-pack.is-vault .shop-pack-art svg { width: 70px; height: 70px; }
+  #shopModal .shop-pack.is-vault .shop-pack-amount b { font-size: 23px; }
+  #shopModal .shop-pack.is-vault .shop-pack-amount > span { font-size: 10.5px; }
+  #shopModal .shop-pack.is-vault .shop-price { padding: 0 8px; font-size: 11px; }
+
   #shopModal .shop-ad { padding: 8px 9px; gap: 8px; border-radius: 14px; }
   #shopModal .shop-ad-ic { width: 34px; height: 34px; flex-basis: 34px; }
   #shopModal .shop-ad-txt b { font-size: 12px; }
 }
-/* very narrow (320px): tighter perk icon gaps and reward-chip padding keep every row single-line */
+/* very narrow (320px): tighter tiles and reward-chip padding keep every row readable */
 @media (max-width: 339px) {
-  #shopModal .shop-perks { column-gap: 6px; }
-  #shopModal .shop-perk { gap: 5px; padding: 2px 0; font-size: 10.5px; }
+  #shopModal .shop-perks { gap: 6px; }
+  #shopModal .shop-perk { gap: 6px; padding: 7px 6px; font-size: 10.5px; }
+  #shopModal .shop-perk i { width: 22px; height: 22px; flex-basis: 22px; }
+  #shopModal .shop-perk i svg { width: 13px; height: 13px; }
   #shopModal .shop-cta { font-size: 12px; }
   #shopModal .shop-cta-price { font-size: 12.5px; }
   #shopModal .shop-cta--claim { gap: 5px; padding-inline: 8px; font-size: 11.5px; }
   #shopModal .shop-claim-chip { padding: 1px 6px 2px; font-size: 9.5px; }
   #shopModal .shop-tab { padding: 5px 2px; gap: 4px; font-size: 11.5px; }
   #shopModal .shop-tab-ic { width: 14px; height: 14px; flex-basis: 14px; }
-  #shopModal .shop-pack-amount b { font-size: 17px; }
+  #shopModal .shop-pack-amount b { font-size: 18px; }
+  #shopModal .shop-pack.is-vault .shop-pack-amount b { font-size: 20px; }
+  #shopModal .shop-pack.is-vault .shop-pack-art { width: 58px; height: 58px; flex-basis: 58px; }
+  #shopModal .shop-pack.is-vault .shop-pack-art svg { width: 54px; height: 54px; }
+  #shopModal .shop-pack.is-vault .shop-pack-bonus { font-size: 9.5px; padding: 2px 6px 3px; }
+  #shopModal .shop-starter-rewards .shop-reward:last-child { font-size: 9.5px; }
   #shopModal .shop-price { padding: 0 6px; font-size: 11px; }
+  #shopModal .shop-plan-sub { font-size: 9.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #shopModal .shop-cta,
+  #shopModal .shop-cta::before,
+  #shopModal .shop-price--gold::before,
+  #shopModal .shop-pack-sheen::before,
+  #shopModal .shop-vip-art::before,
+  #shopModal .shop-starter-art::before,
+  #shopModal .shop-pack.is-vault .shop-pack-art::before,
+  #shopModal .shop-tab-ic--crown,
   #shopModal .shop-spark,
   #shopModal .is-gleam::after,
   #shopModal .is-burst,
