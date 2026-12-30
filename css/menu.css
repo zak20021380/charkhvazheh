@@ -1412,6 +1412,26 @@
   transform: translateY(4%) scale(1.08);
   transform-origin: center center;
 }
+/* فصل نهم — نادرشاه افشار: کلاه چهارپر نادری و جقه‌ی بلند؛ نمای کمی بازتر تا
+   نوک پرها و هر چهار گوشه‌ی کلاه کامل داخل قاب دایره‌ای بنشیند. پس‌زمینه‌ی
+   محوشده‌ی همان پرتره لبه‌ی تصویر را بدون درز پر می‌کند (فقط دوران ۹). */
+.era-card[data-era="9"] .portrait-frame::before {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  background: url("../assets/king-9.jpg") center / cover no-repeat;
+  filter: blur(7px) brightness(0.78) saturate(1.05);
+  z-index: 0;
+  pointer-events: none;
+}
+.era-card[data-era="9"] .portrait-img {
+  position: relative;
+  z-index: 1;
+  transform: translateY(0.8%) scale(0.95);
+  transform-origin: center center;
+  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 82%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side at 50% 50%, #000 82%, transparent 100%);
+}
 /* جانشین پرتره: مدالیون سلطنتی برجسته و هم‌رنگ با پالت هر دوران
    (حلقه‌ی مرواریدنشان + تاج حکاکی با گوهر حلقه‌ی دوران + کارتوس شماره‌ی فصل) */
 .portrait-fallback {
