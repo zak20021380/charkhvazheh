@@ -471,10 +471,10 @@ test('a direct slide only credits bonus words on affected lines — an untouched
   assert.equal(g.run('state.mode'), 'IDLE');
 });
 
-test('a bonus word on an orthogonal line through a changed intersection cell is rejected', () => {
+test('a bonus word on an orthogonal line through a changed intersection cell is credited by the slide', () => {
   const g = game();
   // ردیف ۱ با یک لغزش به راست، خانه‌ی تقاطع (۱،۰) را «ا» می‌کند و ستون ۰
-  // را عمودی «ن ا ن» (واژه‌ی خزانه‌ی «نان») می‌سازد.
+  // را عمودی «ن ا ن» (واژه‌ی خزانه‌ی «نان») می‌سازد؛ با قواعد تازه همین خزانه ثبت می‌شود.
   const matrix = [
     ['ن', 'ژ', 'ژ', 'ژ'],
     ['ژ', 'ژ', 'ژ', 'ا'],
@@ -492,11 +492,14 @@ test('a bonus word on an orthogonal line through a changed intersection cell is 
   g.run('applyCyclicShift("ROW", 1, 1); resolveBoardScan(false);');
   settleAllFrames(g);
   assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === 'نان'), true, '«نان» really formed in column 0');
-  assert.equal(g.run(`state.claimedWords.has('نان')`), false, 'only the slid line can credit a bonus word');
-  assert.deepEqual(g.json('state.stageBonusWords'), []);
-  assert.equal(g.run('state.piggyCount'), 0);
+  assert.equal(g.run(`state.claimedWords.has('نان')`), true, 'a crossing bonus touching a moved cell is credited');
+  assert.deepEqual(g.json('state.stageBonusWords'), ['نان']);
+  assert.equal(g.run('state.piggyCount'), 1);
+  assert.equal(g.run('state.levelScore'), 90, 'bonus word keeps flat base points without combo');
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.equal(g.run('state.mode'), 'IDLE');
+  // Anti-exploit: the now-persistent crossing word never re-credits or duplicates
+  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'settled persistent bonus never re-triggers');
 });
 
 test('a static match never runs a passive refill scan, auto-claims bonus words, or re-credits the persistent word', () => {
@@ -1908,12 +1911,13 @@ function performHintStep(g, step) {
 }
 
 test('multi-step hint step 1 suppresses incidental bonus word, keeps board and hint 2→1, and step 2 completes target', () => {
-  // کنترل بدون راهنما: «نان» روی ستونِ متقاطع است و دیگر هرگز خودکار نمی‌شکند
+  // کنترل بدون راهنما: «نان» روی ستونِ متقاطع ساخته شده و در لغزش عادی ثبت می‌شود؛
+  // پس سکوتِ گام میانی در ادامه‌ی آزمون دقیقاً به محافظتِ گام‌های میانی راهنما نسبت داده می‌شود.
   const control = hintBoardGame(MULTI_STEP_HINT_MATRIX, ['کتاب']);
   control.run(`applyCyclicShift('ROW', 1, 1); consumeHintSwipe('ROW', 1, 1); resolveBoardScan(false);`);
   settleAllFrames(control);
-  assert.equal(control.run(`state.claimedWords.has('نان')`), false,
-    'control check: a crossing-line word never pops, hint or not');
+  assert.equal(control.run(`state.claimedWords.has('نان')`), true,
+    'control check: without hint protection, a crossing bonus word touching changed cells is credited');
 
   // حالا با راهنمای واقعی خریداری‌شده:
   const g = hintBoardGame(MULTI_STEP_HINT_MATRIX, ['کتاب'], 100);
@@ -1966,7 +1970,9 @@ test('multi-step hint step 1 suppresses incidental bonus word, keeps board and h
   assert.ok(g.run('state.levelScore') > 0, 'target word awarded score');
   assert.equal(g.run(`state.claimedWords.has('نان')`), false, 'interrupted bonus «نان» was never shattered/scored');
   assert.equal(g.run(`state.stageBonusWords.includes('نان')`), false, 'incidental «نان» never entered bonus list');
-  assert.equal(g.run('state.piggyCount'), 0, 'incidental bonus never filled the piggy bank');
+  assert.deepEqual(g.json('state.stageBonusWords'), ['تاب'],
+    'only the fresh co-target bonus «تاب» formed by step 2 credits alongside «کتاب», never step-1 «نان»');
+  assert.equal(g.run('state.piggyCount'), 1, 'piggy bank gains only the step-2 co-target bonus, not step-1 «نان»');
   assert.equal(g.run('state.hint'), null, 'active hint clears once target is found');
   assert.equal(g.run('state.grid.flat().every(tile => !!tile && !!tile.letter)'), true, 'board is full after refill');
   assert.equal(g.run('state.mode'), 'IDLE');
@@ -2115,12 +2121,13 @@ const UNREACHABLE_TARGET_MATRIX = [
 ];
 
 test('2-line hint plan shows step prefixes, suppresses intermediate bonus, advances highlight, and completes target on step 2', () => {
-  // کنترل بدون راهنما: «تاب» روی سطرِ متقاطع است و دیگر هرگز خودکار نمی‌شکند
+  // کنترل بدون راهنما: «تاب» روی سطرِ متقاطع ساخته شده و در لغزش عادی ثبت می‌شود؛
+  // سکوتِ گام میانی با راهنمای فعال پس از این، اثبات محافظتِ گام میانی است.
   const control = hintBoardGame(CROSS_LINE_HINT_MATRIX, ['کتاب']);
   control.run(`applyCyclicShift('COL', 1, -1); consumeHintSwipe('COL', 1, -1); resolveBoardScan(false);`);
   settleAllFrames(control);
-  assert.equal(control.run(`state.claimedWords.has('تاب')`), false,
-    'control check: a crossing-line word never pops, hint or not');
+  assert.equal(control.run(`state.claimedWords.has('تاب')`), true,
+    'control check: without hint protection, a crossing bonus word touching changed cells is credited');
 
   const g = hintBoardGame(CROSS_LINE_HINT_MATRIX, ['کتاب'], 100);
   g.run('triggerHint()');
@@ -3919,12 +3926,19 @@ function bonusBoard(rows, cols, rowWords, targets) {
 }
 const collected = g => g.json('collectNewMatches().map(m => m.word)');
 
-test('a column slide rejects bonus words on the crossing rows but still accepts a crossing target', () => {
-  for (const [targets, expected] of [[['شاه'], []], [['ابر'], ['ابر']]]) {
+test('a column slide credits crossing bonus words touching changed cells and still accepts a crossing target', () => {
+  for (const [targets, expected] of [[['شاه'], ['ابر']], [['ابر'], ['ابر']]]) {
     const g = bonusBoard(4, 4, { 1: 'ابر' }, targets);
     slideInPlace(g, 'COL', 3);
     assert.deepEqual(collected(g), expected);
   }
+  // Anti-exploit guards: untouched perpendicular rows and no-op letter changes never credit
+  const untouchedRow = bonusBoard(4, 4, { 1: 'ابر', 2: 'نان' }, ['شاه']);
+  slideInPlace(untouchedRow, 'ROW', 2);
+  assert.deepEqual(collected(untouchedRow), ['نان'], 'slid row «نان» credits while untouched row «ابر» stays unclaimed');
+  const noLetterChange = bonusBoard(4, 4, { 1: 'ابر' }, ['شاه']);
+  slideInPlace(noLetterChange, 'ROW', 0);
+  assert.deepEqual(collected(noLetterChange), [], 'a slide where no letter in the line changes credits nothing');
 });
 
 test('a slide with no net movement (full wrap) never credits a preformed bonus word', () => {
@@ -3933,17 +3947,25 @@ test('a slide with no net movement (full wrap) never credits a preformed bonus w
   assert.deepEqual(collected(g), []);
 });
 
-test('a target-solving slide claims no bonus word, and a non-target slide claims only the longest one', () => {
+test('a target-solving slide also credits one best bonus word, and a non-target slide claims only the longest one', () => {
   const solving = bonusBoard(4, 4, { 1: 'کاهو' }, ['کاه']);
   slideInPlace(solving, 'ROW', 1);
-  assert.deepEqual(collected(solving), ['کاه'], '«کاهو» and «اهو» do not piggyback on the target');
+  assert.deepEqual(collected(solving), ['کاه', 'کاهو'], 'target «کاه» and longest bonus «کاهو» both credit («اهو» dropped)');
 
   const plain = bonusBoard(4, 4, { 1: 'کاهو' }, ['شاه']);
   slideInPlace(plain, 'ROW', 1);
-  assert.deepEqual(collected(plain), ['کاهو'], '«کاه» and «اهو» are dropped');
+  assert.deepEqual(collected(plain), ['کاهو'], '«کاه» and «اهو» are dropped in favour of longest «کاهو»');
+
+  // Real scoring path: both target and co-formed bonus score and reach the vault;
+  // bonus scoring stays flat (combo pinned at 1, no combo build/break).
+  solving.run('collectNewMatches().forEach(match => scoreMatch(match, 0))');
+  assert.deepEqual(solving.json('Array.from(state.foundTargets)'), ['کاه']);
+  assert.deepEqual(solving.json('state.stageBonusWords'), ['کاهو']);
+  assert.equal(solving.run('state.piggyCount'), 1, 'co-formed bonus fills the piggy bank once');
+  assert.equal(solving.run('currentCombo'), 1, 'bonus does not build combo');
 });
 
-for (const [rows, cols, cap] of [[2, 3, 1], [3, 3, 2], [3, 4, 3], [4, 4, 4], [4, 5, 5], [5, 5, 5]]) {
+for (const [rows, cols, cap] of [[2, 3, 3], [3, 3, 5], [3, 4, 5], [4, 4, 6], [4, 5, 7], [5, 5, 7]]) {
   test(`${rows}×${cols}: the stage chest accepts at most ${cap} bonus word(s); targets still count`, () => {
     const g = bonusBoard(rows, cols, {}, ['شاه']);
     assert.equal(g.run(`maxBonusPerLevel(${rows}, ${cols})`), cap);

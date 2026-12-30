@@ -1239,6 +1239,24 @@ const EASY_TARGET_3 = TARGET_TIER_POOLS[3][1];
 const EASY_TARGET_4 = TARGET_TIER_POOLS[4][1];
 const EASY_TARGET_5 = TARGET_TIER_POOLS[5][1];
 
+// Ultra-friendly concrete everyday 3-letter onboarding pool for L2–L15 ONLY:
+// strict subset of EASY_TARGET_3 / Tier 1 (filtered at build time so membership is
+// guaranteed), concrete warm nouns (objects, food, animals, nature, body, clothing)
+// with high-connectivity Persian letters. Dry/harsh early words (میش، عمه، زیپ، بند،
+// تخم، سقف، سخت، عدس، کلم ...) and L1 tutorial targets (موز، فیل) are excluded.
+const EARLY_ONBOARDING_TARGET_3_RAW = [
+  'کمد', 'جیب', 'دوش', 'کمر', 'ریش', 'سکه', 'جام', 'کدو', 'برج', 'اتو', 'برس', 'قفل',
+  'تاج', 'چرخ', 'عکس', 'ساک', 'چسب', 'کشو', 'بال', 'برق', 'مرغ', 'عسل', 'دوغ', 'سطل',
+  'قلب', 'عمو', 'غذا', 'سیب', 'شیر', 'ماه', 'میز', 'مبل', 'نان', 'توپ', 'چتر', 'برگ',
+  'شمع', 'ابر', 'برف', 'باغ', 'چای', 'مار', 'دست', 'چشم', 'گوش', 'پتو', 'کیف', 'سبد',
+  'کیک', 'موش', 'شال', 'چوب', 'قند', 'اسب', 'شهر', 'فرش', 'تخت', 'طلا', 'باد', 'کوه',
+  'رود', 'چمن', 'خاک', 'سنگ', 'نور', 'موج', 'گرگ', 'خرس', 'گاو', 'شتر', 'ببر', 'بره',
+  'نمک', 'شکر', 'هلو', 'آلو', 'پلو', 'تشک', 'کفش', 'دیگ'
+];
+const EARLY_ONBOARDING_TARGET_3 = EARLY_ONBOARDING_TARGET_3_RAW
+  .map(w => normalizeWord(w))
+  .filter((w, i, a) => a.indexOf(w) === i && EASY_TARGET_3.indexOf(w) !== -1);
+
 // Smooth casual campaign curve by everyday familiarity: L2-25 100% Tier 1 ONLY
 // (super smooth Amirza-style hook); L26-55 progressive Tier 1 + Tier 2 mix (Tier 3
 // never before L56); L56+ progressive Tier 1 + Tier 2 + Tier 3 mix, endless included.
@@ -1460,17 +1478,20 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
   const freshMode = preferUsage && !!options && options.fresh === true;
   const usage = preferUsage ? campaignTargetUsageCounts(levelNum) : new Map();
   const usageOf = word => usage.get(word) || 0;
+  const useOnboardingPool = levelNum >= 2 && levelNum <= 15;
   const usageRank = word => {
     if (!preferUsage) return 0;
     const n = usageOf(word);
-    if (freshMode) return n >= 3 ? 3 : n;
-    return n >= 2 ? 1 : 0;
+    return n >= 3 ? 3 : n;
   };
-  const maxUsageRank = preferUsage ? (freshMode ? 3 : 1) : 0;
+  const maxUsageRank = preferUsage ? 3 : 0;
 
+  const countCache = new Map();
   const countsOf = word => {
+    if (countCache.has(word)) return countCache.get(word);
     const c = {};
     for (let i = 0; i < word.length; i++) c[word[i]] = (c[word[i]] || 0) + 1;
+    countCache.set(word, c);
     return c;
   };
   // Only tiers allowed by the stage's familiarity mix are ever drawn:
@@ -1489,7 +1510,11 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
     return allowedTiers[allowedTiers.length - 1] || 1;
   };
   const tierOrder = tier => [tier].concat(allowedTiers.filter(t => t !== tier));
-  const poolFor = (len, tier) => (TARGET_TIER_POOLS[len] && TARGET_TIER_POOLS[len][tier]) || [];
+  // L2–L15 strictly draw 3-letter targets from the curated onboarding subset of Tier 1.
+  const poolFor = (len, tier) => {
+    if (useOnboardingPool && len === 3 && EARLY_ONBOARDING_TARGET_3.length) return EARLY_ONBOARDING_TARGET_3;
+    return (TARGET_TIER_POOLS[len] && TARGET_TIER_POOLS[len][tier]) || [];
+  };
   const totalAfter = (counts, planted) => {
     let total = 0;
     for (const ch in maxNeed) {
@@ -1505,6 +1530,22 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
       total += c > p ? c : p;
     }
     return total;
+  };
+
+  // L2–L15 only: penalize required board multisets that stack duplicate letters
+  // (e.g. 3× «ش» on a tiny 6-cell board) or lean on rare low-connectivity letters.
+  const earlyNeedPenalty = (extraC, isPlanted) => {
+    const keys = new Set([...Object.keys(maxNeed), ...Object.keys(plantedCounts), ...Object.keys(extraC)]);
+    let pen = 0;
+    keys.forEach(ch => {
+      const c = extraC[ch] || 0;
+      const m = Math.max(maxNeed[ch] || 0, c);
+      const p = (plantedCounts[ch] || 0) + (isPlanted ? c : 0);
+      const n = Math.max(m, p);
+      if (n > 1) pen += (n - 1) * (n >= 3 ? 8 : 2.5);
+      if (RARE_FILLER_LETTERS.indexOf(ch) !== -1) pen += n * 0.5;
+    });
+    return pen;
   };
 
   // ۱) پیشوندِ کاشته‌شده: کشیدن seeded با رعایت ظرفیت (بدون پس‌گرد)
@@ -1541,7 +1582,7 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
   // ۲) پسوند (هدف‌های غیرکاشته): جست‌وجوی پس‌گرد با بودجه‌ی کمبودِ حروف
   let budgetLeft = cap - totalAfter({}, false);
   let nodes = 0;
-  const NODE_BUDGET = 320;
+  const NODE_BUDGET = useOnboardingPool ? 320 : 160;
   function chooseSuffix(i) {
     if (i === totalSlots) return true;
     if (++nodes > NODE_BUDGET) return false;
@@ -1568,17 +1609,25 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
             if (c[ch] > avail) cost += c[ch] - avail;
           }
           if (cost <= budgetLeft) {
-            candidates.push({ w, c, cost, rank: t === tier ? 0 : 1, use: usageRank(w), tie: rng() });
+            candidates.push({
+              w, c, cost, rank: t === tier ? 0 : 1,
+              use: useOnboardingPool ? usageRank(w) : (preferUsage ? usageOf(w) : 0), tie: rng(),
+              pen: useOnboardingPool ? earlyNeedPenalty(c, false) : 0
+            });
           }
         }
       }
     };
     collect(false);
     if (!candidates.length) return false;
-    // کم‌بودجه‌ترین گزینه‌ها اول؛ در بودجه‌ی برابر، هدف‌های کم‌استفاده/استفاده‌نشده اول
-    candidates.sort((a, b) => (a.cost - b.cost) || (a.use - b.use) || (a.rank - b.rank) || (a.tie - b.tie));
+    // کم‌استفاده‌ترین‌ها اول (مهار تکرار سراسری)؛ در L2–L15 سپس کمترین تکرار حرف/بهترین
+    // اتصال حروف، و در سایر سطوح کمترین هزینه‌ی ظرفیت حروف (cost).
+    candidates.sort((a, b) => useOnboardingPool
+      ? ((a.use - b.use) || (a.pen - b.pen) || (a.cost - b.cost) || (a.tie - b.tie))
+      : ((a.use - b.use) || (a.cost - b.cost) || (a.rank - b.rank) || (a.tie - b.tie)));
 
-    for (let k = 0; k < candidates.length; k++) {
+    const branchLimit = Math.min(candidates.length, useOnboardingPool ? 40 : 64);
+    for (let k = 0; k < branchLimit; k++) {
       const cand = candidates[k];
       const prev = {};
       for (const ch in cand.c) {
@@ -2166,7 +2215,531 @@ function findTargetSlidePaths(cells, word, maxSlides = 2, limit = 12) {
 //   - TWO:   missing letter shifted by 1 row + 1 column (2-slide solve; L36+ progression tiers)
 // Filler is placed afterwards with strict anti-match, letter-cap and no-double rules so
 // cores never move. Hard invariant on 100% of boards: maxTargetsPerSingleSlide === 1.
+// ── At-a-Glance Stem Readability & «خزانه» Bonus Richness Measurement (pure) ──────
+// Shared by L2–L15 best-of-N candidate selection in buildGlanceCampaignBoard and the
+// Band 1 spatial-priming layout tie-breaker in arrangeInitialGridWithPriming
+// (js/board-engine.js). Pure letter-matrix functions: never mutate state, never
+// touch external RNG, deterministic from inputs.
+
+const _glanceMovesCache = new Map();
+function glanceMovesFor(rows, cols) {
+  const key = rows + 'x' + cols;
+  if (_glanceMovesCache.has(key)) return _glanceMovesCache.get(key);
+  const moves = [];
+  for (let r = 0; r < rows; r++) for (let s = 1; s < cols; s++) moves.push({ axis: 'ROW', index: r, steps: s });
+  for (let c = 0; c < cols; c++) for (let s = 1; s < rows; s++) moves.push({ axis: 'COL', index: c, steps: s });
+  _glanceMovesCache.set(key, moves);
+  return moves;
+}
+
+// Same convention as applyCyclicShift: tile at c moves to (c + steps) % cols.
+function glanceShiftMatrix(base, axis, index, steps) {
+  const rows = Array.isArray(base) ? base.length : 0;
+  const cols = rows && Array.isArray(base[0]) ? base[0].length : 0;
+  const span = axis === 'ROW' ? cols : rows;
+  const k = span ? (((steps % span) + span) % span) : 0;
+  const next = base.map(row => row.slice());
+  if (!k || !rows || !cols) return next;
+  if (axis === 'ROW') {
+    for (let c = 0; c < cols; c++) next[index][(c + k) % cols] = base[index][c];
+  } else {
+    for (let r = 0; r < rows; r++) next[(r + k) % rows][index] = base[r][index];
+  }
+  return next;
+}
+
+// Allocation-light line scanner identical in hits & order to scanLetterMatrix
+// (rows RTL then columns top-down, length 5→3, start ascending) that skips
+// per-letter coordinate object allocation and returns lightweight match records.
+function glanceScanBoardLight(matrix) {
+  const rows = Array.isArray(matrix) ? matrix.length : 0;
+  const cols = rows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
+  const out = [];
+  if (!rows || !cols) return out;
+  const detect = typeof isDetectableWord === 'function'
+    ? isDetectableWord
+    : (w => (typeof DICT_SET !== 'undefined' && DICT_SET.has(w)));
+  for (let r = 0; r < rows; r++) {
+    let line = '';
+    for (let c = cols - 1; c >= 0; c--) line += matrix[r][c];
+    const maxLen = Math.min(5, line.length);
+    for (let len = maxLen; len >= 3; len--) {
+      for (let start = 0; start + len <= line.length; start++) {
+        const w = line.slice(start, start + len);
+        if (detect(w)) out.push({ w: w, len: len, axis: 'ROW', idx: r, start: start });
+      }
+    }
+  }
+  for (let c = 0; c < cols; c++) {
+    let line = '';
+    for (let r = 0; r < rows; r++) line += matrix[r][c];
+    const maxLen = Math.min(5, line.length);
+    for (let len = maxLen; len >= 3; len--) {
+      for (let start = 0; start + len <= line.length; start++) {
+        const w = line.slice(start, start + len);
+        if (detect(w)) out.push({ w: w, len: len, axis: 'COL', idx: c, start: start });
+      }
+    }
+  }
+  return out;
+}
+
+// Pure mirror of pickSlideBonusMatch over lightweight scan records: non-target,
+// touching a cell whose letter changed in this slide, longest first, slid-line first.
+function glanceBestBonusFromLight(hits, before, after, axis, index, targetSet) {
+  if (!hits.length) return null;
+  const cols = before[0].length, rows = before.length;
+  let changedLine = null;
+  if (axis === 'ROW') {
+    changedLine = new Array(cols);
+    for (let c = 0; c < cols; c++) changedLine[c] = after[index][c] !== before[index][c];
+  } else {
+    changedLine = new Array(rows);
+    for (let r = 0; r < rows; r++) changedLine[r] = after[r][index] !== before[r][index];
+  }
+  let best = null, bestOnSlidLine = false;
+  for (const h of hits) {
+    if (targetSet.has(h.w)) continue;
+    let touches = false, onSlidLine = false;
+    if (axis === 'ROW') {
+      onSlidLine = h.axis === 'ROW' && h.idx === index;
+      if (h.axis === 'ROW') {
+        if (h.idx === index) {
+          for (let k = 0; k < h.len; k++) {
+            if (changedLine[cols - 1 - (h.start + k)]) { touches = true; break; }
+          }
+        }
+      } else {
+        // Vertical match on column h.idx: touches slid row `index` iff row `index`
+        // lies inside [start, start + len - 1] and that column's intersection changed.
+        touches = index >= h.start && index < h.start + h.len && changedLine[h.idx];
+      }
+    } else {
+      onSlidLine = h.axis === 'COL' && h.idx === index;
+      if (h.axis === 'COL') {
+        if (h.idx === index) {
+          for (let k = 0; k < h.len; k++) {
+            if (changedLine[h.start + k]) { touches = true; break; }
+          }
+        }
+      } else {
+        const rightC = cols - 1 - h.start;
+        const leftC = rightC - h.len + 1;
+        touches = index >= leftC && index <= rightC && changedLine[h.idx];
+      }
+    }
+    if (!touches) continue;
+    if (!best || h.len > best.len || (h.len === best.len && onSlidLine && !bestOnSlidLine)) {
+      best = h;
+      bestOnSlidLine = onSlidLine;
+    }
+  }
+  return best;
+}
+
+// Pure mirror of pickSlideBonusMatch over non-target dictionary matches on a
+// shifted board: must touch a changed cell (never a preformed/untouched word),
+// longest first, slid-line preferred on equal length.
+// Geometric clean 1-direct-step stem completions for `word` on `matrix`:
+// - Horizontal RTL: first L-1 letters form a contiguous right-to-left stem on row r,
+//   and the last letter w[L-1] sits in an immediately adjacent row (r±1) inside the
+//   home column of letter L-1 → one non-wrap 1-step COL slide completes w without
+//   moving the stem and without any wrap-around jump.
+// - Vertical top-to-bottom: first L-1 letters sit top-to-bottom in column c, and the
+//   last letter sits 1 column directly left/right of its home cell → one non-wrap
+//   1-step ROW slide completes w without moving the stem.
+// Each item carries `homeCells` (where w[0..L-1] sit after `mv`).
+function findDirectStemCompletions(matrix, word) {
+  const rows = Array.isArray(matrix) ? matrix.length : 0;
+  const cols = rows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
+  const w = String(word || '');
+  const L = w.length;
+  const out = [];
+  if (L < 3 || L > cols && L > rows) return out;
+
+  if (L - 1 <= cols - 1) {
+    const spanRun = L - 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c0 = L - 2; c0 < cols; c0++) {
+        const homeC = c0 - (L - 1);
+        if (homeC < 0 || homeC >= cols) continue;
+        let stemOk = true;
+        for (let k = 0; k < spanRun; k++) {
+          if (matrix[r][c0 - k] !== w[k]) { stemOk = false; break; }
+        }
+        if (!stemOk) continue;
+        for (let dr = -1; dr <= 1; dr += 2) {
+          const rs = r + dr;
+          if (rs < 0 || rs >= rows || Math.abs(r - rs) !== 1) continue;
+          if (matrix[rs][homeC] !== w[L - 1]) continue;
+          const steps = ((r - rs) % rows + rows) % rows;
+          if (!steps || (steps !== 1 && steps !== rows - 1)) continue;
+          const homeCells = [];
+          for (let k = 0; k < spanRun; k++) homeCells.push({ r: r, c: c0 - k });
+          homeCells.push({ r: r, c: homeC });
+          out.push({
+            kind: 'row-rtl', mv: { axis: 'COL', index: homeC, steps: steps },
+            homeCells: homeCells, fromCell: { r: rs, c: homeC }
+          });
+        }
+      }
+    }
+  }
+
+  if (L - 1 <= rows - 1) {
+    const spanRun = L - 1;
+    for (let c = 0; c < cols; c++) {
+      for (let r0 = 0; r0 + L - 1 < rows; r0++) {
+        const homeR = r0 + (L - 1);
+        if (homeR < 0 || homeR >= rows) continue;
+        let stemOk = true;
+        for (let k = 0; k < spanRun; k++) {
+          if (matrix[r0 + k][c] !== w[k]) { stemOk = false; break; }
+        }
+        if (!stemOk) continue;
+        for (let dc = -1; dc <= 1; dc += 2) {
+          const cs = c + dc;
+          if (cs < 0 || cs >= cols || Math.abs(c - cs) !== 1) continue;
+          if (matrix[homeR][cs] !== w[L - 1]) continue;
+          const steps = ((c - cs) % cols + cols) % cols;
+          if (!steps || (steps !== 1 && steps !== cols - 1)) continue;
+          const homeCells = [];
+          for (let k = 0; k < spanRun; k++) homeCells.push({ r: r0 + k, c: c });
+          homeCells.push({ r: homeR, c: c });
+          out.push({
+            kind: 'col-ttb', mv: { axis: 'ROW', index: homeR, steps: steps },
+            homeCells: homeCells, fromCell: { r: homeR, c: cs }
+          });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// Geometry-only list of displaced stem placements (word letter positions k=0..L-1)
+// on which a 1-direct-step completion of the prefix stem exists. Used by Band 1
+// priming scatter to place remaining target letters as clean 1-step stems.
+function buildDirectStemGeometry(wordLength, rows, cols) {
+  const L = wordLength;
+  const out = [];
+  if (L < 3) return out;
+  if (L - 1 <= cols - 1) {
+    for (let r = 0; r < rows; r++) {
+      for (let c0 = L - 1; c0 < cols; c0++) {
+        const homeC = c0 - (L - 1);
+        if (homeC < 0) continue;
+        for (let dr = -1; dr <= 1; dr += 2) {
+          const rs = r + dr;
+          if (rs < 0 || rs >= rows || Math.abs(r - rs) !== 1) continue;
+          const cells = [];
+          for (let k = 0; k <= L - 2; k++) cells.push({ r: r, c: c0 - k });
+          cells.push({ r: rs, c: homeC });
+          // Also forbid the last letter already sitting on homeC's target row straight away
+          const mv = { axis: 'COL', index: homeC, steps: ((r - rs) % rows + rows) % rows };
+          out.push({ kind: 'row-rtl', cells: cells, solve: mv });
+        }
+      }
+    }
+  }
+  if (L - 1 <= rows - 1) {
+    for (let c = 0; c < cols; c++) {
+      for (let r0 = 0; r0 + L - 1 < rows; r0++) {
+        const homeR = r0 + (L - 1);
+        for (let dc = -1; dc <= 1; dc += 2) {
+          const cs = c + dc;
+          if (cs < 0 || cs >= cols || Math.abs(c - cs) !== 1) continue;
+          const cells = [];
+          for (let k = 0; k <= L - 2; k++) cells.push({ r: r0 + k, c: c });
+          cells.push({ r: homeR, c: cs });
+          const mv = { axis: 'ROW', index: homeR, steps: ((c - cs) % cols + cols) % cols };
+          out.push({ kind: 'col-ttb', cells: cells, solve: mv });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function glanceMatrixHasWordAtHome(next, homeCells, word) {
+  for (let k = 0; k < homeCells.length; k++) {
+    if (next[homeCells[k].r][homeCells[k].c] !== word[k]) return false;
+  }
+  return true;
+}
+
+function glanceHasRtlPrefixStem(matrix, word) {
+  const rows = matrix.length, cols = matrix[0].length;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 1; c < cols; c++) {
+      if (matrix[r][c] === word[0] && matrix[r][c - 1] === word[1]) return true;
+    }
+  }
+  return false;
+}
+
+function glanceHasVerticalPrefixStem(matrix, word) {
+  const rows = matrix.length, cols = matrix[0].length;
+  for (let r = 0; r + 1 < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (matrix[r][c] === word[0] && matrix[r + 1][c] === word[1]) return true;
+    }
+  }
+  return false;
+}
+
+function glanceLongestFragment(matrix, word) {
+  const rows = matrix.length, cols = matrix[0].length, L = word.length;
+  if (!L) return 0;
+  const lines = [];
+  for (let r = 0; r < rows; r++) {
+    let s = '';
+    for (let c = cols - 1; c >= 0; c--) s += matrix[r][c];
+    lines.push(s);
+  }
+  for (let c = 0; c < cols; c++) {
+    let s = '';
+    for (let r = 0; r < rows; r++) s += matrix[r][c];
+    lines.push(s);
+  }
+  for (let len = L; len >= 1; len--) {
+    for (let st = 0; st + len <= L; st++) {
+      const sub = word.slice(st, st + len);
+      if (lines.some(line => line.indexOf(sub) !== -1)) return len;
+    }
+  }
+  return 0;
+}
+
+// Unified composite score: At-a-Glance RTL stem flow + direct non-wrap 1-step stems +
+// silhouette separation, balanced with 1-shift and instant-glance creditable bonus
+// richness (plus 2-shift creditable bonus when measured in full mode).
+function glanceCompositeScore(m) {
+  return (m.nonWrapOneSlideTargetCount || 0) * 110 +
+    (m.directOneStepTargetCount || 0) * 70 +
+    (m.rtlPrefixStemTargetCount || 0) * 50 +
+    (m.instantGlanceBonusCount || 0) * 45 +
+    (m.oneShiftCreditCount || 0) * 10 +
+    (m.twoShiftCreditCount || 0) * 1.5 -
+    (m.misleadingFragmentCount || 0) * 30 -
+    (m.adjacentDuplicatePairs || 0) * 60 -
+    (m.multiSlideTargetCount || 0) * 400 -
+    (m.maxTargetsPerSingleSlide > 1 ? (m.maxTargetsPerSingleSlide - 1) * 300 : 0) -
+    (m.initialMatches || 0) * 2000;
+}
+
+function measureGlanceAndBonus(cellsOrMatrix, plantedTargets, allTargets, options) {
+  const opts = options || {};
+  const full = opts.full !== false;
+  const matrix = (Array.isArray(cellsOrMatrix) ? cellsOrMatrix : []).map(row =>
+    (Array.isArray(row) ? row : []).map(cell => typeof cell === 'string' ? cell : ((cell && cell.letter) || '')));
+  const rows = matrix.length, cols = rows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
+  const planted = Array.isArray(plantedTargets) && plantedTargets.length
+    ? plantedTargets.map(w => normalizeWord(String(w))) : [];
+  const rawTargets = Array.isArray(allTargets) && allTargets.length ? allTargets : planted;
+  const targets = [];
+  const seenT = new Set();
+  rawTargets.forEach(raw => {
+    const w = normalizeWord(String(raw || ''));
+    if (w && !seenT.has(w)) { seenT.add(w); targets.push(w); }
+  });
+  const targetSet = new Set(targets);
+
+  let adjacentDuplicatePairs = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 1; c < cols; c++) {
+      if (matrix[r][c] && matrix[r][c] === matrix[r][c - 1]) adjacentDuplicatePairs++;
+    }
+  }
+  const initialMatches = rows && cols ? glanceScanBoardLight(matrix).length : 0;
+  const moves = rows && cols ? glanceMovesFor(rows, cols) : [];
+  const oneShiftSet = new Set();
+  const nonWrapSet = new Set();
+  const quietFirst = [];
+  let maxTargetsPerSingleSlide = 0;
+  let multiSlideTargetCount = 0;
+
+  for (const mv of moves) {
+    const next = glanceShiftMatrix(matrix, mv.axis, mv.index, mv.steps);
+    const hits = glanceScanBoardLight(next);
+    const span = mv.axis === 'ROW' ? cols : rows;
+    if (hits.length) {
+      const best = glanceBestBonusFromLight(hits, matrix, next, mv.axis, mv.index, targetSet);
+      if (best) oneShiftSet.add(best.w);
+    } else if (full) {
+      quietFirst.push(next);
+    }
+
+    // Target solves on this slide (planted + deferred all checked)
+    const foundWords = new Set();
+    for (let i = 0; i < hits.length; i++) foundWords.add(hits[i].w);
+    let solvedCount = 0;
+    for (const w of targetSet) if (foundWords.has(w)) solvedCount++;
+    if (solvedCount > maxTargetsPerSingleSlide) maxTargetsPerSingleSlide = solvedCount;
+    if (solvedCount > 1) multiSlideTargetCount++;
+
+    // Non-wrap 1-step target solves (1-step slide, matched letters never cross wrap seam)
+    if (mv.steps === 1 || mv.steps === span - 1) {
+      for (const w of targets) {
+        if (nonWrapSet.has(w) || !foundWords.has(w)) continue;
+        let clean = false;
+        const scanLine = (letters, coords) => {
+          const str = letters.join('');
+          let from = 0;
+          while (!clean) {
+            const idx = str.indexOf(w, from);
+            if (idx === -1) break;
+            let allAdj = true;
+            for (let k = 0; k < w.length; k++) {
+              const dst = coords[idx + k];
+              let sr = dst.r, sc = dst.c;
+              if (mv.axis === 'ROW') sc = ((dst.c - mv.steps) % cols + cols) % cols;
+              else sr = ((dst.r - mv.steps) % rows + rows) % rows;
+              // Stationary (0) or 1 direct adjacent step (1); never a wrap-around jump (>1)
+              if (Math.abs(sr - dst.r) + Math.abs(sc - dst.c) > 1) { allAdj = false; break; }
+            }
+            if (allAdj) { clean = true; break; }
+            from = idx + 1;
+          }
+        };
+        for (let r = 0; r < rows && !clean; r++) {
+          const letters = [], coords = [];
+          for (let c = cols - 1; c >= 0; c--) { letters.push(next[r][c]); coords.push({ r: r, c: c }); }
+          scanLine(letters, coords);
+        }
+        for (let c = 0; c < cols && !clean; c++) {
+          const letters = [], coords = [];
+          for (let r = 0; r < rows; r++) { letters.push(next[r][c]); coords.push({ r: r, c: c }); }
+          scanLine(letters, coords);
+        }
+        if (clean) nonWrapSet.add(w);
+      }
+    }
+  }
+
+  let rtlPrefixStemTargetCount = 0, verticalPrefixStemTargetCount = 0, directOneStepTargetCount = 0;
+  const directTargetWords = [];
+  const directTargetSet = new Set();
+  for (const w of targets) {
+    if (glanceHasRtlPrefixStem(matrix, w)) rtlPrefixStemTargetCount++;
+    if (glanceHasVerticalPrefixStem(matrix, w)) verticalPrefixStemTargetCount++;
+    const stems = findDirectStemCompletions(matrix, w);
+    for (const s of stems) {
+      const next = glanceShiftMatrix(matrix, s.mv.axis, s.mv.index, s.mv.steps);
+      if (glanceMatrixHasWordAtHome(next, s.homeCells, w)) {
+        directOneStepTargetCount++;
+        directTargetWords.push(w);
+        directTargetSet.add(w);
+        break;
+      }
+    }
+  }
+
+  let misleadingFragmentCount = 0;
+  for (const w of targets) {
+    if (directTargetSet.has(w)) continue;
+    if (glanceLongestFragment(matrix, w) >= w.length - 1) misleadingFragmentCount++;
+  }
+
+  const instantBonusWords = [];
+  if (oneShiftSet.size) {
+    const sortedOne = Array.from(oneShiftSet).sort();
+    for (const b of sortedOne) {
+      const stems = findDirectStemCompletions(matrix, b);
+      for (const s of stems) {
+        const next = glanceShiftMatrix(matrix, s.mv.axis, s.mv.index, s.mv.steps);
+        if (!glanceMatrixHasWordAtHome(next, s.homeCells, b)) continue;
+        const hits = glanceScanBoardLight(next);
+        const best = glanceBestBonusFromLight(hits, matrix, next, s.mv.axis, s.mv.index, targetSet);
+        if (best && best.w === b) { instantBonusWords.push(b); break; }
+      }
+    }
+  }
+
+  const oneShiftCreditWords = Array.from(oneShiftSet).sort();
+  const twoShiftSet = new Set();
+  if (full) {
+    for (const q of quietFirst) {
+      for (const mv of moves) {
+        const next = glanceShiftMatrix(q, mv.axis, mv.index, mv.steps);
+        const hits = glanceScanBoardLight(next);
+        if (!hits.length) continue;
+        const best = glanceBestBonusFromLight(hits, q, next, mv.axis, mv.index, targetSet);
+        if (best) twoShiftSet.add(best.w);
+      }
+    }
+  }
+  const twoShiftCreditWords = Array.from(twoShiftSet).sort();
+
+  let multisetBonus3Count = 0;
+  if (full && typeof DICT_BY_LEN !== 'undefined' && DICT_BY_LEN[3]) {
+    const counts = {};
+    matrix.forEach(row => row.forEach(ch => { if (ch) counts[ch] = (counts[ch] || 0) + 1; }));
+    for (const w of DICT_BY_LEN[3]) {
+      if (targetSet.has(w)) continue;
+      if (w[0] === w[1] && w[1] === w[2]) {
+        if ((counts[w[0]] || 0) >= 3) multisetBonus3Count++;
+      } else if (w[0] === w[1] || w[0] === w[2]) {
+        if ((counts[w[0]] || 0) >= 2 && (counts[w[2]] || 0) >= 1) multisetBonus3Count++;
+      } else if (w[1] === w[2]) {
+        if ((counts[w[1]] || 0) >= 2 && (counts[w[0]] || 0) >= 1) multisetBonus3Count++;
+      } else if ((counts[w[0]] || 0) >= 1 && (counts[w[1]] || 0) >= 1 && (counts[w[2]] || 0) >= 1) {
+        multisetBonus3Count++;
+      }
+    }
+  }
+
+  return {
+    rows, cols, initialMatches, adjacentDuplicatePairs,
+    maxTargetsPerSingleSlide, multiSlideTargetCount,
+    oneShiftCreditWords, oneShiftCreditCount: oneShiftCreditWords.length,
+    instantBonusWords, instantGlanceBonusCount: instantBonusWords.length,
+    rtlPrefixStemTargetCount, verticalPrefixStemTargetCount,
+    directOneStepTargetCount, directTargetWords,
+    nonWrapOneSlideTargetCount: nonWrapSet.size,
+    misleadingFragmentCount,
+    twoShiftCreditWords, twoShiftCreditCount: twoShiftCreditWords.length,
+    withinTwoCreditCount: full ? new Set([...oneShiftCreditWords, ...twoShiftCreditWords]).size : oneShiftCreditWords.length,
+    multisetBonus3Count
+  };
+}
+
 const FRESH_TARGET_ATTEMPTS = 16;
+const EARLY_FRESH_TARGET_ATTEMPTS = 64;
+const EARLY_ONBOARDING_MIN_LEVEL = 2;
+const EARLY_ONBOARDING_MAX_LEVEL = 15;
+const EARLY_BEST_OF_N_CANDIDATES = 24;
+const EARLY_BEST_OF_N_MAX_ATTEMPTS = 256;
+const EARLY_LIVE_FINALISTS = 4;
+
+function earlyMultisetBonus3Count(matrix, targets) {
+  if (typeof DICT_BY_LEN === 'undefined' || !DICT_BY_LEN[3] || !matrix.length) return 0;
+  const targetSet = new Set(targets.map(w => normalizeWord(String(w))));
+  const counts = {};
+  matrix.forEach(row => row.forEach(ch => { if (ch) counts[ch] = (counts[ch] || 0) + 1; }));
+  let n = 0;
+  for (const w of DICT_BY_LEN[3]) {
+    if (targetSet.has(w)) continue;
+    if (w[0] === w[1] && w[1] === w[2]) {
+      if ((counts[w[0]] || 0) >= 3) n++;
+    } else if (w[0] === w[1]) {
+      if ((counts[w[0]] || 0) >= 2 && (counts[w[2]] || 0) >= 1) n++;
+    } else if (w[0] === w[2]) {
+      if ((counts[w[0]] || 0) >= 2 && (counts[w[1]] || 0) >= 1) n++;
+    } else if (w[1] === w[2]) {
+      if ((counts[w[1]] || 0) >= 2 && (counts[w[0]] || 0) >= 1) n++;
+    } else if ((counts[w[0]] || 0) && (counts[w[1]] || 0) && (counts[w[2]] || 0)) {
+      n++;
+    }
+  }
+  return n;
+}
+
+function isEarlyOnboardingLevel(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  return lv >= EARLY_ONBOARDING_MIN_LEVEL && lv <= EARLY_ONBOARDING_MAX_LEVEL;
+}
+
 function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets, glanceOptions) {
   const { rows, cols, gridSize } = plan;
   const P = Math.min(plan.lengths.length, rows);
@@ -2177,15 +2750,19 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     ? forcedTargets.slice() : null;
   const tier = gopts.tier || (levelNum <= 35 ? 'early' : levelNum <= 60 ? 'mid' : 'late');
   const maxAttempts = Math.max(1, Math.min(640, Math.floor(Number(gopts.maxAttempts) || 640)));
+  const earlyBand = isEarlyOnboardingLevel(levelNum);
+  const attemptLimit = earlyBand ? Math.min(maxAttempts, EARLY_BEST_OF_N_MAX_ATTEMPTS) : maxAttempts;
+  const earlyByTargets = new Map();
+  let earlyValidCount = 0;
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  for (let attempt = 0; attempt < attemptLimit; attempt++) {
     const rng = createRng(`${levelSeed(levelNum, nonce)}:glance:${attempt}`);
     // قاعده‌ی «تخته‌ی ثابت»: واژه‌ها باید چنان انتخاب شوند که چندمجموعه‌ی یک
     // تخته‌ی واحد (همراه با حروف کاشته‌شده) ساخت همه‌ی هدف‌ها را ممکن کند.
     // تلاش‌های نخست هدف‌های استفاده‌نشده را ترجیح می‌دهند؛ اگر چیدمان سخت بود
     // (واژه‌های کم‌حرف/دیرکاشت) پس از سقف تلاش، انتخاب به حالت پایه برمی‌گردد
     // تا ساخت تخته هرگز کند یا ناموفق نشود.
-    const fresh = attempt < FRESH_TARGET_ATTEMPTS;
+    const fresh = attempt < (earlyBand ? EARLY_FRESH_TARGET_ATTEMPTS : FRESH_TARGET_ATTEMPTS);
     const targets = forced ? forced.slice()
       : pickStaticTargetWords(plan.lengths, rng, exclude, levelNum, rows, rows * cols, { fresh });
     if (!targets || targets.length !== plan.lengths.length) continue;
@@ -2322,8 +2899,8 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     const usedSolveKeys = new Set();
     const usedStartCounts = {};
     let dfsNodes = 0;
-    const DFS_NODE_BUDGET = 900;
-    const DFS_BRANCH_LIMIT = 28;
+    const DFS_NODE_BUDGET = earlyBand ? 900 : 340;
+    const DFS_BRANCH_LIMIT = earlyBand ? 28 : 22;
 
     function placeTargetAt(i, twoAlready) {
       if (i === P) return true;
@@ -2447,8 +3024,11 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
           !(c > 0 && cells[r][c - 1].letter === ch) &&
           !(c + 1 < cols && cells[r][c + 1].letter === ch));
         if (!choices.length) { filled = false; break; }
-        const nonAvoid = choices.filter(ch => !avoidLetter[r][c].has(ch));
-        const ordered = nonAvoid.length ? nonAvoid.concat(choices.filter(ch => avoidLetter[r][c].has(ch))) : choices;
+        // L2–L15: هیچ جریمه/پرهیزِ اضافه‌ای روی پتانسیلِ خزانه‌ی تک‌لغزشی اعمال نمی‌شود
+        // (فقط سکوتِ تخته‌ی اولیه با refillCellCreatesMatch الزامی باقی می‌ماند).
+        const nonAvoid = earlyBand ? choices : choices.filter(ch => !avoidLetter[r][c].has(ch));
+        const ordered = earlyBand ? choices
+          : (nonAvoid.length ? nonAvoid.concat(choices.filter(ch => avoidLetter[r][c].has(ch))) : choices);
         let chosenCh = '';
         for (const ch of ordered) {
           cells[r][c] = { letter: ch, isTarget: false };
@@ -2478,11 +3058,47 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
       }
     }
 
-    return {
+    const result = {
       cells, targets, plantedTargets,
       plantedOrientations: plantedTargets.map(word => ({ word, axis: 'ROW' })),
       gridSize, rows, cols, moves
     };
+    if (!earlyBand) return result;
+
+    // L2–L15 best-of-N: raw candidates first filtered by hard glance invariants and a
+    // unified score of RTL stem flow + bonus richness + multiset 3-letter variety,
+    // then finalists are scored by their LIVE spatially-primed layout (what the
+    // player actually sees on entry) using the same unified composite score.
+    const m = measureGlanceAndBonus(cellsToLetterMatrix(cells), plantedTargets, targets, { full: false });
+    if (m.initialMatches !== 0 || m.adjacentDuplicatePairs !== 0 || m.maxTargetsPerSingleSlide !== 1) continue;
+    const ms3 = typeof earlyMultisetBonus3Count === 'function'
+      ? earlyMultisetBonus3Count(cellsToLetterMatrix(cells), targets) : 0;
+    const msFloorPen = ms3 < 14 ? (14 - ms3) * 40 : 0;
+    const score = glanceCompositeScore(m) + ms3 * 8 - msFloorPen;
+    const tKey = targets.slice().sort().join('|');
+    const prev = earlyByTargets.get(tKey);
+    if (!prev || score > prev.rawScore) earlyByTargets.set(tKey, { rawScore: score, result: result });
+    earlyValidCount++;
+    if (earlyByTargets.size >= EARLY_BEST_OF_N_CANDIDATES) break;
+  }
+  if (earlyBand && earlyByTargets.size) {
+    const finalists = Array.from(earlyByTargets.values()).sort((a, b) => b.rawScore - a.rawScore)
+      .slice(0, EARLY_LIVE_FINALISTS);
+    if (finalists.length === 1 || typeof arrangeInitialGridWithPriming !== 'function') {
+      return finalists[0].result;
+    }
+    let bestLive = null;
+    for (let i = 0; i < finalists.length; i++) {
+      const f = finalists[i];
+      const r = f.result;
+      const pLive = arrangeInitialGridWithPriming(r.cells, r.targets, { levelNum: levelNum, nonce: nonce });
+      const mLive = measureGlanceAndBonus(pLive.cells, r.plantedTargets, r.targets, { full: true });
+      const msLive3 = mLive.multisetBonus3Count || 0;
+      const liveFloorPen = msLive3 < 14 ? (14 - msLive3) * 40 : 0;
+      const liveScore = glanceCompositeScore(mLive) + msLive3 * 8 - liveFloorPen + f.rawScore * 0.03 + (pLive.applied ? 0 : -10000);
+      if (!bestLive || liveScore > bestLive.liveScore) bestLive = { liveScore: liveScore, result: r };
+    }
+    return bestLive.result;
   }
   // Exhaustive caller falls back to the legacy quiet scramble builder (never throws).
   return null;

@@ -313,27 +313,38 @@ function matchTouchesChangedCell(match, changed) {
   return match.cells.some(cell => changed.has(`${cell.r}.${cell.c}`));
 }
 
-// سقف واژه‌ی خزانه در هر مرحله، متناسب با اندازه‌ی تخته:
-// ۲×۳ ⇒ ۱ · ۳×۳ ⇒ ۲ · ۳×۴ ⇒ ۳ · ۴×۴ ⇒ ۴ · ۴×۵ و ۵×۵ ⇒ ۵
+// سقف واژه‌ی خزانه در هر مرحله، متناسب با اندازه‌ی تخته (سقف‌های سخاوتمندِ آغازین):
+// ۲×۳ ⇒ ۳ · ۳×۳ ⇒ ۵ · ۳×۴ ⇒ ۵ · ۴×۴ ⇒ ۶ · ۴×۵ و ۵×۵ ⇒ ۷
 function maxBonusPerLevel(rows, cols) {
   const cells = rows * cols;
-  if (cells <= 6) return 1;
-  if (cells <= 9) return 2;
-  if (cells <= 12) return 3;
-  if (cells <= 16) return 4;
-  return 5;
+  if (cells <= 6) return 3;
+  if (cells <= 9) return 5;
+  if (cells <= 12) return 5;
+  if (cells <= 16) return 6;
+  return 7;
 }
 
-// از میان واژه‌های خزانه فقط یکی، آن هم بلندترین واژه‌ی روی همان خطی که بازیکن
-// لغزانده است. بدون لغزش (مثلاً کشیدنِ یک دور کامل) یا پس از پر شدن سقف مرحله: هیچ.
+// بهترین واژه‌ی خزانه‌ی ساخته‌شده در همین لغزشِ واقعیِ بازیکن: بلندترین واژه‌ی غیرهدف
+// که حداقل یک خانه‌اش در همین لغزش حرفش واقعاً عوض شده باشد (چه روی خودِ خط
+// لغزش‌خورده و چه در تقاطع عمودی/افقیِ ساخته‌شده با آن لغزش).
+// هر واژه‌ای که یک خانه‌ی تغییرکرده دارد، پیش از لغزش با همین حروف ساخته نبوده است؛
+// پس واژه‌های ازپیش‌آماده هرگز این شرط را پاس نمی‌کنند. بدون لغزش واقعی (یا لغزش
+// دور کاملِ net-0 با مجموعه‌ی خانه‌های خالی) یا پس از پر شدن سقف مرحله: هیچ.
 function pickSlideBonusMatch(matches, slide) {
-  if (!slide) return null;
+  if (!slide || !slide.changed || !slide.changed.size) return null;
   if (state.stageBonusWords.length >= maxBonusPerLevel(getBoardRows(), getBoardCols())) return null;
   let best = null;
+  let bestOnSlidLine = false;
   matches.forEach(match => {
+    if (!match || isTargetStageWord(match.word)) return;
+    if (!matchTouchesChangedCell(match, slide.changed)) return;
     const onSlidLine = match.cells.every(cell =>
       (slide.axis === 'ROW' ? cell.r : cell.c) === slide.index);
-    if (onSlidLine && (!best || match.length > best.length)) best = match;
+    if (!best || match.length > best.length ||
+        (match.length === best.length && onSlidLine && !bestOnSlidLine)) {
+      best = match;
+      bestOnSlidLine = onSlidLine;
+    }
   });
   return best;
 }
@@ -342,10 +353,11 @@ function pickSlideBonusMatch(matches, slide) {
 // هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند، اما:
 //   • واژه‌ی هدف روی هر خطی که خانه‌اش واقعاً عوض شده پذیرفته می‌شود
 //     (خط لغزش‌خورده یا تقاطع آن با خطوط دیگر)؛
-//   • واژه‌ی خزانه فقط روی خودِ خط لغزش‌خورده، حداکثر یکی در هر لغزش، نه همراه
-//     واژه‌ی هدف و نه بیش از سقف مرحله؛
-//   • در گام‌های غیرفعال (گرانش/پر شدن/آبشار پس از آن) هیچ واژه‌ی خزانه‌ای
-//     هرگز خودکار پذیرفته یا ثبت نمی‌شود.
+//   • واژه‌ی خزانه هر واژه‌ی معتبرِ غیرهدفی است که حداقل به یک خانه‌ی واقعاً
+//     جابه‌جاشده در همین لغزش بخورد (روی خط لغزش یا متقاطع با آن)، حداکثر یک واژه
+//     در هر لغزش، همراهِ واژه‌ی هدف هم پذیرفته می‌شود، و تا سقف مرحله؛
+//   • واژه‌های ازپیش‌آماده‌ی بی‌تغییر، لغزش دور کامل (net-0)، اسکن‌های غیرفعال،
+//     گام‌های میانی راهنما، چالش شبانه و واژه‌های تکراری هرگز پذیرفته نمی‌شوند.
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
 function collectNewMatches(scanOptions) {
   const opts = scanOptions || {};
@@ -373,16 +385,15 @@ function collectNewMatches(scanOptions) {
       if (state.claimedWords.has(normalizeWord(match.word))) return false;
       if (state.scoredSignatures.has(matchSignature(match))) return false;
     }
-    // روی لغزش مستقیم بازیکن: فقط خط(های) تحت تأثیر همان لغزش
+    // روی لغزش مستقیم بازیکن: فقط خط(های) تحت تأثیر همان لغزش (خانه‌ی واقعاً تغییرکرده)
     if (slide && !matchTouchesChangedCell(match, slide.changed)) return false;
     return true;
   });
   if (daily) return eligible;
-  // لغزشی که واژه‌ی هدف ساخته، واژه‌ی خزانه‌ی همراه نمی‌گیرد
   const targets = eligible.filter(match => isTargetStageWord(match.word));
-  if (targets.length) return targets;
+  // هم هدف‌های تازه و هم بهترین (بلندترین) واژه‌ی خزانه‌ی واجد شرطِ همین لغزش ثبت می‌شوند.
   const bonus = pickSlideBonusMatch(eligible, slide);
-  return bonus ? [bonus] : [];
+  return bonus ? targets.concat([bonus]) : targets;
 }
 
 // آیا همه‌ی خانه‌های این واژه هنوز همان حروف را روی تخته دارند؟
@@ -5286,7 +5297,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
     .filter(word => word.length >= 3 && word.length <= cols);
   if (!wave1.length) return unchanged(band, 'no-wave1-targets');
 
-  // چندمجموعه‌ی ورودی باید همه‌ی هدف‌های موج ۱ را بسازد؛ وگرنه اصلاً دست نمی‌زنیم.
   const inputCounts = {};
   original.forEach(row => row.forEach(cell => {
     if (cell.letter) inputCounts[cell.letter] = (inputCounts[cell.letter] || 0) + 1;
@@ -5302,10 +5312,17 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
     ? String(opts.seed)
     : (typeof levelSeed === 'function' ? levelSeed(levelNum, opts.nonce || 0) : `priming:${levelNum}:${opts.nonce || 0}`);
   const seed = `${seedBase}:priming`;
-  const rng = createRng(seed);
   const trace = Array.isArray(opts.trace) ? opts.trace : null;
 
-  // رتبه‌بندی آغازگرها: T1/آشناترین اول، طول ۳–۴ پیش از ۵، سپس ترتیب سینی
+  // باند ۱ (L2–L15): انتخاب بهترین چیدمان معتبر با امتیاز یکپارچه‌ی At-a-Glance + خزانه
+  if (band === 1 && typeof measureGlanceAndBonus === 'function') {
+    const b1 = arrangeBand1GlancePriming(original, wave1,
+      rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
+      rows, cols, seed, trace);
+    if (b1) return b1;
+  }
+
+  const rng = createRng(seed);
   const ranked = wave1.map((word, index) => {
     const tier = typeof wordDifficultyTier === 'function' ? wordDifficultyTier(word) : 2;
     const lenPenalty = word.length === 5 ? 20 : word.length === 4 ? 2 : 0;
@@ -5323,7 +5340,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
   const allTargetsNorm = rawTargets.map(word => normalizeWord(String(word || ''))).filter(Boolean);
   const allTargetSet = new Set(allTargetsNorm);
 
-  // ترتیب اولویتِ الگوهای قلاب با seed مرحله؛ خمِ L همیشه گزینه‌ی امنِ ۲لغزشی است.
   function hookKindOrder() {
     if (band === 1) return ['rtl_l_bend'];
     if (band === 2) {
@@ -5341,15 +5357,12 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
     return order;
   }
 
-  // ترکیب یک جای‌گذاریِ قلاب با پژواک/جفت پیشوندی و پخشِ باقی حروف.
-  // خروجی: بهترین نامزد (با مسیر حلِ معتبر) یا null.
   function buildWithHook(hook) {
     const pool = [];
     original.forEach(row => row.forEach(cell => {
       if (cell.letter) pool.push({ letter: cell.letter, isTarget: cell.isTarget });
     }));
     const takeTile = letter => {
-      // ترجیح کاشیِ «حرف هدف» تا نشانه‌ی هدف روی حروف پرایم‌شده بماند
       let idx = -1;
       for (let i = 0; i < pool.length; i++) {
         if (pool[i].letter === letter && pool[i].isTarget) { idx = i; break; }
@@ -5372,7 +5385,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
       role: 'hook', cells: hook.cells.map(p => ({ r: p.r, c: p.c }))
     });
 
-    // ── واژه‌ی دوم: خوشه‌ی فشرده‌ی ۲×۲ (باند ۱) یا خوشه‌ی نرم ۲×۲/۲×۳ (باند ۲) ──
     if (primedCount >= 2 && ranked[1]) {
       const w2 = ranked[1].word;
       const kinds2 = band === 1 ? ['cluster_2x2'] : ['soft_cluster', 'cluster_2x2'];
@@ -5400,7 +5412,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
           if ((avail[ch] || 0) < need[ch]) { fits = false; break; }
         }
         if (!fits) continue;
-        // صفحه‌ی تُنُک: همین دو جای‌گذاری به‌تنهایی نباید واژه‌ای از واژه‌نامه بسازد
         const sparse = grid.map(row => row.map(cell => (cell ? cell.letter : '')));
         for (let k = 0; k < w2.length; k++) {
           const p = pl.cells[k];
@@ -5417,8 +5428,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
             if (Math.abs(p.r - q.r) + Math.abs(p.c - q.c) === 1) { touching++; break; }
           }
         }
-        // اشتراک حرف (مینی‌کراس‌ورد) مطلوب، چسبیدنِ بی‌اشتراک نامطلوب، فاصله‌ی متعادل؛
-        // در باند میانی شکلِ خوشه‌ایِ غیرخم بهتر از تکرارِ همان خمِ واژه‌ی اول است.
         const shapeBonus = band === 2 && pl.kind === 'rtl_l_bend' ? 2.2
           : band === 2 && pl.kind === 'soft_cluster' ? -1.2 : 0;
         const score = -9 * shared + 2.5 * touching - 0.5 * dist + shapeBonus + rng() * 1.8;
@@ -5438,22 +5447,26 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
           role: 'echo', cells: pl.cells.map(p => ({ r: p.r, c: p.c }))
         });
       }
-      // اگر دو آغازگر لازم است ولی این جای‌گذاریِ قلاب جا برای خوشه‌ی دوم نگذارد
-      // (مثلاً خمِ گوشه‌ی بالا-راست روی ۳×۳ همه‌ی بلوک‌های ۲×۲ را می‌گیرد)، این
-      // جای‌گذاری رد می‌شود تا جای‌گذاری بعدیِ قلاب آزمایش شود.
       if (primedCount >= 2 && primed.length < 2) return null;
     }
 
     // ── باند ۳: جفتِ پیشوندیِ دوحرفی از واژه‌ی دوم (فقط اگر موج ۱ ≥ ۵ هدف باشد) ──
     let prefixPair = null;
     if (wantPrefixPair) {
-      const w3 = ranked[1].word;
-      const a = w3[0], b = w3[1];
-      const avail = {};
-      for (const t of pool) avail[t.letter] = (avail[t.letter] || 0) + 1;
-      const needAB = a === b ? { [a]: 2 } : { [a]: 1, [b]: 1 };
-      const hasTiles = Object.keys(needAB).every(ch => (avail[ch] || 0) >= needAB[ch]);
-      if (hasTiles) {
+      // واژه‌ی پیشوندی باید نخستین واژه‌ی غیرقلابِ ترتیبِ صف (wave1) با آن پیشوندِ دوحرفی باشد
+      // تا به‌طور یکتا متعلق به همان واژه شناخته شود (حتی اگر دو هدف پیشوند مشترک داشته باشند).
+      const prefixCandidates = ranked.filter(r => r.word !== w1).map(r => r.word);
+      let chosenW3 = null, chosenBestP = null, chosenAB = null;
+      for (const candW of prefixCandidates) {
+        if (candW.length < 2) continue;
+        const a = candW[0], b = candW[1], letters = a + b;
+        const firstWithPrefix = wave1.find(w => w !== w1 && w.slice(0, 2) === letters);
+        if (firstWithPrefix !== candW) continue;
+        const avail = {};
+        for (const t of pool) avail[t.letter] = (avail[t.letter] || 0) + 1;
+        const needAB = a === b ? { [a]: 2 } : { [a]: 1, [b]: 1 };
+        const hasTiles = Object.keys(needAB).every(ch => (avail[ch] || 0) >= needAB[ch]);
+        if (!hasTiles) continue;
         const c1r = hook.cells.reduce((s, p) => s + p.r, 0) / L1;
         const c1c = hook.cells.reduce((s, p) => s + p.c, 0) / L1;
         let bestP = null;
@@ -5473,21 +5486,26 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
           }
         }
         if (bestP) {
-          const t0 = takeTile(a);
-          const t1 = takeTile(b);
-          if (t0 && t1) {
-            grid[bestP.pair[0].r][bestP.pair[0].c] = t0;
-            grid[bestP.pair[1].r][bestP.pair[1].c] = t1;
-            prefixPair = {
-              word: w3, letters: a + b,
-              cells: [{ r: bestP.pair[0].r, c: bestP.pair[0].c }, { r: bestP.pair[1].r, c: bestP.pair[1].c }]
-            };
-          }
+          chosenW3 = candW;
+          chosenBestP = bestP;
+          chosenAB = { a: a, b: b };
+          break;
+        }
+      }
+      if (chosenW3 && chosenBestP) {
+        const t0 = takeTile(chosenAB.a);
+        const t1 = takeTile(chosenAB.b);
+        if (t0 && t1) {
+          grid[chosenBestP.pair[0].r][chosenBestP.pair[0].c] = t0;
+          grid[chosenBestP.pair[1].r][chosenBestP.pair[1].c] = t1;
+          prefixPair = {
+            word: chosenW3, letters: chosenAB.a + chosenAB.b,
+            cells: [{ r: chosenBestP.pair[0].r, c: chosenBestP.pair[0].c }, { r: chosenBestP.pair[1].r, c: chosenBestP.pair[1].c }]
+          };
         }
       }
     }
 
-    // ── پخشِ باقی حروف: بهترین از ۱۲ تا ۲۸ پخشِ seeded با جریمه‌ی خط‌های تصادفی ──
     const empty = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!grid[r][c]) empty.push({ r: r, c: c });
     if (empty.length !== pool.length) return null;
@@ -5509,7 +5527,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
           bonusHits++;
         }
       }
-      // خط‌های راستِ شبکه یک‌بار ساخته می‌شوند و برای همه‌ی واژه‌های پرایم‌نشده به کار می‌روند
       const lines = [];
       for (let r = 0; r < rows; r++) lines.push(matrix[r].slice().reverse().join(''));
       for (let c = 0; c < cols; c++) {
@@ -5528,7 +5545,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
       for (let r = 0; r < rows; r++) {
         for (let c = 1; c < cols; c++) {
           if (!matrix[r][c] || matrix[r][c] !== matrix[r][c - 1]) continue;
-          // زوجِ ثابتِ خودِ الگو (هر دو خانه در جای‌گذاری آغازگر) جریمه ندارد
           if (fixedKeys.has(r + '.' + c) && fixedKeys.has(r + '.' + (c - 1))) continue;
           adjacentDup++;
         }
@@ -5542,7 +5558,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
     };
 
     const scatteredKeys = new Set(empty.map(p => p.r + '.' + p.c));
-    // cutoff = کرانِ پایینِ امتیاز فعلی: اگر امتیاز پایه از آن بدتر باشد، بررسی مسیر لازم نیست
     const scoreTrial = (trial, cutoff) => {
       const verdict = evaluate(trial);
       if (cutoff != null && verdict.baseScore >= cutoff) {
@@ -5552,15 +5567,12 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
         };
       }
       const path = primingPathBlockInfo(trial, primed[0], rows, cols);
-      // مسیر حلِ قلاب بخشی از کیفیت است؛ شمار واژه‌های مزاحمِ میانی پله‌ی ترمیم می‌دهد
       const pathPenalty = path.ok ? 0 : 4000 + 150 * path.minBlocks;
       return {
         trial: trial, verdict: verdict, pathOk: path.ok, pathBlocks: path.minBlocks,
         pathSources: path.sources, score: verdict.baseScore + pathPenalty, pruned: false
       };
     };
-    // ترمیم هدفمند: جابه‌جایی حروفِ پخش‌شده‌ای که در واژه‌ی ناخواسته (تخته‌ی اولیه یا
-    // لغزش میانیِ مسیر قلاب) یا زوج تکراری دخیل‌اند، فقط اگر امتیاز را واقعاً بهتر کند.
     const repairRng = createRng(`${seed}:repair:${hook.kind}:${hook.variant || ''}:${hook.cells[0].r}.${hook.cells[0].c}`);
     const repairTrial = start => {
       let current = start;
@@ -5607,7 +5619,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
           }
         }
         if (!improved) {
-          // گریزِ قطعی از کمینه‌ی محلی: یک جابه‌جایی تصادفیِ seeded روی خانه‌ی بد
           const cell = bad[Math.floor(repairRng() * bad.length)];
           const other = empty[Math.floor(repairRng() * empty.length)];
           if (other && (other.r !== cell.r || other.c !== cell.c)) current = scoreTrial(swapAt(cell, other));
@@ -5625,16 +5636,14 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
       const tiles = shuffleInPlace(pool.map(t => ({ letter: t.letter, isTarget: t.isTarget })), candRng);
       const trial = grid.map(row => row.map(cell => (cell ? { letter: cell.letter, isTarget: cell.isTarget } : null)));
       for (let i = 0; i < empty.length; i++) trial[empty[i].r][empty[i].c] = tiles[i];
-      // مسیر حلِ قلاب هم بخشی از کیفیت است: تخته‌ی آرام ولی مسدود در لغزش میانی پذیرفته نیست
       const scored = scoreTrial(trial, best ? best.score : null);
       evaluated++;
       if (scored.pruned) {
-        // امتیاز پایه‌اش از بهترینِ فعلی بدتر است؛ حتی با مسیر سالم هم برنده نمی‌شود
+        // pruned
       } else if (!best || scored.score < best.score) {
         best = scored;
       }
       if (evaluated >= MIN_CANDIDATES && best.score === 0) break;
-      // اگر ۱۲ پخشِ نخست عالی نشد، بهترین را هدفمند ترمیم کن
       if (evaluated === MIN_CANDIDATES && best.score > 0) {
         const repaired = repairTrial(best);
         if (repaired.score < best.score) best = repaired;
@@ -5654,7 +5663,6 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
       });
     }
 
-    // تور ایمنی چندمجموعه: خروجی باید مو‌به‌مو همان حروف ورودی باشد
     if (primingMultisetKey(best.trial) !== primingMultisetKey(original)) return null;
 
     const verdict = {
@@ -5669,17 +5677,15 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
   }
 
   const kindOrder = hookKindOrder();
-  let bestOk = null;     // بهترین تلاش با مسیر حلِ معتبر (۲ تا ۳ لغزش)
-  let fallback = null;   // بهترین تلاشِ بی‌مسیر (آخرین سنگر، فقط اگر هیچ مسیری نبود)
+  let bestOk = null;
+  let fallback = null;
   let attempts = 0;
   const MAX_ATTEMPTS = 20;
   search:
   for (const kind of kindOrder) {
-    // فقط جای‌گذاری‌هایی که دست‌کم یک مسیر حلِ شناخته‌شده دارند
     const placements = buildPrimingPlacements(L1, rows, cols, [kind]).filter(pl =>
       pl.kind === kind && primingPatternSolvePlans(pl, L1, rows, cols).length > 0);
     if (!placements.length) continue;
-    // سوگیریِ «بالا-راست» برای ورودِ چشمِ فارسی‌خوان + تنوعِ قطعی با seed
     for (const pl of placements) {
       const avgR = pl.cells.reduce((s, p) => s + p.r, 0) / L1;
       const avgC = pl.cells.reduce((s, p) => s + p.c, 0) / L1;
@@ -5694,7 +5700,7 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
       if (!attempt) continue;
       if (attempt.pathOk) {
         if (!bestOk || attempt.score < bestOk.attempt.score) bestOk = { attempt: attempt, kind: kind };
-        if (attempt.score === 0) break search;   // عالی شد؛ همین را برگردان
+        if (attempt.score === 0) break search;
       } else if (!fallback || attempt.score < fallback.score) {
         fallback = attempt;
       }
@@ -5711,4 +5717,389 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
     };
   }
   return unchanged(band, 'no-placement');
+}
+
+// ── پرایمینگ فضاییِ ویژه‌ی باند ۱ (L2–L15): ساختار ثابتِ همان باند ────────────────
+//  • قلاب = rtl_l_bend و (وقتی تعداد Wave-1 ≥ ۳ باشد) پژواک = cluster_2x2، بدون prefixPair؛
+//  • واژه‌های قلاب و پژواک از میان اهداف Wave-1 (plantedTargets) انتخاب می‌شوند تا هم
+//    الگوهای باند ۱ حفظ شوند و هم چیدمان با بهترین خوانایی و خزانه پیدا شود؛
+//  • هر چیدمان منتخب جای‌گشت دقیق چندمجموعه و تعداد کاشی‌های isTargetِ ورودی است، تخته‌اش
+//    کاملاً آرام است (۰ واژه)، قلابش مسیر حلِ آرامِ تأییدشده‌ی ≤ ۳ لغزش دارد، و از میان
+//    نامزدهای معتبر بالاترین امتیاز یکپارچه‌ی Glanceability + خزانه را دارد (قطعی از seed).
+function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace) {
+  const origMultisetKey = primingMultisetKey(original);
+  const allTargetSet = new Set(allTargetsNorm);
+  const primedCount = Math.max(1, Math.min(2, wave1.length >= 3 ? 2 : 1, wave1.length));
+
+  const freshPool = () => {
+    const out = [];
+    original.forEach(row => row.forEach(c => { if (c.letter) out.push({ letter: c.letter, isTarget: c.isTarget }); }));
+    return out;
+  };
+  const takeFrom = (poolArr, letter) => {
+    let idx = -1;
+    for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter && poolArr[i].isTarget) { idx = i; break; }
+    if (idx === -1) for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter) { idx = i; break; }
+    return idx === -1 ? null : poolArr.splice(idx, 1)[0];
+  };
+  const availFromPool = p => { const a = {}; for (const t of p) a[t.letter] = (a[t.letter] || 0) + 1; return a; };
+
+  // Place word letters on cells without ever moving existing letters; overlaps only on equal letters.
+  function placeWordOnGrid(workGrid, workPool, word, positions) {
+    if (!Array.isArray(positions) || positions.length !== word.length) return false;
+    const need = {}, seen = new Set();
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (!p || p.r < 0 || p.r >= rows || p.c < 0 || p.c >= cols) return false;
+      const key = p.r + '.' + p.c;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const cur = workGrid[p.r][p.c];
+      if (cur) { if (cur.letter !== word[k]) return false; }
+      else need[word[k]] = (need[word[k]] || 0) + 1;
+    }
+    const avail = availFromPool(workPool);
+    for (const ch in need) if ((avail[ch] || 0) < need[ch]) return false;
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (workGrid[p.r][p.c]) continue;
+      const tile = takeFrom(workPool, word[k]);
+      if (!tile) return false;
+      workGrid[p.r][p.c] = tile;
+    }
+    return true;
+  }
+
+  const stemGeomCache = {};
+  const stemGeomsFor = len => {
+    if (!stemGeomCache[len]) stemGeomCache[len] = buildDirectStemGeometry(len, rows, cols);
+    return stemGeomCache[len];
+  };
+
+  const echoPlCache = new Map();
+  const echoPlsFor = word => {
+    if (!echoPlCache.has(word)) echoPlCache.set(word, buildPrimingPlacements(word.length, rows, cols, ['cluster_2x2']));
+    return echoPlCache.get(word);
+  };
+  function placeEcho(workGrid, workPool, echoWord, hookCells, localRng) {
+    const L2 = echoWord.length;
+    const hLen = hookCells.length || 1;
+    const c1r = hookCells.reduce((s, p) => s + p.r, 0) / hLen;
+    const c1c = hookCells.reduce((s, p) => s + p.c, 0) / hLen;
+    const optsFit = [];
+    const avail = availFromPool(workPool);
+    for (const pl of echoPlsFor(echoWord)) {
+      const need = {};
+      let shared = 0, ok = true;
+      for (let k = 0; k < L2; k++) {
+        const p = pl.cells[k], cur = workGrid[p.r][p.c];
+        if (cur) { if (cur.letter !== echoWord[k]) { ok = false; break; } shared++; }
+        else need[echoWord[k]] = (need[echoWord[k]] || 0) + 1;
+      }
+      if (!ok) continue;
+      for (const ch in need) if ((avail[ch] || 0) < need[ch]) { ok = false; break; }
+      if (!ok) continue;
+      const c2r = pl.cells.reduce((s, p) => s + p.r, 0) / L2;
+      const c2c = pl.cells.reduce((s, p) => s + p.c, 0) / L2;
+      const dist = Math.abs(c1r - c2r) + Math.abs(c1c - c2c);
+      let touching = 0;
+      for (const p of pl.cells) {
+        if (workGrid[p.r][p.c]) continue;
+        for (const q of hookCells) {
+          if (Math.abs(p.r - q.r) + Math.abs(p.c - q.c) === 1) { touching++; break; }
+        }
+      }
+      const score = -6 * shared + 2.0 * touching - 0.4 * dist + localRng() * 6;
+      optsFit.push({ pl: pl, score: score });
+    }
+    if (!optsFit.length) return null;
+    optsFit.sort((a, b) => a.score - b.score);
+    const chosen = optsFit[0].pl;
+    if (!placeWordOnGrid(workGrid, workPool, echoWord, chosen.cells)) return null;
+    return {
+      word: echoWord, kind: chosen.kind, variant: chosen.variant || '', split: chosen.split,
+      role: 'echo', cells: chosen.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+  }
+
+  // Guide targets that are NOT primed as hook/echo for this pair (plus deferred stage targets)
+  function guidesForPair(hookWord, echoWord) {
+    const primedSet = new Set([hookWord]);
+    if (echoWord) primedSet.add(echoWord);
+    const nonP = wave1.filter(w => !primedSet.has(w));
+    const def = allTargetsNorm.filter(w => wave1.indexOf(w) === -1 && !primedSet.has(w));
+    const out = [], seen = new Set();
+    nonP.concat(def).forEach(w => { if (w && !seen.has(w)) { seen.add(w); out.push(w); } });
+    return out;
+  }
+
+  function buildCandidate(hookWord, echoWord, hookPl, localRng, guideCount, useGuides) {
+    const workGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const workPool = freshPool();
+    if (!placeWordOnGrid(workGrid, workPool, hookWord, hookPl.cells)) return null;
+    const hookEntry = {
+      word: hookWord, kind: hookPl.kind, variant: hookPl.variant || '', split: hookPl.split,
+      role: 'hook', cells: hookPl.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+    const primed = [hookEntry];
+    let echoEntry = null;
+    // Place echo before guides on half candidates, after guides on the other half
+    const echoFirst = useGuides ? (localRng() < 0.45) : true;
+    if (primedCount >= 2 && echoFirst) {
+      echoEntry = placeEcho(workGrid, workPool, echoWord, hookEntry.cells, localRng);
+      if (!echoEntry) return null;
+      primed.push(echoEntry);
+    }
+    if (useGuides && guideCount > 0) {
+      const guides = guidesForPair(hookWord, echoWord);
+      if (guides.length > 1) shuffleInPlace(guides, localRng);
+      let placedG = 0;
+      for (let gi = 0; gi < guides.length && placedG < guideCount; gi++) {
+        const w = guides[gi], geoms = stemGeomsFor(w.length);
+        if (!geoms.length) continue;
+        const idxOrder = geoms.map((_, idx) => idx);
+        shuffleInPlace(idxOrder, localRng);
+        for (let k = 0; k < Math.min(idxOrder.length, 6); k++) {
+          if (placeWordOnGrid(workGrid, workPool, w, geoms[idxOrder[k]].cells)) { placedG++; break; }
+        }
+      }
+    }
+    if (primedCount >= 2 && !echoEntry) {
+      echoEntry = placeEcho(workGrid, workPool, echoWord, hookEntry.cells, localRng);
+      if (!echoEntry) return null;
+      primed.push(echoEntry);
+    }
+    const restCells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!workGrid[r][c]) restCells.push({ r: r, c: c });
+    if (restCells.length !== workPool.length) return null;
+    shuffleInPlace(workPool, localRng);
+    for (let i = 0; i < restCells.length; i++) workGrid[restCells[i].r][restCells[i].c] = workPool[i];
+    return { trial: workGrid, primed: primed };
+  }
+
+  // All ordered (hookWord, echoWord) pairs from distinct Wave-1 targets (bounded for safety)
+  const pairs = [];
+  for (let i = 0; i < wave1.length; i++) {
+    if (primedCount >= 2) {
+      for (let j = 0; j < wave1.length; j++) {
+        if (i !== j) pairs.push([wave1[i], wave1[j]]);
+      }
+    } else {
+      pairs.push([wave1[i], null]);
+    }
+  }
+  const pairsLimited = pairs.slice(0, 6);
+
+  const cleanCandidates = [];
+  const nearPool = [];
+  const seenCleanKeys = new Set();
+
+  const scoreIfClean = cand => {
+    if (!cand) return -Infinity;
+    const matrix = cand.trial.map(row => row.map(cell => cell.letter));
+    for (const entry of cand.primed) {
+      for (let k = 0; k < entry.word.length; k++) {
+        if (matrix[entry.cells[k].r][entry.cells[k].c] !== entry.word[k]) return -Infinity;
+      }
+    }
+    if (scanLetterMatrix(matrix).length !== 0) return -Infinity;
+    const cleanKey = matrix.map(r => r.join('')).join('|');
+    if (seenCleanKeys.has(cleanKey)) return -Infinity;
+    if (!initialBoardHasPrimedSolvePath(cand.trial, cand.primed[0], 3)) return -Infinity;
+    seenCleanKeys.add(cleanKey);
+    const m = measureGlanceAndBonus(matrix, wave1, allTargetsNorm, { full: false });
+    return glanceCompositeScore(m) - m.adjacentDuplicatePairs * 250;
+  };
+
+  const consider = cand => {
+    if (!cand) return;
+    const rs = scoreIfClean(cand);
+    if (rs === -Infinity) {
+      if (nearPool.length < 30) nearPool.push(cand);
+      return;
+    }
+    cleanCandidates.push({ cand: cand, rankScore: rs });
+  };
+
+  function permutationsOfCount(n) {
+    const out = [];
+    const cur = [], used = new Array(n).fill(false);
+    const walk = () => {
+      if (cur.length === n) { out.push(cur.slice()); return; }
+      for (let i = 0; i < n; i++) {
+        if (used[i]) continue;
+        used[i] = true; cur.push(i);
+        walk();
+        cur.pop(); used[i] = false;
+      }
+    };
+    if (n <= 5) walk();
+    return out;
+  }
+
+  const hookPlCache = new Map();
+  const hookPlsFor = word => {
+    if (!hookPlCache.has(word)) {
+      const pls = buildPrimingPlacements(word.length, rows, cols, ['rtl_l_bend']).filter(pl =>
+        pl.kind === 'rtl_l_bend' && primingPatternSolvePlans(pl, word.length, rows, cols).length > 0);
+      hookPlCache.set(word, pls);
+    }
+    return hookPlCache.get(word);
+  };
+
+  if (rows * cols <= 6) {
+    // ۲×۳ (L2–L6): فقط قلاب پرایم می‌شود؛ برای هر واژه‌ی قلاب ممکن، همه‌ی جای‌گذاری‌های قلاب
+    // و همه‌ی جای‌گشت‌های حروف باقی‌مانده به‌طور جامع بررسی می‌شوند.
+    for (let pi = 0; pi < pairsLimited.length; pi++) {
+      const hookWord = pairsLimited[pi][0];
+      const pls = hookPlsFor(hookWord);
+      for (let hi = 0; hi < pls.length; hi++) {
+        const hookPl = pls[hi];
+        const hookOnlyPool = freshPool();
+        const hookGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
+        let okHook = true;
+        for (let k = 0; k < hookWord.length; k++) {
+          const t = takeFrom(hookOnlyPool, hookWord[k]);
+          if (!t) { okHook = false; break; }
+          hookGrid[hookPl.cells[k].r][hookPl.cells[k].c] = t;
+        }
+        if (!okHook) continue;
+        const hookEntry = {
+          word: hookWord, kind: hookPl.kind, variant: hookPl.variant || '', split: hookPl.split,
+          role: 'hook', cells: hookPl.cells.map(p => ({ r: p.r, c: p.c }))
+        };
+        const empty = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!hookGrid[r][c]) empty.push({ r: r, c: c });
+        if (empty.length !== hookOnlyPool.length) continue;
+        const perms = permutationsOfCount(hookOnlyPool.length);
+        const list = perms.length ? perms : null;
+        if (list) {
+          for (const perm of list) {
+            const trial = hookGrid.map(row => row.map(c => (c ? { letter: c.letter, isTarget: c.isTarget } : null)));
+            for (let i = 0; i < empty.length; i++) trial[empty[i].r][empty[i].c] = hookOnlyPool[perm[i]];
+            consider({ trial: trial, primed: [hookEntry] });
+          }
+        } else {
+          for (let s = 0; s < 24; s++) {
+            const sh = hookOnlyPool.map(t => ({ letter: t.letter, isTarget: t.isTarget }));
+            shuffleInPlace(sh, createRng(`${seed}:b1perm:${pi}:${hi}:${s}`));
+            const trial = hookGrid.map(row => row.map(c => (c ? { letter: c.letter, isTarget: c.isTarget } : null)));
+            for (let i = 0; i < empty.length; i++) trial[empty[i].r][empty[i].c] = sh[i];
+            consider({ trial: trial, primed: [hookEntry] });
+          }
+        }
+      }
+    }
+  } else {
+    // ۳×۳ (L7–L15): هر جفت قلاب/پژواک از اهداف Wave-1 × چند جای‌گذاری قلاب × پخش‌های متنوع
+    for (let pi = 0; pi < pairsLimited.length; pi++) {
+      const [hookWord, echoWord] = pairsLimited[pi];
+      const pls = hookPlsFor(hookWord).slice();
+      const plRng = createRng(`${seed}:b1plorder:${pi}`);
+      for (const pl of pls) {
+        const avgR = pl.cells.reduce((s, p) => s + p.r, 0) / hookWord.length;
+        const avgC = pl.cells.reduce((s, p) => s + p.c, 0) / hookWord.length;
+        pl._score = (pl.variant === 'tail' ? 0 : 0.2) +
+          (rows > 1 ? avgR / (rows - 1) : 0) * 0.55 +
+          (cols > 1 ? ((cols - 1) - avgC) / (cols - 1) : 0) * 0.45 + plRng() * 0.5;
+      }
+      pls.sort((a, b) => a._score - b._score);
+      const topPls = pls.slice(0, 4);
+      const hasGuides = guideCountForPair(hookWord, echoWord) > 0;
+      for (let hi = 0; hi < topPls.length; hi++) {
+        const hookPl = topPls[hi];
+        for (let s = 0; s < 6; s++) {
+          const localRng = createRng(`${seed}:b1j:${pi}:${hi}:${s}`);
+          const useGuides = s < 4 && hasGuides;
+          const guideCount = (s % 3 === 2) ? 1 : 2;
+          consider(buildCandidate(hookWord, echoWord, hookPl, localRng, guideCount, useGuides));
+        }
+      }
+    }
+  }
+
+  function guideCountForPair(hookWord, echoWord) {
+    return guidesForPair(hookWord, echoWord).length;
+  }
+
+  cleanCandidates.sort((a, b) => b.rankScore - a.rankScore);
+  let winnerCand = null;
+  for (const item of cleanCandidates) {
+    const c = item.cand;
+    const okPrimed = c.primed.length === primedCount &&
+      new Set(c.primed.map(p => p.word)).size === c.primed.length &&
+      c.primed.every(entry => wave1.indexOf(entry.word) !== -1) &&
+      c.primed[0].role === 'hook' && c.primed[0].kind === 'rtl_l_bend' &&
+      (c.primed.length < 2 || (c.primed[1].role === 'echo' && c.primed[1].kind === 'cluster_2x2')) &&
+      c.primed.every(entry =>
+        findPrimedPatternsInGrid(c.trial, entry.word, [entry.kind])
+          .some(f => f.kind === entry.kind && JSON.stringify(f.cells) === JSON.stringify(entry.cells)));
+    if (!okPrimed) continue;
+    winnerCand = c;
+    break;
+  }
+
+  // Last-resort targeted swap repair over near-misses (preserves invariants)
+  if (!winnerCand && nearPool.length) {
+    const repairRng = createRng(`${seed}:b1repairfallback`);
+    const allPos = Array.from({ length: rows * cols }, (_, i) => ({ r: Math.floor(i / cols), c: i % cols }));
+    for (let si = 0; si < Math.min(nearPool.length, 40) && !winnerCand; si++) {
+      const startCand = nearPool[si];
+      const fixed = new Set();
+      for (const pEntry of startCand.primed) for (const p of pEntry.cells) fixed.add(p.r + '.' + p.c);
+      const free = allPos.filter(p => !fixed.has(p.r + '.' + p.c));
+      let cur = startCand;
+      for (let pass = 0; pass < 8 && !winnerCand; pass++) {
+        const matrix = cur.trial.map(row => row.map(cell => cell.letter));
+        const path = primingPathBlockInfo(cur.trial, cur.primed[0], rows, cols);
+        const bad = [];
+        const pushBad = p => {
+          if (!p || fixed.has(p.r + '.' + p.c)) return;
+          if (!bad.some(q => q.r === p.r && q.c === p.c)) bad.push({ r: p.r, c: p.c });
+        };
+        for (const hit of scanLetterMatrix(matrix)) for (const p of hit.cells) pushBad(p);
+        for (const p of (path.sources || [])) pushBad(p);
+        if (!bad.length && free.length) bad.push(free[(pass * 3) % free.length]);
+        if (!bad.length) break;
+        let improved = false;
+        for (let bi = 0; bi < Math.min(bad.length, 5) && !improved; bi++) {
+          const a = bad[bi];
+          for (let k = 0; k < free.length; k++) {
+            const other = free[(k + Math.floor(repairRng() * free.length)) % free.length];
+            if (a.r === other.r && a.c === other.c) continue;
+            const next = cur.trial.map(row => row.map(cell => ({ letter: cell.letter, isTarget: cell.isTarget })));
+            const tmp = next[a.r][a.c]; next[a.r][a.c] = next[other.r][other.c]; next[other.r][other.c] = tmp;
+            const nc = { trial: next, primed: cur.primed };
+            const rs = scoreIfClean(nc);
+            if (rs > -Infinity) {
+              winnerCand = nc;
+              improved = true;
+              break;
+            }
+            cur = nc;
+            improved = true;
+            break;
+          }
+        }
+        if (!improved) break;
+      }
+    }
+  }
+
+  if (!winnerCand || primingMultisetKey(winnerCand.trial) !== origMultisetKey) return null;
+  const winnerMatrix = winnerCand.trial.map(row => row.map(cell => cell.letter));
+  const wm = measureGlanceAndBonus(winnerMatrix, wave1, allTargetsNorm, { full: true });
+  const compFinal = glanceCompositeScore(wm);
+  if (trace) trace.push({ band1Winner: true, cleanCandidates: cleanCandidates.length, compositeScore: compFinal });
+  return {
+    applied: true, band: 1, cells: winnerCand.trial, primed: winnerCand.primed,
+    prefixPair: null, score: compFinal,
+    stats: {
+      seed: seed, hookKind: winnerCand.primed[0].kind,
+      pathOk: initialBoardHasPrimedSolvePath(winnerCand.trial, winnerCand.primed[0], 3),
+      targetHits: 0, bonusHits: 0, straightRowTargets: 0,
+      linearPenalty: wm.misleadingFragmentCount * 25, adjacentDup: wm.adjacentDuplicatePairs,
+      compositeScore: compFinal
+    }
+  };
 }

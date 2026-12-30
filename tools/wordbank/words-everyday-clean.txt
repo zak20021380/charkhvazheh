@@ -1,0 +1,9 @@
+# Surgical everyday clean expansion (batch: L1-15 خزانه upgrade).
+# Hand-vetted crystal-clear Persian nouns and everyday adjectives (non-verb, non-ها, non-archaic, safety-clean).
+# Bonus-only source: never enters TARGET tiers; regenerated into BANK_* by node tools/build-wordbank.cjs.
+# 3 letters (8)
+قلک دیش پوز حدس سعی نون غنم کفه
+# 4 letters (13)
+دماغ دمبل دیزل لیفه پیشی سویچ پوزه پنچر روزن سوله شمعک شبیه ذغال
+# 5 letters (10)
+جگوار کرانه پارتی مانکن متراژ سرفصل سفیده خاصیت کانکس نوساز
