@@ -55,6 +55,44 @@ function ingestWord(raw, bucket) {
   }
 })();
 
+// ── لایه‌ی جایزه‌ی «خزانه» (فقط لغزش واقعی بازیکن) ──────────────────────────
+// KHZANEH_EXTENDED_SET هرگز وارد DICT_SET نمی‌شود تا ساخت تخته، پرایمینگ
+// فضایی، راهنما و چالش شبانه ۱۰۰٪ دست‌نخورده بمانند؛ این مجموعه فقط در
+// مسیر تشخیص واژه‌ی جایزه‌ی لغزش مستقیم بازیکن به DICT_SET اضافه می‌شود.
+const KHZANEH_SET = new Set();
+const KHZANEH_BY_LEN = { 3: [], 4: [], 5: [] };
+(function buildKhzanehDictionary() {
+  const raw = [];
+  [3, 4, 5].forEach(len => {
+    const list = window['KHZANEH_BONUS_' + len];
+    if (Array.isArray(list)) list.forEach(word => raw.push(word));
+  });
+  if (Array.isArray(window.KHZANEH_EXTENDED_WORDS)) {
+    window.KHZANEH_EXTENDED_WORDS.forEach(word => raw.push(word));
+  }
+  raw.forEach(word => {
+    if (typeof word !== 'string') return;
+    const original = word.trim();
+    if (!original) return;
+    const norm = normalizeWord(original);
+    if (norm.length < 3 || norm.length > 5) return;
+    if (DICT_SET.has(norm) || KHZANEH_SET.has(norm)) return; // فقط افزوده‌ی واقعی
+    KHZANEH_SET.add(norm);
+    KHZANEH_BY_LEN[norm.length].push(norm);
+    if (!DISPLAY_MAP.has(norm)) DISPLAY_MAP.set(norm, original);
+  });
+  // سازگاری: اگر فقط مجموعه‌ی نرمال‌شده در دسترس باشد، همان را می‌خوانیم.
+  if (!KHZANEH_SET.size && window.KHZANEH_EXTENDED_SET &&
+      typeof window.KHZANEH_EXTENDED_SET.forEach === 'function') {
+    window.KHZANEH_EXTENDED_SET.forEach(norm => {
+      if (typeof norm !== 'string' || norm.length < 3 || norm.length > 5) return;
+      if (DICT_SET.has(norm) || KHZANEH_SET.has(norm)) return;
+      KHZANEH_SET.add(norm);
+      KHZANEH_BY_LEN[norm.length].push(norm);
+    });
+  }
+})();
+
 // املای نمایشی واژه (با «آ»، «ی» و «ک» اصلی) برای رابط کاربری
 function displayWord(word) {
   const mapped = DISPLAY_MAP.get(word);
@@ -203,6 +241,62 @@ function findAllBoardMatches() {
   return scanLetterMatrix(matrix);
 }
 
+// اسکنِ لایه‌ی «خزانه»: فقط واژه‌های KHZANEH_SET (غیر DICT_SET) را روی
+// ردیف‌ها (راست‌به‌چپ) و ستون‌ها (بالا‌به‌پایین) پیدا می‌کند. این تابع هیچ
+// اثری روی scanLetterMatrix، ساخت تخته، پرایمینگ یا راهنما ندارد و فقط در
+// مسیر لغزش واقعی بازیکن صدا زده می‌شود.
+function findKhzanehWordsInLine(lineCells, axis) {
+  const maxLen = Math.min(5, lineCells.length);
+  const matches = [];
+  for (let len = maxLen; len >= 3; len--) {
+    for (let start = 0; start + len <= lineCells.length; start++) {
+      let candidate = '';
+      const subset = [];
+      let valid = true;
+      for (let k = 0; k < len; k++) {
+        const cell = lineCells[start + k];
+        if (!cell.letter) { valid = false; break; }
+        candidate += cell.letter;
+        subset.push({ r: cell.r, c: cell.c });
+      }
+      if (valid && KHZANEH_SET.has(candidate)) {
+        matches.push({ word: candidate, cells: subset, length: len, axis: axis || 'ROW' });
+      }
+    }
+  }
+  return matches;
+}
+
+function scanKhzanehBonusMatrix(letterMatrix) {
+  const nRows = Array.isArray(letterMatrix) ? letterMatrix.length : 0;
+  const nCols = nRows && Array.isArray(letterMatrix[0]) ? letterMatrix[0].length : 0;
+  const foundWords = [];
+  if (!nRows || !nCols) return foundWords;
+  for (let r = 0; r < nRows; r++) {
+    foundWords.push(...findKhzanehWordsInLine(collectMatrixLineCells(letterMatrix, 'ROW', r), 'ROW'));
+  }
+  for (let c = 0; c < nCols; c++) {
+    foundWords.push(...findKhzanehWordsInLine(collectMatrixLineCells(letterMatrix, 'COL', c), 'COL'));
+  }
+  return foundWords.filter(isStraightMatch);
+}
+
+function findAllKhzanehBoardMatches() {
+  if (!KHZANEH_SET.size) return [];
+  const matrix = [];
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+  for (let r = 0; r < nRows; r++) {
+    const row = [];
+    for (let c = 0; c < nCols; c++) {
+      const tile = state.grid[r] && state.grid[r][c];
+      row.push(tile ? tile.letter : '');
+    }
+    matrix.push(row);
+  }
+  return scanKhzanehBonusMatrix(matrix);
+}
+
 function isTargetStageWord(word) {
   return state.targetWords.indexOf(word) !== -1;
 }
@@ -313,15 +407,15 @@ function matchTouchesChangedCell(match, changed) {
   return match.cells.some(cell => changed.has(`${cell.r}.${cell.c}`));
 }
 
-// سقف واژه‌ی خزانه در هر مرحله، متناسب با اندازه‌ی تخته (سقف‌های سخاوتمندِ آغازین):
-// ۲×۳ ⇒ ۳ · ۳×۳ ⇒ ۵ · ۳×۴ ⇒ ۵ · ۴×۴ ⇒ ۶ · ۴×۵ و ۵×۵ ⇒ ۷
+// سقف واژه‌ی خزانه در هر مرحله، متناسب با اندازه‌ی تخته:
+// ۲×۳ ⇒ ۵ · ۳×۳ ⇒ ۸ · ۳×۴ ⇒ ۱۰ · ۴×۴ ⇒ ۱۲ · ۴×۵ و ۵×۵ ⇒ ۱۵
 function maxBonusPerLevel(rows, cols) {
   const cells = rows * cols;
-  if (cells <= 6) return 3;
-  if (cells <= 9) return 5;
-  if (cells <= 12) return 5;
-  if (cells <= 16) return 6;
-  return 7;
+  if (cells <= 6) return 5;
+  if (cells <= 9) return 8;
+  if (cells <= 12) return 10;
+  if (cells <= 16) return 12;
+  return 15;
 }
 
 // همه‌ی واژه‌های خزانه‌ی ساخته‌شده در همین لغزشِ واقعیِ بازیکن: هر واژه‌ی معتبرِ
@@ -385,7 +479,18 @@ function collectNewMatches(scanOptions) {
   const passive = !!opts.passive;
   const protectIntermediate = isHintIntermediateProtectionActive();
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
-  const eligible = findAllBoardMatches().filter(match => {
+  const allMatches = findAllBoardMatches();
+  // لایه‌ی «خزانه» فقط وقتی اسکن می‌شود که یک لغزش واقعیِ بازیکن با خانه‌های
+  // واقعاً تغییرکرده در جریان باشد، سقف مرحله پر نشده باشد و هیچ‌یک از
+  // محافظ‌های غیرفعال/راهنما/چالش شبانه فعال نباشد.
+  const khzanehLayerActive = !passive && !protectIntermediate && !daily &&
+    !!slide && !!slide.changed && slide.changed.size > 0 &&
+    maxBonusPerLevel(getBoardRows(), getBoardCols()) > state.stageBonusWords.length;
+  if (khzanehLayerActive) {
+    const khzanehMatches = findAllKhzanehBoardMatches();
+    if (khzanehMatches.length) allMatches.push(...khzanehMatches);
+  }
+  const eligible = allMatches.filter(match => {
     const isTarget = isTargetStageWord(match.word);
     // قاعده‌ی «تخته‌ی ثابت»: کاشی‌های واژه‌ی یافته‌شده روی تخته می‌مانند؛ پس واژه‌ی
     // هدفی که قبلاً پیدا شده (حتی اگر هنوز روی شبکه ردیف خورده باشد) هرگز دوباره

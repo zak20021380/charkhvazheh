@@ -35,7 +35,7 @@ function game() {
   run(`state.soundOn = false;
     globalThis.__originals = { checkLevelCompletion, planSolvableRefill };
     celebrateWord = () => {}; addDiscoveredWordPill = () => {};
-    updateHUD = () => {}; saveProgress = () => {}; checkLevelCompletion = () => {};
+    updateHUD = () => {}; saveProgress = () => {}; checkLevelCompletion = () => {}; showToast = () => {};
     fxShards = () => {}; fxSparks = () => {}; announceCascade = () => {}; SFX.landTick = () => {};
     planSolvableRefill = cells => cells.map(row => row.map(cell =>
       ({ ...cell, letter: cell.letter || 'ژ' })));`);
@@ -3968,19 +3968,19 @@ test('a target-solving slide credits every valid bonus word formed, and a non-ta
   assert.equal(solving.run('currentCombo'), 1, 'bonus does not build combo');
 });
 
-for (const [rows, cols, cap] of [[2, 3, 3], [3, 3, 5], [3, 4, 5], [4, 4, 6], [4, 5, 7], [5, 5, 7]]) {
+for (const [rows, cols, cap] of [[2, 3, 5], [3, 3, 8], [3, 4, 10], [4, 4, 12], [4, 5, 15], [5, 5, 15]]) {
   test(`${rows}×${cols}: the stage chest accepts at most ${cap} bonus word(s); targets still count`, () => {
     const g = bonusBoard(rows, cols, {}, ['شاه']);
     assert.equal(g.run(`maxBonusPerLevel(${rows}, ${cols})`), cap);
     const place = word => g.run(`[...'${word}'].forEach((ch, k) => { state.grid[0][${cols} - 1 - k].letter = ch; });`);
-    ['ابر', 'باد', 'نان', 'ماه', 'کوه', 'سیب', 'برف'].forEach((word, i) => {
+    ['ابر', 'باد', 'نان', 'ماه', 'کوه', 'سیب', 'برف', 'توت', 'موز', 'میز', 'سنگ', 'شیر', 'اسب', 'گاو', 'دست'].forEach((word, i) => {
       place(word);
       slideInPlace(g, 'ROW', 0);
       assert.deepEqual(collected(g), i < cap ? [word] : [], `bonus #${i + 1}`);
       g.run('collectNewMatches().forEach(match => scoreMatch(match, 0))');
     });
     assert.equal(g.run('state.stageBonusWords.length'), cap);
-    assert.equal(g.run('state.piggyCount'), cap);
+    assert.equal(g.run('state.piggyCount'), Math.min(cap, 8), 'piggy bank stays capped at 8 words');
 
     place('شاه');
     slideInPlace(g, 'ROW', 0);

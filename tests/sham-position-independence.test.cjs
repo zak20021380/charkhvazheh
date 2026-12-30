@@ -401,7 +401,7 @@ test('anti-exploit guards stay intact after the multi-bonus fix', () => {
   const capped = g4.json(`(() => {
     gridSize = 5; state.rows = 5; state.cols = 5; state.level = 12; state.mode = 'IDLE';
     state.targetWords = ['ابر', 'کتاب']; state.foundTargets = new Set(); state.claimedWords = new Set();
-    state.scoredSignatures = new Set(); state.stageBonusWords = ['a','b','c','d','e','f','g']; state.hint = null;
+    state.scoredSignatures = new Set(); state.stageBonusWords = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o']; state.hint = null;
     const after = ${JSON.stringify(after5)};
     const before = after.map(row => row.slice());
     for (let c = 0; c < 5; c++) before[2][c] = after[2][(c + 1) % 5];
@@ -416,7 +416,7 @@ test('anti-exploit guards stay intact after the multi-bonus fix', () => {
   const slots = g5.json(`(() => {
     gridSize = 4; state.rows = 4; state.cols = 4; state.level = 12; state.mode = 'IDLE';
     state.targetWords = ['ابر', 'کتاب']; state.foundTargets = new Set(); state.claimedWords = new Set();
-    state.scoredSignatures = new Set(); state.stageBonusWords = ['a','b','c','d','e']; state.hint = null;
+    state.scoredSignatures = new Set(); state.stageBonusWords = ['a','b','c','d','e','f','g','h','i','j','k']; state.hint = null;
     state.grid = [['ژ','ژ','ر','ژ'],['م','ا','ژ','ژ'],['ژ','ژ','ش','ژ'],['ژ','ژ','ی','ژ']]
       .map((row, r) => row.map((ch, c) => createTile(ch, r, c)));
     applyCyclicShift('COL', 2, -1);

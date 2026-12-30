@@ -36,8 +36,9 @@ function collect() {
     }
     const src = srcMatch[1];
     if (/^(?:[a-z]+:)?\/\//i.test(src)) continue; // CDN scripts are browser-only
-    const code = fs.readFileSync(path.join(ROOT, src), 'utf8');
-    (path.basename(src) === 'words.js' ? words : game).push(code);
+    const cleanSrc = src.split(/[?#]/)[0];
+    const code = fs.readFileSync(path.join(ROOT, cleanSrc), 'utf8');
+    (path.basename(cleanSrc) === 'words.js' ? words : game).push(code);
   }
 
   return { words: words.join('\n'), script: game.join('\n') };
