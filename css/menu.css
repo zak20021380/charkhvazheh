@@ -1406,6 +1406,12 @@
 }
 .portrait-img { display: block; }
 .portrait-img.is-broken { display: none; }
+/* فصل هشتم — شاه عباس بزرگ: دستار و جقه‌ی بلند صفوی؛ بزرگ‌نمایی ملایم و
+   هم‌ترازی لبه‌ی بالا با قاب دایره‌ای تا پرتره بدون درز و با تمرکز بهتر روی چهره بنشیند */
+.era-card[data-era="8"] .portrait-img {
+  transform: translateY(4%) scale(1.08);
+  transform-origin: center center;
+}
 /* جانشین پرتره: مدالیون سلطنتی برجسته و هم‌رنگ با پالت هر دوران
    (حلقه‌ی مرواریدنشان + تاج حکاکی با گوهر حلقه‌ی دوران + کارتوس شماره‌ی فصل) */
 .portrait-fallback {

@@ -473,6 +473,11 @@
 }
 #kingsModal .king-img { display: block; }
 #kingsModal .king-img.is-broken { display: none; }
+/* فصل هشتم — شاه عباس بزرگ: قاب‌بندی اختصاصی مدالیون (هم‌راستا با کارت دوران؛ بدون اثر روی ۱ تا ۷) */
+#kingsModal .king-row[data-king-era="8"] .king-img {
+  transform: translateY(4%) scale(1.08);
+  transform-origin: center center;
+}
 /* جانشین پرتره: مدالیون سلطنتی برجسته و هم‌رنگ با پالت هر دوران (تاج حکاکی + شماره) */
 #kingsModal .king-thumb-fallback {
   display: none;
