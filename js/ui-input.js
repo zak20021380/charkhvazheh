@@ -1016,6 +1016,10 @@ function checkLevelCompletion() {
     state.coins += pendingVictory.reward + (pendingVictory.isMilestone ? MILESTONE_STAGE_REWARD : 0);
     state.level += 1;
     flushProgress();   // پایان مرحله: پیشرفت بی‌درنگ روی دیسک می‌نشیند
+    // مرحله‌ی کمپین → لیگ هفتگی (js/weekly-league.js)
+    if (typeof onLeagueCampaignLevelComplete === 'function') {
+      onLeagueCampaignLevelComplete(pendingVictory.level);
+    }
   }
 
   // ۳) جشن پایانی چهارحالته روی کاشی‌های زرینِ حل‌شده، سپس مودال پیروزی
@@ -3433,6 +3437,7 @@ window.onload = function () {
   bindEvents();
   initMenuScreen();
   if (typeof initDailyLeaderboard === 'function') initDailyLeaderboard();
+  if (typeof initWeeklyLeague === 'function') initWeeklyLeague();
   // بافت صوتی در زمان بیکاری ساخته می‌شود تا نخستین تیک کشیدن استال نکند
   if (state.soundOn && SFX.prewarm) {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(() => SFX.prewarm(), { timeout: 1500 });

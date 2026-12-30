@@ -30,6 +30,8 @@
   <link rel="stylesheet" href="css/chapters-modal.css" />
   <!-- AAA victory celebration: loaded last so it solely owns #victoryModal. -->
   <link rel="stylesheet" href="css/victory.css" />
+  <!-- 5-Tier Weekly League (لیگ هفتگی): owns the interior of #leaderboardModal; loaded last -->
+  <link rel="stylesheet" href="css/weekly-league.css" />
 </head>
 <body class="girih-bg">
 
@@ -1376,6 +1378,7 @@
                 <path d="M47.6 8.6l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#FFF9DB" opacity=".92"/>
               </svg>
             </span>
+            <span class="medallion-pip medallion-pip--league" aria-hidden="true" hidden></span>
             <span class="medallion-label">رتبه‌بندی</span>
           </button>
         </div>
@@ -3037,62 +3040,29 @@
       </div>
     </div>
 
-    <!-- WEEKLY LEADERBOARD MODAL — تالار برترین‌ها با سکوی سه‌پله‌ای قهرمانان -->
+    <!-- WEEKLY LEAGUE MODAL — لیگ هفتگی ۵ پله‌ای تخت‌جمشید (صعود / سقوط / جایزه‌ی پایان هفته) -->
     <div id="leaderboardModal" class="q-modal royal-modal" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
-      <div class="q-card leaderboard-card">
+      <div id="leagueCard" class="q-card leaderboard-card league-card">
         <header class="lb-head">
           <button class="q-close royal-close" type="button" data-close aria-label="بستن">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
           </button>
           <div class="lb-head-titles">
-            <h3 id="leaderboardTitle" class="lb-title">تالار برترین‌ها</h3>
+            <h3 id="leaderboardTitle" class="lb-title">لیگ هفتگی</h3>
             <span class="lb-reset-pill">
               <svg class="lb-reset-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="2"/>
                 <path d="M12 7.4V12l3.2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
-              <span id="leaderboardResetText">پایان هفته: ۲ روز و ۵ ساعت</span>
+              <span id="leagueCountdown">تا پایان هفته: —</span>
             </span>
           </div>
         </header>
-        <div class="lb-prize-strip" aria-label="جوایز هفتگی سکو">
-          <span class="lb-prize-lead">
-            <svg class="lb-prize-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>
-            <span class="lb-prize-label">جوایز هفتگی سکو</span>
-          </span>
-          <span class="lb-prize-badges">
-            <span class="lb-prize-badge lb-prize-badge--coin" title="سکه زرین" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><use href="#icoMintCoin"/></svg>
-            </span>
-            <span class="lb-prize-badge lb-prize-badge--diamond" title="الماس سلطنتی" aria-hidden="true">
-              <svg viewBox="0 0 40 40"><use href="#icoRoyalDiamond"/></svg>
-            </span>
-            <span class="lb-prize-badge lb-prize-badge--seal">نشان سلطنتی</span>
-          </span>
-        </div>
-        <div id="lbPodium" class="lb-podium" role="list" aria-label="سه نفر برتر این هفته"></div>
-        <div id="lbRest" class="lb-rest" role="list" aria-label="رتبه‌های چهارم تا پانزدهم"></div>
-        <footer id="lbMeBar" class="lb-me-bar" aria-label="رتبه و امتیاز زنده شما">
-          <div class="lb-me-main">
-            <span class="lb-me-rank"><i>رتبه شما</i><b id="lbMeRank">۱۶</b></span>
-            <span id="lbMeAvatar" class="lb-me-avatar" aria-hidden="true">ش</span>
-            <span class="lb-me-copy">
-              <b>شما</b>
-              <i id="lbMeDetail">۰ مرحله • ۰ چالش</i>
-            </span>
-            <span class="lb-me-score">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoMintCoin"/></svg>
-              <b id="lbMeScore">۰</b>
-            </span>
-          </div>
-          <div id="lbMeChase" class="lb-me-chase" aria-live="polite">
-            <svg class="lb-me-chase-ic lb-me-chase-chevron" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 2.4 13.8 8.2 12.3 9.7 8 5.4 3.7 9.7 2.2 8.2z" fill="currentColor"/>
-            </svg>
-            <svg class="lb-me-chase-ic lb-me-chase-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>
-            <span id="lbMeChaseText">صدرنشین تالار برترین‌ها</span>
-          </div>
-        </footer>
+        <div id="leagueTierStrip" class="lg-strip" role="list" aria-label="پلکان لیگ‌ها"></div>
+        <div id="leagueName" class="lg-league-name"></div>
+        <p id="leagueStatus" class="lg-status" aria-live="polite"></p>
+        <div id="leagueList" class="lg-list" role="list" aria-label="جدول لیگ هفتگی"></div>
+        <div id="leagueSettle" class="lg-settle" role="dialog" aria-label="پایان هفته‌ی لیگ" hidden></div>
       </div>
     </div>
 
@@ -3123,6 +3093,8 @@
   <script src="js/daily-riddles.js"></script>
   <!-- Daily Challenge + Weekly Leaderboard module (hooks into ui-input.js) -->
   <script src="js/daily-leaderboard.js"></script>
+  <!-- 5-Tier Weekly League: replaces the interior of #leaderboardModal -->
+  <script src="js/weekly-league.js"></script>
   <script>installPiggyPresentation();</script>
 </body>
 </html>

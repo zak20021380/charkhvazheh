@@ -1056,6 +1056,8 @@ function goldenFinishDay() {
   if (typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') SFX.targetChime(3, 0);
 
   goldenPersist();
+  // چالش روزانه → لیگ هفتگی: امتیاز سخاوتمندانه، یک‌بار برای هر dateKey
+  if (typeof onLeagueDailySolved === 'function') onLeagueDailySolved(dateKey);
   const player = getDailyPlayerIdentity();
   submitDailyLeaderboardScore(dateKey, {
     id: player.id, name: player.name,
@@ -3036,6 +3038,11 @@ function royalStopWeekCountdown() {
 }
 
 function royalOpenLeaderboard() {
+  // The 5-Tier Weekly League (js/weekly-league.js) owns this entry point now.
+  if (typeof openWeeklyLeague === 'function') {
+    openWeeklyLeague();
+    return;
+  }
   const stats = royalPlayerStats();
   const localBoard = getWeeklyLeaderboard(stats);
   royalPaintLeaderboard(localBoard, stats);

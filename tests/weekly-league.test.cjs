@@ -1,0 +1,494 @@
+// 5-Tier Weekly League behavioral checks: node --test tests/weekly-league.test.cjs
+// Runs the real page scripts (state → … → daily-leaderboard → weekly-league)
+// with a small DOM, then exercises the league engine end to end.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const { html, words, script } = require('./load-game.cjs');
+
+const LEAGUE_KEY = 'charkhvazheh_weekly_league_v1';
+
+function game() {
+  const elements = new Map(), timers = new Map(), storage = new Map(), animationFrames = [];
+  let now = 100000, timerId = 0, document;
+  const paint = new Proxy({}, { get: () => () => {} });
+
+  class Element {
+    constructor(id = '', classes = '') {
+      this.id = id; this.dataset = {}; this.children = [];
+      this.style = { setProperty() {}, removeProperty() {} };
+      this.attributes = {}; this.isConnected = true; this.textContent = ''; this._html = '';
+      this.listeners = {}; this.queries = new Map(); this.hidden = false;
+      this._classes = new Set(String(classes || '').split(/\s+/).filter(Boolean));
+      this.classList = {
+        add: (...items) => items.forEach(item => this._classes.add(item)),
+        remove: (...items) => items.forEach(item => this._classes.delete(item)),
+        contains: item => this._classes.has(item),
+        toggle: (item, force = !this._classes.has(item)) => {
+          if (force) this._classes.add(item); else this._classes.delete(item);
+          return force;
+        }
+      };
+    }
+    get className() { return Array.from(this._classes).join(' '); }
+    set className(value) {
+      this._classes.clear();
+      String(value || '').split(/\s+/).filter(Boolean).forEach(item => this._classes.add(item));
+    }
+    set innerHTML(value) { this._html = String(value); this.children = []; }
+    get innerHTML() { return this._html; }
+    getContext() { return paint; }
+    getBoundingClientRect() { return { left: 100, top: 100, width: 80, height: 40, bottom: 140 }; }
+    getClientRects() { return [{}]; }
+    setAttribute(name, value) { this.attributes[name] = String(value); }
+    getAttribute(name) { return this.attributes[name] ?? null; }
+    appendChild(child) { this.children.push(child); return child; }
+    remove() { this.isConnected = false; }
+    focus() { document.activeElement = this; }
+    addEventListener(type, callback) { (this.listeners[type] ||= []).push(callback); }
+    removeEventListener(type, callback) {
+      this.listeners[type] = (this.listeners[type] || []).filter(cb => cb !== callback);
+    }
+    querySelector(selector) {
+      if (!this.queries.has(selector)) this.queries.set(selector, new Element());
+      return this.queries.get(selector);
+    }
+    querySelectorAll() { return []; }
+  }
+
+  for (const match of html.matchAll(/<\w+[^>]*\bid="([^"]+)"[^>]*>/g)) {
+    elements.set(match[1], new Element(match[1], match[0].match(/class="([^"]*)"/)?.[1]));
+  }
+
+  document = {
+    hidden: false, activeElement: null, body: new Element('body'),
+    getElementById: id => elements.get(id),
+    createElement: () => new Element(), createDocumentFragment: () => new Element(),
+    querySelector: selector => elements.get(String(selector).replace(/^#/, '')) || new Element(),
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+
+  const schedule = (callback, delay, repeat) => {
+    const id = ++timerId; timers.set(id, { callback, delay, at: now + delay, repeat }); return id;
+  };
+  const sandbox = {
+    console, document, innerWidth: 390, innerHeight: 844, devicePixelRatio: 1,
+    Date: class extends Date { static now() { return now; } }, performance: { now: () => now },
+    setTimeout: (fn, delay) => schedule(fn, delay, false),
+    setInterval: (fn, delay) => schedule(fn, delay, true),
+    clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
+    requestAnimationFrame: callback => { animationFrames.push(callback); return animationFrames.length; },
+    cancelAnimationFrame() {}, addEventListener() {},
+    matchMedia: () => ({ matches: true }),
+    localStorage: {
+      getItem: key => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value))
+    }
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  vm.runInContext(words, context);
+  vm.runInContext(script, context);
+
+  return {
+    run: code => vm.runInContext(code, context),
+    json: code => JSON.parse(JSON.stringify(vm.runInContext(code, context))),
+    elements,
+    register(id, classes = '') {
+      const el = new Element(id, classes);
+      elements.set(id, el);
+      return el;
+    },
+    seed(store) { storage.set(LEAGUE_KEY, JSON.stringify(store)); },
+    stored: () => JSON.parse(storage.get(LEAGUE_KEY) || 'null')
+  };
+}
+
+/* ── Zone boundaries ────────────────────────────────────────────────────── */
+
+test('league tiers expose the exact promote/demote/crown cutoffs', () => {
+  const g = game();
+  assert.deepEqual(g.json('LEAGUE_TIERS.map(t => [t.id, t.promoteTop, t.demoteBottom, t.crownTop])'), [
+    ['bronze', 5, 0, 0],
+    ['silver', 5, 3, 0],
+    ['gold', 4, 3, 0],
+    ['turquoise', 3, 4, 0],
+    ['imperial', 0, 4, 3]
+  ]);
+});
+
+test('promotion / safe / demotion boundaries hold for every rank in all 5 tiers', () => {
+  const g = game();
+  const outcomes = g.json(`
+    LEAGUE_TIERS.map(tier => ({
+      id: tier.id,
+      ranks: Array.from({ length: 15 }, (_, i) => leagueOutcomeForRank(tier.id, i + 1))
+    }))
+  `);
+  const byId = Object.fromEntries(outcomes.map(row => [row.id, row.ranks]));
+
+  // Bronze: top 5 promote, never demotes.
+  assert.deepEqual(byId.bronze.slice(0, 5), Array(5).fill('promote'));
+  assert.deepEqual(byId.bronze.slice(5), Array(10).fill('safe'));
+
+  // Silver: top 5 promote, bottom 3 demote.
+  assert.deepEqual(byId.silver.slice(0, 5), Array(5).fill('promote'));
+  assert.deepEqual(byId.silver.slice(5, 12), Array(7).fill('safe'));
+  assert.deepEqual(byId.silver.slice(12), Array(3).fill('demote'));
+
+  // Gold: top 4 promote, bottom 3 demote.
+  assert.deepEqual(byId.gold.slice(0, 4), Array(4).fill('promote'));
+  assert.deepEqual(byId.gold.slice(4, 12), Array(8).fill('safe'));
+  assert.deepEqual(byId.gold.slice(12), Array(3).fill('demote'));
+
+  // Turquoise: top 3 promote, bottom 4 demote.
+  assert.deepEqual(byId.turquoise.slice(0, 3), Array(3).fill('promote'));
+  assert.deepEqual(byId.turquoise.slice(3, 11), Array(8).fill('safe'));
+  assert.deepEqual(byId.turquoise.slice(11), Array(4).fill('demote'));
+
+  // Imperial: top tier — no promotion above, top 3 take the Royal Crown, bottom 4 demote.
+  assert.deepEqual(byId.imperial.slice(0, 3), Array(3).fill('crown'));
+  assert.deepEqual(byId.imperial.slice(3, 11), Array(8).fill('safe'));
+  assert.deepEqual(byId.imperial.slice(11), Array(4).fill('demote'));
+  assert.ok(!byId.imperial.includes('promote'), 'imperial never promotes');
+});
+
+test('tier movement is clamped: bronze never demotes, imperial never promotes', () => {
+  const g = game();
+  assert.equal(g.run("leagueTierAfter('bronze', 'promote')"), 'silver');
+  assert.equal(g.run("leagueTierAfter('bronze', 'demote')"), 'bronze');
+  assert.equal(g.run("leagueTierAfter('imperial', 'promote')"), 'imperial');
+  assert.equal(g.run("leagueTierAfter('imperial', 'crown')"), 'imperial');
+  assert.equal(g.run("leagueTierAfter('imperial', 'demote')"), 'turquoise');
+  assert.equal(g.run("leagueTierAfter('gold', 'safe')"), 'gold');
+});
+
+test('every outcome pays a tiered coin + diamond prize', () => {
+  const g = game();
+  const rows = g.json(`
+    LEAGUE_TIERS.map(tier => ({
+      id: tier.id,
+      promote: leaguePrizeFor(tier.id, 'promote'),
+      safe: leaguePrizeFor(tier.id, 'safe'),
+      demote: leaguePrizeFor(tier.id, 'demote'),
+      crown: leaguePrizeFor(tier.id, 'crown')
+    }))
+  `);
+  rows.forEach(row => {
+    ['promote', 'safe', 'demote'].forEach(outcome => {
+      assert.ok(row[outcome].coins > 0, `${row.id}/${outcome} pays coins`);
+      assert.ok(Number.isInteger(row[outcome].diamonds) && row[outcome].diamonds >= 0);
+    });
+  });
+  // Promotion prizes climb tier by tier (Imperial has no promotion — it pays the crown instead).
+  const promoteCoins = rows.slice(0, 4).map(row => row.promote.coins);
+  assert.deepEqual(promoteCoins, promoteCoins.slice().sort((a, b) => a - b));
+  assert.ok(promoteCoins[3] > promoteCoins[0]);
+  assert.equal(g.run("leaguePrizeFor('imperial', 'crown').diamonds"), 15);
+  assert.ok(g.run("leaguePrizeFor('imperial', 'crown').coins") > g.run("leaguePrizeFor('turquoise', 'promote').coins"));
+});
+
+/* ── Deterministic rival progression ────────────────────────────────────── */
+
+test('the bracket is 14 deterministic Persian-named rivals per (weekKey, tier)', () => {
+  const g = game();
+  const first = g.json("leagueRivalFinals('2026-12-26', 'gold')");
+  const again = g.json("leagueRivalFinals('2026-12-26', 'gold')");
+  assert.equal(first.length, 14);
+  assert.deepEqual(first, again, 'same week + tier ⇒ identical bracket');
+  assert.equal(new Set(first.map(r => r.name)).size, 14, 'no duplicate names');
+  first.forEach(rival => {
+    assert.ok(typeof rival.name === 'string' && rival.name.length > 0);
+    assert.ok(/^[؀-ۿ]/.test(rival.name), 'Persian name');
+  });
+  const otherWeek = g.json("leagueRivalFinals('2027-01-02', 'gold')");
+  assert.notDeepEqual(otherWeek.map(r => r.final), first.map(r => r.final));
+});
+
+test('rival scores progress monotonically 0% → 50% → 100% of the week', () => {
+  const g = game();
+  const rows = g.json(`
+    LEAGUE_TIERS.map(tier => {
+      const rivals = leagueRivalFinals('2026-12-26', tier.id);
+      return rivals.map(rival => ({
+        final: rival.final,
+        start: leagueRivalScore(rival, 0),
+        mid: leagueRivalScore(rival, 0.5),
+        end: leagueRivalScore(rival, 1)
+      }));
+    })
+  `);
+  rows.forEach(tierRows => {
+    tierRows.forEach(row => {
+      assert.ok(row.start <= row.mid, '0% ≤ 50%');
+      assert.ok(row.mid <= row.end, '50% ≤ 100%');
+      assert.equal(row.end, row.final, 'a full week reaches the final score');
+      assert.ok(row.start >= 0);
+    });
+  });
+});
+
+test('higher tiers field a harder bracket', () => {
+  const g = game();
+  const tops = g.json(`
+    LEAGUE_TIERS.map(tier => Math.max.apply(null,
+      leagueRivalFinals('2026-12-26', tier.id).map(r => r.final)))
+  `);
+  assert.deepEqual(tops, tops.slice().sort((a, b) => a - b));
+  assert.ok(tops[4] > tops[0] * 2, 'imperial ladder dwarfs bronze');
+});
+
+test('the board ranks 15 players with the player inside the ladder', () => {
+  const g = game();
+  const board = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'bronze', playerPoints: 1200, fraction: 0.5 })");
+  assert.equal(board.entries.length, 15);
+  assert.deepEqual(board.entries.map(e => e.rank), Array.from({ length: 15 }, (_, i) => i + 1));
+  assert.equal(board.entries.filter(e => e.isPlayer).length, 1);
+  assert.equal(board.player.score, 1200);
+  assert.equal(board.playerRank, board.player.rank);
+  const scores = board.entries.map(e => e.score);
+  assert.deepEqual(scores, scores.slice().sort((a, b) => b - a), 'sorted by score');
+});
+
+test('the same inputs always paint the same board', () => {
+  const g = game();
+  const a = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'turquoise', playerPoints: 2400, fraction: 0.37 })");
+  const b = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'turquoise', playerPoints: 2400, fraction: 0.37 })");
+  assert.deepEqual(a, b);
+});
+
+/* ── Point sources ──────────────────────────────────────────────────────── */
+
+test('campaign levels, the daily challenge and bonus words all feed the league', () => {
+  const g = game();
+  assert.deepEqual(g.json('CharkhLeague.points'), { level: 120, daily: 400, bonusWord: 25 });
+
+  g.run('onLeagueCampaignLevelComplete(1)');
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 120);
+
+  g.run('onLeagueBonusWord("سفر")');
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 145);
+
+  g.run("onLeagueDailySolved('2026-12-28')");
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 545);
+
+  // The daily bonus is locked to one payout per dateKey.
+  g.run("onLeagueDailySolved('2026-12-28')");
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 545);
+  g.run("onLeagueDailySolved('2026-12-29')");
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 945);
+});
+
+test('practice boards never score league points', () => {
+  const g = game();
+  g.run('state.practiceLevel = 7');
+  g.run('onLeagueBonusWord("سفر")');
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 0);
+  g.run('state.practiceLevel = null');
+  g.run('onLeagueBonusWord("سفر")');
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 25);
+});
+
+test('the league writes only its own storage key', () => {
+  const g = game();
+  g.run('onLeagueCampaignLevelComplete(3)');
+  const stored = g.stored();
+  assert.equal(stored.weeklyPoints, 120);
+  assert.equal(typeof stored.weekKey, 'string');
+  assert.equal(stored.tier, 'bronze');
+  // League points never touch the campaign save.
+  assert.equal(g.run('localStorage.getItem("charkhvazheh_cache")'), null);
+});
+
+/* ── End-of-week settlement ─────────────────────────────────────────────── */
+
+function seedPastWeek(g, { tier, points }) {
+  const prevKey = g.run('royalWeekStartKey(new Date(Date.now() - 14 * 86400000))');
+  g.seed({ version: 1, tier, weekKey: prevKey, weeklyPoints: points, settled: {}, dailyAwarded: {} });
+  return prevKey;
+}
+
+test('a new week settles the previous one: promotion, prize and a reset to zero', () => {
+  const g = game();
+  const prevKey = seedPastWeek(g, { tier: 'bronze', points: 100000 });
+
+  const store = g.json('leagueEnsureWeek(new Date())');
+  assert.equal(store.weeklyPoints, 0, 'points reset for the new week');
+  assert.notEqual(store.weekKey, prevKey);
+  assert.equal(store.tier, 'silver', 'top-5 in bronze promotes to silver');
+
+  const record = store.settled[prevKey];
+  assert.equal(record.weekKey, prevKey);
+  assert.equal(record.rank, 1);
+  assert.equal(record.outcome, 'promote');
+  assert.equal(record.tierBefore, 'bronze');
+  assert.equal(record.tierAfter, 'silver');
+  assert.equal(record.claimed, false);
+  assert.deepEqual({ coins: record.coins, diamonds: record.diamonds },
+    g.json("leaguePrizeFor('bronze', 'promote')"));
+
+  assert.equal(g.run('leagueHasPendingSettlement()'), true);
+});
+
+test('a demotion settles one tier down and the bottom zone is respected', () => {
+  const g = game();
+  const prevKey = seedPastWeek(g, { tier: 'gold', points: 1 });
+  const store = g.json('leagueEnsureWeek(new Date())');
+  const record = store.settled[prevKey];
+  assert.equal(record.rank, 15);
+  assert.equal(record.outcome, 'demote');
+  assert.equal(store.tier, 'silver');
+  assert.deepEqual({ coins: record.coins, diamonds: record.diamonds },
+    g.json("leaguePrizeFor('gold', 'demote')"));
+});
+
+test('the imperial crown is awarded to the top 3 and never promotes further', () => {
+  const g = game();
+  const prevKey = seedPastWeek(g, { tier: 'imperial', points: 100000 });
+  const store = g.json('leagueEnsureWeek(new Date())');
+  const record = store.settled[prevKey];
+  assert.equal(record.outcome, 'crown');
+  assert.equal(record.tierAfter, 'imperial');
+  assert.equal(store.tier, 'imperial');
+  assert.equal(record.diamonds, 15);
+});
+
+test('a week with no points settles nothing and pays nothing', () => {
+  const g = game();
+  const prevKey = seedPastWeek(g, { tier: 'gold', points: 0 });
+  const store = g.json('leagueEnsureWeek(new Date())');
+  assert.deepEqual(Object.keys(store.settled), []);
+  assert.equal(store.tier, 'gold');
+  assert.equal(g.run('leagueHasPendingSettlement()'), false);
+  assert.equal(g.run('leagueClaimSettlement()'), null);
+});
+
+test('settlement is locked per weekKey — rewards can never be claimed twice', () => {
+  const g = game();
+  seedPastWeek(g, { tier: 'bronze', points: 100000 });
+  g.run('leagueEnsureWeek(new Date())');
+
+  const coinsBefore = g.json('state.coins');
+  const diamondsBefore = g.json('getDiamonds()');
+  const expected = g.json("leaguePrizeFor('bronze', 'promote')");
+
+  const paid = g.json('leagueClaimSettlement()');
+  assert.equal(paid.outcome, 'promote');
+  assert.equal(g.json('state.coins'), coinsBefore + expected.coins);
+  assert.equal(g.json('getDiamonds()'), diamondsBefore + expected.diamonds);
+
+  // Second claim: nothing is paid and no pending settlement remains.
+  assert.equal(g.run('leagueClaimSettlement()'), null);
+  assert.equal(g.json('state.coins'), coinsBefore + expected.coins);
+  assert.equal(g.json('getDiamonds()'), diamondsBefore + expected.diamonds);
+  assert.equal(g.run('leagueHasPendingSettlement()'), false);
+
+  // A reload cannot re-open the locked week either.
+  const reloaded = g.json('leagueLoadStore()');
+  assert.equal(reloaded.settled[paid.weekKey].claimed, true);
+  assert.equal(g.run('leagueClaimSettlement()'), null);
+});
+
+test('a settled week is never settled again on a later rollover', () => {
+  const g = game();
+  const prevKey = seedPastWeek(g, { tier: 'bronze', points: 100000 });
+  g.run('leagueEnsureWeek(new Date())');
+  const first = g.json('leagueLoadStore()');
+
+  // Earn points in the new week, then roll over once more.
+  g.run('onLeagueCampaignLevelComplete(2)');
+  const later = g.run('royalWeekStartKey(new Date(Date.now() + 7 * 86400000))');
+  g.run('leagueEnsureWeek(new Date(Date.now() + 7 * 86400000))');
+  const second = g.json('leagueLoadStore()');
+
+  // The first week keeps its locked record — same rank, same prize, still claimable.
+  assert.deepEqual(second.settled[prevKey], first.settled[prevKey]);
+  assert.equal(second.settled[prevKey].claimed, false);
+  assert.equal(second.weekKey, later);
+  assert.equal(second.weeklyPoints, 0);
+  assert.equal(Object.keys(second.settled).length, 2, 'one locked record per played week');
+});
+
+/* ── Status line + painting ─────────────────────────────────────────────── */
+
+test('the status bar motivates toward the next zone', () => {
+  const g = game();
+  const board = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'gold', playerPoints: 100000, fraction: 1 })");
+  assert.equal(g.run(`leagueStatusText(${JSON.stringify(board)})`),
+    'در منطقه‌ی صعود هستی — جایگاهت رو حفظ کن!');
+
+  const last = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'gold', playerPoints: 0, fraction: 1 })");
+  assert.match(g.run(`leagueStatusText(${JSON.stringify(last)})`), /^در منطقه‌ی سقوط هستی — [۰-۹]+ امتیاز تا نجات!$/);
+
+  const mid = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'gold', playerPoints: 2500, fraction: 1 })");
+  assert.match(g.run(`leagueStatusText(${JSON.stringify(mid)})`), /^فقط [۰-۹]+ امتیاز تا منطقه‌ی صعود!$/);
+});
+
+test('painting fills the strip, list and countdown without touching other modals', () => {
+  const g = game();
+  g.run('onLeagueCampaignLevelComplete(1)');
+  const board = g.json('leaguePaint()');
+
+  const strip = g.elements.get('leagueTierStrip');
+  assert.match(strip.innerHTML, /lg-emblem--bronze is-active/);
+  assert.match(strip.innerHTML, /lg-emblem--imperial is-locked/);
+  assert.equal(g.elements.get('leagueName').textContent, 'لیگ برنزی');
+  assert.equal(g.elements.get('leagueStatus').textContent.length > 0, true);
+  assert.match(g.elements.get('leagueCountdown').textContent, /^تا پایان هفته: /);
+
+  const list = g.elements.get('leagueList');
+  assert.equal((list.innerHTML.match(/class="lg-row/g) || []).length, 15);
+  assert.equal((list.innerHTML.match(/lg-row is-me/g) || []).length, 1);
+  assert.match(list.innerHTML, /▲ منطقه‌ی صعود/);
+  assert.ok(!/منطقه‌ی سقوط/.test(list.innerHTML), 'bronze has no demotion zone');
+  assert.equal(g.elements.get('leagueSettle').hidden, true);
+  assert.equal(board.entries.length, 15);
+});
+
+test('the settlement overlay appears once a week has been settled and pays on click', () => {
+  const g = game();
+  seedPastWeek(g, { tier: 'bronze', points: 100000 });
+  const btn = g.register('leagueClaimBtn');   // the overlay renders it into the card
+  g.run('leaguePaint()');
+
+  const settle = g.elements.get('leagueSettle');
+  assert.equal(settle.hidden, false);
+  assert.match(settle.innerHTML, /پایان هفته‌ی لیگ/);
+  assert.match(settle.innerHTML, /دریافت جایزه و شروع هفته/);
+  assert.match(settle.innerHTML, /رتبه‌ی نهایی/);
+
+  const coinsBefore = g.json('state.coins');
+  const expected = g.json("leaguePrizeFor('bronze', 'promote')");
+  assert.equal(btn.listeners.click.length, 1, 'the claim button is bound');
+  btn.listeners.click[0]();
+
+  assert.equal(g.json('state.coins'), coinsBefore + expected.coins);
+  assert.equal(g.elements.get('leagueSettle').hidden, true);
+  assert.equal(g.run('leagueHasPendingSettlement()'), false);
+});
+
+test('the medallion shows a reward dot only while a settlement is unclaimed', () => {
+  const g = game();
+  g.run('leagueSyncMedallion(leagueLoadStore())');
+  const btn = g.elements.get('leaderboardMedallionBtn');
+  assert.equal(btn.classList.contains('has-league-reward'), false);
+
+  seedPastWeek(g, { tier: 'bronze', points: 100000 });
+  g.run('leagueEnsureWeek(new Date())');
+  g.run('leagueSyncMedallion(leagueLoadStore())');
+  assert.equal(btn.classList.contains('has-league-reward'), true);
+  assert.equal(btn.classList.contains('lg-tier-silver'), true);
+
+  g.run('leagueClaimSettlement()');
+  g.run('leagueSyncMedallion(leagueLoadStore())');
+  assert.equal(btn.classList.contains('has-league-reward'), false);
+});
+
+test('the «رتبه‌بندی» medallion opens the league through the existing entry point', () => {
+  const g = game();
+  g.run('royalOpenLeaderboard()');
+  const modal = g.elements.get('leaderboardModal');
+  assert.equal(modal.classList.contains('is-open'), true);
+  assert.equal(g.elements.get('leagueName').textContent, 'لیگ برنزی');
+});

@@ -438,6 +438,8 @@ function scoreMatch(match, cascadeDepth) {
   if (!isTargetWord) {
     state.stageBonusWords.push(wordKey);
     storePiggyBonusWord();
+    // واژه‌ی جایزه → لیگ هفتگی (js/weekly-league.js)
+    if (typeof onLeagueBonusWord === 'function') onLeagueBonusWord(wordKey);
   }
 
   addDiscoveredWordPill(displayWord(match.word), gained);
