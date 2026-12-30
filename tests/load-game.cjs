@@ -17,6 +17,13 @@ if (!/<script\b[^>]*\bsrc\s*=\s*["']js\/daily-riddles\.js["']/.test(html)) {
   throw new Error('index.html must load js/daily-riddles.js before js/daily-leaderboard.js');
 }
 
+// Milestone «دانستنی تاریخی» data bank must load before ui-input.js consumes it.
+const hfIdx = html.indexOf('src="js/historical-facts.js"');
+const uiIdx = html.indexOf('src="js/ui-input.js"');
+if (hfIdx === -1 || uiIdx === -1 || hfIdx > uiIdx) {
+  throw new Error('index.html must load js/historical-facts.js before js/ui-input.js');
+}
+
 function collect() {
   const words = [];
   const game = [];

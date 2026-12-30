@@ -1051,6 +1051,180 @@ function selectVictoryPresentation(summary) {
   };
 }
 
+// ============================================================================
+// دانستنی تاریخی («تاریخِ لقمه‌ای»): کارت فشرده‌ی مراحل مضرب ۵ کمپین (۵، ۱۰، ...، ۲۰۰)
+// ----------------------------------------------------------------------------
+// داده و قواعد انتخاب در js/historical-facts.js (ماژول HistoricalFacts) است.
+// در مراحل غیرمضرب ۵ و چالش شبانه کارت کاملاً پنهان می‌ماند و چیدمان کلاسیک دست‌نخورده است.
+// ============================================================================
+const HISTORICAL_FACT_BADGE_MS = 1800;
+let historicalFactBadgeTimer = null;
+
+// انتخاب خالص دانستنی برای خلاصه‌ی پیروزی (بدون دست‌کاری DOM)
+function getVictoryHistoricalFact(summary) {
+  if (typeof HistoricalFacts === 'undefined') return null;
+  const src = summary && typeof summary === 'object' ? summary : {};
+  if (src.isDaily || src.isDailyMode) return null;
+  if (typeof isDailyMode === 'function' && isDailyMode()) return null;
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return null;
+  const level = Number(src.level);
+  if (!Number.isInteger(level) || level < 1 || level % 5 !== 0) return null;
+  return HistoricalFacts.getMilestoneFact(level);
+}
+
+function hideVictoryHistoricalFact() {
+  const card = document.getElementById('historicalFactCard');
+  const modal = document.getElementById('victoryModal');
+  if (card) {
+    card.classList.add('hidden');
+    card.hidden = true;
+    card.classList.remove('is-visible');
+    if (card.dataset) delete card.dataset.factId;
+  }
+  if (modal && modal.classList) modal.classList.remove('has-fact-card');
+  const badge = document.getElementById('historicalFactCopiedBadge');
+  if (badge) badge.classList.remove('is-visible');
+  const label = document.getElementById('historicalFactShareLabel');
+  if (label) label.textContent = 'ارسال';
+  if (historicalFactBadgeTimer) {
+    clearTimeout(historicalFactBadgeTimer);
+    historicalFactBadgeTimer = null;
+  }
+}
+
+function showHistoricalFactCopiedFeedback() {
+  const badge = document.getElementById('historicalFactCopiedBadge');
+  if (badge) badge.classList.add('is-visible');
+  if (historicalFactBadgeTimer) clearTimeout(historicalFactBadgeTimer);
+  historicalFactBadgeTimer = setTimeout(() => {
+    historicalFactBadgeTimer = null;
+    if (badge) badge.classList.remove('is-visible');
+  }, HISTORICAL_FACT_BADGE_MS);
+}
+
+// پر کردن کارت دانستنی و نمایش آن در مایل‌استون‌های کمپین؛ در غیر این صورت پنهانش می‌کند
+function renderVictoryHistoricalFact(summary) {
+  const card = document.getElementById('historicalFactCard');
+  if (!card) return null;
+  const fact = getVictoryHistoricalFact(summary);
+  if (!fact) {
+    hideVictoryHistoricalFact();
+    return null;
+  }
+
+  const modal = document.getElementById('victoryModal');
+  const eraEl = document.getElementById('historicalFactEra');
+  const textEl = document.getElementById('historicalFactText');
+  const badge = document.getElementById('historicalFactCopiedBadge');
+
+  if (eraEl) eraEl.textContent = fact.badge;
+  if (textEl) textEl.textContent = fact.text;
+  if (card.dataset) {
+    card.dataset.factId = fact.id;
+    card.dataset.eraIndex = String(fact.eraIndex);
+  }
+  card.classList.remove('hidden');
+  card.hidden = false;
+  card.classList.add('is-visible');
+  if (modal && modal.classList) modal.classList.add('has-fact-card');
+  if (badge) badge.classList.remove('is-visible');
+  const label = document.getElementById('historicalFactShareLabel');
+  if (label) label.textContent = 'ارسال';
+  if (historicalFactBadgeTimer) {
+    clearTimeout(historicalFactBadgeTimer);
+    historicalFactBadgeTimer = null;
+  }
+
+  if (typeof HistoricalFacts.markFactSeen === 'function') {
+    try { HistoricalFacts.markFactSeen(fact.id); } catch (err) { /* optional */ }
+  }
+  bindHistoricalFactEvents();
+  return fact;
+}
+
+function legacyCopyHistoricalFactText(text) {
+  try {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return false;
+    if (typeof document.body === 'object' && document.body == null) return false;
+    if (typeof document.execCommand !== 'function') return false;
+    const host = document.body || document.documentElement;
+    if (!host || typeof host.appendChild !== 'function') return false;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    if (area.style) area.style.position = 'fixed';
+    host.appendChild(area);
+    if (typeof area.select === 'function') area.select();
+    const ok = document.execCommand('copy');
+    if (typeof area.remove === 'function') area.remove();
+    else if (typeof host.removeChild === 'function') host.removeChild(area);
+    return !!ok;
+  } catch (err) {
+    return false;
+  }
+}
+
+function copyHistoricalFactToClipboard(text) {
+  const nav = typeof navigator !== 'undefined' ? navigator : null;
+  if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+    try {
+      return Promise.resolve(nav.clipboard.writeText(text)).then(
+        () => true,
+        () => legacyCopyHistoricalFactText(text)
+      );
+    } catch (err) {
+      return Promise.resolve(legacyCopyHistoricalFactText(text));
+    }
+  }
+  return Promise.resolve(legacyCopyHistoricalFactText(text));
+}
+
+// یک‌ضربه ارسال یا کپی دانستنی؛ خروجی Promise<string|null> برای تست و بازخورد دقیق است
+function shareHistoricalFact() {
+  if (typeof HistoricalFacts === 'undefined') return Promise.resolve(null);
+  const card = document.getElementById('historicalFactCard');
+  if (!card || card.hidden || card.classList.contains('hidden')) return Promise.resolve(null);
+  const textEl = document.getElementById('historicalFactText');
+  const factText = textEl ? String(textEl.textContent || '').trim() : '';
+  if (!factText) return Promise.resolve(null);
+  const shareText = HistoricalFacts.formatShareText(factText);
+
+  const finishCopy = () => copyHistoricalFactToClipboard(shareText).then(ok => {
+    if (ok) showHistoricalFactCopiedFeedback();
+    return ok ? 'copied' : null;
+  });
+
+  const nav = typeof navigator !== 'undefined' ? navigator : null;
+  if (nav && typeof nav.share === 'function') {
+    let pendingShare;
+    try {
+      pendingShare = nav.share({ title: 'چرخ‌واژه', text: shareText });
+    } catch (err) {
+      return finishCopy();
+    }
+    return Promise.resolve(pendingShare).then(
+      () => 'shared',
+      err => {
+        // انصراف کاربر (AbortError) نباید به‌زور کلیپ‌بورد را پر کند؛ خطاهای فنی در کپی می‌شوند
+        if (err && (err.name === 'AbortError' || err.code === 20)) return null;
+        return finishCopy();
+      }
+    );
+  }
+  return finishCopy();
+}
+
+function bindHistoricalFactEvents() {
+  const btn = document.getElementById('historicalFactShareBtn');
+  if (!btn || typeof btn.addEventListener !== 'function') return;
+  if (btn.dataset && btn.dataset.hfBound === '1') return;
+  if (btn.dataset) btn.dataset.hfBound = '1';
+  btn.addEventListener('click', e => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    shareHistoricalFact();
+  });
+}
+
 // پر کردن مودال پیروزی و باز کردن نرم آن (پس از پایان مکث جشن)
 function openVictoryModal() {
   // باز شدن جشن/مودال پیروزی: هر راهنما و بنر فعال کاملاً پاک می‌شود
@@ -1098,6 +1272,8 @@ function openVictoryModal() {
     chestRow.classList.remove('flex');
   }
 
+  renderVictoryHistoricalFact({ ...summary, assistanceUsed: pendingVictoryAssistance });
+
   modal.classList.remove('hidden');
   modal.classList.add('flex', 'is-open');
   syncOverlayState();
@@ -1107,6 +1283,7 @@ function openVictoryModal() {
 
 function startNextLevel() {
   stopVictoryCounts();
+  hideVictoryHistoricalFact();
   if (victoryTimer) {
     clearTimeout(victoryTimer);
     victoryTimer = null;
@@ -2280,6 +2457,9 @@ function bindEvents() {
 
   // دکمه مرحله بعد
   document.getElementById('nextLevelBtn').addEventListener('click', startNextLevel);
+
+  // دکمه ارسال/کپی دانستنی تاریخی (فقط در مراحل مایل‌استون)
+  bindHistoricalFactEvents();
 
   // منوی اصلی، نقشه مراحل و مودال‌ها
   bindMenuEvents();

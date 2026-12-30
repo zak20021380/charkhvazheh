@@ -2299,6 +2299,27 @@
           </div>
         </div>
 
+        <!-- کارت دانستنی تاریخی (تاریخِ لقمه‌ای): پیش‌فرض پنهان؛ فقط در مراحل مضرب ۵ کمپین (۵، ۱۰، ...، ۲۰۰) -->
+        <aside id="historicalFactCard" class="historical-fact-card hidden" aria-live="polite" aria-labelledby="historicalFactEra" hidden>
+          <div class="hf-header">
+            <span class="hf-era-pill">
+              <svg class="hf-scroll-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icoScroll"/></svg>
+              <span id="historicalFactEra">دانستنی دوران هخامنشی</span>
+            </span>
+            <button id="historicalFactShareBtn" class="hf-share-btn" type="button" aria-label="ارسال دانستنی تاریخی" title="ارسال یا کپی">
+              <svg class="hf-share-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <circle cx="18" cy="5.5" r="2.6" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="6" cy="12" r="2.6" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="18" cy="18.5" r="2.6" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M8.3 10.8 15.7 6.8M8.3 13.2l7.4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span id="historicalFactShareLabel">ارسال</span>
+            </button>
+          </div>
+          <p id="historicalFactText" class="hf-text"></p>
+          <span id="historicalFactCopiedBadge" class="hf-copied-badge" role="status" aria-live="polite">کپی شد!</span>
+        </aside>
+
         <!-- دکمه‌ی اصلی زمردی سه‌بعدی -->
         <button id="nextLevelBtn" class="victory-cta" type="button">
           <svg class="victory-cta-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
@@ -3087,6 +3108,7 @@
   <script src="js/renderer.js"></script>
   <script src="js/economy.js"></script>
   <script src="js/victory-copy.js"></script>
+  <script src="js/historical-facts.js"></script>
   <script src="js/ui-input.js"></script>
   <script src="js/tutorial.js"></script>
   <!-- چیستان‌های چالش شبانه (فایل ویرایش نویسنده؛ باید پیش از ماژول شبانه بارگذاری شود) -->

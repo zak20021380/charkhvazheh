@@ -930,3 +930,255 @@
   #victoryModal .crest-medallion { transform: translateX(-50%); }
   #victoryModal .victory-cta-arrow { transform: none; }
 }
+
+/* ----------------------------------------------------------------------------
+ * 14. HISTORICAL FACT CARD — «تاریخِ لقمه‌ای» (milestone levels % 5 === 0 only)
+ *     Hidden by default so non-milestone victories stay pixel-identical.
+ *     Motion contract preserved: only transform & opacity transition.
+ * -------------------------------------------------------------------------- */
+#victoryModal .historical-fact-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 auto 12px;
+  padding: 8px 10px 10px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  direction: rtl;
+  text-align: center;
+  overflow: visible;
+  background:
+    radial-gradient(115% 135% at 50% 0%, rgba(247, 201, 82, 0.14) 0%, rgba(247, 201, 82, 0) 74%) padding-box,
+    linear-gradient(180deg, #22325f 0%, #18264f 55%, #121d3f 100%) padding-box,
+    linear-gradient(135deg, #fbe6a6 0%, #d4a547 30%, #8e6324 52%, #e8c36b 80%, #f7e2a8 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 238, 186, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.3),
+    0 0 22px rgba(238, 186, 92, 0.07);
+  animation: none;
+}
+#victoryModal .historical-fact-card.hidden,
+#victoryModal .historical-fact-card[hidden] {
+  display: none !important;
+}
+/* Whisper-light inner Persepolis keyline + tiny gold diamond ornaments */
+#victoryModal .historical-fact-card::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 228, 160, 0.08);
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 0;
+}
+#victoryModal .historical-fact-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+#victoryModal .hf-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  direction: rtl;
+}
+#victoryModal .hf-era-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+  max-width: calc(100% - 86px);
+  margin: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: #ffe39c;
+  background: linear-gradient(180deg, rgba(247, 201, 82, 0.18) 0%, rgba(247, 201, 82, 0.09) 100%);
+  border: 1px solid rgba(247, 201, 82, 0.34);
+  box-shadow: none;
+  white-space: nowrap;
+}
+#victoryModal .hf-era-pill > span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#victoryModal .hf-scroll-ic {
+  flex: 0 0 auto;
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+#victoryModal .hf-share-btn {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 68px;
+  min-height: 30px;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #2c1a05;
+  background: linear-gradient(180deg, #fbe39d 0%, #e5b64f 100%);
+  border: 1px solid rgba(255, 247, 214, 0.75);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 251, 235, 0.6);
+  transition: transform 120ms ease, opacity 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#victoryModal .hf-share-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+#victoryModal .hf-share-btn:focus-visible {
+  outline: 2px solid #8df9e9;
+  outline-offset: 2px;
+}
+#victoryModal .hf-share-ic {
+  flex: 0 0 auto;
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+#victoryModal .hf-text {
+  display: block;
+  margin: 6px 0 0;
+  padding: 0;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: 0;
+  color: #f8ecd2;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(4, 8, 24, 0.35);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Tiny inline «کپی شد!» feedback badge — absolute so it never shifts layout */
+#victoryModal .hf-copied-badge {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  z-index: 4;
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  color: #082b16;
+  background: linear-gradient(180deg, #8ff5c0 0%, #36d688 100%);
+  border: 1px solid rgba(235, 255, 244, 0.9);
+  box-shadow: 0 3px 10px rgba(4, 30, 16, 0.4);
+  opacity: 0;
+  transform: translateY(4px) scale(0.92);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+#victoryModal .hf-copied-badge.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Gentle rhythm compaction ONLY on milestone victories that render the card,
+   keeping the full modal + breakout crest comfortably inside 360px viewports. */
+#victoryModal.has-fact-card {
+  --v-eyebrow-mb: 7px;
+  --v-rank-mb: 9px;
+  --v-title-mb: 5px;
+  --v-praise-mb: 12px;
+  --v-chest-mt: 8px;
+  --v-chest-pt: 8px;
+  --v-tray-pad-y: 11px;
+  --v-tray-pad-b: 10px;
+  --v-tray-gap: 11px;
+  --v-sum-pad-y: 9px;
+  --v-stats-gap: 10px;
+  --v-pad-bottom: 18px;
+  --v-cta-h: 52px;
+  overflow-y: auto;
+  align-items: safe center;
+}
+#victoryModal.has-fact-card .victory-card { max-height: none; }
+#victoryModal.has-fact-card .historical-fact-card { margin-bottom: 12px; }
+#victoryModal.has-fact-card .hf-text {
+  font-size: 12.5px;
+  line-height: 1.65;
+  margin-top: 6px;
+}
+
+@media (max-height: 700px), (max-width: 350px) {
+  #victoryModal.has-fact-card {
+    --v-pad-top: 56px;
+    --v-pad-bottom: 14px;
+    --v-eyebrow-mb: 6px;
+    --v-rank-mb: 7px;
+    --v-title-mb: 4px;
+    --v-praise-mb: 9px;
+    --v-chest-mt: 7px;
+    --v-chest-pt: 7px;
+    --v-chest-emblem: 26px;
+    --v-tray-pad-y: 8px;
+    --v-tray-pad-b: 8px;
+    --v-tray-gap: 9px;
+    --v-sum-pad-y: 7px;
+    --v-stats-gap: 8px;
+    --v-cta-h: 48px;
+    --v-cta-text: 17px;
+  }
+  #victoryModal.has-fact-card .victory-reward-tray { border-radius: 14px; }
+  #victoryModal.has-fact-card .stage-summary { border-radius: 13px; }
+  #victoryModal.has-fact-card .historical-fact-card {
+    margin: 0 auto 10px;
+    padding: 7px 9px 8px;
+    border-radius: 13px;
+  }
+  #victoryModal.has-fact-card .hf-era-pill { font-size: 11px; padding: 2px 8px; }
+  #victoryModal.has-fact-card .hf-scroll-ic { width: 15px; height: 15px; }
+  #victoryModal.has-fact-card .hf-share-btn { min-height: 28px; min-width: 64px; padding: 2px 8px; }
+  #victoryModal.has-fact-card .hf-text {
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 5px;
+  }
+}
+
+@media (max-height: 600px), (max-width: 330px) {
+  #victoryModal.has-fact-card {
+    --v-pad-top: 52px;
+    --v-pad-bottom: 12px;
+    --v-praise-mb: 7px;
+    --v-tray-gap: 8px;
+    --v-stats-gap: 7px;
+    --v-cta-h: 46px;
+  }
+  #victoryModal.has-fact-card .hf-text { font-size: 11.5px; line-height: 1.58; }
+}
