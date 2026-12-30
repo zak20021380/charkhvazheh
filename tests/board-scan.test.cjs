@@ -3905,8 +3905,9 @@ test('tapping a Daily word plaque switches the active riddle and highlight', () 
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Anti-luck engine: shifted-line-only bonus words, no piggyback, one per slide,
-// per-stage chest cap, and a refill that leaves the player's setup alone.
+// Anti-luck engine: position/orientation-independent bonus words (every valid
+// word touching a changed cell of the slide), per-stage chest cap, and a refill
+// that leaves the player's setup alone.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // A rows×cols board of inert «ژ» with words written right-to-left on given rows.
@@ -3947,21 +3948,23 @@ test('a slide with no net movement (full wrap) never credits a preformed bonus w
   assert.deepEqual(collected(g), []);
 });
 
-test('a target-solving slide also credits one best bonus word, and a non-target slide claims only the longest one', () => {
+test('a target-solving slide credits every valid bonus word formed, and a non-target slide credits all of them too', () => {
   const solving = bonusBoard(4, 4, { 1: 'کاهو' }, ['کاه']);
   slideInPlace(solving, 'ROW', 1);
-  assert.deepEqual(collected(solving), ['کاه', 'کاهو'], 'target «کاه» and longest bonus «کاهو» both credit («اهو» dropped)');
+  assert.deepEqual(collected(solving), ['کاه', 'کاهو', 'اهو'],
+    'target «کاه» plus every valid bonus formed by the same slide («کاهو» and «اهو»)');
 
   const plain = bonusBoard(4, 4, { 1: 'کاهو' }, ['شاه']);
   slideInPlace(plain, 'ROW', 1);
-  assert.deepEqual(collected(plain), ['کاهو'], '«کاه» and «اهو» are dropped in favour of longest «کاهو»');
+  assert.deepEqual(collected(plain), ['کاهو', 'کاه', 'اهو'],
+    'no valid word is dropped in favour of a longer one: longest first, then scan order');
 
-  // Real scoring path: both target and co-formed bonus score and reach the vault;
+  // Real scoring path: target and every co-formed bonus score and reach the vault;
   // bonus scoring stays flat (combo pinned at 1, no combo build/break).
   solving.run('collectNewMatches().forEach(match => scoreMatch(match, 0))');
   assert.deepEqual(solving.json('Array.from(state.foundTargets)'), ['کاه']);
-  assert.deepEqual(solving.json('state.stageBonusWords'), ['کاهو']);
-  assert.equal(solving.run('state.piggyCount'), 1, 'co-formed bonus fills the piggy bank once');
+  assert.deepEqual(solving.json('state.stageBonusWords'), ['کاهو', 'اهو']);
+  assert.equal(solving.run('state.piggyCount'), 2, 'each credited bonus word fills the piggy bank once');
   assert.equal(solving.run('currentCombo'), 1, 'bonus does not build combo');
 });
 

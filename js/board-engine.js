@@ -324,29 +324,48 @@ function maxBonusPerLevel(rows, cols) {
   return 7;
 }
 
-// بهترین واژه‌ی خزانه‌ی ساخته‌شده در همین لغزشِ واقعیِ بازیکن: بلندترین واژه‌ی غیرهدف
-// که حداقل یک خانه‌اش در همین لغزش حرفش واقعاً عوض شده باشد (چه روی خودِ خط
-// لغزش‌خورده و چه در تقاطع عمودی/افقیِ ساخته‌شده با آن لغزش).
-// هر واژه‌ای که یک خانه‌ی تغییرکرده دارد، پیش از لغزش با همین حروف ساخته نبوده است؛
-// پس واژه‌های ازپیش‌آماده هرگز این شرط را پاس نمی‌کنند. بدون لغزش واقعی (یا لغزش
-// دور کاملِ net-0 با مجموعه‌ی خانه‌های خالی) یا پس از پر شدن سقف مرحله: هیچ.
-function pickSlideBonusMatch(matches, slide) {
-  if (!slide || !slide.changed || !slide.changed.size) return null;
-  if (state.stageBonusWords.length >= maxBonusPerLevel(getBoardRows(), getBoardCols())) return null;
-  let best = null;
-  let bestOnSlidLine = false;
-  matches.forEach(match => {
+// همه‌ی واژه‌های خزانه‌ی ساخته‌شده در همین لغزشِ واقعیِ بازیکن: هر واژه‌ی معتبرِ
+// غیرهدفی که حداقل یک خانه‌اش در همین لغزش حرفش واقعاً عوض شده باشد — چه روی
+// خودِ خط لغزش‌خورده و چه در خط متقاطعِ افقی/عمودیِ ساخته‌شده با آن لغزش.
+// موقعیت و جهتِ واژه هرگز مانع پذیرش نیست: واژه‌ی افقی که با لغزش ستون ساخته
+// شود همان‌قدر معتبر است که واژه‌ی عمودی روی همان ستون، و هیچ واژه‌ای به سود
+// واژه‌ی دیگر حذف نمی‌شود؛ فقط سقف کل مرحله (بدون اولویت موقعیتی) رعایت می‌شود.
+// هر واژه‌ای که یک خانه‌ی تغییرکرده دارد، پیش از لغزش با همین حروف ساخته نبوده
+// است؛ پس واژه‌های ازپیش‌آماده هرگز این شرط را پاس نمی‌کنند. بدون لغزش واقعی
+// (یا لغزش دور کاملِ net-0 با مجموعه‌ی خانه‌های خالی) یا پس از پر شدن سقف
+// مرحله: هیچ. ترتیب انتخاب قطعی است: بلندترین نخست، سپس واژه‌ی روی خط لغزش،
+// سپس ترتیب اسکن؛ واژه‌ی تکراری (حتی در جایگاه دوم) فقط یک‌بار برداشته می‌شود.
+function pickSlideBonusMatches(matches, slide) {
+  if (!slide || !slide.changed || !slide.changed.size) return [];
+  const remaining = maxBonusPerLevel(getBoardRows(), getBoardCols()) - state.stageBonusWords.length;
+  if (remaining <= 0) return [];
+  const candidates = [];
+  (Array.isArray(matches) ? matches : []).forEach((match, order) => {
     if (!match || isTargetStageWord(match.word)) return;
     if (!matchTouchesChangedCell(match, slide.changed)) return;
     const onSlidLine = match.cells.every(cell =>
       (slide.axis === 'ROW' ? cell.r : cell.c) === slide.index);
-    if (!best || match.length > best.length ||
-        (match.length === best.length && onSlidLine && !bestOnSlidLine)) {
-      best = match;
-      bestOnSlidLine = onSlidLine;
-    }
+    candidates.push({ match, onSlidLine, order });
   });
-  return best;
+  candidates.sort((a, b) =>
+    (b.match.length - a.match.length) ||
+    ((b.onSlidLine ? 1 : 0) - (a.onSlidLine ? 1 : 0)) ||
+    (a.order - b.order));
+  const picked = [];
+  const seen = new Set();
+  for (let i = 0; i < candidates.length && picked.length < remaining; i++) {
+    const key = normalizeWord(candidates[i].match.word);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    picked.push(candidates[i].match);
+  }
+  return picked;
+}
+
+// سازگاری با فراخوان‌های قدیمی: بلندترین/بهترین واژه‌ی خزانه از همان مجموعه‌ی کامل
+function pickSlideBonusMatch(matches, slide) {
+  const all = pickSlideBonusMatches(matches, slide);
+  return all.length ? all[0] : null;
 }
 
 // واژه‌های تازه‌ی روی تخته که هنوز پاداش نگرفته‌اند.
@@ -354,8 +373,9 @@ function pickSlideBonusMatch(matches, slide) {
 //   • واژه‌ی هدف روی هر خطی که خانه‌اش واقعاً عوض شده پذیرفته می‌شود
 //     (خط لغزش‌خورده یا تقاطع آن با خطوط دیگر)؛
 //   • واژه‌ی خزانه هر واژه‌ی معتبرِ غیرهدفی است که حداقل به یک خانه‌ی واقعاً
-//     جابه‌جاشده در همین لغزش بخورد (روی خط لغزش یا متقاطع با آن)، حداکثر یک واژه
-//     در هر لغزش، همراهِ واژه‌ی هدف هم پذیرفته می‌شود، و تا سقف مرحله؛
+//     جابه‌جاشده در همین لغزش بخورد (روی خط لغزش یا متقاطع با آن)؛ همه‌ی این
+//     واژه‌ها یک‌جا و مستقل از موقعیت/جهت/محورِ لغزش پذیرفته می‌شوند (فقط تا
+//     سقف کل مرحله)، همراهِ واژه‌های هدف هم؛
 //   • واژه‌های ازپیش‌آماده‌ی بی‌تغییر، لغزش دور کامل (net-0)، اسکن‌های غیرفعال،
 //     گام‌های میانی راهنما، چالش شبانه و واژه‌های تکراری هرگز پذیرفته نمی‌شوند.
 // قفل یکتایی مرحله‌ای: واژه‌ی تکراری حتی در جایگاه تازه هم نادیده گرفته می‌شود
@@ -391,9 +411,10 @@ function collectNewMatches(scanOptions) {
   });
   if (daily) return eligible;
   const targets = eligible.filter(match => isTargetStageWord(match.word));
-  // هم هدف‌های تازه و هم بهترین (بلندترین) واژه‌ی خزانه‌ی واجد شرطِ همین لغزش ثبت می‌شوند.
-  const bonus = pickSlideBonusMatch(eligible, slide);
-  return bonus ? targets.concat([bonus]) : targets;
+  // همه‌ی هدف‌های تازه و همه‌ی واژه‌های خزانه‌ی واجد شرطِ همین لغزش ثبت می‌شوند؛
+  // هیچ واژه‌ای به سود واژه‌ی بلندتر یا واژه‌ی روی خط لغزش حذف نمی‌شود.
+  const bonuses = pickSlideBonusMatches(eligible, slide);
+  return bonuses.length ? targets.concat(bonuses) : targets;
 }
 
 // آیا همه‌ی خانه‌های این واژه هنوز همان حروف را روی تخته دارند؟
