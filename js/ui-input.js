@@ -2784,6 +2784,35 @@ function startPracticeLevel(level) {
   showToast(`${verb} مرحله ${toPersianNum(level)} • پیشرفت و پاداش ثبت نمی‌شود`, 'info');
 }
 
+// پرتره‌ی پادشاهان: نخست .jpg و اگر نبود، .jpeg (پشتیبانی king-4..king-10 با هر دو پسوند)
+// با شکست هر دو، کلاس is-broken می‌نشیند تا مدالیون جانشین نمایش داده شود.
+function setKingPortrait(img, eraNumber, alt) {
+  if (!img) return;
+  if (img.classList) img.classList.remove('is-broken');
+  if (img.dataset) {
+    img.dataset.kingNum = String(eraNumber);
+    delete img.dataset.kingPortraitExt;
+  }
+  img.src = `assets/king-${eraNumber}.jpg`;
+  if (alt != null) img.alt = alt;
+}
+
+function onKingPortraitError(img) {
+  if (!img) return;
+  const rawSrc = (img.getAttribute && img.getAttribute('src')) || img.src || '';
+  const srcMatch = String(rawSrc).match(/king-(\d+)\.(jpe?g)(?:[?#]|$)/i);
+  const dataNum = img.dataset ? Number(img.dataset.kingNum) : 0;
+  const eraNumber = dataNum > 0 ? dataNum : (srcMatch ? Number(srcMatch[1]) : 0);
+  const triedJpeg = (img.dataset && img.dataset.kingPortraitExt === 'jpeg')
+    || (srcMatch && srcMatch[2].toLowerCase() === 'jpeg');
+  if (eraNumber > 0 && !triedJpeg) {
+    if (img.dataset) img.dataset.kingPortraitExt = 'jpeg';
+    img.src = `assets/king-${eraNumber}.jpeg`;
+    return;
+  }
+  if (img.classList) img.classList.add('is-broken');
+}
+
 // کارت شاهانه: پرتره، عنوان، صفت و نوار پیشرفت فصلِ انتخاب‌شده
 // (و هم‌زمان سربرگ نقشه‌ی سفرنامه: عنوان دوران•پادشاه و قرص زرین پیشرفت)
 function syncEraCard() {
@@ -2799,11 +2828,7 @@ function syncEraCard() {
   if (card.dataset.era !== eraThemeAttr) card.dataset.era = eraThemeAttr;
 
   const portrait = document.getElementById('eraPortraitImg');
-  if (portrait) {
-    portrait.classList.remove('is-broken');
-    portrait.src = `assets/king-${viewEraIndex + 1}.jpg`;
-    portrait.alt = `پرتره‌ی ${era.title}`;
-  }
+  if (portrait) setKingPortrait(portrait, viewEraIndex + 1, `پرتره‌ی ${era.title}`);
   const portraitFallback = document.getElementById('eraPortraitFallback');
   if (portraitFallback) {
     const numEl = portraitFallback.querySelector('.portrait-fallback-num');
@@ -2912,7 +2937,7 @@ function buildKingsList() {
     row.innerHTML =
       '<span class="king-medal">'
       + '<span class="king-portrait">'
-      + `<img class="king-img" src="assets/king-${index + 1}.jpg" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" onerror="this.classList.add('is-broken')">`
+      + `<img class="king-img" src="assets/king-${index + 1}.jpg" data-king-num="${index + 1}" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;" onerror="onKingPortraitError(this)">`
       + '<span class="king-thumb-fallback" aria-hidden="true">'
       + '<svg class="king-fallback-emblem" viewBox="0 0 32 32" focusable="false">'
       + '<path class="fb-crown-body" d="M4.5 9.5L10.5 15 16 6l5.5 9 6-5.5-2.8 12.5H7.3z"/>'
