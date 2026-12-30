@@ -520,6 +520,8 @@ function loadSave() {
   if (Array.isArray(parsed.recentTargetWords)) {
     state.recentTargetWords = normalizeRecentTargetWords(parsed.recentTargetWords);
   }
+  // سابقه‌ی هدف‌های کمپین (شماره‌ی مرحله ← واژه‌ها) برای ادامه‌ی تنوع پس از بارگذاری
+  restoreCampaignTargetHistory(parsed.campaignTargetHistory);
   // عکس زنده‌ی تخته‌ی مرحله (نسخه‌های تازه). ذخیره‌ی قدیمی این فیلد را ندارد؛
   // در آن صورت loadLevel تخته را بازمی‌سازد و تور ایمنی ضد بن‌بست آن را ترمیم می‌کند.
   state.restoredStage = normalizeStageBoard(parsed.stageBoard);
@@ -689,6 +691,7 @@ function flushProgress() {
       recentTargetWords: real
         ? real.recentTargetWords.slice()
         : state.recentTargetWords.slice(),
+      campaignTargetHistory: campaignTargetHistorySnapshot(),
       // عکس زنده‌ی تخته‌ی کمپین: ادامه‌ی همان تخته پس از بارگذاری مجدد
       stageBoard: persistedStageBoard(real) || null,
       savedAt: Date.now()
@@ -1132,6 +1135,55 @@ function emptyCellMatrix(N, cols) {
 let lastBuiltLevelNum = null;
 let lastBuiltTargetWords = [];
 
+// تاریخچه‌ی هدف‌های کمپین (شماره‌ی مرحله ← واژه‌های نرمال‌شده): انتخاب هدف در
+// هر مرحله نخست واژه‌های استفاده‌نشده/کم‌استفاده‌ی همان سطح و طول را ترجیح می‌دهد
+// تا هدف‌ها در ۲۰۰ مرحله پخش شوند و تکرار بی‌مورد از بین برود. بازسازی همان
+// مرحله idempotent است (سابقه‌ی خود مرحله در شمارش کنار گذاشته می‌شود).
+const campaignTargetHistory = new Map();
+
+function campaignTargetUsageCounts(excludeLevel) {
+  const counts = new Map();
+  campaignTargetHistory.forEach((words, level) => {
+    if (level === excludeLevel) return;
+    for (let i = 0; i < words.length; i++) {
+      counts.set(words[i], (counts.get(words[i]) || 0) + 1);
+    }
+  });
+  return counts;
+}
+
+function recordCampaignTargets(levelNum, targets) {
+  const lv = Math.floor(Number(levelNum));
+  if (!(lv >= 1) || !Array.isArray(targets)) return;
+  const words = [];
+  for (let i = 0; i < targets.length; i++) {
+    const key = normalizeWord(String(targets[i] || ''));
+    if (key) words.push(key);
+  }
+  if (words.length) campaignTargetHistory.set(lv, words);
+}
+
+function campaignTargetHistorySnapshot() {
+  const out = {};
+  campaignTargetHistory.forEach((words, level) => { out[level] = words.slice(); });
+  return out;
+}
+
+function restoreCampaignTargetHistory(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+  Object.keys(raw).forEach(key => {
+    const lv = Math.floor(Number(key));
+    const list = raw[key];
+    if (!(lv >= 1) || !Array.isArray(list)) return;
+    const words = [];
+    for (let i = 0; i < list.length; i++) {
+      const word = normalizeWord(String(list[i] || ''));
+      if (word) words.push(word);
+    }
+    if (words.length) campaignTargetHistory.set(lv, words);
+  });
+}
+
 // ── 3-tier progressive difficulty pools (explicit partition in words.js) ──────
 // Tiers rank REAL everyday spoken familiarity (fa50k frequency + daily-use intuition
 // for the average casual Iranian player), never letter rarity: everyday words with
@@ -1388,7 +1440,7 @@ function staticBoardLetterPlan(targets, plantedCount) {
 // (P = min(تعداد هدف‌ها، ردیف‌ها)) با کشیدن seeded و سپس پسوند با جست‌وجوی
 // پس‌گردِ محدود و بودجه‌ی کمبودِ حروف تکمیل می‌شود. خروجی null ⇒ این تلاش
 // ناموفق بود و فراخواننده با seed بعدی دوباره می‌کوشد.
-function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capacity) {
+function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capacity, options) {
   const list = Array.isArray(lengths) ? lengths : [];
   const totalSlots = list.length;
   if (!totalSlots) return [];
@@ -1400,6 +1452,21 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
   const chosen = [];
   const maxNeed = {};
   const plantedCounts = {};
+  // شمارش استفاده‌ی پیشین هر هدف در کمپین (بدون خود همین مرحله) برای تنوع هدف‌ها.
+  // حالت fresh: دقیقاً کم‌استفاده‌ترین‌ها اول (۰ ← ۱ ← ۲ ← ۳+).
+  // حالت relax: فقط واژه‌های دو‌بارمصرف به آخر صف می‌روند تا تکرار سوم رخ ندهد،
+  // ولی واژه‌های یک‌بارمصرف در دسترس می‌مانند (چیدمان سریع در مراحل سخت).
+  const preferUsage = !options || options.preferUsage !== false;
+  const freshMode = preferUsage && !!options && options.fresh === true;
+  const usage = preferUsage ? campaignTargetUsageCounts(levelNum) : new Map();
+  const usageOf = word => usage.get(word) || 0;
+  const usageRank = word => {
+    if (!preferUsage) return 0;
+    const n = usageOf(word);
+    if (freshMode) return n >= 3 ? 3 : n;
+    return n >= 2 ? 1 : 0;
+  };
+  const maxUsageRank = preferUsage ? (freshMode ? 3 : 1) : 0;
 
   const countsOf = word => {
     const c = {};
@@ -1448,10 +1515,14 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
     for (const t of tierOrder(tier)) {
       const pool = poolFor(len, t).filter(w => !used.has(w) && !excluded.has(w));
       shuffleInPlace(pool, rng);
-      for (let k = 0; k < pool.length; k++) {
-        const w = pool[k];
-        const c = countsOf(w);
-        if (totalAfter(c, true) <= cap) { picked = { w, c }; break; }
+      // اول واژه‌های استفاده‌نشده‌ی همین سطح/طول، بعد کم‌استفاده‌ترها
+      for (let rank = 0; rank <= maxUsageRank && !picked; rank++) {
+        for (let k = 0; k < pool.length; k++) {
+          const w = pool[k];
+          if (usageRank(w) !== rank) continue;
+          const c = countsOf(w);
+          if (totalAfter(c, true) <= cap) { picked = { w, c }; break; }
+        }
       }
       if (picked) break;
     }
@@ -1497,14 +1568,15 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
             if (c[ch] > avail) cost += c[ch] - avail;
           }
           if (cost <= budgetLeft) {
-            candidates.push({ w, c, cost, rank: t === tier ? 0 : 1, tie: rng() });
+            candidates.push({ w, c, cost, rank: t === tier ? 0 : 1, use: usageRank(w), tie: rng() });
           }
         }
       }
     };
     collect(false);
     if (!candidates.length) return false;
-    candidates.sort((a, b) => (a.cost - b.cost) || (a.rank - b.rank) || (a.tie - b.tie));
+    // کم‌بودجه‌ترین گزینه‌ها اول؛ در بودجه‌ی برابر، هدف‌های کم‌استفاده/استفاده‌نشده اول
+    candidates.sort((a, b) => (a.cost - b.cost) || (a.use - b.use) || (a.rank - b.rank) || (a.tie - b.tie));
 
     for (let k = 0; k < candidates.length; k++) {
       const cand = candidates[k];
@@ -2094,6 +2166,7 @@ function findTargetSlidePaths(cells, word, maxSlides = 2, limit = 12) {
 //   - TWO:   missing letter shifted by 1 row + 1 column (2-slide solve; L36+ progression tiers)
 // Filler is placed afterwards with strict anti-match, letter-cap and no-double rules so
 // cores never move. Hard invariant on 100% of boards: maxTargetsPerSingleSlide === 1.
+const FRESH_TARGET_ATTEMPTS = 16;
 function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets, glanceOptions) {
   const { rows, cols, gridSize } = plan;
   const P = Math.min(plan.lengths.length, rows);
@@ -2109,8 +2182,12 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     const rng = createRng(`${levelSeed(levelNum, nonce)}:glance:${attempt}`);
     // قاعده‌ی «تخته‌ی ثابت»: واژه‌ها باید چنان انتخاب شوند که چندمجموعه‌ی یک
     // تخته‌ی واحد (همراه با حروف کاشته‌شده) ساخت همه‌ی هدف‌ها را ممکن کند.
+    // تلاش‌های نخست هدف‌های استفاده‌نشده را ترجیح می‌دهند؛ اگر چیدمان سخت بود
+    // (واژه‌های کم‌حرف/دیرکاشت) پس از سقف تلاش، انتخاب به حالت پایه برمی‌گردد
+    // تا ساخت تخته هرگز کند یا ناموفق نشود.
+    const fresh = attempt < FRESH_TARGET_ATTEMPTS;
     const targets = forced ? forced.slice()
-      : pickStaticTargetWords(plan.lengths, rng, exclude, levelNum, rows, rows * cols);
+      : pickStaticTargetWords(plan.lengths, rng, exclude, levelNum, rows, rows * cols, { fresh });
     if (!targets || targets.length !== plan.lengths.length) continue;
     const plantedTargets = targets.slice(0, P);
     if (new Set(plantedTargets).size !== P) continue;
@@ -2419,6 +2496,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     const lessonTargets = LEVEL_ONE_LESSON.targets.slice();
     lastBuiltLevelNum = 1;
     lastBuiltTargetWords = lessonTargets.slice();
+    recordCampaignTargets(1, lessonTargets);
     return {
       cells: levelOneCells(LEVEL_ONE_LESSON.start),
       targets: lessonTargets,
@@ -2475,6 +2553,8 @@ function buildLevelBoard(levelNum, nonce, options) {
     if (built) {
       lastBuiltLevelNum = levelNum;
       lastBuiltTargetWords = built.targets.slice();
+      // هدف‌های اجباری (ادامه‌ی ذخیره) سابقه‌ی کمپین را بازنویسی نمی‌کنند
+      if (!forcedTargets) recordCampaignTargets(levelNum, built.targets);
       return built;
     }
   }
@@ -2630,6 +2710,11 @@ function buildLevelBoard(levelNum, nonce, options) {
   }
   lastBuiltLevelNum = levelNum;
   lastBuiltTargetWords = targets.slice();
+  // فقط ساخت استاندارد کمپین در سابقه‌ی هدف‌ها ثبت می‌شود (نه چیدمان سفارشی/ادامه)
+  if (!forcedTargets && usesBasePlan && basePlan.gridSize != null &&
+      nRows === basePlan.rows && nCols === basePlan.cols) {
+    recordCampaignTargets(levelNum, targets);
+  }
 
   return { cells, targets, plantedTargets: targets.slice(0, nRows), plantedOrientations,
     gridSize: N, rows: nRows, cols: nCols, moves };

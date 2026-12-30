@@ -1649,18 +1649,41 @@ function refillMissingLetterCounts(baseCells, newKeys, remaining) {
 function refillCellCreatesMatch(cells, r, c) {
   const nRows = cells.length;
   const nCols = cells[0] ? cells[0].length : 0;
-  const rowLine = [];
-  for (let cc = nCols - 1; cc >= 0; cc--) {
-    const cell = cells[r] && cells[r][cc];
-    rowLine.push({ r, c: cc, letter: cell && cell.letter ? cell.letter : '' });
+  if (!nRows || !nCols) return false;
+  // Hot path of board generation: check the candidate row (RTL) and column
+  // (top→bottom) for any 3–5 letter dictionary word without allocating line or
+  // match objects. Semantics match findWordsInLine exactly.
+  const row = cells[r];
+  if (row) {
+    const rowMax = nCols < 5 ? nCols : 5;
+    for (let len = rowMax; len >= 3; len--) {
+      for (let start = 0; start + len <= nCols; start++) {
+        let candidate = '';
+        let valid = true;
+        for (let k = 0; k < len; k++) {
+          const cell = row[nCols - 1 - (start + k)];
+          if (!cell || !cell.letter) { valid = false; break; }
+          candidate += cell.letter;
+        }
+        if (valid && isDetectableWord(candidate)) return true;
+      }
+    }
   }
-  if (findWordsInLine(rowLine, 'ROW').length) return true;
-  const colLine = [];
-  for (let rr = 0; rr < nRows; rr++) {
-    const cell = cells[rr] && cells[rr][c];
-    colLine.push({ r: rr, c, letter: cell && cell.letter ? cell.letter : '' });
+  const colMax = nRows < 5 ? nRows : 5;
+  for (let len = colMax; len >= 3; len--) {
+    for (let start = 0; start + len <= nRows; start++) {
+      let candidate = '';
+      let valid = true;
+      for (let k = 0; k < len; k++) {
+        const line = cells[start + k];
+        const cell = line && line[c];
+        if (!cell || !cell.letter) { valid = false; break; }
+        candidate += cell.letter;
+      }
+      if (valid && isDetectableWord(candidate)) return true;
+    }
   }
-  return findWordsInLine(colLine, 'COL').length > 0;
+  return false;
 }
 
 function refillShuffleList(list, rand) {
