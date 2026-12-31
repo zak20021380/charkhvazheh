@@ -291,7 +291,7 @@ test('standard everyday additions (سوال، رییس، زوم، مفت، جو�
   }
 });
 
-test('post-cap valid bonus word shows the polite cap toast (rate-limited) with zero economy/board change', () => {
+test('post-cap valid bonus word fires zero toast with zero economy/board change', () => {
   const g = bonusBoard(4, 4, { 1: 'زوم', 2: 'مفت' }, ['شاه']);
   g.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     state.coins = 40; state.levelScore = 120; state.piggyCount = 2;
@@ -307,42 +307,39 @@ test('post-cap valid bonus word shows the polite cap toast (rate-limited) with z
   assert.deepEqual(collected(g), [], 'capped bonus word is not credited');
   assert.deepEqual(snapshot(), before, 'coins, score, piggy, stageBonusWords, claimedWords and board stay untouched');
   assert.equal(g.run('state.stageBonusWords.length'), cap, 'stage bonus cap is unchanged');
-  let toasts = g.json('window.__toasts');
-  assert.equal(toasts.length, 1, 'exactly one polite toast for the valid capped bonus word');
-  assert.equal(toasts[0].msg, 'واژه\u200cی درست! سقف خزانه\u200cی این مرحله پُر شده');
-  assert.equal(toasts[0].type, 'info');
+  assert.equal(g.json('window.__toasts').length, 0, 'valid capped bonus word fires zero toast');
+  assert.equal(g.run('state.coins'), 40, 'coins unchanged after capped bonus slide');
+  assert.equal(g.run('state.levelScore'), 120, 'score unchanged after capped bonus slide');
+  assert.equal(g.run('state.piggyCount'), 2, 'piggyCount unchanged after capped bonus slide');
 
-  // Same slide scanned again immediately: rate-limited, no toast spam.
+  // Same slide scanned again: still zero toast, zero economy/board change.
   assert.deepEqual(collected(g), []);
-  assert.equal(g.json('window.__toasts').length, 1, 'repeat scan is rate-limited');
+  assert.equal(g.json('window.__toasts').length, 0, 'repeat scan fires zero toast');
 
-  // After the cooldown, another valid capped bonus word on a new slide toasts again.
-  g.frame(3000);
+  // Another valid capped bonus word on a new slide: still zero toast.
   slideInPlace(g, 'ROW', 2);
   assert.deepEqual(collected(g), []);
-  toasts = g.json('window.__toasts');
-  assert.equal(toasts.length, 2, 'next slide after cooldown shows the toast again');
-  assert.equal(toasts[1].msg, 'واژه\u200cی درست! سقف خزانه\u200cی این مرحله پُر شده');
+  assert.equal(g.json('window.__toasts').length, 0, 'new capped bonus slide fires zero toast');
   assert.deepEqual(snapshot(), before, 'still zero economy/board drift');
 
-  // A denied junk word on a capped slide never triggers the toast.
+  // A denied junk word on a capped slide never triggers a toast.
   const denied = bonusBoard(4, 4, { 1: 'خزف' }, ['شاه']);
   denied.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
   slideInPlace(denied, 'ROW', 1);
   assert.deepEqual(collected(denied), []);
-  assert.equal(denied.json('window.__toasts').length, 0, 'denied junk never triggers the cap toast');
+  assert.equal(denied.json('window.__toasts').length, 0, 'denied junk fires zero toast');
 
-  // A target matched on the same capped slide suppresses the bonus-cap toast.
+  // A target matched on the same capped slide still counts and fires zero toast.
   const withTarget = bonusBoard(4, 4, { 1: 'شاه', 2: 'زوم' }, ['شاه']);
   withTarget.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
   slideInPlace(withTarget, 'ROW', 1);
   assert.deepEqual(collected(withTarget), ['شاه'], 'target still counts on a capped slide');
-  assert.equal(withTarget.json('window.__toasts').length, 0, 'no cap toast when a target matched on that slide');
+  assert.equal(withTarget.json('window.__toasts').length, 0, 'zero toast when a target matched on that slide');
   slideInPlace(withTarget, 'ROW', 2);
   assert.deepEqual(collected(withTarget), []);
-  assert.equal(withTarget.json('window.__toasts').length, 1, 'bonus-only capped slide still toasts politely');
+  assert.equal(withTarget.json('window.__toasts').length, 0, 'bonus-only capped slide fires zero toast');
 });
 
 test('KHZANEH never leaks into Daily Challenge and Daily scans never credit it', () => {

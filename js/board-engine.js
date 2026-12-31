@@ -484,28 +484,6 @@ function pickSlideBonusMatch(matches, slide) {
   return all.length ? all[0] : null;
 }
 
-// ── توست مؤدبانه‌ی پرشدن سقف خزانه ────────────────────────────────────────
-// وقتی سقف واژه‌ی جایزه‌ی مرحله پر است و بازیکن روی یک لغزش واقعی واژه‌ی
-// جایزه‌ی معتبرِ تازه (نه هدف، نه ردشده، نه تکراری) می‌سازد، به‌جای سکوت
-// یک توست کوتاه با فاصله‌ی زمانی نشان می‌دهیم. هیچ سکه، امتیاز، قلک یا
-// کاشی‌ای تغییر نمی‌کند و تخته ۱۰۰٪ دست‌نخورده می‌ماند.
-const BONUS_CAP_TOAST_COOLDOWN_MS = 2500;
-const BONUS_CAP_TOAST_MESSAGE = 'واژه\u200cی درست! سقف خزانه\u200cی این مرحله پُر شده';
-let lastBonusCapToastAt = -Infinity;
-
-function notifyBonusCapReached() {
-  const now = (typeof performance !== 'undefined' && performance && typeof performance.now === 'function')
-    ? performance.now()
-    : Date.now();
-  if (now - lastBonusCapToastAt < BONUS_CAP_TOAST_COOLDOWN_MS) return;
-  lastBonusCapToastAt = now;
-  if (typeof showToast !== 'function') return;
-  // بازخورد UI هرگز نباید مسیر اسکن/بازی را بشکند (مثلاً در هارنس‌های بدون DOM کامل).
-  try {
-    showToast(BONUS_CAP_TOAST_MESSAGE, 'info');
-  } catch (err) {}
-}
-
 // واژه‌های تازه‌ی روی تخته که هنوز پاداش نگرفته‌اند.
 // هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند، اما:
 //   • واژه‌ی هدف روی هر خطی که خانه‌اش واقعاً عوض شده پذیرفته می‌شود
@@ -569,22 +547,6 @@ function collectNewMatches(scanOptions) {
   // همه‌ی هدف‌های تازه و همه‌ی واژه‌های خزانه‌ی واجد شرطِ همین لغزش ثبت می‌شوند؛
   // هیچ واژه‌ای به سود واژه‌ی بلندتر یا واژه‌ی روی خط لغزش حذف نمی‌شود.
   const bonuses = pickSlideBonusMatches(eligible, slide);
-  if (!targets.length && !bonuses.length && realPlayerSlide && bonusCapFull) {
-    // سقف خزانه پر است و این لغزش هیچ هدف/جایزه‌ی قابل‌ثبتی نساخته؛ اگر واژه‌ی
-    // جایزه‌ی معتبرِ تازه‌ای (هسته یا خزانه، غیرهدف، غیرتکراری، غیرردشده) ساخته
-    // شده باشد، فقط یک توست مؤدبانه نشان بده — بدون هیچ تغییر در اقتصاد/تخته.
-    const cappedPool = allMatches.concat(findAllKhzanehBoardMatches());
-    const hasCappedBonus = cappedPool.some(match => {
-      if (!match || isTargetStageWord(match.word)) return false;
-      if (!matchTouchesChangedCell(match, slide.changed)) return false;
-      const key = normalizeWord(match.word);
-      if (isBonusDeniedWord(key)) return false;
-      if (state.claimedWords.has(key)) return false;
-      if (state.scoredSignatures.has(matchSignature(match))) return false;
-      return true;
-    });
-    if (hasCappedBonus) notifyBonusCapReached();
-  }
   return bonuses.length ? targets.concat(bonuses) : targets;
 }
 
