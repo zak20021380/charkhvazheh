@@ -109,6 +109,55 @@ const KHZANEH_HA_STEM_SET = new Set(KHZANEH_HA_STEMS.map(normalize));
 const KHZANEH_PURGED_SET = new Set(KHZANEH_PURGED_WORDS.map(normalize));
 const KHZANEH_LOANWORD_SET = new Set(KHZANEH_LOANWORDS.map(normalize));
 
+// Zero-verb rule (2026-12-31 cleanup): the «خزانه» layer is nouns, adjectives,
+// adverbs and numbers ONLY. Every verb form — simple-past stems (رفت، آمد، گفت،
+// کرد), present stems (خور، پوش، شکن), infinitives (دیدن، رفتن، کندن) and past
+// participles (نوشته، دیده، ساخته، خورده) — is rejected by isCleanKhzanehWord,
+// so a verb added to words-khzaneh-clean.txt fails the build instead of ever
+// entering KHZANEH_EXTENDED_SET.
+const KHZANEH_VERBS = [
+  // Simple-past (3rd singular) forms and present stems
+  'رفت', 'آمد', 'داد', 'کرد', 'دید', 'بود', 'گفت', 'خورد', 'ماند', 'نشست', 'خرید', 'ساخت',
+  'نوشت', 'شنید', 'گشت', 'داشت', 'گرفت', 'خواست', 'بست', 'پرید', 'دوید', 'پخت', 'خواند', 'ریخت',
+  'کشید', 'گذشت', 'یافت', 'شناخت', 'دانست', 'فروخت', 'آورد', 'شکست', 'سوخت', 'افتاد', 'دوخت', 'برید',
+  'راند', 'برد', 'باخت', 'تاخت', 'فهمید', 'پرسید', 'بخشید', 'ترسید', 'پاشید', 'بوسید', 'خندید', 'پوشید',
+  'رقصید', 'ترکید', 'چرخید', 'پیچید', 'لرزید', 'آفرید', 'کوبید', 'بارید', 'تابید', 'ورزید', 'وزید', 'دمید',
+  'خزید', 'شمرد', 'رساند', 'نشاند', 'کشاند', 'گذارد', 'نواخت', 'شکافت', 'گریخت', 'چسبید',
+  'پوش', 'خور', 'جست', 'شکن', 'باف', 'سوز', 'رست', 'نویس', 'سنج', 'بردار', 'خوان', 'ایست', 'خیز', 'غلت',
+  'باید', 'نیست',
+  // Infinitives
+  'رفتن', 'آمدن', 'دادن', 'کردن', 'دیدن', 'بودن', 'گفتن', 'خوردن', 'بردن', 'ماندن', 'نشستن', 'خریدن',
+  'ساختن', 'نوشتن', 'شنیدن', 'بستن', 'پختن', 'ریختن', 'کشیدن', 'گذشتن', 'یافتن', 'آوردن', 'شکستن', 'سوختن',
+  'باختن', 'دویدن', 'پریدن', 'رسیدن', 'کاشتن', 'چیدن', 'شستن', 'دوختن', 'بریدن', 'بافتن', 'گشتن', 'داشتن',
+  'گرفتن', 'شمردن', 'شکفتن', 'فشردن', 'دمیدن', 'کاستن', 'کندن', 'خزیدن', 'جستن', 'رستن', 'نمودن', 'زیستن',
+  'ربودن', 'سرودن', 'جویدن', 'گزیدن', 'چکیدن', 'مکیدن', 'چشیدن', 'وزیدن', 'جهیدن', 'چریدن', 'تاختن', 'تنیدن',
+  // Past participles (incl. negative participles)
+  'دیده', 'آمده', 'گرفته', 'خورده', 'نوشته', 'آورده', 'ندیده', 'کشیده', 'نگفته', 'ریخته', 'شنیده', 'خریده',
+  'زده', 'برده', 'زاده', 'گشته', 'شسته', 'چیده', 'رسته', 'داشته', 'ساخته', 'نشسته', 'مانده', 'باخته',
+  'رانده', 'نموده', 'خزیده', 'کاسته', 'دویده', 'سروده', 'جویده', 'یافته', 'گشوده', 'چکیده', 'دوخته', 'بسنده',
+  'خجسته', 'ستوده', 'گشاده', 'کاشته', 'پریده', 'آکنده', 'دمیده', 'چشیده', 'وزیده', 'نپخته', 'وارده', 'شیفته',
+  'نهاده', 'زیسته'
+];
+// Non-verb words that merely end like a verb form: دن/تن nouns & adjectives
+// (معادن، متمدن), ده/ته nouns/adverbs/numbers (وعده، البته، یازده، پدیده...)
+// and ید nouns/adjectives/adverbs (تولید، شاید، پدید، تمجید، امید).
+const KHZANEH_VERB_EXCEPTIONS = [
+  'معادن', 'متمدن',
+  'وعده', 'البته', 'یازده', 'سیزده', 'هفده', 'هجده', 'نوزده', 'آهسته', 'شعبده', 'پدیده', 'رده', 'قصیده',
+  'تولید', 'شاید', 'پدید', 'تمجید', 'امید'
+];
+const KHZANEH_VERB_SET = new Set(KHZANEH_VERBS.map(normalize));
+const KHZANEH_VERB_EXCEPTION_SET = new Set(KHZANEH_VERB_EXCEPTIONS.map(normalize));
+
+function isKhzanehVerb(key) {
+  if (KHZANEH_VERB_EXCEPTION_SET.has(key)) return false;
+  if (KHZANEH_VERB_SET.has(key)) return true;
+  if (/(دن|تن)$/.test(key)) return true; // infinitive: رفتن، دیدن، کندن، خوردن...
+  if (/(ده|ته)$/.test(key)) return true; // past participle: نوشته، دیده، ساخته...
+  if (/ید$/.test(key)) return true; // simple-past -ید verbs: خندید، رقصید، ترکید...
+  return false;
+}
+
 function isCleanKhzanehWord(word) {
   const key = normalize(word);
   if (!/^[ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+$/.test(key)) return false;
@@ -116,6 +165,7 @@ function isCleanKhzanehWord(word) {
   if (key.endsWith('ها') && !KHZANEH_HA_STEM_SET.has(key)) return false;
   if (KHZANEH_PURGED_SET.has(key)) return false;
   if (KHZANEH_LOANWORD_SET.has(key)) return false;
+  if (isKhzanehVerb(key)) return false;
   if (KHZANEH_SAFETY_SET.has(key)) return false;
   if (KHZANEH_PROPER_SET.has(key)) return false;
   if (KHZANEH_SLANG_SET.has(key)) return false;
