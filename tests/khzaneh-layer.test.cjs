@@ -94,12 +94,12 @@ test('KHZANEH layer is additive, strictly sized, and disjoint from Core DICT_SET
     bad: Array.from(KHZANEH_EXTENDED_SET).filter(word =>
       !/^[ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+$/.test(word) || word.length < 3 || word.length > 5)
   })`);
-  assert.equal(info.dict, 4813, 'Core DICT_SET stays exactly 4,813 words');
-  assert.equal(info.bank, 4813, 'Core WORD_BANK_SIZE stays unchanged');
-  assert.equal(info.khz, 438, 'strictly vetted KHZANEH additions');
-  assert.equal(info.khzBank, 438);
-  assert.deepEqual(info.khzByLen, [87, 201, 150], '3/4/5-letter KHZANEH breakdown');
-  assert.equal(info.dict + info.khz, 5251, 'total clean recognized words');
+  assert.equal(info.dict, 4676, 'Core DICT_SET holds the 4,676 pure-Persian words');
+  assert.equal(info.bank, 4676, 'Core WORD_BANK_SIZE matches DICT_SET');
+  assert.equal(info.khz, 1116, 'strictly vetted KHZANEH additions');
+  assert.equal(info.khzBank, 1116);
+  assert.deepEqual(info.khzByLen, [139, 425, 552], '3/4/5-letter KHZANEH breakdown');
+  assert.equal(info.dict + info.khz, 5792, 'total clean recognized words');
   assert.equal(info.overlapDict, 0, 'KHZANEH never duplicates Core DICT_SET');
   assert.equal(info.overlapTargets, 0, 'KHZANEH never leaks into TARGET_WORDS');
   assert.equal(info.overlapBonus, 0, 'KHZANEH never leaks into Core BONUS_WORDS');
@@ -272,9 +272,9 @@ test('BONUS_DENY_SET rejects legacy Core junk and purged tokens as bonus words o
   assert.deepEqual(audit.missing, [], 'every requested geo/slang/junk word is in BONUS_DENY_SET');
 });
 
-test('standard everyday additions (سوال، رییس، زوم، مفت، جوک، متوجه) are accepted as bonus words on a real slide', () => {
+test('standard everyday additions and rescued Persian gems (سوال، رییس، کاش، زود، متوجه، نوشته) are accepted as bonus words on a real slide', () => {
   const g = game();
-  for (const raw of ['سوال', 'رییس', 'زوم', 'مفت', 'جوک', 'متوجه']) {
+  for (const raw of ['سوال', 'رییس', 'کاش', 'زود', 'متوجه', 'نوشته']) {
     const word = g.run(`normalizeWord('${raw}')`);
     const board = bonusBoard(5, 5, { 1: word }, ['شاه']);
     board.run('window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });');
@@ -292,7 +292,7 @@ test('standard everyday additions (سوال، رییس، زوم، مفت، جو�
 });
 
 test('post-cap valid bonus word fires zero toast with zero economy/board change', () => {
-  const g = bonusBoard(4, 4, { 1: 'زوم', 2: 'مفت' }, ['شاه']);
+  const g = bonusBoard(4, 4, { 1: 'کاش', 2: 'مفت' }, ['شاه']);
   g.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     state.coins = 40; state.levelScore = 120; state.piggyCount = 2;
     state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
@@ -331,7 +331,7 @@ test('post-cap valid bonus word fires zero toast with zero economy/board change'
   assert.equal(denied.json('window.__toasts').length, 0, 'denied junk fires zero toast');
 
   // A target matched on the same capped slide still counts and fires zero toast.
-  const withTarget = bonusBoard(4, 4, { 1: 'شاه', 2: 'زوم' }, ['شاه']);
+  const withTarget = bonusBoard(4, 4, { 1: 'شاه', 2: 'کاش' }, ['شاه']);
   withTarget.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
   slideInPlace(withTarget, 'ROW', 1);
@@ -429,10 +429,57 @@ test('untouched pre-formed KHZANEH words never auto-credit without a real player
   assert.deepEqual(collected(capped), []);
 });
 
-test('200/200 campaign boards (L1-L200, live primed) are byte-identical to HEAD', () => {
+// List 1A English/Western loanwords purged from every vocabulary layer on 2026-12-31.
+const LIST_1A_PURGED = [
+  'اتاری', 'ارلن', 'استند', 'استیک', 'اسنپ', 'اسپرت', 'اسپری', 'اسکاچ', 'اسکن', 'اسکنر', 'اسکیت', 'انتن', 'انچوی', 'اپدیت', 'اپلود', 'اکانت',
+  'اکتیو', 'ایفون', 'ایمیل', 'ایکون', 'بارکد', 'بالون', 'باگت', 'بایت', 'برگر', 'بوتیک', 'تاتو', 'تارت', 'تافی', 'تاکو', 'تایمر', 'ترام',
+  'ترموس', 'تست', 'تمپو', 'تونر', 'تونیک', 'تیشرت', 'تیک', 'جوک', 'جین', 'جیپ', 'دارت', 'دانتل', 'دانگل', 'درام', 'دراور', 'دمبل',
+  'دوبله', 'دومین', 'دونات', 'دکور', 'رامن', 'راک', 'رزومه', 'رسیور', 'رندر', 'روبیک', 'روتر', 'رژلب', 'ریسک', 'ریلز', 'ریمل', 'رینگ',
+  'ریکال', 'زوم', 'زومبا', 'زونکن', 'سایبر', 'سایز', 'سایفر', 'سلفون', 'سنسور', 'سوتین', 'سوشی', 'سونار', 'سویچ', 'سوییچ', 'سکوتر', 'سینک',
+  'شارژ', 'شارژر', 'شنیسل', 'شوت', 'شورت', 'فایل', 'فوم', 'فونت', 'فکس', 'لمینت', 'لنز', 'لگو', 'لینک', 'مافین', 'ماوس', 'ماگ',
+  'مدرن', 'میکسر', 'نودل', 'نوقا', 'هارد', 'هاست', 'هاکی', 'هدست', 'هود', 'هودی', 'هورن', 'هیتر', 'وافل', 'وایبر', 'وبلاگ', 'وبکم',
+  'وتو', 'ویدیو', 'ویزا', 'ویفر', 'وینچ', 'پارتی', 'پارکت', 'پاستا', 'پاستل', 'پالت', 'پاپ', 'پرتره', 'پرنسس', 'پرینت', 'پلیور', 'پنل',
+  'پنکیک', 'پورت', 'پونز', 'پکیج', 'پیتزا', 'پیکسل', 'چاکلت', 'چکاپ', 'چیپس', 'ژتون', 'ژیلت', 'کاتر', 'کاور', 'کرپ', 'کلیپ', 'کلیک',
+  'کمپوت', 'کمیک', 'کوکتل', 'کوکی', 'کپشن', 'کچاپ', 'کیوسک', 'گلف'
+];
+
+test('List 1A English loanwords are purged from every layer while قناری and List 1B naturalized words stay', () => {
+  const g = game();
+  for (const raw of LIST_1A_PURGED) {
+    const key = g.run(`normalizeWord('${raw}')`);
+    assert.equal(g.run(`DICT_SET.has('${key}')`), false, `${raw} absent from Core DICT_SET`);
+    assert.equal(g.run(`[3, 4, 5].some(len => TARGET_BY_LEN[len].includes('${key}'))`), false, `${raw} absent from TARGET pools`);
+    assert.equal(g.run(`[3, 4, 5].some(len => BONUS_BY_LEN[len].includes('${key}'))`), false, `${raw} absent from Core BONUS pools`);
+    assert.equal(g.run(`KHZANEH_EXTENDED_SET.has('${key}')`), false, `${raw} absent from KHZANEH`);
+  }
+  for (const raw of ['وبکم', 'روتر', 'ریلز', 'زوم', 'جوک', 'سوشی', 'پیتزا', 'ایمیل', 'فایل', 'لینک', 'ماگ', 'ویدیو', 'کوکی', 'سوتین']) {
+    const word = g.run(`normalizeWord('${raw}')`);
+    const board = bonusBoard(5, 5, { 1: word }, ['شاه']);
+    slideInPlace(board, 'ROW', 1);
+    assert.equal(collected(board).includes(word), false, `${raw} is rejected as a bonus word on a real slide`);
+  }
+  for (const raw of ['بانک', 'پارک', 'مبل', 'لیوان', 'سماور', 'قناری']) {
+    const key = g.run(`normalizeWord('${raw}')`);
+    assert.equal(g.run(`DICT_SET.has('${key}')`), true, `${raw} stays accepted in Core DICT_SET`);
+  }
+  for (const raw of ['زود', 'کاش', 'بیست', 'پنجاه', 'دیده', 'نوشته', 'خندید', 'ساخته']) {
+    const word = g.run(`normalizeWord('${raw}')`);
+    assert.equal(g.run(`KHZANEH_EXTENDED_SET.has('${word}')`), true, `${raw} is accepted into KHZANEH`);
+    const board = bonusBoard(5, 5, { 1: word }, ['شاه']);
+    slideInPlace(board, 'ROW', 1);
+    assert.ok(collected(board).includes(word), `${raw} is credited as a bonus word on a real slide`);
+    assert.equal(board.run(`state.foundTargets.has('${word}')`), false, `${raw} is never a target`);
+  }
+  for (const raw of ['کشتن', 'مردن', 'مرده', 'کشته', 'جنازه', 'سرطان', 'کشنده', 'شلیک', 'باروت', 'نفرین', 'شورش', 'نفرت', 'تنفر', 'کتک', 'تلف', 'فلج', 'ننگ', 'نحس', 'رعب', 'توهم', 'چندش', 'مطلقه', 'شرور', 'یاغی', 'مختل', 'عزا']) {
+    const key = g.run(`normalizeWord('${raw}')`);
+    assert.equal(g.run(`KHZANEH_EXTENDED_SET.has('${key}')`), false, `${raw} is excluded from KHZANEH`);
+  }
+});
+
+test('200/200 campaign boards (L1-L200, live primed) match the pure-Persian baseline with zero List-1A targets', () => {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'khzaneh-parity-baseline.json'), 'utf8'));
   assert.equal(fixture.levels.length, 200);
-  assert.equal(fixture.overall, '1a02bbb18685a60c576af2a5a64d91b4c68c0f63776eee1927873c4046e17b25');
+  assert.equal(fixture.overall, '4c5fdb340229abaa2522037c1dee062dde4e7ee8bc8485d4d9f6db3818dac217');
   const g = game();
   const boards = g.json(`(() => {
     const out = [];
@@ -450,11 +497,16 @@ test('200/200 campaign boards (L1-L200, live primed) are byte-identical to HEAD'
     return out;
   })()`);
   const sha = value => crypto.createHash('sha256').update(value).digest('hex');
-  assert.equal(sha(JSON.stringify(boards)), fixture.overall, 'overall 200-board hash equals HEAD');
+  assert.equal(sha(JSON.stringify(boards)), fixture.overall, 'overall 200-board hash equals the pure-Persian baseline');
   for (let i = 0; i < 200; i++) {
     assert.equal(boards[i].level, i + 1);
-    assert.equal(sha(JSON.stringify(boards[i])), fixture.levels[i].sha, `L${i + 1} live primed board matches HEAD`);
+    assert.equal(sha(JSON.stringify(boards[i])), fixture.levels[i].sha, `L${i + 1} live primed board matches the pure-Persian baseline`);
   }
+  const loanKeys = new Set(LIST_1A_PURGED.map(word => g.run(`normalizeWord('${word}')`)));
+  const loanTargets = boards.flatMap(board => board.targets
+    .filter(word => loanKeys.has(g.run(`normalizeWord('${word}')`)))
+    .map(word => `L${board.level}:${word}`));
+  assert.deepEqual(loanTargets, [], '200/200 campaign boards contain zero List-1A English loanword targets');
   // Explicit At-a-Glance priming spot check: primed hooks remain visible on the live board.
   const spot = g.json(`(() => {
     const out = {};
