@@ -11,6 +11,8 @@ const START = '  /* BONUS_BANK_START */';
 const END = '  /* BONUS_BANK_END */';
 const KHZ_START = '  /* KHZANEH_BANK_START */';
 const KHZ_END = '  /* KHZANEH_BANK_END */';
+const DENY_START = '  /* BONUS_DENY_START */';
+const DENY_END = '  /* BONUS_DENY_END */';
 const KHZ_SOURCE = 'words-khzaneh-clean.txt';
 const lengths = [3, 4, 5];
 const normalize = raw => String(raw).trim().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
@@ -44,7 +46,7 @@ const KHZANEH_SAFETY_WORDS = [
   'الکل', 'سیگار', 'معتاد', 'برهنه', 'پستان', 'همجنس', 'ناموس',
   'شیطان', 'مذهب', 'مذهبی', 'اسلام', 'قرآن', 'رمضان', 'قبله', 'اذان', 'مسجد', 'معبد', 'منبر', 'تسبیح',
   'مقدس', 'عمامه', 'محراب', 'مزار', 'زیارت', 'حلال', 'نماز', 'روزه', 'افطار', 'ایمان', 'دین', 'حجاب',
-  'پلیدی', 'مجنون', 'کمین', 'خدا', 'لعنت', 'جهنم', 'بهشت', 'گناه', 'ثواب', 'حرام'
+  'پلیدی', 'مجنون', 'خدا', 'لعنت', 'جهنم', 'بهشت', 'گناه', 'ثواب', 'حرام'
 ];
 const KHZANEH_UNSAFE_ROOTS = [
   'سیاس', 'جاسوس', 'بمب', 'تفنگ', 'اسلحه', 'گلوله', 'شمشیر', 'الکل', 'سیگار', 'قمار', 'شراب', 'فحش',
@@ -52,7 +54,7 @@ const KHZANEH_UNSAFE_ROOTS = [
   'پستان', 'ناموس', 'همجنس', 'وزارت', 'حکومت', 'سرباز', 'پلیس', 'ژنرال', 'زندان', 'قاتل', 'انقلاب',
   'تحریم', 'ترور', 'کشتار', 'جنایت', 'رهبری', 'ارتش', 'کور', 'لال', 'مرگ', 'خون', 'زخم', 'زهر',
   'وحشت', 'وحشی', 'دزد', 'جرم', 'حمله', 'دفاع', 'فرار', 'تیغ', 'چماق', 'مشت', 'موشک', 'لشکر', 'کمان',
-  'درنده', 'کمین', 'جنگ', 'نبرد', 'اسیر', 'مبارز', 'سپر', 'معتاد'
+  'درنده', 'جنگ', 'نبرد', 'اسیر', 'مبارز', 'سپر', 'معتاد'
 ];
 const KHZANEH_PROPER_NAMES = [
   'علی', 'سارا', 'رضا', 'آرش', 'ارش', 'تام', 'آنا', 'انا', 'تهران', 'ایران', 'شیراز', 'مشهد', 'تبریز',
@@ -71,21 +73,51 @@ const KHZANEH_SLANG = [
   'رفتی', 'رفته', 'گفتم', 'گفتی', 'گفته', 'اومد', 'اومدم', 'اومدی', 'اومده', 'میدونم', 'میدونی',
   'دونم', 'دونی', 'چیکار', 'چطوری', 'توی', 'همون', 'یکم', 'مرسی', 'خوام', 'میخوام'
 ];
+// Real non-plural ها-ending stems only: every other *ها token is a mechanical plural.
+const KHZANEH_HA_STEMS = ['رها', 'بها', 'تنها', 'آنها', 'انتها'];
+// Junk/proper/archaic tokens explicitly purged from the «خزانه» layer.
+const KHZANEH_PURGED_WORDS = [
+  'باهنر', 'جاهل', 'چید', 'گیر', 'تاک', 'بزم', 'کمپ', 'بیم', 'بکر', 'اژدها',
+  'ترمه', 'بیرق', 'بذله', 'بوران', 'هنرور', 'دادگر', 'بیریا'
+];
 const KHZANEH_SAFETY_SET = new Set(KHZANEH_SAFETY_WORDS.map(normalize));
 const KHZANEH_UNSAFE_ROOT_LIST = KHZANEH_UNSAFE_ROOTS.map(normalize);
 const KHZANEH_PROPER_SET = new Set(KHZANEH_PROPER_NAMES.map(normalize));
 const KHZANEH_SLANG_SET = new Set(KHZANEH_SLANG.map(normalize));
+const KHZANEH_HA_STEM_SET = new Set(KHZANEH_HA_STEMS.map(normalize));
+const KHZANEH_PURGED_SET = new Set(KHZANEH_PURGED_WORDS.map(normalize));
 
 function isCleanKhzanehWord(word) {
   const key = normalize(word);
   if (!/^[ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+$/.test(key)) return false;
   if (!lengths.includes(key.length)) return false;
+  if (key.endsWith('ها') && !KHZANEH_HA_STEM_SET.has(key)) return false;
+  if (KHZANEH_PURGED_SET.has(key)) return false;
   if (KHZANEH_SAFETY_SET.has(key)) return false;
   if (KHZANEH_PROPER_SET.has(key)) return false;
   if (KHZANEH_SLANG_SET.has(key)) return false;
   if (KHZANEH_UNSAFE_ROOT_LIST.some(root => key.indexOf(root) !== -1)) return false;
   return true;
 }
+
+// ── Legacy Core junk blocked ONLY from player-slide bonus recognition ───────
+// These words stay byte-identical inside Core DICT_SET (so 200/200 campaign
+// boards never drift), but player-slide bonus scoring rejects them. Never
+// consulted by buildLevelBoard, targets or Daily.
+const BONUS_DENY_WORDS = [
+  // Geographic proper names (non-target)
+  'تهران', 'ایران', 'شیراز', 'مشهد', 'تبریز', 'اهواز', 'کرمان', 'یزد', 'رشت', 'همدان',
+  'زنجان', 'قزوین', 'سنندج', 'گرگان', 'گیلان', 'یاسوج', 'ایلام', 'بوشهر', 'سمنان', 'کرج',
+  'کاشان', 'دزفول', 'ساوه', 'بابل', 'آمل', 'رامسر', 'چالوس', 'ساری', 'انزلی', 'مراغه',
+  'بوکان', 'سقز', 'خاش', 'طبس', 'قشم', 'نکا', 'اهر', 'تفت', 'املش', 'جلفا',
+  'سهند', 'بزمان', 'توچال', 'تفتان',
+  // Colloquial / slang (non-target)
+  'خونه', 'نون', 'چایی', 'خانوم', 'داداش', 'آبجی', 'مامان',
+  // Archaic / obscure non-target junk
+  'خزف', 'ذیل', 'شغف', 'ضیا', 'علو', 'غنم', 'نمط', 'ابوا', 'احاله', 'ادخال',
+  'افگار', 'امهات', 'اصوات', 'تبعات', 'تقاعد', 'شیاف', 'صخری', 'طیفی', 'فربه', 'دوبه',
+  'دوسو', 'تنب', 'ثلث', 'مصب', 'نغز', 'نفی'
+];
 
 function main() {
   const check = process.argv.includes('--check');
@@ -222,6 +254,34 @@ function main() {
       '  global.WORD_BANK_SIZE = BONUS_WORDS[3].length + BONUS_WORDS[4].length + BONUS_WORDS[5].length;\n' + khzExports);
   }
 
+  // ── BONUS_DENY_SET: legacy Core junk rejected ONLY in player-slide bonus scoring
+  const denyRaw = BONUS_DENY_WORDS.filter((word, i, list) =>
+    list.findIndex(other => normalize(other) === normalize(word)) === i);
+  const denySet = new Set(denyRaw.map(normalize));
+  const denyBlock = [DENY_START,
+    '  // واژه‌های زائد/قدیمیِ هسته که فقط در تشخیص جایزه‌ی لغزش بازیکن رد می‌شوند؛',
+    '  // هرگز در ساخت تخته، هدف‌ها، DICT_SET یا چالش شبانه اثری ندارند.',
+    format('BONUS_DENY_WORDS', denyRaw),
+    '  var BONUS_DENY_SET = new Set(BONUS_DENY_WORDS.map(bankKey));',
+    DENY_END].join('\n');
+  const denyStart = next.indexOf(DENY_START), denyEnd = next.indexOf(DENY_END);
+  if (denyStart >= 0 && denyEnd >= denyStart) {
+    next = next.slice(0, denyStart) + denyBlock + next.slice(denyEnd + DENY_END.length);
+  } else {
+    const khzSetLine = '  var KHZANEH_EXTENDED_SET = new Set(KHZANEH_EXTENDED_WORDS.map(bankKey));';
+    if (!next.includes(khzSetLine)) throw new Error('Missing KHZANEH_EXTENDED_SET anchor for BONUS_DENY insertion');
+    next = next.replace(khzSetLine, khzSetLine + '\n\n' + denyBlock);
+  }
+  const denyExports = [
+    '  global.BONUS_DENY_WORDS = BONUS_DENY_WORDS;',
+    '  global.BONUS_DENY_SET = BONUS_DENY_SET;',
+    ''
+  ].join('\n');
+  if (!next.includes('global.BONUS_DENY_SET')) {
+    next = next.replace('  global.KHZANEH_BANK_SIZE = KHZANEH_EXTENDED_WORDS.length;',
+      '  global.KHZANEH_BANK_SIZE = KHZANEH_EXTENDED_WORDS.length;\n' + denyExports);
+  }
+
   const result = load(next);
   for (const match of next.matchAll(/var (TARGET_[345]|EXTRA_[345]|BANK_[345]|KHZANEH_BONUS_[345]) = (\[[\s\S]*?\n  \]);/g)) {
     const list = vm.runInNewContext(match[2]);
@@ -246,10 +306,26 @@ function main() {
     if (coreAfter.has(key)) throw new Error('KHZANEH word leaked into Core DICT_SET: ' + key);
     if (!isCleanKhzanehWord(key)) throw new Error('Excluded word leaked into KHZANEH_EXTENDED_SET: ' + key);
   }
+  const targetAfter = new Set([3, 4, 5].flatMap(len => result.TARGET_WORDS[len].map(normalize)));
+  for (const word of denyRaw) {
+    const key = normalize(word);
+    if (!/^[ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+$/.test(key) || !lengths.includes(key.length)) {
+      throw new Error('Invalid BONUS_DENY word: ' + word);
+    }
+    if (!coreAfter.has(key)) throw new Error('BONUS_DENY word is not a legacy Core entry: ' + key);
+    if (targetAfter.has(key)) throw new Error('BONUS_DENY word must never be a target: ' + key);
+  }
+  const denyAfter = result.BONUS_DENY_SET;
+  if (!denyAfter || typeof denyAfter.has !== 'function' || typeof denyAfter.size !== 'number') throw new Error('BONUS_DENY_SET must be a Set');
+  if (denyAfter.size !== denySet.size) throw new Error('BONUS_DENY_SET size mismatch');
+  for (const key of denySet) {
+    if (!denyAfter.has(key)) throw new Error('BONUS_DENY_SET missing: ' + key);
+    if (khzSet.has(key)) throw new Error('BONUS_DENY word leaked into KHZANEH_EXTENDED_SET: ' + key);
+  }
   for (const len of lengths) {
     console.log(`Length ${len}: TARGET=${targets[len].length}, BONUS-exclusive=${banks[len].length}, BONUS-inclusive=${result.BONUS_WORDS[len].length}, tiers=${Object.values(tiers[len]).map(list => list.length).join('/')}, KHZANEH=${khzBanks[len].length}`);
   }
-  console.log(`DICT=${result.WORD_BANK_SIZE}; BONUS-exclusive=${lengths.reduce((n, len) => n + banks[len].length, 0)}; KHZANEH=${khzSet.size}; TOTAL-RECOGNIZED=${result.WORD_BANK_SIZE + khzSet.size}`);
+  console.log(`DICT=${result.WORD_BANK_SIZE}; BONUS-exclusive=${lengths.reduce((n, len) => n + banks[len].length, 0)}; KHZANEH=${khzSet.size}; BONUS_DENIED=${denyAfter.size}; TOTAL-RECOGNIZED=${result.WORD_BANK_SIZE + khzSet.size}`);
 
   if (check) {
     const mismatches = [];
@@ -263,6 +339,11 @@ function main() {
     if (!current.KHZANEH_EXTENDED_SET || current.KHZANEH_EXTENDED_SET.size !== khzSet.size ||
         Array.from(current.KHZANEH_EXTENDED_SET).sort().join('|') !== Array.from(khzSet).sort().join('|')) {
       mismatches.push('KHZANEH_EXTENDED_SET');
+    }
+    if (JSON.stringify(current.BONUS_DENY_WORDS) !== JSON.stringify(denyRaw)) mismatches.push('BONUS_DENY_WORDS');
+    if (!current.BONUS_DENY_SET || current.BONUS_DENY_SET.size !== denyAfter.size ||
+        Array.from(current.BONUS_DENY_SET).sort().join('|') !== Array.from(denyAfter).sort().join('|')) {
+      mismatches.push('BONUS_DENY_SET');
     }
     if (mismatches.length) {
       console.error('words.js is out of date with tools/wordbank sources: ' + mismatches.join(', '));

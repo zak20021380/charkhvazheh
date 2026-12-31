@@ -94,6 +94,27 @@ const KHZANEH_BY_LEN = { 3: [], 4: [], 5: [] };
   }
 })();
 
+// ── واژه‌های زائد/قدیمیِ هسته (BONUS_DENY_SET) ──────────────────────────────
+// این مجموعه فقط در تشخیص «واژه‌ی جایزه» روی لغزش واقعی بازیکن بررسی می‌شود
+// (collectNewMatches / pickSlideBonusMatches). هرگز در ساخت تخته، پرایمینگ،
+// هدف‌ها، DICT_SET، findAllBoardMatches یا چالش شبانه استفاده نمی‌شود؛ پس
+// ۲۰۰/۲۰۰ تخته‌ی کمپین بایت‌به‌بایت دست‌نخورده می‌مانند.
+const BONUS_DENY_KEYS = new Set();
+(function buildBonusDenyKeys() {
+  const source = window.BONUS_DENY_SET;
+  if (source && typeof source.forEach === 'function') {
+    source.forEach(word => {
+      if (typeof word !== 'string') return;
+      const key = normalizeWord(word);
+      if (key) BONUS_DENY_KEYS.add(key);
+    });
+  }
+})();
+
+function isBonusDeniedWord(word) {
+  return BONUS_DENY_KEYS.size > 0 && BONUS_DENY_KEYS.has(normalizeWord(word));
+}
+
 // املای نمایشی واژه (با «آ»، «ی» و «ک» اصلی) برای رابط کاربری
 function displayWord(word) {
   const mapped = DISPLAY_MAP.get(word);
@@ -463,6 +484,28 @@ function pickSlideBonusMatch(matches, slide) {
   return all.length ? all[0] : null;
 }
 
+// ── توست مؤدبانه‌ی پرشدن سقف خزانه ────────────────────────────────────────
+// وقتی سقف واژه‌ی جایزه‌ی مرحله پر است و بازیکن روی یک لغزش واقعی واژه‌ی
+// جایزه‌ی معتبرِ تازه (نه هدف، نه ردشده، نه تکراری) می‌سازد، به‌جای سکوت
+// یک توست کوتاه با فاصله‌ی زمانی نشان می‌دهیم. هیچ سکه، امتیاز، قلک یا
+// کاشی‌ای تغییر نمی‌کند و تخته ۱۰۰٪ دست‌نخورده می‌ماند.
+const BONUS_CAP_TOAST_COOLDOWN_MS = 2500;
+const BONUS_CAP_TOAST_MESSAGE = 'واژه‌ی درست! سقف خزانه‌ی این مرحله پُر شده';
+let lastBonusCapToastAt = -Infinity;
+
+function notifyBonusCapReached() {
+  const now = (typeof performance !== 'undefined' && performance && typeof performance.now === 'function')
+    ? performance.now()
+    : Date.now();
+  if (now - lastBonusCapToastAt < BONUS_CAP_TOAST_COOLDOWN_MS) return;
+  lastBonusCapToastAt = now;
+  if (typeof showToast !== 'function') return;
+  // بازخورد UI هرگز نباید مسیر اسکن/بازی را بشکند (مثلاً در هارنس‌های بدون DOM کامل).
+  try {
+    showToast(BONUS_CAP_TOAST_MESSAGE, 'info');
+  } catch (err) {}
+}
+
 // واژه‌های تازه‌ی روی تخته که هنوز پاداش نگرفته‌اند.
 // هر لغزش همه‌ی ردیف‌ها و ستون‌ها را اسکن می‌کند، اما:
 //   • واژه‌ی هدف روی هر خطی که خانه‌اش واقعاً عوض شده پذیرفته می‌شود
@@ -481,12 +524,15 @@ function collectNewMatches(scanOptions) {
   const protectIntermediate = isHintIntermediateProtectionActive();
   const daily = typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
   const allMatches = findAllBoardMatches();
+  // لغزش واقعی بازیکن: غیرفعال نباشد، گام میانی راهنما نباشد، چالش شبانه نباشد
+  // و دست‌کم یک خانه‌ی واقعاً تغییرکرده داشته باشد.
+  const realPlayerSlide = !passive && !protectIntermediate && !daily &&
+    !!slide && !!slide.changed && slide.changed.size > 0;
+  const bonusCapFull = maxBonusPerLevel(getBoardRows(), getBoardCols()) <= state.stageBonusWords.length;
   // لایه‌ی «خزانه» فقط وقتی اسکن می‌شود که یک لغزش واقعیِ بازیکن با خانه‌های
   // واقعاً تغییرکرده در جریان باشد، سقف مرحله پر نشده باشد و هیچ‌یک از
   // محافظ‌های غیرفعال/راهنما/چالش شبانه فعال نباشد.
-  const khzanehLayerActive = !passive && !protectIntermediate && !daily &&
-    !!slide && !!slide.changed && slide.changed.size > 0 &&
-    maxBonusPerLevel(getBoardRows(), getBoardCols()) > state.stageBonusWords.length;
+  const khzanehLayerActive = realPlayerSlide && !bonusCapFull;
   if (khzanehLayerActive) {
     const khzanehMatches = findAllKhzanehBoardMatches();
     if (khzanehMatches.length) allMatches.push(...khzanehMatches);
@@ -497,6 +543,9 @@ function collectNewMatches(scanOptions) {
     // هدفی که قبلاً پیدا شده (حتی اگر هنوز روی شبکه ردیف خورده باشد) هرگز دوباره
     // ثبت نمی‌شود و هیچ پاداش/امتیاز تکراری نمی‌گیرد.
     if (isTarget && state.foundTargets.has(match.word)) return false;
+    // واژه‌های زائد/قدیمیِ هسته فقط در تشخیص جایزه رد می‌شوند؛ هدف‌ها هرگز
+    // تحت تأثیر BONUS_DENY_SET نیستند.
+    if (!isTarget && isBonusDeniedWord(match.word)) return false;
     // گام غیرفعال (پس از گرانش/پر شدن): واژه‌ی خزانه هرگز خودکار نمی‌سوزد
     if (passive && !isTarget) return false;
     // گام میانیِ راهنمای چندمرحله‌ای: واژه‌ی خزانه‌ی غیرهدف جمع‌آوری/شکسته نمی‌شود
@@ -520,6 +569,22 @@ function collectNewMatches(scanOptions) {
   // همه‌ی هدف‌های تازه و همه‌ی واژه‌های خزانه‌ی واجد شرطِ همین لغزش ثبت می‌شوند؛
   // هیچ واژه‌ای به سود واژه‌ی بلندتر یا واژه‌ی روی خط لغزش حذف نمی‌شود.
   const bonuses = pickSlideBonusMatches(eligible, slide);
+  if (!targets.length && !bonuses.length && realPlayerSlide && bonusCapFull) {
+    // سقف خزانه پر است و این لغزش هیچ هدف/جایزه‌ی قابل‌ثبتی نساخته؛ اگر واژه‌ی
+    // جایزه‌ی معتبرِ تازه‌ای (هسته یا خزانه، غیرهدف، غیرتکراری، غیرردشده) ساخته
+    // شده باشد، فقط یک توست مؤدبانه نشان بده — بدون هیچ تغییر در اقتصاد/تخته.
+    const cappedPool = allMatches.concat(findAllKhzanehBoardMatches());
+    const hasCappedBonus = cappedPool.some(match => {
+      if (!match || isTargetStageWord(match.word)) return false;
+      if (!matchTouchesChangedCell(match, slide.changed)) return false;
+      const key = normalizeWord(match.word);
+      if (isBonusDeniedWord(key)) return false;
+      if (state.claimedWords.has(key)) return false;
+      if (state.scoredSignatures.has(matchSignature(match))) return false;
+      return true;
+    });
+    if (hasCappedBonus) notifyBonusCapReached();
+  }
   return bonuses.length ? targets.concat(bonuses) : targets;
 }
 

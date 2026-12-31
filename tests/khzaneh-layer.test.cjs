@@ -96,17 +96,21 @@ test('KHZANEH layer is additive, strictly sized, and disjoint from Core DICT_SET
   })`);
   assert.equal(info.dict, 4813, 'Core DICT_SET stays exactly 4,813 words');
   assert.equal(info.bank, 4813, 'Core WORD_BANK_SIZE stays unchanged');
-  assert.equal(info.khz, 792, 'strictly vetted KHZANEH additions');
-  assert.equal(info.khzBank, 792);
-  assert.deepEqual(info.khzByLen, [80, 211, 501], '3/4/5-letter KHZANEH breakdown');
-  assert.equal(info.dict + info.khz, 5605, 'total clean recognized words');
+  assert.equal(info.khz, 438, 'strictly vetted KHZANEH additions');
+  assert.equal(info.khzBank, 438);
+  assert.deepEqual(info.khzByLen, [87, 201, 150], '3/4/5-letter KHZANEH breakdown');
+  assert.equal(info.dict + info.khz, 5251, 'total clean recognized words');
   assert.equal(info.overlapDict, 0, 'KHZANEH never duplicates Core DICT_SET');
   assert.equal(info.overlapTargets, 0, 'KHZANEH never leaks into TARGET_WORDS');
   assert.equal(info.overlapBonus, 0, 'KHZANEH never leaks into Core BONUS_WORDS');
   assert.deepEqual(info.bad, [], 'every KHZANEH word is normalized Persian 3–5 letters');
-  for (const word of ['رها', 'تنها', 'اول', 'سلام', 'چهار', 'رفت', 'امد', 'آفرین', 'آهسته', 'گلها', 'شبها']) {
+  for (const word of ['رها', 'بها', 'تنها', 'آنها', 'انتها', 'اول', 'سلام', 'چهار', 'رفت', 'امد', 'آفرین', 'آهسته']) {
     const key = g.run(`normalizeWord('${word}')`);
     assert.equal(g.run(`KHZANEH_EXTENDED_SET.has('${key}')`), true, `${word} is in KHZANEH_EXTENDED_SET`);
+  }
+  for (const plural of ['گلها', 'شبها', 'سدها', 'فنها', 'اتوها', 'بچهها', 'ابرها', 'سالها']) {
+    const key = g.run(`normalizeWord('${plural}')`);
+    assert.equal(g.run(`KHZANEH_EXTENDED_SET.has('${key}')`), false, `${plural} plural is purged from KHZANEH`);
   }
   assert.equal(g.run("displayWord('افرین')"), 'آفرین', 'authentic آ display spelling preserved');
   assert.equal(g.run("displayWord('امد')"), 'آمد', 'authentic آ display spelling preserved for verbs');
@@ -177,7 +181,7 @@ test('proper names, slang and unsafe words are 100% absent from KHZANEH_EXTENDED
     'زخم', 'مرگ', 'زهر', 'مسموم', 'وحشت', 'وحشی', 'سپر', 'تیغ', 'چماق', 'مشت', 'موشک', 'لشکر', 'کمان',
     'درنده', 'الکل', 'سیگار', 'معتاد', 'برهنه', 'پستان', 'همجنس', 'ناموس', 'شیطان', 'مذهب', 'مذهبی',
     'اسلام', 'قرآن', 'رمضان', 'قبله', 'اذان', 'مسجد', 'معبد', 'منبر', 'تسبیح', 'مقدس', 'عمامه', 'محراب',
-    'مزار', 'زیارت', 'حلال', 'نماز', 'روزه', 'افطار', 'ایمان', 'دین', 'حجاب', 'پلیدی', 'مجنون', 'کمین'
+    'مزار', 'زیارت', 'حلال', 'نماز', 'روزه', 'افطار', 'ایمان', 'دین', 'حجاب', 'پلیدی', 'مجنون'
   ];
   for (const word of unsafe) {
     const key = g.run(`normalizeWord('${word}')`);
@@ -193,6 +197,152 @@ test('proper names, slang and unsafe words are 100% absent from KHZANEH_EXTENDED
     return ${JSON.stringify(roots)}.flatMap(root => Array.from(all).filter(word => word.includes(root)));
   })()`);
   assert.deepEqual(hits, [], 'zero unsafe roots in either layer');
+});
+
+test('KHZANEH has zero ها-plurals and purged junk/proper tokens are gone', () => {
+  const g = game();
+  const haWords = g.json("Array.from(KHZANEH_EXTENDED_SET).filter(word => word.endsWith('ها')).sort()");
+  const allowed = ['رها', 'بها', 'تنها', 'آنها', 'انتها'].map(word => g.run(`normalizeWord('${word}')`)).sort();
+  assert.deepEqual(haWords, allowed, 'only the five real non-plural ها-ending stems remain in KHZANEH');
+  const purged = [
+    'گلها', 'شبها', 'سالها', 'بارها', 'سدها', 'فنها', 'اتوها', 'بچهها', 'ابرها', 'دستها', 'ماهها',
+    'چاهها', 'گاهها', 'اژدها', 'باهنر', 'جاهل', 'چید', 'گیر', 'تاک', 'بزم', 'کمپ', 'بکر', 'ترمه',
+    'بیرق', 'بذله', 'بوران', 'هنرور', 'دادگر', 'بیریا'
+  ];
+  for (const raw of purged) {
+    const key = g.run(`normalizeWord('${raw}')`);
+    assert.equal(g.run(`KHZANEH_EXTENDED_SET.has('${key}')`), false, `${raw} is purged from KHZANEH`);
+  }
+});
+
+test('BONUS_DENY_SET rejects legacy Core junk and purged tokens as bonus words on a real slide', () => {
+  const g = game();
+  for (const raw of ['تهران', 'شیراز', 'خونه', 'نون', 'باهنر', 'خزف']) {
+    const word = g.run(`normalizeWord('${raw}')`);
+    const board = bonusBoard(5, 5, { 1: word }, ['شاه']);
+    slideInPlace(board, 'ROW', 1);
+    const matches = collected(board);
+    assert.equal(matches.includes(word), false, `${raw} is rejected as a bonus word: ${JSON.stringify(matches)}`);
+    assert.equal(board.run(`state.claimedWords.has('${word}')`), false, `${raw} is never claimed`);
+    assert.equal(board.run(`state.stageBonusWords.includes('${word}')`), false, `${raw} never fills the piggy bank`);
+    assert.equal(board.run('state.piggyCount'), 0, `${raw} adds no piggy coin`);
+    assert.equal(board.run('state.levelScore'), 0, `${raw} adds no score`);
+  }
+  // Denied Core words stay untouched inside Core DICT_SET so campaign boards never drift;
+  // the purged KHZ token باهنر is gone from both layers.
+  for (const raw of ['تهران', 'شیراز', 'خونه', 'نون', 'خزف']) {
+    const key = g.run(`normalizeWord('${raw}')`);
+    assert.equal(g.run(`DICT_SET.has('${key}')`), true, `${raw} stays byte-identical in Core DICT_SET`);
+    assert.equal(g.run(`BONUS_DENY_SET.has('${key}')`), true, `${raw} is in BONUS_DENY_SET`);
+  }
+  assert.equal(g.run("KHZANEH_EXTENDED_SET.has(normalizeWord('باهنر'))"), false, 'باهنر is purged from KHZANEH');
+  assert.equal(g.run("DICT_SET.has(normalizeWord('باهنر'))"), false, 'باهنر is not in Core');
+
+  const denyWords = [
+    'تهران', 'ایران', 'شیراز', 'مشهد', 'تبریز', 'اهواز', 'کرمان', 'یزد', 'رشت', 'همدان', 'زنجان',
+    'قزوین', 'سنندج', 'گرگان', 'گیلان', 'یاسوج', 'ایلام', 'بوشهر', 'سمنان', 'کرج', 'کاشان', 'دزفول',
+    'ساوه', 'بابل', 'آمل', 'رامسر', 'چالوس', 'ساری', 'انزلی', 'مراغه', 'بوکان', 'سقز', 'خاش', 'طبس',
+    'قشم', 'نکا', 'اهر', 'تفت', 'املش', 'جلفا', 'سهند', 'بزمان', 'توچال', 'تفتان',
+    'خونه', 'نون', 'چایی', 'خانوم', 'داداش', 'آبجی', 'مامان',
+    'خزف', 'ذیل', 'شغف', 'ضیا', 'علو', 'غنم', 'نمط', 'ابوا', 'احاله', 'ادخال', 'افگار', 'امهات',
+    'اصوات', 'تبعات', 'تقاعد', 'شیاف', 'صخری', 'طیفی', 'فربه', 'دوبه', 'دوسو', 'تنب', 'ثلث', 'مصب',
+    'نغز', 'نفی'
+  ];
+  const everyday = [
+    'تشت', 'قلک', 'ماش', 'لعل', 'نمد', 'لواش', 'دکان', 'سماق', 'حلیم', 'فرچه', 'شلیل', 'سنگک',
+    'سمنو', 'قنات', 'غوره', 'سماور', 'تومان', 'لواشک', 'دمنوش', 'تهچین', 'سنتور', 'نوروز', 'تهدیگ',
+    'کشک', 'لبو', 'قوچ', 'کته'
+  ];
+  const homographTargets = ['خوی', 'گنبد', 'آدم', 'پوتین', 'کره', 'قطر', 'چین'];
+  const audit = g.json(`(() => {
+    const norm = w => normalizeWord(w);
+    const deny = Array.from(BONUS_DENY_SET);
+    return {
+      size: BONUS_DENY_SET.size,
+      nonCore: deny.filter(k => !DICT_SET.has(k)),
+      targets: deny.filter(k => [3, 4, 5].some(len => TARGET_BY_LEN[len].includes(k))),
+      protectedBlocked: ${JSON.stringify(everyday.concat(homographTargets))}.map(norm).filter(k => BONUS_DENY_SET.has(k)),
+      missing: ${JSON.stringify(denyWords)}.map(norm).filter(k => !BONUS_DENY_SET.has(k))
+    };
+  })()`);
+  assert.equal(audit.size, 77, 'BONUS_DENY_SET holds the exact 77 legacy junk entries');
+  assert.deepEqual(audit.nonCore, [], 'every denied word is a legacy Core entry');
+  assert.deepEqual(audit.targets, [], 'no target word is ever denied');
+  assert.deepEqual(audit.protectedBlocked, [], 'everyday words and homograph targets are never blocked');
+  assert.deepEqual(audit.missing, [], 'every requested geo/slang/junk word is in BONUS_DENY_SET');
+});
+
+test('standard everyday additions (سوال، رییس، زوم، مفت، جوک، متوجه) are accepted as bonus words on a real slide', () => {
+  const g = game();
+  for (const raw of ['سوال', 'رییس', 'زوم', 'مفت', 'جوک', 'متوجه']) {
+    const word = g.run(`normalizeWord('${raw}')`);
+    const board = bonusBoard(5, 5, { 1: word }, ['شاه']);
+    board.run('window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });');
+    slideInPlace(board, 'ROW', 1);
+    const matches = collected(board);
+    assert.ok(matches.includes(word), `${raw} is accepted as a bonus word: ${JSON.stringify(matches)}`);
+    assert.equal(board.run(`BONUS_DENY_SET.has('${word}')`), false, `${raw} is never in BONUS_DENY_SET`);
+    board.run('collectNewMatches().forEach(match => scoreMatch(match, 0))');
+    assert.ok(board.run(`state.stageBonusWords.includes('${word}')`), `${raw} fills the piggy bank`);
+    assert.ok(board.run('state.piggyCount >= 1'), `${raw} increments piggy count`);
+    assert.equal(board.run(`state.claimedWords.has('${word}')`), true, `${raw} is claimed`);
+    assert.equal(board.json('window.__toasts').some(t => t.msg.includes('سقف خزانه')), false,
+      `${raw} never triggers the cap toast`);
+  }
+});
+
+test('post-cap valid bonus word shows the polite cap toast (rate-limited) with zero economy/board change', () => {
+  const g = bonusBoard(4, 4, { 1: 'زوم', 2: 'مفت' }, ['شاه']);
+  g.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
+    state.coins = 40; state.levelScore = 120; state.piggyCount = 2;
+    state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
+  const cap = g.run('maxBonusPerLevel(4, 4)');
+  const snapshot = () => g.json(`({
+    coins: state.coins, score: state.levelScore, piggy: state.piggyCount,
+    bonus: state.stageBonusWords.slice(), grid: boardLetterMatrix(), claimed: Array.from(state.claimedWords)
+  })`);
+  const before = snapshot();
+
+  slideInPlace(g, 'ROW', 1);
+  assert.deepEqual(collected(g), [], 'capped bonus word is not credited');
+  assert.deepEqual(snapshot(), before, 'coins, score, piggy, stageBonusWords, claimedWords and board stay untouched');
+  assert.equal(g.run('state.stageBonusWords.length'), cap, 'stage bonus cap is unchanged');
+  let toasts = g.json('window.__toasts');
+  assert.equal(toasts.length, 1, 'exactly one polite toast for the valid capped bonus word');
+  assert.equal(toasts[0].msg, 'واژه‌ی درست! سقف خزانه‌ی این مرحله پُر شده');
+  assert.equal(toasts[0].type, 'info');
+
+  // Same slide scanned again immediately: rate-limited, no toast spam.
+  assert.deepEqual(collected(g), []);
+  assert.equal(g.json('window.__toasts').length, 1, 'repeat scan is rate-limited');
+
+  // After the cooldown, another valid capped bonus word on a new slide toasts again.
+  g.frame(3000);
+  slideInPlace(g, 'ROW', 2);
+  assert.deepEqual(collected(g), []);
+  toasts = g.json('window.__toasts');
+  assert.equal(toasts.length, 2, 'next slide after cooldown shows the toast again');
+  assert.equal(toasts[1].msg, 'واژه‌ی درست! سقف خزانه‌ی این مرحله پُر شده');
+  assert.deepEqual(snapshot(), before, 'still zero economy/board drift');
+
+  // A denied junk word on a capped slide never triggers the toast.
+  const denied = bonusBoard(4, 4, { 1: 'خزف' }, ['شاه']);
+  denied.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
+    state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
+  slideInPlace(denied, 'ROW', 1);
+  assert.deepEqual(collected(denied), []);
+  assert.equal(denied.json('window.__toasts').length, 0, 'denied junk never triggers the cap toast');
+
+  // A target matched on the same capped slide suppresses the bonus-cap toast.
+  const withTarget = bonusBoard(4, 4, { 1: 'شاه', 2: 'زوم' }, ['شاه']);
+  withTarget.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
+    state.stageBonusWords = Array.from({ length: maxBonusPerLevel(4, 4) }, (_, i) => 'w' + i);`);
+  slideInPlace(withTarget, 'ROW', 1);
+  assert.deepEqual(collected(withTarget), ['شاه'], 'target still counts on a capped slide');
+  assert.equal(withTarget.json('window.__toasts').length, 0, 'no cap toast when a target matched on that slide');
+  slideInPlace(withTarget, 'ROW', 2);
+  assert.deepEqual(collected(withTarget), []);
+  assert.equal(withTarget.json('window.__toasts').length, 1, 'bonus-only capped slide still toasts politely');
 });
 
 test('KHZANEH never leaks into Daily Challenge and Daily scans never credit it', () => {
