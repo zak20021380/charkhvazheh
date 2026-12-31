@@ -3943,7 +3943,9 @@ function pickClueIndices(word, alreadyRevealed, count) {
   return picks.sort((a, b) => a - b);
 }
 
-function triggerRevealWord() {
+function triggerRevealWord(options) {
+  // اجرای رایگان پس از ویدیوی جایزه‌دار: هیچ سکه/موجودی‌ای کسر نمی‌شود ({free:true})
+  const freeAd = !!(options && options.free === true);
   // چالش شبانه: هیچ قدرت کمکی مجاز نیست (رقابت ۱۰۰٪ عادلانه)
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   // تخته در حال انیمیشن/قفل است ⇒ ضربه نادیده گرفته می‌شود
@@ -3956,14 +3958,7 @@ function triggerRevealWord() {
     return;
   }
 
-  // «کشف حرف» رایگان (گنجینه‌ی آغازین / جیره‌ی روزانه‌ی اشتراک) پیش از ۴۰ سکه مصرف می‌شود
-  const freeLeft = typeof getFreeReveals === 'function' ? getFreeReveals() : 0;
-  const cost = revealWordCost();
-  if (freeLeft <= 0 && state.coins < cost) {
-    showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
-    return;
-  }
-
+  // نخست قابلیت اجرا سنجیده می‌شود تا برای اقدام بی‌اثر، تبلیغ پیشنهاد نشود
   const key = normalizeWord(word);
   const already = revealedClueIndices(word);
   const maxTotal = Math.max(0, word.length - 1);
@@ -3975,10 +3970,22 @@ function triggerRevealWord() {
     return;
   }
 
+  // «کشف حرف» رایگان (گنجینه‌ی آغازین / جیره‌ی روزانه‌ی اشتراک) پیش از ۴۰ سکه مصرف می‌شود
+  const freeLeft = typeof getFreeReveals === 'function' ? getFreeReveals() : 0;
+  const cost = revealWordCost();
+  if (!freeAd && freeLeft <= 0 && state.coins < cost) {
+    // سکه ناکافی: قرص شناور «تماشا» (یا پیام سقف مرحله) — هرگز مودال تمام‌صفحه؛
+    // توست کوتاه کمبود سکه هم مثل گذشته پخش می‌شود، ولی این‌بار راه رایگان را هم پیش پا می‌گذارد
+    const offer = typeof offerRewardedBooster === 'function' ? offerRewardedBooster('reveal') : false;
+    if (offer === 'cap') return;
+    showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
+    return;
+  }
+
   // یک «کشف حرف» رایگان از موجودی کم می‌شود؛ اگر موجودی نبود، ۴۰ سکه از مسیر
-  // اقتصاد کسر می‌شود (موجودی + ذخیره‌ی بی‌درنگ)
-  const usedFree = freeLeft > 0 && typeof consumeFreeReveal === 'function' && consumeFreeReveal();
-  if (!usedFree && !spendEconomyCoins(cost)) {
+  // اقتصاد کسر می‌شود (موجودی + ذخیره‌ی بی‌درنگ). اجرای ویدیویی هیچ‌کدام را لمس نمی‌کند.
+  const usedFree = !freeAd && freeLeft > 0 && typeof consumeFreeReveal === 'function' && consumeFreeReveal();
+  if (!freeAd && !usedFree && !spendEconomyCoins(cost)) {
     triggerHaptic('warning');
     showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
@@ -5208,7 +5215,33 @@ function emphasizeActiveHint() {
   wakeBoardLoop();
 }
 
-function triggerHint() {
+// سنجش ارزان قابلیت راهنما برای پیشنهاد تبلیغ: واژه‌ی هدف حل‌نشده‌ای هست که
+// حروفش روی تخته باشند — بدون هیچ فراخوان حِلّال (دروازه‌ی سخت سکه دست‌نخورده می‌ماند)
+function hasActionableHintTarget() {
+  const words = Array.isArray(state.targetWords) ? state.targetWords : [];
+  const have = Object.create(null);
+  const grid = Array.isArray(state.grid) ? state.grid : [];
+  for (let r = 0; r < grid.length; r++) {
+    const row = Array.isArray(grid[r]) ? grid[r] : [];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c] && row[c].letter ? normalizeWord(String(row[c].letter)) : '';
+      if (ch) have[ch] = (have[ch] || 0) + 1;
+    }
+  }
+  for (let i = 0; i < words.length; i++) {
+    const key = normalizeWord(String(words[i] || ''));
+    if (!key) continue;
+    if (state.foundTargets && (state.foundTargets.has(words[i]) || state.foundTargets.has(key))) continue;
+    if (state.claimedWords && state.claimedWords.has(key)) continue;
+    const need = Object.create(null);
+    for (const ch of key) need[ch] = (need[ch] || 0) + 1;
+    if (Object.keys(need).every(ch => (have[ch] || 0) >= need[ch])) return true;
+  }
+  return false;
+}
+
+function triggerHint(options) {
+  const freeAd = !!(options && options.free === true);
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
 
@@ -5225,8 +5258,14 @@ function triggerHint() {
   if (typeof clearHintUI === 'function') clearHintUI();
   else state.hint = null;
 
-  if (state.coins < HINT_COST) {
+  if (!freeAd && state.coins < HINT_COST) {
+    // سکه ناکافی: نخست قابلیت اجرا با سنجش ارزان (بدون فراخوان حلّال) بررسی می‌شود
+    // تا تبلیغ بی‌اثر پیشنهاد نشود؛ توست کوتاه کمبود سکه مثل گذشته همراه قرص می‌آید
     triggerHaptic('warning');
+    const offer = hasActionableHintTarget() && typeof offerRewardedBooster === 'function'
+      ? offerRewardedBooster('hint')
+      : false;
+    if (offer === 'cap') return;
     showToast('سکه کافی نیست! (۲۰ سکه نیاز است)', 'warn');
     return;
   }
@@ -5241,8 +5280,8 @@ function triggerHint() {
     return;
   }
 
-  state.coins -= HINT_COST;
-  sound.playCoin();
+  if (!freeAd) state.coins -= HINT_COST;
+  if (!freeAd) sound.playCoin();
   triggerHaptic('medium');   // استفاده از قدرت کمکی
   updateHUD();
   flushProgress();
@@ -5579,14 +5618,22 @@ function applyShuffleMatrix(matrix) {
 }
 
 // ۳. چینش مجدد هوشمند (۱۵ سکه): فقط همان حروف موجود تخته جابه‌جا می‌شوند
-function triggerShuffle() {
+function triggerShuffle(options) {
+  const freeAd = !!(options && options.free === true);
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
   if (state.mode !== 'IDLE') return;
   // تور ایمنی ضد بن‌بست: اگر حروفِ تخته برای هیچ هدفِ حل‌نشده‌ای کافی نباشند،
   // جابه‌جایی همان حروف هم بی‌فایده است؛ پیش از هر کسر سکه، موج تازه می‌نشیند.
   if (ensureBoardSolvable({ source: 'shuffle' })) return;
-  if (state.coins < SHUFFLE_COST) {
+  if (!freeAd && state.coins < SHUFFLE_COST) {
+    // سکه ناکافی: نخست امکان چینش تازه سنجیده می‌شود تا تبلیغ بی‌اثر پیشنهاد نشود
+    if (!planSmartShuffle()) {
+      showToast('چینش تازه‌ای ممکن نیست', 'info');
+      return;
+    }
     triggerHaptic('warning');
+    const offer = typeof offerRewardedBooster === 'function' ? offerRewardedBooster('shuffle') : false;
+    if (offer === 'cap') return;
     showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');
     return;
   }
@@ -5597,7 +5644,7 @@ function triggerShuffle() {
     return;
   }
 
-  state.coins -= SHUFFLE_COST;
+  if (!freeAd) state.coins -= SHUFFLE_COST;
   if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
   clearActiveHint();
   sound.playSnap();

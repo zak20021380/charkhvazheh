@@ -865,6 +865,198 @@ function updatePowerStates() {
   syncFreeRevealPill(freeReveals);
 }
 
+/* ── قرص شناور کمک ویدیویی: «▶ تماشا» فشرده، حداکثر ۲ بار در هر مرحله ──────
+ * هنگام کمبود سکه (پس از سنجش قابلیت اجرا در board-engine.js) به‌جای مودال
+ * تمام‌صفحه، همین کپسول کوچک بالای داک قدرت می‌نشیند و تخته را قفل نمی‌کند.
+ * تماشای کامل ⇒ شمارنده‌ی مرحله +۱ و اجرای همان قدرت با {free:true} و صفر سکه؛
+ * لغو ⇒ هیچ جایزه‌ای و هیچ مصرفی از سقف. سقف در charkhvazheh_cache می‌ماند.
+ * ======================================================================*/
+const REWARDED_BOOSTER_PILL_MS = 6500;   // بستن نرم خودکار (هنگام لمس متوقف می‌شود)
+const REWARDED_BOOSTER_META = Object.freeze({
+  reveal: Object.freeze({ cost: POWER_UP_COSTS.reveal, title: 'کشف حرف رایگان!' }),
+  hint: Object.freeze({ cost: POWER_UP_COSTS.hint, title: 'راهنمای رایگان!' }),
+  shuffle: Object.freeze({ cost: POWER_UP_COSTS.shuffle, title: 'چینش مجدد رایگان!' })
+});
+let rewardedPillBooster = null;   // قدرتِ در انتظارِ قرص («reveal» | «hint» | «shuffle»)
+let rewardedPillTimer = null;
+let rewardedPillWired = false;
+let rewardedPillBusy = false;
+
+function rewardedBoosterStageCap() {
+  return typeof MAX_STAGE_REWARDED_ADS === 'number' && MAX_STAGE_REWARDED_ADS > 0
+    ? MAX_STAGE_REWARDED_ADS
+    : 2;
+}
+
+function getStageRewardedAds() {
+  return normalizeStageRewardedAds(state.stageRewardedAds);
+}
+
+function rewardedPillEl(id) {
+  try {
+    if (typeof document !== 'undefined' && document && typeof document.getElementById === 'function') {
+      return document.getElementById(id) || null;
+    }
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function pauseRewardedPillTimer() {
+  if (rewardedPillTimer) { clearTimeout(rewardedPillTimer); rewardedPillTimer = null; }
+}
+
+function armRewardedPillTimer() {
+  pauseRewardedPillTimer();
+  rewardedPillTimer = setTimeout(() => {
+    rewardedPillTimer = null;
+    hideRewardedBoosterPill();
+  }, REWARDED_BOOSTER_PILL_MS);
+}
+
+function hideRewardedBoosterPill() {
+  pauseRewardedPillTimer();
+  rewardedPillBooster = null;
+  const pill = rewardedPillEl('rewardedBoosterPill');
+  if (!pill) return;
+  try { if (pill.classList) pill.classList.remove('is-on'); } catch (e) { /* ignore */ }
+  try { pill.hidden = true; } catch (e) { /* ignore */ }
+  try { if (typeof pill.setAttribute === 'function') pill.setAttribute('aria-hidden', 'true'); } catch (e) { /* ignore */ }
+}
+
+function claimRewardedPillVault() {
+  hideRewardedBoosterPill();
+  if (typeof breakPiggyBank === 'function' && state.piggyCount >= PIGGY_CAPACITY) {
+    breakPiggyBank();
+  }
+}
+
+// سیم‌کشی تنبل و یک‌باره‌ی قرص (در محیط Node/VM با DOM ناقص هرگز نمی‌ترکد)
+function wireRewardedBoosterPill() {
+  if (rewardedPillWired) return;
+  rewardedPillWired = true;
+  const pill = rewardedPillEl('rewardedBoosterPill');
+  const watch = rewardedPillEl('rewardedPillWatch');
+  const close = rewardedPillEl('rewardedPillClose');
+  const vault = rewardedPillEl('rewardedPillVault');
+  const on = (el, type, cb) => {
+    try { if (el && typeof el.addEventListener === 'function') el.addEventListener(type, cb); } catch (e) { /* ignore */ }
+  };
+  on(watch, 'click', () => { watchRewardedBoosterPill(); });
+  on(close, 'click', e => {
+    try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (err) { /* ignore */ }
+    hideRewardedBoosterPill();
+  });
+  on(vault, 'click', e => {
+    try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (err) { /* ignore */ }
+    claimRewardedPillVault();
+  });
+  if (pill) {
+    // تایمرِ بستن خودکار هنگام لمس قرص مکث می‌کند و با رها شدن از نو بسته می‌شود
+    on(pill, 'pointerdown', pauseRewardedPillTimer);
+    on(pill, 'touchstart', pauseRewardedPillTimer);
+    const resume = () => { if (rewardedPillBooster) armRewardedPillTimer(); };
+    on(pill, 'pointerup', resume);
+    on(pill, 'pointercancel', resume);
+    on(pill, 'pointerleave', resume);
+    on(pill, 'touchend', resume);
+    on(pill, 'touchcancel', resume);
+  }
+  // لمس بیرون قرص (آغاز کشیدن روی تخته هم همین است) قرص را بی‌درنگ می‌بندد
+  try {
+    if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+      document.addEventListener('pointerdown', e => {
+        if (!rewardedPillBooster) return;
+        const p = rewardedPillEl('rewardedBoosterPill');
+        if (p && e && e.target && typeof p.contains === 'function' && !p.contains(e.target)) {
+          hideRewardedBoosterPill();
+        }
+      }, true);
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function showRewardedBoosterPill(boosterType) {
+  const meta = REWARDED_BOOSTER_META[boosterType];
+  const pill = rewardedPillEl('rewardedBoosterPill');
+  if (!meta || !pill) return false;
+  wireRewardedBoosterPill();
+  rewardedPillBooster = boosterType;
+  try { pill.dataset.boosterType = boosterType; } catch (e) { /* ignore */ }
+  try {
+    if (pill.classList) {
+      ['reveal', 'hint', 'shuffle'].forEach(t => pill.classList.toggle(`is-${t}`, t === boosterType));
+    }
+  } catch (e) { /* ignore */ }
+  const title = rewardedPillEl('rewardedPillTitle');
+  if (title) title.textContent = meta.title;
+  const costEl = rewardedPillEl('rewardedPillCost');
+  if (costEl) costEl.textContent = toPersianNum(meta.cost);
+  const quota = rewardedPillEl('rewardedPillQuota');
+  if (quota) {
+    const cap = rewardedBoosterStageCap();
+    quota.textContent = `${toPersianNum(cap - getStageRewardedAds())}/${toPersianNum(cap)}`;
+  }
+  // روبان باریک خزانه فقط وقتی خزانه پر است (۸/۸) روی لبه‌ی بالایی قرص می‌نشیند
+  const vault = rewardedPillEl('rewardedPillVault');
+  if (vault) {
+    const full = state.piggyCount >= PIGGY_CAPACITY;
+    try { vault.hidden = !full; } catch (e) { /* ignore */ }
+    try { if (vault.classList) vault.classList.toggle('is-on', full); } catch (e) { /* ignore */ }
+  }
+  try { pill.hidden = false; } catch (e) { /* ignore */ }
+  try { if (typeof pill.setAttribute === 'function') pill.setAttribute('aria-hidden', 'false'); } catch (e) { /* ignore */ }
+  try {
+    if (pill.classList) {
+      pill.classList.remove('is-on', 'is-pop');
+      void pill.offsetWidth;
+      pill.classList.add('is-on', 'is-pop');
+    }
+  } catch (e) { /* ignore */ }
+  armRewardedPillTimer();
+  return true;
+}
+
+// دروازه‌ی کمبود سکه: زیر سقف ⇒ «pill»؛ روی سقف ⇒ پیام کوتاه سقف و «cap» (بدون تبلیغ)
+function offerRewardedBooster(boosterType) {
+  if (!REWARDED_BOOSTER_META[boosterType]) return false;
+  if (getStageRewardedAds() >= rewardedBoosterStageCap()) {
+    hideRewardedBoosterPill();
+    showToast('سکه کافی نیست — سقف کمک ویدیویی این مرحله تکمیل شده', 'warn');
+    return 'cap';
+  }
+  return showRewardedBoosterPill(boosterType) ? 'pill' : false;
+}
+
+async function watchRewardedBoosterPill() {
+  const booster = rewardedPillBooster;
+  const meta = booster ? REWARDED_BOOSTER_META[booster] : null;
+  if (!meta || rewardedPillBusy) return false;
+  if (getStageRewardedAds() >= rewardedBoosterStageCap()) {
+    hideRewardedBoosterPill();
+    showToast('سکه کافی نیست — سقف کمک ویدیویی این مرحله تکمیل شده', 'warn');
+    return false;
+  }
+  rewardedPillBusy = true;
+  hideRewardedBoosterPill();
+  let result = null;
+  try {
+    if (typeof AdManager !== 'undefined' && AdManager && typeof AdManager.showRewardedAd === 'function') {
+      result = await AdManager.showRewardedAd({ placement: `booster_${booster}`, boosterType: booster });
+    }
+  } catch (e) { result = null; }
+  rewardedPillBusy = false;
+  if (result && result.rewarded === true) {
+    state.stageRewardedAds = Math.min(rewardedBoosterStageCap(), getStageRewardedAds() + 1);
+    flushProgress();   // مصرف سقف ویدیویی بی‌درنگ روی دیسک می‌نشیند
+    if (booster === 'reveal') triggerRevealWord({ free: true });
+    else if (booster === 'hint') triggerHint({ free: true });
+    else if (booster === 'shuffle') triggerShuffle({ free: true });
+    return true;
+  }
+  showToast('برای کمک رایگان، ویدیو باید تا پایان پخش شود', 'info');
+  return false;
+}
+
 // مکث جشن پایان مرحله: کل آبشار (قفل ← شکستن ← سقوط) و نشستن گوی‌های طلایی
 // کاملاً تمام شده و خانه‌های هدف پر شده‌اند؛ تازه آن‌وقت جشن پایانی چهارحالته
 // آغاز می‌شود و بلافاصله پس از آن مودال پیروزی باز می‌شود.
@@ -2923,6 +3115,7 @@ function beginPractice(level) {
       claimedWords: new Set(state.claimedWords),
       stageBonusWords: state.stageBonusWords.slice(),
       recentTargetWords: state.recentTargetWords.slice(),
+      stageRewardedAds: state.stageRewardedAds,   // سقف کمک ویدیویی مرحله‌ی واقعی در تمرین دست نمی‌خورد
       freeReveals: getFreeReveals(),   // «کشف حرف» رایگانِ خرج‌شده در تمرین، در خروج برمی‌گردد
       // تخته‌ی زنده‌ی همین مرحله تا خروج از تمرین، همان تخته را (با همان موج‌ها) برگرداند
       stageBoard: typeof captureStageBoard === 'function' ? captureStageBoard() : null
@@ -2960,6 +3153,7 @@ function exitPracticeMode() {
       state.recentTargetWords = snapshot.recentTargetWords.slice();
     }
     if (snapshot.freeReveals != null) state.freeReveals = Math.max(0, Math.floor(snapshot.freeReveals));
+    if (snapshot.stageRewardedAds != null) state.stageRewardedAds = normalizeStageRewardedAds(snapshot.stageRewardedAds);
   }
 
   // تخته‌ی واقعیِ همان لحظه‌ی ورود به تمرین (یا آخرین عکس معتبر همان مرحله) هم

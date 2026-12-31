@@ -1755,7 +1755,8 @@ function royalStartDailyChallenge(options) {
       // required by flushProgress(): without it every save during Daily throws
       recentTargetWords: state.recentTargetWords.slice(),
       // «کشف حرف» رایگان: در چالش شبانه قدری مجاز نیست و موجودی واقعی دست‌نخورده می‌ماند
-      freeReveals: getFreeReveals()
+      freeReveals: getFreeReveals(),
+      stageRewardedAds: state.stageRewardedAds
     };
     dailyRuntime.savedLastBuilt = {
       level: typeof lastBuiltLevelNum !== 'undefined' ? lastBuiltLevelNum : null,

@@ -1925,6 +1925,31 @@
       </button>
     </footer>
 
+    <!-- ══ قرص شناور کمک ویدیویی (حداکثر ۲ بار در مرحله) — هم‌اندازه‌ی توست قدیم، بدون مودال و بدون تیره‌کردن صفحه ══ -->
+    <div id="rewardedBoosterPill" class="rewarded-booster-pill is-reveal" role="dialog" aria-label="کمک ویدیویی رایگان با تماشای تبلیغ" aria-hidden="true" hidden>
+      <button id="rewardedPillVault" class="rewarded-pill-vault" type="button" hidden>
+        <svg class="rewarded-pill-vault-ico" viewBox="0 0 48 48" aria-hidden="true"><use href="#icoChest"/></svg>
+        <span>خزانه پُره! ۸۰ سکه رایگان</span>
+        <span class="rewarded-pill-vault-arrow" aria-hidden="true">←</span>
+      </button>
+      <span class="rewarded-pill-badge" aria-hidden="true">
+        <svg class="rewarded-pill-ico ico-reveal" viewBox="0 0 24 24"><path d="M13.2 2 4.6 13.6h6L9.2 22 19.4 10.2h-6.2z" fill="currentColor"/></svg>
+        <svg class="rewarded-pill-ico ico-hint" viewBox="0 0 24 24"><path d="M12 2.4a7.1 7.1 0 0 0-4.1 12.9c.7.5 1.1 1.3 1.1 2.2v.6h6v-.6c0-.9.4-1.7 1.1-2.2A7.1 7.1 0 0 0 12 2.4zM9.4 20h5.2v1.6H9.4z" fill="currentColor"/></svg>
+        <svg class="rewarded-pill-ico ico-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h13M13 3.8l3.7 3.7L13 11.2M20.5 16.5h-13M11 12.8l-3.7 3.7 3.7 3.7"/></svg>
+      </span>
+      <span class="rewarded-pill-text">
+        <b id="rewardedPillTitle">کشف حرف رایگان!</b>
+        <span class="rewarded-pill-sub"><s id="rewardedPillCost">۴۰</s><span class="rewarded-pill-free">رایگان</span><i class="rewarded-pill-dot" aria-hidden="true"></i><span id="rewardedPillQuota">۲/۲</span></span>
+      </span>
+      <button id="rewardedPillWatch" class="rewarded-pill-watch" type="button" aria-label="تماشای ویدیو و دریافت کمک رایگان">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8v14.4a1 1 0 0 0 1.52.85l11.2-7.2a1 1 0 0 0 0-1.7L9.02 3.95A1 1 0 0 0 7.5 4.8z" fill="currentColor"/></svg>
+        <span>تماشا</span>
+      </button>
+      <button id="rewardedPillClose" class="rewarded-pill-close" type="button" aria-label="بستن پیشنهاد ویدیویی">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoClose"/></svg>
+      </button>
+    </div>
+
     <span class="vault-seam-leak" aria-hidden="true"></span>
     </div><!-- /#vaultDoor -->
     </div><!-- /#vaultMouth -->
@@ -2736,6 +2761,22 @@
       </div>
     </div>
 
+    <!-- پیش‌نمایش ویدیوی جایزه‌دارِ قرص کمک (js/ads.js) — فقط پس از لمس «تماشا» و فقط وقتی پل بومی نیست -->
+    <div id="rewardedAdPreview" class="rewarded-ad-preview" role="dialog" aria-modal="true" aria-label="پیش‌نمایش تبلیغ جایزه‌دار" aria-hidden="true" hidden>
+      <div class="rewarded-ad-preview-card">
+        <p class="rewarded-ad-preview-tag">پیش‌نمایش تبلیغ • تپسل / ادیوری</p>
+        <div class="rewarded-ad-preview-ringwrap">
+          <svg class="rewarded-ad-preview-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="rewarded-ring-bg" cx="32" cy="32" r="26"></circle>
+            <circle id="rewardedPreviewRing" class="rewarded-ring-fg" cx="32" cy="32" r="26"></circle>
+          </svg>
+          <span id="rewardedPreviewCountdown" aria-live="polite">۳</span>
+        </div>
+        <div class="rewarded-ad-preview-bar" aria-hidden="true"><i id="rewardedPreviewBar"></i></div>
+        <button id="rewardedPreviewCancel" class="rewarded-ad-preview-cancel" type="button">بستن بدون جایزه</button>
+      </div>
+    </div>
+
     <!-- DAILY CHALLENGE MODAL — مُهر و فرمانِ سلطنتیِ خزانه‌ی شبانه
          قاب فولادِ یاقوتیِ عمیق با رگه‌ی دوتایی زرِ کهن · کتیبه‌ی تخت‌جمشید · چهار لوتوس زرین -->
     <div id="dailyModal" class="q-modal royal-modal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle">
@@ -3102,10 +3143,12 @@
   <script src="words.js?v=20261231-lexclean"></script>
 
   <!-- موتور بازی: اسکریپت‌های کلاسیکِ وابسته به ترتیب (بدون type="module") -->
-  <script src="js/state.js?v=20261231-menu-music"></script>
+  <script src="js/state.js?v=20261231-ads"></script>
   <script src="js/audio.js"></script>
   <!-- موسیقی متن منوی اصلی: HTMLAudioElement + محو نرم (js/music.js) -->
   <script src="js/music.js?v=20261231-menu-music"></script>
+  <!-- مدیریت تبلیغ جایزه‌دار: آبشار تپسل ← ادیوری ← پیش‌نمایش وب (js/ads.js) -->
+  <script src="js/ads.js?v=20261231-ads"></script>
   <script src="js/board-engine.js?v=20261231-lexclean"></script>
   <script src="js/renderer.js?v=20261231-butter"></script>
   <script src="js/economy.js"></script>

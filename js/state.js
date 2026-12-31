@@ -30,6 +30,12 @@ function normalizeWord(str) {
 
 // کلید تقویم محلی (YYYY-MM-DD): مبنای سقف‌های «روزانه» (جیره‌ی اشتراک، ویدیوی جایزه)
 // همیشه از Date.now() خوانده می‌شود تا همه‌ی فراخوان‌ها یک ساعت را ببینند.
+// شمارنده‌ی کمک ویدیویی مرحله: نامنفی و بریده‌شده در سقف مرحله (MAX_STAGE_REWARDED_ADS)
+function normalizeStageRewardedAds(value) {
+  const n = Math.floor(Number(value) || 0);
+  return Number.isFinite(n) && n > 0 ? Math.min(MAX_STAGE_REWARDED_ADS, n) : 0;
+}
+
 function localDayKey(date) {
   const d = date == null ? new Date(Date.now()) : (date instanceof Date ? date : new Date(date));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -91,6 +97,7 @@ const MILESTONE_STAGE_REWARD = 50;
 const RECENT_TARGET_WORDS_CAP = 45;  // ~۱۵ مرحله × ۳ واژه هدف، سرد شدن چرخان
 const REWARDED_AD_COINS = 50;        // جایزه‌ی هر ویدیوی کامل‌شده (js/economy.js)
 const REWARDED_AD_DAILY_CAP = 3;     // سقف ویدیوی جایزه‌دار در هر روزِ تقویم محلی
+const MAX_STAGE_REWARDED_ADS = 2;    // سقف کمک ویدیویی رایگان (قرص «تماشا») در هر مرحله
 const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 
 // ۴.۱ — طرح مرحله: شبکه‌ی مستطیلی، طول واژه‌های هدف و بازه‌ی لغزش برهم‌زدن
@@ -221,6 +228,8 @@ let state = {
   // ویدیوی جایزه‌دار: سقف روزانه بر پایه‌ی تقویم محلی
   rewardedAdDay: '',
   rewardedAdCount: 0,
+  // کمک ویدیویی قدرت‌ها: حداکثر ۲ تبلیغ جایزه‌دار در هر مرحله (قرص شناور «تماشا»)
+  stageRewardedAds: 0,
   // اشتراک زرّین (VIP): لحظه‌ی پایان (ms) و روزِ آخرین جیره
   vipExpiresAt: 0,
   vipLastClaimDate: '',
@@ -480,6 +489,10 @@ function loadSave() {
   if (state.rewardedAdDay && typeof parsed.rewardedAdCount === 'number' && parsed.rewardedAdCount > 0) {
     state.rewardedAdCount = Math.min(REWARDED_AD_DAILY_CAP, Math.floor(parsed.rewardedAdCount));
   }
+  // شمارنده‌ی کمک ویدیویی همین مرحله: ادامه‌ی مرحله پس از بارگذاری دوباره از صفر شروع نمی‌شود
+  if (typeof parsed.stageRewardedAds === 'number') {
+    state.stageRewardedAds = normalizeStageRewardedAds(parsed.stageRewardedAds);
+  }
   if (Number.isFinite(parsed.vipExpiresAt) && parsed.vipExpiresAt > 0) {
     state.vipExpiresAt = parsed.vipExpiresAt;
   }
@@ -682,6 +695,7 @@ function flushProgress() {
       freeReveals: real ? Math.max(0, Math.floor(Number(real.freeReveals) || 0)) : getFreeReveals(),
       rewardedAdDay: state.rewardedAdDay,
       rewardedAdCount: Math.min(REWARDED_AD_DAILY_CAP, Math.max(0, Math.floor(Number(state.rewardedAdCount) || 0))),
+      stageRewardedAds: normalizeStageRewardedAds(real && real.stageRewardedAds != null ? real.stageRewardedAds : state.stageRewardedAds),
       vipExpiresAt: Math.max(0, Math.floor(Number(state.vipExpiresAt) || 0)),
       vipLastClaimDate: typeof state.vipLastClaimDate === 'string' ? state.vipLastClaimDate : '',
       soundOn: state.soundOn,
@@ -3452,6 +3466,8 @@ function loadLevel(levelNum, nonce, options) {
   // شروع/بارگذاری مرحله: راهنمای فعال، بنر و متن آن، و هایلایت‌ها یک‌جا پاک می‌شوند
   if (typeof clearHintUI === 'function') clearHintUI();
   else state.hint = null;
+  // قرص کمک ویدیویی مرحله‌ی قبلی هرگز روی مرحله‌ی تازه نمی‌ماند (ui-input.js دیرتر بارگذاری می‌شود)
+  if (typeof hideRewardedBoosterPill === 'function') hideRewardedBoosterPill();
   state.drag.active = false;
   state.drag.axis = null;
   state.drag.index = -1;
@@ -3475,6 +3491,7 @@ function loadLevel(levelNum, nonce, options) {
     if (!sameStage) {
       state.claimedWords = new Set();
       state.stageBonusWords = [];
+      state.stageRewardedAds = 0;
     }
     // حروف راهنمای بازشده هم فقط برای واژه‌های هدفِ همین مرحله و کشف‌نشده معتبرند
     const normalizedClues = normalizeRevealedClues(state.revealedClues);
@@ -3511,6 +3528,7 @@ function loadLevel(levelNum, nonce, options) {
     state.claimedWords = new Set();
     state.revealedClues = {};
     state.lastRevealedClueWord = null;
+    state.stageRewardedAds = 0;   // مرحله/تلاش تازه ⇒ سقف کمک ویدیویی از نو (۲ بار)
   }
 
   // مرحله‌ی تازه‌ی کمپین ⇒ واژه‌های هدفش وارد فهرست سرد شدن ۱۵ مرحله‌ای می‌شوند
