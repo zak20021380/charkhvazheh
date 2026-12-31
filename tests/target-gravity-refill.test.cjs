@@ -206,13 +206,27 @@ function putWord(matrix, axis, line, start, word) {
 }
 
 // ── 0) Timing contract ──────────────────────────────────────────────────────
-test('animation timing contract stays inside the lush Royal-Match burst/gravity/stagger/total windows', () => {
+test('animation timing contract stays inside the silky ~1.55s showcase/pop/gravity/stagger/total windows', () => {
   const g = makeGame();
-  const t = g.json('({ burst: TARGET_BURST_MS, gravity: TARGET_GRAVITY_MS, stagger: TARGET_REFILL_STAGGER_MS, flight: TARGET_DROP_FLIGHT_MS })');
-  assert.ok(t.burst >= 440 && t.burst <= 480, `burst ${t.burst}ms in 440–480ms (golden anticipation + plush burst)`);
-  assert.ok(t.gravity >= 530 && t.gravity <= 600, `gravity ${t.gravity}ms in 530–600ms`);
-  assert.ok(t.stagger >= 55 && t.stagger <= 70, `per-column wave stagger ${t.stagger}ms in 55–70ms`);
-  assert.ok(t.burst + t.gravity >= 980 && t.burst + t.gravity <= 1080, `total ${t.burst + t.gravity}ms in 980–1080ms`);
+  const t = g.json(`({
+    burst: TARGET_BURST_MS, anticipation: TARGET_ANTICIPATION_MS,
+    pop: TARGET_BURST_MS - TARGET_ANTICIPATION_MS, lift: TARGET_ANTICIPATION_LIFT_MS,
+    waveStep: TARGET_ANTICIPATION_STEP_MS, gravity: TARGET_GRAVITY_MS,
+    stagger: TARGET_REFILL_STAGGER_MS, flight: TARGET_DROP_FLIGHT_MS,
+    calmDrop: TARGET_CALM_DROP_MS, bonusLock: BONUS_MATCH_LOCK_MS
+  })`);
+  assert.ok(t.anticipation >= 400 && t.anticipation <= 440, `Beat 1A showcase ${t.anticipation}ms in 400–440ms`);
+  assert.ok(t.lift >= 160 && t.lift <= 200, `swell lift ${t.lift}ms in 160–200ms`);
+  assert.ok(t.waveStep >= 45 && t.waveStep <= 50, `RTL wave step ${t.waveStep}ms in 45–50ms per letter`);
+  assert.ok(t.pop >= 300 && t.pop <= 340, `Beat 1B plush pop ${t.pop}ms in 300–340ms`);
+  assert.ok(t.burst >= 720 && t.burst <= 760, `Phase 1 total ${t.burst}ms in 720–760ms`);
+  assert.ok(t.gravity >= 780 && t.gravity <= 840, `Beat 2 gravity envelope ${t.gravity}ms in 780–840ms`);
+  assert.ok(t.stagger >= 80 && t.stagger <= 90, `per-column wave stagger ${t.stagger}ms in 80–90ms`);
+  assert.ok(t.flight >= 500 && t.flight <= 540, `per-tile flight ${t.flight}ms in 500–540ms`);
+  assert.ok(t.calmDrop >= 340 && t.calmDrop <= 380, `reduced-motion fallback ${t.calmDrop}ms in 340–380ms`);
+  assert.ok(t.bonusLock >= 620 && t.bonusLock <= 680, `bonus emerald pulse ${t.bonusLock}ms in 620–680ms`);
+  assert.ok(t.burst + t.gravity >= 1520 && t.burst + t.gravity <= 1580,
+    `total ${t.burst + t.gravity}ms in 1520–1580ms (~1,550ms)`);
 });
 
 // ── 1, 2, 3) Exact multiset conservation, found word broken, true column gravity ──

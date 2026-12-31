@@ -295,7 +295,7 @@ for (const size of [4, 5]) {
         assert.deepEqual(sorted(marked), sorted(cells), 'only the straight شنا cells burst, never adjacent شنا-like extra');
         assert.equal(g.run('__gravityCalls'), 0, 'gravity has not run during the burst phase itself');
 
-        g.frame(480);   // beyond TARGET_BURST_MS (460ms): phase 1 finishes, gravity phase begins
+        for (let i = 0; i < 50; i++) g.frame(16);   // beyond TARGET_BURST_MS (740ms): phase 1 finishes, gravity phase begins
         assert.ok(g.run('__gravityCalls >= 1') || g.run('state.mode') === 'IDLE');
         for (let i = 0; g.pendingFrames && i < 200; i++) g.frame(16);
         assert.equal(g.pendingFrames, 0, 'all cascade animation frames settle cleanly');
@@ -464,8 +464,8 @@ test('bonus words hold with a distinct emerald-gold glow, pulse in place and set
     pendingVictory = null;`);
   slideInPlace(g, 'ROW', 1);
 
-  assert.ok(g.run('BONUS_MATCH_LOCK_MS >= 420 && BONUS_MATCH_LOCK_MS <= 480'),
-    'bonus luxurious pulse stays in the 420–480ms window');
+  assert.ok(g.run('BONUS_MATCH_LOCK_MS >= 620 && BONUS_MATCH_LOCK_MS <= 680'),
+    'bonus emerald pulse stays in the 620–680ms (~650ms) window');
 
   g.run('resolveBoardScan()');
   assert.equal(g.run('state.mode'), 'POPPING');
@@ -475,7 +475,7 @@ test('bonus words hold with a distinct emerald-gold glow, pulse in place and set
   assert.equal(bonusTiles.length, 3, 'all three bonus tiles carry the bonus glow flag');
   assert.equal(bonusTiles.every(tile => tile.locked), true);
 
-  g.frame(300);
+  for (let i = 0; i < 20; i++) g.frame(16);   // ~300ms into the 650ms emerald hold
   assert.equal(g.run('state.mode'), 'POPPING');
   assert.equal(g.run('state.grid.flat().filter(tile => tile && tile.bonusMatch).length'), 3,
     'bonus tiles stay highlighted during the readable hold');
@@ -483,11 +483,11 @@ test('bonus words hold with a distinct emerald-gold glow, pulse in place and set
     true, 'bonus shimmer is active mid-hold');
   assert.equal(g.run('state.claimedWords.has("ابر")'), true, 'bonus word is claimed immediately');
 
-  g.frame(320);   // 620ms total: lock completes, golden in-place pulse begins
+  for (let i = 0; i < 23; i++) g.frame(16);   // ~670ms total: 650ms hold completes, golden in-place pulse begins
   assert.equal(g.run('state.mode'), 'POPPING');
   assert.equal(g.run('state.grid.flat().filter(tile => tile && tile.bonusMatch).length'), 3,
     'bonus tiles keep glowing through the pulse (no shatter/removal)');
-  g.frame(330);   // pulse completes
+  for (let i = 0; i < 25; i++) g.frame(16);   // 320ms pulse completes
   assert.equal(g.run('state.grid.flat().filter(tile => tile && tile.bonusMatch).length'), 0,
     'bonus glow flags clear when the pulse finishes');
   assert.equal(g.run('state.piggyCount'), 1, 'bonus word fills the piggy bank');

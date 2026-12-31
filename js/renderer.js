@@ -159,12 +159,12 @@ const easeOutBack = t => {
 };
 
 /* ── سقف DPR برای موبایل ────────────────────────────────────────────────
- * بوم تخته تا ۲× و بوم جشن تا ۱.۵×: پر شدن پیکسل‌های GPU روی گوشی‌های
+ * بوم تخته تا ۲× و بوم جشن تا ۱٫۵×: پر شدن پیکسل‌های GPU روی گوشی‌های
  * ۳× به‌شدت کم می‌شود اما کاشی‌های چوبی همچنان تیز می‌مانند.
  * ======================================================================*/
 const BOARD_DPR_CAP = 2;
 const FX_DPR_CAP = 1.5;
-const boardDpr = () => Math.min(window.devicePixelRatio || 1, BOARD_DPR_CAP);
+const boardDpr = () => Math.min(window.devicePixelRatio || 1, 2);
 const fxDpr = () => Math.min(window.devicePixelRatio || 1, FX_DPR_CAP);
 
 // ابعاد دید بوم جشن فقط در رویداد resize خوانده می‌شود، نه در هر فریم
@@ -252,7 +252,7 @@ function fxBezierPoint(o, t) {
 }
 
 /* ── کش اسپرایت‌های درخشش (Glow Sprites) ────────────────────────────────
- * هیچ گرادیان شعاعی و هیچ shadowBlur در حلقه‌ی فریم ساخته نمی‌شود: هاله‌ها
+ * هیچ گرادیان شعاعی و هیچ بلور در حلقه‌ی فریم ساخته نمی‌شود: هاله‌ها
  * یک‌بار روی بومِ خارج از صفحه پخته و بعد با drawImage و 'lighter' مُهر می‌شوند.
  * ======================================================================*/
 const GLOW_SPRITE_PX = 96;
@@ -289,7 +289,7 @@ const trailSprite = rgb => getGlowSprite(`trail|${rgb}`, [
   [1, `rgba(${rgb}, 0)`]
 ]);
 
-// هاله‌ی نرمِ جایگزینِ shadowBlur روی بدنه‌ی گوی
+// هاله‌ی نرمِ جایگزینِ بلور روی بدنه‌ی گوی
 const orbHaloSprite = rgb => getGlowSprite(`orb|${rgb}`, [
   [0, `rgba(${rgb}, 1)`],
   [0.5, `rgba(${rgb}, 0.42)`],
@@ -305,7 +305,7 @@ const popAuraSprite = () => getGlowSprite('popAura', [
 
 /* ── کش اسپرایت‌های متنی (Text Sprites) ─────────────────────────────────
  * متن‌های شناور و حروفِ روی گوی‌ها یک‌بار با سایه‌ی نرم پخته می‌شوند و در
- * حلقه‌ی فریم فقط مُهر می‌شوند (بدون shadowBlur و بدون fillText در هر فریم).
+ * حلقه‌ی فریم فقط مُهر می‌شوند (بدون بلور و بدون fillText در هر فریم).
  * ======================================================================*/
 const TEXT_SPRITE_SS = 2;          // نمونه‌برداری ۲ برابر تا مُهر در هر مقیاسی تیز بماند
 const TEXT_SPRITE_MAX = 40;
@@ -342,8 +342,17 @@ function getTextSprite(text, fontSize, color, glow, stroke) {
     g.strokeText(text, w / 2, h / 2);
   }
   if (glow) {
-    g.shadowColor = glow;
-    g.shadowBlur = 14;
+    // هاله‌ی نرمِ لایه‌ای به‌جای بلور (سریع روی GPU موبایل، بدون بلور گران)
+    g.save();
+    g.strokeStyle = glow;
+    g.lineJoin = 'round';
+    g.globalAlpha = 0.16;
+    g.lineWidth = 10;
+    g.strokeText(text, w / 2, h / 2);
+    g.globalAlpha = 0.28;
+    g.lineWidth = 4.5;
+    g.strokeText(text, w / 2, h / 2);
+    g.restore();
   }
   g.fillStyle = color;
   g.fillText(text, w / 2, h / 2);
@@ -423,9 +432,11 @@ function fxRing(x, y, r0, r1, rgb = '253, 224, 71', dur = 620) {
 // پالت ذرات درخشان: طلایی پیش‌فرض، و یاقوتی-طلایی برای افشانه‌ی قلک
 const SPARK_GOLD = ['253, 224, 71', '255, 236, 179'];
 const SPARK_RUBY_GOLD = ['253, 224, 71', '251, 113, 133'];
+// سقف ذرات درخشانِ فعال: روی موبایل هرگز بیش از ۵۰ ذره‌ی زنده روی بوم جشن نیست
+const FX_SPARK_CAP = 50;
 
 // پیش‌پختِ یک‌باره‌ی همه‌ی هاله‌ها: از این پس هیچ گرادیان شعاعی و هیچ
-// shadowBlur درون حلقه‌ی فریم ساخته نمی‌شود (فقط drawImage)
+// بلور درون حلقه‌ی فریم ساخته نمی‌شود (فقط drawImage)
 function warmGlowSprites() {
   try {
     SPARK_GOLD.concat(SPARK_RUBY_GOLD).forEach(rgb => {
@@ -454,7 +465,9 @@ function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD, opts) {
   const o = opts || {};
   const lifeMin = o.lifeMin != null ? o.lifeMin : 0.55;
   const lifeVar = o.lifeVar != null ? o.lifeVar : 0.45;
-  for (let i = 0; i < count; i++) {
+  const room = Math.max(0, FX_SPARK_CAP - FX.sparks.length);
+  const total = Math.min(count, room);
+  for (let i = 0; i < total; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
     const speed = (120 + Math.random() * 260) * spread;
     FX.sparks.push({
@@ -470,7 +483,7 @@ function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD, opts) {
       rgb: palette[Math.random() < 0.72 ? 0 : 1]
     });
   }
-  fxKick();
+  if (total > 0) fxKick();
 }
 
 // ذرات فیزیکی متلاشی شدن کاشی: ۸ تا ۱۰ قطعه‌ی عاجی/طلایی مربعی و مثلثی
@@ -602,7 +615,9 @@ function fxGlow(x, y, r, rgb = FINALE_GOLD_RGB, dur = 520, opts) {
 
 // ذرات متلاشی شدن کاشی زرین: زر چکش‌خورده + فیروزه‌ی شوش
 function fxFinaleBurst(x, y, count = 14, spread = 1) {
-  for (let i = 0; i < count; i++) {
+  const room = Math.max(0, FX_SPARK_CAP - FX.sparks.length);
+  const total = Math.min(count, room);
+  for (let i = 0; i < total; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
     const speed = (96 + Math.random() * 190) * spread;
     FX.sparks.push({
@@ -619,7 +634,7 @@ function fxFinaleBurst(x, y, count = 14, spread = 1) {
       rgb: SPARK_FORGED_TURQ[i % 2]
     });
   }
-  fxKick();
+  if (total > 0) fxKick();
 }
 
 // باران جرقه‌های ستاره‌ای (شلیک واژه‌به‌واژه)
@@ -922,7 +937,7 @@ function fxFrame(now) {
     }
     fxCtx.restore();
 
-    // هاله‌ی نرمِ جایگزینِ shadowBlur روی بدنه‌ی گوی
+    // هاله‌ی نرمِ جایگزینِ بلور روی بدنه‌ی گوی
     const body = o.letter ? 12 : 10;
     const halo = body + 22;
     fxCtx.save();
@@ -1808,10 +1823,14 @@ function paintTileBase(g, size, flags) {
 
   // ۱) پایه‌ی زرینِ تراش‌خورده: لبِ ضخیمِ طلای عتیقه/ماسه‌سنگ زیر رویه
   //    (linear-gradient(180deg, #C79238 0%, #8F5E19 100%)) + سایه‌ی محیطیِ نرم
+  //    سایه با دو لایه‌ی نیمه‌شفافِ گردگوشه ساخته می‌شود (بدون بلور گران).
   ctx.save();
-  ctx.shadowColor = 'rgba(18, 10, 2, 0.36)';
-  ctx.shadowBlur = size * 0.09;
-  ctx.shadowOffsetY = size * 0.045;
+  ctx.fillStyle = 'rgba(18, 10, 2, 0.15)';
+  drawRoundedRect(ctx, x - size * 0.02, y + size * 0.06, size + size * 0.04, size + size * 0.02, radius + size * 0.02);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(18, 10, 2, 0.2)';
+  drawRoundedRect(ctx, x, y + size * 0.038, size, size, radius);
+  ctx.fill();
   const baseGrad = ctx.createLinearGradient(0, y, 0, y + size);
   baseGrad.addColorStop(0, '#C79238');
   baseGrad.addColorStop(1, '#8F5E19');
@@ -2117,11 +2136,13 @@ function paintTileGlyph(g, letter, size, bright) {
 
   // کاشیِ در حال لغزش: هاله‌ی گرمِ طلاییِ ملایم پیرامون حرف (رنگِ حرف همان لاجورد می‌ماند)
   if (bright) {
+    // هاله‌ی لایه‌ایِ نیمه‌شفاف به‌جای بلور (سریع روی GPU موبایل)
     g.save();
-    g.shadowColor = 'rgba(255, 213, 79, 0.40)';
-    g.shadowBlur = size * 0.05;
-    g.fillStyle = '#0B1C48';
-    g.fillText(letter, gx, gy);
+    g.fillStyle = 'rgba(255, 213, 79, 0.22)';
+    g.fillText(letter, gx - size * 0.014, gy + size * 0.012);
+    g.fillText(letter, gx + size * 0.014, gy - size * 0.012);
+    g.fillStyle = 'rgba(255, 213, 79, 0.16)';
+    g.fillText(letter, gx, gy + size * 0.022);
     g.restore();
   }
 }
@@ -2195,14 +2216,17 @@ function paintKeypadBase(g, size, flags) {
   const accepted = !!(flags.lock || flags.sel);
   const active = !accepted && !!(flags.slide || flags.hint);
   const { w, h, skirt, x, y, radius, fy, fh } = keypadGeometry(size, active);
-  const dpr = renderScale.sx;
   const floor = y + h;
 
   // 1) key skirt: the thick dark-bronze side wall under the cap
+  //    سایه‌ی لایه‌ایِ نیمه‌شفاف به‌جای بلور
   g.save();
-  g.shadowColor = 'rgba(0, 0, 0, 0.85)';
-  g.shadowBlur = size * 0.06 * dpr;
-  g.shadowOffsetY = size * 0.02 * dpr;
+  g.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  drawRoundedRect(g, x - size * 0.02, fy + size * 0.032, w + size * 0.04, floor - fy + size * 0.02, radius + size * 0.02);
+  g.fill();
+  g.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  drawRoundedRect(g, x, fy + size * 0.018, w, floor - fy, radius);
+  g.fill();
   const side = g.createLinearGradient(0, floor - skirt * 2.2, 0, floor);
   side.addColorStop(0, '#a47e34');
   side.addColorStop(0.55, '#5c441a');
@@ -2298,9 +2322,16 @@ function paintKeypadBase(g, size, flags) {
 
   // 6) accepted digit: emerald backlit border + gold inner frame
   if (accepted) {
+    // درخشش لایه‌ایِ نیمه‌شفاف به‌جای بلور
     g.save();
-    g.shadowColor = `rgba(${KEY_EMERALD_RGB}, 0.85)`;
-    g.shadowBlur = size * 0.13 * dpr;
+    g.strokeStyle = `rgba(${KEY_EMERALD_RGB}, 0.2)`;
+    g.lineWidth = Math.max(5, size * 0.09);
+    drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
+    g.stroke();
+    g.strokeStyle = `rgba(${KEY_EMERALD_RGB}, 0.38)`;
+    g.lineWidth = Math.max(3, size * 0.055);
+    drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
+    g.stroke();
     g.strokeStyle = `rgb(${KEY_EMERALD_RGB})`;
     g.lineWidth = Math.max(1.6, size * 0.03);
     drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
@@ -2316,12 +2347,18 @@ function paintKeypadBase(g, size, flags) {
 // 'pulse' = a new letter seating; 'flash'/'bonus' = accepted-digit flash
 function paintKeypadOverlay(g, size, kind) {
   const { w, x, fy, fh, radius } = keypadGeometry(size, false);
-  const dpr = renderScale.sx;
 
   if (kind === 'pulse') {
+    // درخشش لایه‌ایِ کهربایی به‌جای بلور
     g.save();
-    g.shadowColor = `rgba(${KEY_AMBER_RGB}, 0.7)`;
-    g.shadowBlur = size * 0.1 * dpr;
+    g.strokeStyle = `rgba(${KEY_AMBER_RGB}, 0.2)`;
+    g.lineWidth = Math.max(5, size * 0.075);
+    drawRoundedRect(g, x + 1.5, fy + 1.5, w - 3, fh - 3, radius - 1.5);
+    g.stroke();
+    g.strokeStyle = `rgba(${KEY_AMBER_RGB}, 0.36)`;
+    g.lineWidth = Math.max(3, size * 0.048);
+    drawRoundedRect(g, x + 1.5, fy + 1.5, w - 3, fh - 3, radius - 1.5);
+    g.stroke();
     g.strokeStyle = 'rgba(248, 216, 138, 0.9)';
     g.lineWidth = Math.max(1.4, size * 0.028);
     drawRoundedRect(g, x + 1.5, fy + 1.5, w - 3, fh - 3, radius - 1.5);
@@ -2334,9 +2371,16 @@ function paintKeypadOverlay(g, size, kind) {
   drawRoundedRect(g, x, fy, w, fh, radius);
   g.fill();
 
+  // درخشش لایه‌ایِ زرین به‌جای بلور
   g.save();
-  g.shadowColor = 'rgba(255, 215, 102, 0.9)';
-  g.shadowBlur = size * 0.12 * dpr;
+  g.strokeStyle = 'rgba(255, 215, 102, 0.22)';
+  g.lineWidth = Math.max(6, size * 0.095);
+  drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 215, 102, 0.4)';
+  g.lineWidth = Math.max(4, size * 0.062);
+  drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
+  g.stroke();
   g.strokeStyle = '#ffe08a';
   g.lineWidth = Math.max(2, size * 0.045);
   drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
@@ -2470,15 +2514,17 @@ function drawKeySockets(L) {
 }
 
 // مُهر یک اسپرایت حول مرکز (cx, cy) با transform صریح: بدون save/restore و
-// هم‌تراز با شبکه‌ی پیکسل، تا drawImage دقیقاً ۱:۱ و بدون تاری انجام شود
-function stampSprite(sprite, cx, cy, scale, scaleY) {
+// هم‌تراز با شبکه‌ی پیکسل، تا drawImage دقیقاً ۱:۱ و بدون تاری انجام شود.
+// keepFloat=true (حین انیمیشن: yOffset/scale/alpha/لغزش) گرد کردن را رد می‌کند
+// تا مختصات اعشاری حفظ شوند و حرکت پله‌پله (stair-step) نشود.
+function stampSprite(sprite, cx, cy, scale, scaleY, keepFloat) {
   const sY = (typeof scaleY === 'number' && scaleY > 0) ? scaleY : scale;
   const { sx, sy } = renderScale;
   const w = sprite.w * scale;
   const h = sprite.h * sY;
   let dx = cx - w / 2;
   let dy = cy - h / 2;
-  if (scale === 1 && sY === 1) {
+  if (!keepFloat && scale === 1 && sY === 1) {
     dx = Math.round(dx * sx) / sx;
     dy = Math.round(dy * sy) / sy;
   }
@@ -2530,13 +2576,18 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
 
   const { sx, sy } = renderScale;
   const cx = drawX + size / 2;
-  const cy = drawY + size / 2 + (tile.yOffset || 0);
+  const yOff = tile.yOffset || 0;
+  const cy = drawY + size / 2 + yOff;
   const rawScale = (tile.scale === undefined || !Number.isFinite(tile.scale) || tile.scale <= 0) ? 1 : tile.scale;
   const rawScaleY = (tile.scaleY === undefined || !Number.isFinite(tile.scaleY) || tile.scaleY <= 0) ? 1 : tile.scaleY;
   const scale = rawScale * (hintLift || 1);
   const scaleY = rawScaleY * (hintLift || 1);
   const matched = !!tile.matched;
   const locked = matched && !!tile.locked;
+  // حین انیمیشن (سقوط/پاپ/محو/لغزش) مختصات اعشاری حفظ می‌شود؛ فقط کاشیِ
+  // ساکن روی شبکه‌ی پیکسل snap می‌شود تا تیزیِ ۱:۱ دست‌نخورده بماند.
+  const keepFloat = isSliding || Math.abs(yOff) > 0.0001 ||
+    Math.abs(scale - 1) > 0.0001 || Math.abs(scaleY - 1) > 0.0001 || tileAlpha < 1;
 
   tileFlags.alt = (((tile.r || 0) + (tile.c || 0)) % 2) === 1;
   tileFlags.sel = matched && !locked;
@@ -2560,35 +2611,35 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
       bundle.halo = getTileHaloSprite(tileSpriteKey(px, py), px, py, paintSize, haloKind);
       bundle.haloKind = haloKind;
     }
-    stampSprite(bundle.halo, cx, cy, scale, scaleY);
+    stampSprite(bundle.halo, cx, cy, scale, scaleY, keepFloat);
   }
-  stampSprite(bundle.body, cx, cy, scale, scaleY);
+  stampSprite(bundle.body, cx, cy, scale, scaleY, keepFloat);
 
   const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
   if (pulse > 0.01) {
     if (!bundle.pulse) bundle.pulse = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'pulse');
     ctx.globalAlpha = 0.85 * pulse * tileAlpha;
-    stampSprite(bundle.pulse, cx, cy, scale, scaleY);
+    stampSprite(bundle.pulse, cx, cy, scale, scaleY, keepFloat);
   }
   const bonusShimmer = tile.bonusMatch ? (tile.bonusShimmer || 0) : 0;
   if (bonusShimmer > 0.01) {
     if (!bundle.bonus) bundle.bonus = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'bonus');
     ctx.globalAlpha = 0.95 * bonusShimmer * tileAlpha;
-    stampSprite(bundle.bonus, cx, cy, scale, scaleY);
+    stampSprite(bundle.bonus, cx, cy, scale, scaleY, keepFloat);
   }
   const flash = tile.flash || 0;
   if (flash > 0.01) {
     if (!bundle.flash) bundle.flash = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'flash');
     ctx.globalAlpha = 0.95 * flash * tileAlpha;
-    stampSprite(bundle.flash, cx, cy, scale, scaleY);
+    stampSprite(bundle.flash, cx, cy, scale, scaleY, keepFloat);
   }
   ctx.globalAlpha = tileAlpha;
 
-  if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale, scaleY);
+  if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale, scaleY, keepFloat);
   ctx.globalAlpha = 1;
 }
 
-// تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم.
+// تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون بلور در حلقه‌ی فریم.
 // جفت‌های زمردی-طلاییِ واژه‌ی خزانه مسیر جداگانه‌ای با رنگ گرم زمردی می‌گیرند.
 function drawMatchConnectors(L) {
   const tileAt = (r, c) => (state.grid[r] && state.grid[r][c]) || null;
@@ -3290,7 +3341,7 @@ function paintBoardFinale(now, g, overlay = false) {
  * screen-space unit vector (dirX, dirY) that mirrors #hintBanner exactly:
  *   ROW: sign>0 → «راست» (+1, 0)   sign<0 → «چپ» (−1, 0)
  *   COL: sign>0 → «پایین» (0, +1)  sign<0 → «بالا» (0, −1)
- * Layered translucent fills/strokes only: no shadowBlur in the hot loop,
+ * Layered translucent fills/strokes only: no بلور in the hot loop,
  * no per-frame object/string allocation (track geometry is a reused
  * module object; chevron positions are plain numbers). */
 const HINT_VEIL_FILL = 'rgba(16, 22, 46, 0.28)';
@@ -3723,7 +3774,7 @@ function renderBoard(now) {
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.fill();
 
-      // هاله‌ی پهن و نرمِ فیروزه‌ای (بدون shadowBlur در حلقه‌ی فریم)
+      // هاله‌ی پهن و نرمِ فیروزه‌ای (بدون بلور در حلقه‌ی فریم)
       ctx.globalAlpha = keypadSkin ? 0.2 : 0.38;
       ctx.strokeStyle = keypadSkin ? '#f5b942' : '#1CE0D0';
       ctx.lineWidth = Math.max(5, tile * 0.13);
@@ -3820,7 +3871,7 @@ function renderBoard(now) {
     const rimW = Math.max(2.5, tile * 0.055);
 
     ctx.save();
-    // Layered translucent halo (no shadowBlur), then crisp rims.
+    // Layered translucent halo (no بلور), then crisp rims.
     ctx.globalAlpha = 0.18 + pulse * 0.1;
     ctx.strokeStyle = HINT_TURQ_RIM;
     ctx.lineWidth = Math.max(6, tile * 0.12);

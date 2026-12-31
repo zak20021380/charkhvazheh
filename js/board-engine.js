@@ -368,7 +368,7 @@ function resetCombo() {
 //        عمودی هرگز مثل یک خوشه‌ی L به نظر نمی‌رسند.
 const MAX_CASCADE_DEPTH = 6;   // سقف ایمنی چرخه‌های آبشار (هرگز حلقه‌ی بی‌پایان نمی‌شود)
 const MATCH_LOCK_MS = 750;     // ضربه ۱ — قفل، هاله و نمایش واژه‌ی هدف
-const BONUS_MATCH_LOCK_MS = 450; // ضربه ۱ — پالس لوکس و روان واژه‌ی خزانه (۴۲۰–۴۸۰ms)
+const BONUS_MATCH_LOCK_MS = 650; // ضربه ۱ — پالس زمردیِ نرم و روان واژه‌ی خزانه (تخته ۱۰۰٪ ثابت)
 const SHATTER_MS = 320;        // ضربه ۲ — بزرگ‌نمایی و متلاشی شدن
 const GRAVITY_MS = 420;        // ضربه ۳ — سقوط نرم و پر شدن از بالا
 const SHATTER_SCALE = 1.14;    // بیشینه‌ی بزرگ‌نمایی کاشی در لحظه‌ی شکستن
@@ -618,10 +618,10 @@ function lockMatchCells(cells, isBonus) {
 }
 
 // ضربه ۱ — قفل و نمایش واژه: هاله‌ی طلایی-زمردی + نفس ۱.۰۶×
-// واژه‌ی خزانه پالس لوکس و روان (~۴۵۰ms) با منحنی ease-out و درخشش
-// زمردی-طلایی می‌گیرد تا بازیکن واژه را بخواند و لذت ببرد.
-// (زمان‌محورِ مطلق: ضرب‌آهنگ یک قراردادِ آزمون‌شده است و نباید با
-//  گام زمانی انباشتی جایگزین شود؛ پرشِ فریم فقط انیمیشن را جلو می‌برد.)
+// واژه‌ی خزانه پالس زمردیِ نرم و روان (۶۵۰ms) با منحنی ease-out می‌گیرد تا
+// بازیکن واژه را بخواند و لذت ببرد؛ تخته ۱۰۰٪ ثابت می‌ماند.
+// (ساعت لنگرشده روی نخستین تیک rAF با گام سقف‌دار ۳۳٫۳ms: فریم ۱ هرگز
+//  پس از امتیازدهی جلو نمی‌افتد و ضرب‌آهنگ پنجره‌ی آزمون‌شده حفظ می‌شود.)
 function playMatchLock(cells, onDone, options) {
   const opts = options || {};
   const isBonus = !!opts.isBonus;
@@ -630,33 +630,36 @@ function playMatchLock(cells, onDone, options) {
   pulseBoardCanvas(duration);
   wakeBoardLoop();
 
-  const t0 = performance.now();
+  const clock = createAnchoredClock();
+  const paint = elapsed => {
+    const p = Math.min(1, elapsed / duration);
+    if (isBonus) {
+      // پالس نرم ease-out: اوج سریع در ۳۲٪ سپس رهاسازی ملایم تا پایان مکث
+      const attack = Math.min(1, p / 0.32);
+      const release = Math.max(0, (p - 0.32) / 0.68);
+      const pulse = (1 - Math.pow(1 - attack, 3)) * (1 - Math.pow(release, 2));
+      const shimmer = 0.3 + 0.7 * pulse;
+      items.forEach(item => {
+        item.tile.scale = 1 + (BONUS_LOCK_PULSE_SCALE - 1) * pulse;
+        item.tile.flash = 0;
+        item.tile.bonusMatch = true;
+        item.tile.bonusShimmer = shimmer;
+      });
+    } else {
+      const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
+      items.forEach(item => {
+        item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
+        item.tile.flash = 0.18 + 0.3 * breath;
+      });
+    }
+    wakeBoardLoop();
+  };
+
   function step(now) {
     try {
-      const p = Math.min(1, (now - t0) / duration);
-
-      if (isBonus) {
-        // پالس نرم ease-out: اوج سریع در ۳۲٪ سپس رهاسازی ملایم تا پایان مکث
-        const attack = Math.min(1, p / 0.32);
-        const release = Math.max(0, (p - 0.32) / 0.68);
-        const pulse = (1 - Math.pow(1 - attack, 3)) * (1 - Math.pow(release, 2));
-        const shimmer = 0.3 + 0.7 * pulse;
-        items.forEach(item => {
-          item.tile.scale = 1 + (BONUS_LOCK_PULSE_SCALE - 1) * pulse;
-          item.tile.flash = 0;
-          item.tile.bonusMatch = true;
-          item.tile.bonusShimmer = shimmer;
-        });
-      } else {
-        const breath = Math.sin(Math.PI * Math.min(1, p / 0.7));
-        items.forEach(item => {
-          item.tile.scale = 1 + (LOCK_PULSE_SCALE - 1) * breath;
-          item.tile.flash = 0.18 + 0.3 * breath;
-        });
-      }
-      wakeBoardLoop();
-
-      if (p < 1) {
+      const elapsed = clock(now);
+      paint(elapsed);
+      if (elapsed < duration) {
         requestAnimationFrame(step);
         return;
       }
@@ -674,6 +677,7 @@ function playMatchLock(cells, onDone, options) {
     }
   }
 
+  paint(0);
   requestAnimationFrame(step);
 }
 
@@ -701,18 +705,22 @@ function pulseMatchedCells(cells, onDone) {
     return;
   }
 
-  const t0 = performance.now();
+  const clock = createAnchoredClock();
+  const paint = elapsed => {
+    const p = Math.min(1, elapsed / SHATTER_MS);
+    const swell = Math.sin(Math.PI * p);
+    items.forEach(item => {
+      item.tile.flash = 0.45 + 0.55 * swell;
+      if (item.tile.bonusMatch) item.tile.bonusShimmer = 0.3 + 0.7 * swell;
+    });
+    wakeBoardLoop();
+  };
+
   function step(now) {
     try {
-      const p = Math.min(1, (now - t0) / SHATTER_MS);
-      const swell = Math.sin(Math.PI * p);
-      items.forEach(item => {
-        item.tile.flash = 0.45 + 0.55 * swell;
-        if (item.tile.bonusMatch) item.tile.bonusShimmer = 0.3 + 0.7 * swell;
-      });
-      wakeBoardLoop();
-
-      if (p < 1) {
+      const elapsed = clock(now);
+      paint(elapsed);
+      if (elapsed < SHATTER_MS) {
         requestAnimationFrame(step);
         return;
       }
@@ -751,6 +759,7 @@ function pulseMatchedCells(cells, onDone) {
     }
   }
 
+  paint(0);
   requestAnimationFrame(step);
 }
 
@@ -915,6 +924,30 @@ function prefersCalmMotion() {
   return typeof prefersReducedMotion === 'function' && prefersReducedMotion();
 }
 
+/* ── ساعت لنگرشده روی نخستین تیک rAF ──────────────────────────────────────
+ * تایمر انیمیشن‌های POPPING/FALLING با performance.now() پیش از نخستین فریم
+ * شروع نمی‌شود؛ اولین تیک rAF لحظه‌ی صفر را می‌نشاند (پس از امتیازدهی/چیدمان
+ * فریم ۱ هرگز جلو نمی‌افتد) و هر گام به ۳۳٫۳ms سقف می‌خورد تا hiccup سیستم‌عامل
+ * پرش ناگهانی نسازد. */
+function createAnchoredClock() {
+  let started = false;
+  let last = 0;
+  let elapsed = 0;
+  return function tick(now) {
+    const stamp = Number.isFinite(now) ? now : performance.now();
+    if (!started) {
+      started = true;
+      last = stamp;
+      elapsed = 0;
+      return 0;
+    }
+    const dt = Math.min(33.3, Math.max(0, stamp - last));
+    elapsed += dt;
+    last = stamp;
+    return elapsed;
+  };
+}
+
 // بخش واژه‌های خزانه (فقط وقتی هیچ واژه‌ی هدفی در این لغزش پیدا نشده باشد):
 // هاله‌ی زمردی، پالس درجا و پرواز ذرات به صندوقچه — صفر حذف، صفر گرانش.
 function playBonusOnlySequence(entries, depth) {
@@ -1013,7 +1046,6 @@ function playFinalTargetCelebration(entries, depth, done) {
   state.mode = 'POPPING';
   lockBoardInput();
 
-  const t0 = performance.now();
   let finished = false;
   const finish = () => {
     if (finished) return;
@@ -1036,58 +1068,67 @@ function playFinalTargetCelebration(entries, depth, done) {
     return;
   }
 
-  const waveStep = items.length > 1
+  // ترتیب خوانش راست‌به‌چپ (ردیف بالا→پایین، ستون راست→چپ) برای موج ۱الف
+  const waveOrder = items.slice().sort((a, b) => (a.cell.r - b.cell.r) || (b.cell.c - a.cell.c));
+  const waveStep = waveOrder.length > 1
     ? Math.min(TARGET_ANTICIPATION_STEP_MS,
-        Math.floor((TARGET_ANTICIPATION_MS - TARGET_ANTICIPATION_LIFT_MS) / (items.length - 1)))
+        Math.floor((TARGET_ANTICIPATION_MS - TARGET_ANTICIPATION_LIFT_MS) / (waveOrder.length - 1)))
     : TARGET_ANTICIPATION_STEP_MS;
+  const burstTiles = waveOrder.map((item, k) => ({ tile: item.tile, delayMs: k * waveStep }));
   const burstMs = reduced ? TARGET_CALM_BURST_MS : TARGET_BURST_MS;
+  const clock = createAnchoredClock();
+
+  const paintBurst = elapsed => {
+    const p = Math.min(1, elapsed / burstMs);
+    if (reduced) {
+      // کاهش حرکت: پاپ کوتاه و ترد بدون موج/لرزش (~۱۴۰ms)
+      launchBurstFx();
+      const scale = p < 0.4 ? 1 + 0.12 * (p / 0.4) : Math.max(0, 1.12 * (1 - (p - 0.4) / 0.6));
+      const alpha = p < 0.4 ? 1 : 1 - (p - 0.4) / 0.6;
+      items.forEach(item => {
+        item.tile.scale = scale;
+        item.tile.scaleY = scale;
+        item.tile.alpha = alpha;
+        item.tile.flash = 0.4 * Math.sin(Math.PI * p);
+      });
+    } else if (elapsed < TARGET_ANTICIPATION_MS) {
+      // ضربه ۱الف — نمایش زرین با موج راست‌به‌چپ (۱.۰ → ۱.۱۶ در ۱۸۰ms، سپس مکث اوج)
+      burstTiles.forEach(({ tile, delayMs }) => {
+        const local = (elapsed - delayMs) / TARGET_ANTICIPATION_LIFT_MS;
+        const lift = local <= 0 ? 0 : targetEaseOutCubic(Math.min(1, local));
+        tile.scale = 1 + (TARGET_ANTICIPATION_SCALE - 1) * lift;
+        tile.scaleY = tile.scale;
+        tile.flash = 0.18 + 0.34 * lift;
+      });
+    } else {
+      // ضربه ۱ب — swell تا ۱.۲۶ و pop-dissolve روان، سپس گذار تمیز به پیروزی
+      launchBurstFx();
+      const q = Math.min(1, (elapsed - TARGET_ANTICIPATION_MS) / (TARGET_BURST_MS - TARGET_ANTICIPATION_MS));
+      let scale;
+      let alpha;
+      if (q < 0.32) {
+        scale = TARGET_ANTICIPATION_SCALE + (TARGET_POP_MAX_SCALE - TARGET_ANTICIPATION_SCALE) * targetEaseOutCubic(q / 0.32);
+        alpha = 1;
+      } else {
+        const dissolve = (q - 0.32) / 0.68;
+        scale = Math.max(0, TARGET_POP_MAX_SCALE * (1 - dissolve * dissolve));
+        alpha = 1 - dissolve * dissolve;
+      }
+      items.forEach(item => {
+        item.tile.scale = scale;
+        item.tile.scaleY = scale;
+        item.tile.alpha = alpha;
+        item.tile.flash = 0.52 + 0.4 * Math.sin(Math.PI * Math.min(1, q * 1.15));
+      });
+    }
+    safeWakeBoard();
+  };
+
   function step(now) {
     try {
-      const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
-      const p = Math.min(1, elapsed / burstMs);
-      if (reduced) {
-        // کاهش حرکت: پاپ کوتاه و ترد بدون موج/لرزش (~۱۴۰ms)
-        launchBurstFx();
-        const scale = p < 0.4 ? 1 + 0.12 * (p / 0.4) : Math.max(0, 1.12 * (1 - (p - 0.4) / 0.6));
-        const alpha = p < 0.4 ? 1 : 1 - (p - 0.4) / 0.6;
-        items.forEach(item => {
-          item.tile.scale = scale;
-          item.tile.scaleY = scale;
-          item.tile.alpha = alpha;
-          item.tile.flash = 0.4 * Math.sin(Math.PI * p);
-        });
-      } else if (elapsed < TARGET_ANTICIPATION_MS) {
-        // ضربه ۱الف — anticipation زرین با موج راست‌به‌چپ (۱.۰ → ۱.۱۶، easeOutCubic)
-        items.forEach((item, k) => {
-          const local = (elapsed - k * waveStep) / TARGET_ANTICIPATION_LIFT_MS;
-          const lift = local <= 0 ? 0 : targetEaseOutCubic(Math.min(1, local));
-          item.tile.scale = 1 + (TARGET_ANTICIPATION_SCALE - 1) * lift;
-          item.tile.scaleY = item.tile.scale;
-          item.tile.flash = 0.18 + 0.34 * lift;
-        });
-      } else {
-        // ضربه ۱ب — swell تا ۱.۲۶ و pop-dissolve روان، سپس گذار تمیز به پیروزی
-        launchBurstFx();
-        const q = Math.min(1, (elapsed - TARGET_ANTICIPATION_MS) / (TARGET_BURST_MS - TARGET_ANTICIPATION_MS));
-        let scale;
-        let alpha;
-        if (q < 0.32) {
-          scale = TARGET_ANTICIPATION_SCALE + (TARGET_POP_MAX_SCALE - TARGET_ANTICIPATION_SCALE) * targetEaseOutCubic(q / 0.32);
-          alpha = 1;
-        } else {
-          const dissolve = (q - 0.32) / 0.68;
-          scale = Math.max(0, TARGET_POP_MAX_SCALE * (1 - dissolve * dissolve));
-          alpha = 1 - dissolve * dissolve;
-        }
-        items.forEach(item => {
-          item.tile.scale = scale;
-          item.tile.scaleY = scale;
-          item.tile.alpha = alpha;
-          item.tile.flash = 0.52 + 0.4 * Math.sin(Math.PI * Math.min(1, q * 1.15));
-        });
-      }
-      safeWakeBoard();
-      if (p < 1) {
+      const elapsed = clock(now);
+      paintBurst(elapsed);
+      if (elapsed < burstMs) {
         requestAnimationFrame(step);
       } else {
         finish();
@@ -1097,6 +1138,7 @@ function playFinalTargetCelebration(entries, depth, done) {
       finish();
     }
   }
+  paintBurst(0);
   requestAnimationFrame(step);
 }
 
@@ -1269,55 +1311,60 @@ function playMatchSequence(matches, depth) {
   }
 
   const burstMs = reduced ? TARGET_CALM_BURST_MS : TARGET_BURST_MS;
-  const t0 = performance.now();
+  const clock = createAnchoredClock();
+  const paintBurst = elapsed => {
+    const p = Math.min(1, elapsed / burstMs);
+    if (reduced) {
+      // کاهش حرکت: پاپ کوتاه و ترد بدون موج/لرزش (~۱۴۰ms)
+      launchBurstFx();
+      const scale = p < 0.4 ? 1 + 0.12 * (p / 0.4) : Math.max(0, 1.12 * (1 - (p - 0.4) / 0.6));
+      const alpha = p < 0.4 ? 1 : 1 - (p - 0.4) / 0.6;
+      burstTiles.forEach(({ tile }) => {
+        tile.scale = scale;
+        tile.scaleY = scale;
+        tile.alpha = alpha;
+        tile.flash = 0.4 * Math.sin(Math.PI * p);
+      });
+    } else if (elapsed < TARGET_ANTICIPATION_MS) {
+      // ضربه ۱الف — نمایش زرین: هاله‌ی گرم + lift/swell نرم (۱.۰ → ۱.۱۶ در ۱۸۰ms،
+      // easeOutCubic) با موج ترتیبی راست‌به‌چپ (۴۵–۵۰ms هر حرف) و مکث کوتاه اوج
+      // پیش از پاپ تا چشم واژه را بخواند.
+      burstTiles.forEach(({ tile, delayMs }) => {
+        const local = (elapsed - delayMs) / TARGET_ANTICIPATION_LIFT_MS;
+        const lift = local <= 0 ? 0 : targetEaseOutCubic(Math.min(1, local));
+        tile.scale = 1 + (TARGET_ANTICIPATION_SCALE - 1) * lift;
+        tile.scaleY = tile.scale;
+        tile.flash = 0.18 + 0.34 * lift;
+      });
+    } else {
+      // ضربه ۱ب — swell نرم تا ۱.۲۶ سپس pop-dissolve روان (scale → 0، محو آلفا)
+      launchBurstFx();
+      const q = Math.min(1, (elapsed - TARGET_ANTICIPATION_MS) / (TARGET_BURST_MS - TARGET_ANTICIPATION_MS));
+      let scale;
+      let alpha;
+      if (q < 0.32) {
+        scale = TARGET_ANTICIPATION_SCALE + (TARGET_POP_MAX_SCALE - TARGET_ANTICIPATION_SCALE) * targetEaseOutCubic(q / 0.32);
+        alpha = 1;
+      } else {
+        const dissolve = (q - 0.32) / 0.68;
+        scale = Math.max(0, TARGET_POP_MAX_SCALE * (1 - dissolve * dissolve));
+        alpha = 1 - dissolve * dissolve;
+      }
+      burstTiles.forEach(({ tile }) => {
+        tile.scale = scale;
+        tile.scaleY = scale;
+        tile.alpha = alpha;
+        tile.flash = 0.52 + 0.4 * Math.sin(Math.PI * Math.min(1, q * 1.15));
+      });
+    }
+    safeWakeBoard();
+  };
+
   function stepBurst(now) {
     try {
-      const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
-      const p = Math.min(1, elapsed / burstMs);
-      if (reduced) {
-        // کاهش حرکت: پاپ کوتاه و ترد بدون موج/لرزش (~۱۴۰ms)
-        launchBurstFx();
-        const scale = p < 0.4 ? 1 + 0.12 * (p / 0.4) : Math.max(0, 1.12 * (1 - (p - 0.4) / 0.6));
-        const alpha = p < 0.4 ? 1 : 1 - (p - 0.4) / 0.6;
-        burstTiles.forEach(({ tile }) => {
-          tile.scale = scale;
-          tile.scaleY = scale;
-          tile.alpha = alpha;
-          tile.flash = 0.4 * Math.sin(Math.PI * p);
-        });
-      } else if (elapsed < TARGET_ANTICIPATION_MS) {
-        // ضربه ۱الف — هاله‌ی زرین گرم + lift/swell نرم (۱.۰ → ۱.۱۶، easeOutCubic)
-        // با موج ترتیبی راست‌به‌چپ (~۳۵ms هر حرف) تا چشم واژه را بخواند.
-        burstTiles.forEach(({ tile, delayMs }) => {
-          const local = (elapsed - delayMs) / TARGET_ANTICIPATION_LIFT_MS;
-          const lift = local <= 0 ? 0 : targetEaseOutCubic(Math.min(1, local));
-          tile.scale = 1 + (TARGET_ANTICIPATION_SCALE - 1) * lift;
-          tile.scaleY = tile.scale;
-          tile.flash = 0.18 + 0.34 * lift;
-        });
-      } else {
-        // ضربه ۱ب — swell نرم تا ۱.۲۶ سپس pop-dissolve روان (scale → 0، محو آلفا)
-        launchBurstFx();
-        const q = Math.min(1, (elapsed - TARGET_ANTICIPATION_MS) / (TARGET_BURST_MS - TARGET_ANTICIPATION_MS));
-        let scale;
-        let alpha;
-        if (q < 0.32) {
-          scale = TARGET_ANTICIPATION_SCALE + (TARGET_POP_MAX_SCALE - TARGET_ANTICIPATION_SCALE) * targetEaseOutCubic(q / 0.32);
-          alpha = 1;
-        } else {
-          const dissolve = (q - 0.32) / 0.68;
-          scale = Math.max(0, TARGET_POP_MAX_SCALE * (1 - dissolve * dissolve));
-          alpha = 1 - dissolve * dissolve;
-        }
-        burstTiles.forEach(({ tile }) => {
-          tile.scale = scale;
-          tile.scaleY = scale;
-          tile.alpha = alpha;
-          tile.flash = 0.52 + 0.4 * Math.sin(Math.PI * Math.min(1, q * 1.15));
-        });
-      }
-      safeWakeBoard();
-      if (p < 1) {
+      const elapsed = clock(now);
+      paintBurst(elapsed);
+      if (elapsed < burstMs) {
         requestAnimationFrame(stepBurst);
       } else {
         beginDrop();
@@ -1327,6 +1374,7 @@ function playMatchSequence(matches, depth) {
       beginDrop();
     }
   }
+  paintBurst(0);
   requestAnimationFrame(stepBurst);
 }
 
@@ -1357,10 +1405,18 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
   const items = result.dropItems;
   const tickMarks = result.landingTicks || [];
   const tickDone = tickMarks.map(() => false);
-  // کاهش حرکت: سقوط کوتاه و ترد (~۱۶۰ms) بدون stagger/squash؛ مجموع fallback ≈۳۰۰ms
+  // کاهش حرکت: سقوط کوتاه و ترد (۳۶۰ms) بدون stagger/squash/لرزش
   const calm = prefersCalmMotion();
   const envelopeMs = calm ? TARGET_CALM_DROP_MS : TARGET_GRAVITY_MS;
-  const t0 = performance.now();
+  const flightMs = calm ? TARGET_CALM_DROP_MS : TARGET_DROP_FLIGHT_MS;
+  // سقف تأخیر موجی ستون‌ها تا آخرین کاشی هم داخل پوشش ۸۱۰ms بنشیند
+  // (ستون‌های انتهایی به‌جای سرریز از پوشش، روی همین سقف می‌نشینند).
+  const maxDropDelay = Math.max(0, envelopeMs - flightMs);
+  // computeGravityAndRefill مهر زمانیِ فرود را با ۰٫۶۰ پرواز ساخته است؛ تأخیر خام
+  // همان ستون را از آن بازمی‌گیریم و تیک چوبی را روی برخورد واقعی (نسبت
+  // TARGET_DROP_LAND_RATIO = ۳۳۰/۵۲۰ms) می‌نشانیم تا با فرود هم‌زمان باشد.
+  const rawTickDelay = mark => Math.max(0, mark.atMs - TARGET_DROP_FLIGHT_MS * 0.60);
+  const clock = createAnchoredClock();
   let settled = false;
 
   const finalize = () => {
@@ -1369,62 +1425,68 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
     finishCascade();
   };
 
+  const paintDrop = elapsed => {
+    const L = getBoardLayout();
+    const pitch = (L && L.pitch) || 60;
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const delay = calm ? 0 : Math.min(it.delayMs, maxDropDelay);
+      const duration = calm ? TARGET_CALM_DROP_MS : it.durationMs;
+      const local = (elapsed - delay) / duration;
+      const tile = it.tile;
+      if (local <= 0) {
+        tile.yOffset = -it.startOffsetRows * pitch;
+        tile.scale = 1;
+        tile.scaleY = 1;
+        // کاشی‌های بازگشتی تا پیش از شروع سقوطشان نامرئی می‌مانند (ورود از بالای تخته)
+        tile.alpha = it.isReturning && !calm ? 0 : 1;
+        continue;
+      }
+      if (local >= 1) {
+        tile.yOffset = 0;
+        tile.scale = 1;
+        tile.scaleY = 1;
+        tile.alpha = 1;
+        continue;
+      }
+      if (calm) {
+        const e = targetEaseOutCubic(local);
+        tile.yOffset = -(1 - e) * it.startOffsetRows * pitch;
+        tile.scale = 1;
+        tile.scaleY = 1;
+        tile.alpha = 1;
+        continue;
+      }
+      const progress = gravitySettleCurve(local);
+      tile.yOffset = -(1 - progress) * it.startOffsetRows * pitch;
+      const squash = gravityLandingSquash(local);
+      tile.scale = squash.scaleX;
+      tile.scaleY = squash.scaleY;
+      // محو ورودی کاشی‌های بازگشتی در ۴۰٪ نخست سقوطشان (alpha 0 → 1)
+      tile.alpha = it.isReturning ? Math.min(1, local / 0.40) : 1;
+    }
+
+    // تیک‌های چوبیِ نشستن ستون‌ها دقیقاً هم‌زمان با برخورد واقعی هر ستون به کف
+    for (let t = 0; t < tickMarks.length; t++) {
+      const tickAt = calm
+        ? TARGET_CALM_DROP_MS * TARGET_DROP_LAND_RATIO
+        : Math.min(rawTickDelay(tickMarks[t]), maxDropDelay) + TARGET_DROP_FLIGHT_MS * TARGET_DROP_LAND_RATIO;
+      if (!tickDone[t] && elapsed >= tickAt) {
+        tickDone[t] = true;
+        if (typeof SFX !== 'undefined' && SFX && typeof SFX.landTick === 'function') {
+          SFX.landTick(tickMarks[t].step);
+        }
+      }
+    }
+
+    safeWakeBoard();
+  };
+
   function stepDrop(now) {
     try {
-      const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
-      const L = getBoardLayout();
-      const pitch = (L && L.pitch) || 60;
-
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const delay = calm ? 0 : it.delayMs;
-        const duration = calm ? TARGET_CALM_DROP_MS : it.durationMs;
-        const local = (elapsed - delay) / duration;
-        const tile = it.tile;
-        if (local <= 0) {
-          tile.yOffset = -it.startOffsetRows * pitch;
-          tile.scale = 1;
-          tile.scaleY = 1;
-          // کاشی‌های بازگشتی تا پیش از شروع سقوطشان نامرئی می‌مانند (ورود از بالای تخته)
-          tile.alpha = it.isReturning && !calm ? 0 : 1;
-          continue;
-        }
-        if (local >= 1) {
-          tile.yOffset = 0;
-          tile.scale = 1;
-          tile.scaleY = 1;
-          tile.alpha = 1;
-          continue;
-        }
-        if (calm) {
-          const e = targetEaseOutCubic(local);
-          tile.yOffset = -(1 - e) * it.startOffsetRows * pitch;
-          tile.scale = 1;
-          tile.scaleY = 1;
-          tile.alpha = 1;
-          continue;
-        }
-        const progress = gravitySettleCurve(local);
-        tile.yOffset = -(1 - progress) * it.startOffsetRows * pitch;
-        const squash = gravityLandingSquash(local);
-        tile.scale = squash.scaleX;
-        tile.scaleY = squash.scaleY;
-        // محو ورودی کاشی‌های بازگشتی در ۳۵٪ نخست سقوطشان (alpha 0 → 1)
-        tile.alpha = it.isReturning ? Math.min(1, local / 0.35) : 1;
-      }
-
-      // تیک‌های چوبیِ نشستن ستون‌ها دقیقاً هم‌زمان با برخورد هر ستون به کف
-      for (let t = 0; t < tickMarks.length; t++) {
-        const tickAt = calm ? TARGET_CALM_DROP_MS * 0.6 : tickMarks[t].atMs;
-        if (!tickDone[t] && elapsed >= tickAt) {
-          tickDone[t] = true;
-          if (typeof SFX !== 'undefined' && SFX && typeof SFX.landTick === 'function') {
-            SFX.landTick(tickMarks[t].step);
-          }
-        }
-      }
-
-      safeWakeBoard();
+      const elapsed = clock(now);
+      paintDrop(elapsed);
       if (elapsed < envelopeMs) {
         requestAnimationFrame(stepDrop);
       } else {
@@ -1436,7 +1498,10 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
     }
   }
 
-  stepDrop(t0);
+  // حالت آغازین پیش از نخستین فریم رندر (بدون شروع ساعت) تا هیچ کاشی‌ای پیش
+  // از اولین تیک rAF در جای نهایی دیده نشود.
+  paintDrop(0);
+  requestAnimationFrame(stepDrop);
 }
 
 // یک چرخه‌ی اسکن: اسکن کامل تخته (همه‌ی ردیف‌ها و ستون‌ها)، و در صورت
@@ -2987,20 +3052,21 @@ function planPreservedRefill(baseCells) {
  *   ۵) منطق کاملاً همگام و قطعی است؛ پس از نشستن هیچ اسکن خودکاری (`collectNewMatches`
  *      یا `scoreMatch` غیرفعال) اجرا نمی‌شود، پس هیچ خزانه‌ای پاسیو جایزه نمی‌گیرد.
  * ==========================================================================*/
-// ضرب‌آهنگ سه‌ضربه‌ی لوکس (~۱۰۴۰ms): ضربه ۱الف anticipation زرین با موج RTL
-// (۲۵۰ms) → ضربه ۱ب پاپ نرم و پرتاب گوی (۲۱۰ms) → ضربه ۲ سقوط وزنی و پر شدن
-// موجی ستون‌ها با نشستن بالشتکی (پنجره‌ی ۵۸۰ms). منطق/چندمجموعه دست‌نخورده است.
-const TARGET_BURST_MS = 460;             // فاز ۱ — anticipation (۲۵۰ms) + پاپ نرم (۲۱۰ms)
-const TARGET_ANTICIPATION_MS = 250;      // ضربه ۱الف — هاله‌ی زرین + موج درخشش راست‌به‌چپ
+// ضرب‌آهنگ نرم و کشیده‌ی ~۱٬۵۵۰ms: ضربه ۱الف نمایش زرین با موج RTL (۴۲۰ms) →
+// ضربه ۱ب پاپ مخملی و پرتاب گوی (۳۲۰ms؛ مجموع فاز ۱: ۷۴۰ms) → ضربه ۲ سقوط
+// ابریشمی ستون‌ها با نشستن بالشتکی (پوشش ۸۱۰ms). منطق/چندمجموعه دست‌نخورده است.
+const TARGET_BURST_MS = 740;             // فاز ۱ — نمایش زرین (۴۲۰ms) + پاپ مخملی (۳۲۰ms)
+const TARGET_ANTICIPATION_MS = 420;      // ضربه ۱الف — هاله‌ی زرین + موج درخشش راست‌به‌چپ
 const TARGET_ANTICIPATION_SCALE = 1.16;  // اوج lift/swell ضربه ۱الف (easeOutCubic)
-const TARGET_ANTICIPATION_LIFT_MS = 110; // مدت بالاکشیدن هر کاشی در موج anticipation
-const TARGET_ANTICIPATION_STEP_MS = 35;  // گام موج RTL هر حرف (با سقف تمیز برای واژه‌های بلند)
+const TARGET_ANTICIPATION_LIFT_MS = 180; // مدت بالاکشیدن هر کاشی در موج anticipation
+const TARGET_ANTICIPATION_STEP_MS = 48;  // گام موج RTL هر حرف (۴۵–۵۰ms با سقف تمیز برای واژه‌های بلند)
 const TARGET_POP_MAX_SCALE = 1.26;       // اوج بزرگ‌نمایی کاشی پیش از pop-dissolve
-const TARGET_GRAVITY_MS = 580;           // سقف پنجره‌ی فاز ۲ — سقوط وزنی + پر شدن موجی + نشستن (۵۳۰ تا ۶۰۰ms)
-const TARGET_REFILL_STAGGER_MS = 60;     // گام تأخیر موجی بین ستون‌ها (۵۵ تا ۷۰ms؛ رتبه سقف ۴ ⇒ ≤۲۴۰ms)
-const TARGET_DROP_FLIGHT_MS = 320;       // پرواز سقوط هر کاشی (برخورد در ۶۰٪ ⇒ دنباله‌ی نشستن ~۱۲۸ms)
+const TARGET_GRAVITY_MS = 810;           // پوشش فاز ۲ — سقوط وزنی + پر شدن موجی + نشستن بالشتکی
+const TARGET_REFILL_STAGGER_MS = 85;     // گام تأخیر موجی بین ستون‌ها (با سقفِ جا شدن در ۸۱۰ms)
+const TARGET_DROP_FLIGHT_MS = 520;       // پرواز سقوط هر کاشی: ~۳۳۰ms سرش وزنی + ~۱۹۰ms بالشتک
+const TARGET_DROP_LAND_RATIO = 330 / 520; // نسبت برخورد به کف در پرواز (۳۳۰ از ۵۲۰ms)
 const TARGET_CALM_BURST_MS = 140;        // کاهش حرکت: پاپ کوتاه و ترد (بدون موج/لرزش)
-const TARGET_CALM_DROP_MS = 160;         // کاهش حرکت: سقوط کوتاه (مجموع fallback ≈۳۰۰ms)
+const TARGET_CALM_DROP_MS = 360;         // کاهش حرکت: سقوط کوتاه و ترد (بدون stagger/squash/لرزش)
 const TARGET_MAX_EXHAUSTIVE_PERMS = 360; // سقف شمارش کامل جایگشت‌های یکتا برای k کوچک
 
 // easeOutCubic محلی (مستقل از renderer) برای منحنی‌های انفجار/سقوط
@@ -3027,13 +3093,13 @@ function targetScatterRng(seedStr) {
   return next;
 }
 
-// منحنی فرود گرانشی: شتاب وزنی easeInQuad تا برخورد با کف (۶۰٪ پرواز)، سپس
-// یک جهش میرای نرم و بالشتکی (فقط یک overshoot ملایم) که هرگز از کف عبور نمی‌کند.
+// منحنی فرود ابریشمی: سرش وزنی easeInQuad تا برخورد با کف (۳۳۰ از ۵۲۰ms ≈ ۶۳٫۵٪
+// پرواز)، سپس یک بالشتک میرای نرم که هرگز از کف عبور نمی‌کند.
 function gravitySettleCurve(p) {
   const t = Number(p);
   if (!(t > 0)) return 0;
   if (t >= 1) return 1;
-  const floorT = 0.60;
+  const floorT = TARGET_DROP_LAND_RATIO;
   if (t < floorT) {
     const u = t / floorT;
     return u * u;
@@ -3042,14 +3108,15 @@ function gravitySettleCurve(p) {
   return 1 - 0.06 * Math.sin(Math.PI * u) * (1 - u);
 }
 
-// فشردگی بالشتکیِ حافظِ حجم در لحظه‌ی فرود (۱.۰۸ × ۰.۹۲) که در دنباله‌ی ~۱۲۸ms
+// فشردگی بالشتکیِ حافظِ حجم در لحظه‌ی فرود (۱٫۰۹ × ۰٫۹۱) که در دنباله‌ی ~۱۹۰ms
 // به‌نرمی به (۱,۱) برمی‌گردد؛ خارج از پنجره‌ی فرود دقیقاً (1,1).
 function gravityLandingSquash(p) {
   const t = Number(p);
-  if (!(t >= 0.60 && t < 1)) return { scaleX: 1, scaleY: 1 };
-  const u = (t - 0.60) / 0.40;
+  const floorT = TARGET_DROP_LAND_RATIO;
+  if (!(t >= floorT && t < 1)) return { scaleX: 1, scaleY: 1 };
+  const u = (t - floorT) / (1 - floorT);
   const dip = Math.pow(Math.sin(Math.PI * u), 0.85);
-  return { scaleX: 1 + 0.08 * dip, scaleY: 1 - 0.08 * dip };
+  return { scaleX: 1 + 0.09 * dip, scaleY: 1 - 0.09 * dip };
 }
 
 function normalizeClearedCoordSet(clearedCells) {

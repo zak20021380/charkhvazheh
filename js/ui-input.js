@@ -2226,22 +2226,22 @@ celebrateWord = function (match, info) {
   //    تا fxFrame موج پاپ با اسکیل انفجار نجنگد)
   if (!info.shatter && info.popWave !== false && !info.explode) fxTilePopWave(cells);
 
-  // ۲) حلقه‌ی طلایی و ذرات درخشان از مرکز واژه — بدون هیچ متنی روی تخته
-  fxRing(cx, cy, tileSize * 0.35, tileSize * (info.isNewTarget ? 2.1 : 1.5));
-  fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75);
+  // ۲) موج ضربه‌ای پهن‌تر (۵۰۰ms) و جرقه‌های درخشان (۵۵۰–۶۸۰ms) از مرکز واژه
+  fxRing(cx, cy, tileSize * 0.35, tileSize * (info.isNewTarget ? 2.5 : 1.8), '253, 224, 71', 500);
+  fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75, SPARK_GOLD, { lifeMin: 0.55, lifeVar: 0.13 });
 
-  // ۲ب) انفجار کندی‌کراش واژه‌ی هدف: حلقه‌ی شوک زرینِ پهن‌تر و نرم‌تر در هر کاشی،
-  //     ترکش‌ها، جرقه‌های طلاییِ شناور (عمر ~۴۵۰–۶۰۰ms با درگ ملایم) و گوی‌های
-  //     نورانی که در قوس منحنی ~۵۶۰ms به سمت خانه‌های واژه در کارت هدف می‌روند
-  //     و به‌طور طبیعی با سقوط کاشی‌ها هم‌پوشانی می‌کنند.
+  // ۲ب) پاپ مخملی واژه‌ی هدف (ضربه ۱ب): حلقه‌ی شوک زرینِ پهن‌تر (۵۰۰ms) در هر کاشی،
+  //     ترکش‌ها، جرقه‌های طلاییِ شناور (۵۵۰–۶۸۰ms با درگ ملایم) و گوی‌های نورانی که
+  //     در قوس منحنی ~۷۰۰ms به سمت خانه‌های واژه در کارت هدف می‌روند و به‌طور
+  //     طبیعی با سقوط کاشی‌ها (ضربه ۲) هم‌پوشانی می‌کنند.
   if (info.explode) {
     const burstAnchor = goalWordAnchor(match.word);
     const calm = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
     pts.forEach((p, k) => {
-      fxRing(p.x, p.y, tileSize * 0.26, tileSize * (info.finalBurst ? 1.8 : 1.6), '255, 214, 84', info.finalBurst ? 520 : 420);
-      fxSparks(p.x, p.y, info.finalBurst ? 16 : 12, 0.9, SPARK_GOLD, { lifeMin: 0.45, lifeVar: 0.15, drag: 0.8, gravity: 120 });
+      fxRing(p.x, p.y, tileSize * 0.26, tileSize * (info.finalBurst ? 2.2 : 1.9), '255, 214, 84', 500);
+      fxSparks(p.x, p.y, info.finalBurst ? 16 : 12, 0.9, SPARK_GOLD, { lifeMin: 0.55, lifeVar: 0.13, drag: 0.8, gravity: 120 });
       if (!calm) fxShards(p.x, p.y, L.tile * 0.82);
-      fxOrb(p, burstAnchor, 'gold', null, info.finalBurst ? 520 : 560, { delay: k * 30 });
+      fxOrb(p, burstAnchor, 'gold', null, 700, { delay: k * 30 });
     });
   }
 
@@ -2250,7 +2250,7 @@ celebrateWord = function (match, info) {
 
   // ۴) واژه‌ی هدف هیچ متن شناور/بنری نمی‌گیرد؛ فقط گوی طلایی به لوح هدف می‌رود.
 
-  // ۵) گوی طلایی: واژه‌ی هدف در قوس منحنی ~۵۶۰ms به گروه خانه‌های خودش در لوح هدف
+  // ۵) گوی طلایی: واژه‌ی هدف در قوس منحنی ~۷۰۰ms به گروه خانه‌های خودش در لوح هدف
   if (info.isNewTarget) {
     const anchor = goalWordAnchor(match.word);
     noteSlotRevealStart();
@@ -2259,7 +2259,7 @@ celebrateWord = function (match, info) {
       fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
       pulseElement(goalCardEl, 'fx-goal-pulse');
       noteSlotRevealDone();
-    }, 560);
+    }, 700);
   }
 
   // ۶) واژه‌ی اضافه: گوی‌های طلایی-فیروزه‌ای به کپسول خزانه + پالس و درخشش زرین
@@ -2293,9 +2293,9 @@ celebrateWord = function (match, info) {
     fxRing(cx, cy, tileSize * 0.3, tileSize * 1.5, '52, 211, 153', 520);
   }
 
-  // ۷) لرزش بسیار ظریف و میرای تخته برای واژه‌ی هدف (~۲px سینوسیِ میرا، ۱۸۰ms؛
+  // ۷) لرزش بسیار ظریف و میرای تخته برای واژه‌ی هدف (۱٫۸px سینوسیِ میرا، ۲۰۰ms؛
   //    تحت prefers-reduced-motion خود fxBoardShake آن را رد می‌کند)
-  if (info.isNewTarget) fxBoardShake(2, 180);
+  if (info.isNewTarget) fxBoardShake(1.8, 200);
 };
 
 
