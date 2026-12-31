@@ -2353,6 +2353,26 @@
   box-shadow: 0 0 8px rgba(56, 217, 255, 0.25);
   text-shadow: 0 1px 1px #071029;
 }
+/* Weekly-league chip: gleaming golden-on-navy pill for the first-solve +۴۰۰ ★ award. */
+#dailyRecordModal .dres-league-chip {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 16px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.5;
+  color: #FFE9A3;
+  background: linear-gradient(180deg, rgba(27, 59, 130, 0.92), rgba(10, 22, 54, 0.95));
+  border: 1.5px solid rgba(245, 194, 73, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.3), 0 4px 12px rgba(3, 8, 24, 0.5), 0 0 14px rgba(245, 194, 73, 0.22);
+  text-shadow: 0 1px 2px rgba(3, 8, 24, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+#dailyRecordModal .dres-league-chip[hidden] { display: none !important; }
 #dailyRecordModal .dres-grid {
   box-sizing: border-box;
   padding-top: 10px;

@@ -455,6 +455,29 @@
   font-variant-numeric: tabular-nums;
 }
 #victoryModal .victory-vip-badge[hidden] { display: none !important; }
+/* Weekly-league chip: golden-on-navy pill under the coin lockup (campaign wins only). */
+#victoryModal .victory-league-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 7px;
+  padding: 3px 14px 4px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.5;
+  color: #FFE9A3;
+  background: linear-gradient(180deg, rgba(27, 59, 130, 0.88), rgba(10, 22, 54, 0.92));
+  border: 1px solid rgba(245, 194, 73, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.28), 0 3px 10px rgba(3, 8, 24, 0.45);
+  text-shadow: 0 1px 2px rgba(3, 8, 24, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+#victoryModal .victory-league-chip[hidden] { display: none !important; }
+@media (max-height: 700px) {
+  #victoryModal .victory-league-chip { margin-top: 5px; padding: 2px 11px 3px; font-size: 10.5px; }
+}
 /* Zero-coin practice presentation: neat turquoise status pill, never a fake +۰. */
 #victoryModal .victory-coin-banner.is-prestige {
   min-width: 0;

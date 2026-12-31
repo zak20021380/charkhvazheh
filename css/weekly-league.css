@@ -101,12 +101,31 @@
   padding: 3px 10px 4px;
   border-radius: 999px;
   text-align: center;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   line-height: 1.4;
   color: #FFF3C4;
   background: linear-gradient(180deg, rgba(245, 194, 73, 0.18), rgba(180, 108, 12, 0.12));
   border: 1px solid rgba(245, 194, 73, 0.42);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Compact ★ scoring legend (one translucent navy-gold line, 360px-safe) ── */
+.lg-scoring-legend {
+  flex: 0 0 auto;
+  margin: 4px 12px 0;
+  padding: 3px 8px 4px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #FFE9A3;
+  background: linear-gradient(180deg, rgba(13, 31, 77, 0.72), rgba(8, 18, 46, 0.62));
+  border: 1px solid rgba(245, 194, 73, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.12);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -700,6 +719,7 @@
   .lg-emblem-label { font-size: 8px; }
   .lg-league-name { margin-top: 3px; font-size: 12px; }
   .lg-status { margin-top: 2px; font-size: 9.5px; padding: 2px 8px 3px; }
+  .lg-scoring-legend { margin-top: 3px; font-size: 9px; padding: 2px 6px 3px; }
   .lg-podium { margin: 4px 10px 0; gap: 5px; }
   .lg-podium-card { padding: 12px 4px 5px; gap: 2px; border-radius: 12px; }
   .lg-podium-card--1 { padding-top: 17px; }

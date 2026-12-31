@@ -23,15 +23,15 @@
   <!-- Daily Challenge + Weekly Leaderboard royal module (loaded last, additive only) -->
   <link rel="stylesheet" href="css/royal-extras.css" />
   <!-- Golden Row Rubik-Wordle night theme (daily-mode only, loaded last) -->
-  <link rel="stylesheet" href="css/daily-golden.css" />
+  <link rel="stylesheet" href="css/daily-golden.css?v=20261231-leaguechips" />
   <!-- Royal Shop (فروشگاه زرّین): same sapphire-steel & antique-gold language as #dailyModal; loaded last -->
   <link rel="stylesheet" href="css/royal-shop.css" />
   <!-- Hall of Kings (تالار پادشاهان): same luxury frame, own inline frieze; loaded last -->
   <link rel="stylesheet" href="css/chapters-modal.css" />
   <!-- AAA victory celebration: loaded last so it solely owns #victoryModal. -->
-  <link rel="stylesheet" href="css/victory.css" />
+  <link rel="stylesheet" href="css/victory.css?v=20261231-leaguechips" />
   <!-- 5-Tier Weekly League (لیگ هفتگی): owns the interior of #leaderboardModal; loaded last -->
-  <link rel="stylesheet" href="css/weekly-league.css?v=20261231-leagueaaa" />
+  <link rel="stylesheet" href="css/weekly-league.css?v=20261231-leaguechips" />
 </head>
 <body class="girih-bg">
 
@@ -2298,6 +2298,7 @@
             <!-- نشان «VIP ×۱.۵»: فقط وقتی پاداش این مرحله با اشتراک زرّین ضرب شده باشد -->
             <i id="victoryVipBadge" class="victory-vip-badge" dir="ltr" hidden>VIP ×۱.۵</i>
           </div>
+          <div id="victoryLeagueChip" class="victory-league-chip" hidden>★ +۱۲۰ امتیاز لیگ</div>
           <div id="milestoneChestRow" class="hidden victory-chest-row">
             <span class="victory-chest-emblem" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><use href="#icoChest"/></svg></span>
             <span class="victory-chest-label">صندوقچه ۵ مرحله‌ای</span>
@@ -3083,6 +3084,8 @@
           <div id="dailyResultGrid" class="dres-grid" role="img" aria-label="رد حرکت‌های امشب"></div>
         </div>
 
+        <div id="dailyRecordLeagueChip" class="dres-league-chip" hidden>★ +۴۰۰ امتیاز لیگ</div>
+
         <p class="dres-countdown-line">چالش بعدی تا <b id="dailyResultCountdown" dir="ltr">۰۰:۰۰:۰۰</b></p>
 
         <button id="dailyRecordShareBtn" class="daily-share-btn dres-share-btn" type="button">
@@ -3120,6 +3123,7 @@
         <div id="leagueTierStrip" class="lg-strip" role="list" aria-label="پلکان لیگ‌ها"></div>
         <div id="leagueName" class="lg-league-name"></div>
         <p id="leagueStatus" class="lg-status" aria-live="polite"></p>
+        <p id="leagueScoringLegend" class="lg-scoring-legend" aria-label="امتیاز لیگ هفتگی">★ امتیاز لیگ: مرحله +۱۲۰ • روزانه +۴۰۰ • واژه‌ی اضافی +۲۵</p>
         <div id="leaguePodium" class="lg-podium" role="list" aria-label="سه نفر برتر لیگ هفتگی"></div>
         <div id="leagueList" class="lg-list" role="list" aria-label="جدول لیگ هفتگی"></div>
         <div id="leagueDock" class="lg-dock">
@@ -3161,9 +3165,9 @@
   <!-- چیستان‌های چالش شبانه (فایل ویرایش نویسنده؛ باید پیش از ماژول شبانه بارگذاری شود) -->
   <script src="js/daily-riddles.js"></script>
   <!-- Daily Challenge + Weekly Leaderboard module (hooks into ui-input.js) -->
-  <script src="js/daily-leaderboard.js?v=20261231-victoryaudio"></script>
+  <script src="js/daily-leaderboard.js?v=20261231-leaguechips"></script>
   <!-- 5-Tier Weekly League: replaces the interior of #leaderboardModal -->
-  <script src="js/weekly-league.js?v=20261231-leagueaaa"></script>
+  <script src="js/weekly-league.js?v=20261231-leaguechips"></script>
   <script>installPiggyPresentation();</script>
 </body>
 </html>

@@ -119,6 +119,7 @@ const dailyRuntime = {
   streak: 0,
   medal: null,
   reward: 0,
+  leaguePoints: 0,
   rewarded: false,
   rewardClaimed: false,
   claimedCoins: 0,
@@ -975,6 +976,7 @@ function goldenRestoreOrCreate(dateKey) {
   dailyRuntime.streak = goldenStreakBefore(dateKey);
   dailyRuntime.medal = null;
   dailyRuntime.reward = 0;
+  dailyRuntime.leaguePoints = 0;
   dailyRuntime.rewarded = false;
   dailyRuntime.rewardClaimed = false;
   dailyRuntime.claimedCoins = 0;
@@ -1056,8 +1058,10 @@ function goldenFinishDay() {
   if (typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') SFX.targetChime(3, 0);
 
   goldenPersist();
-  // چالش روزانه → لیگ هفتگی: امتیاز سخاوتمندانه، یک‌بار برای هر dateKey
-  if (typeof onLeagueDailySolved === 'function') onLeagueDailySolved(dateKey);
+  // چالش روزانه → لیگ هفتگی: +۴۰۰ فقط در اولین حلِ روز؛ چیپ نتیجه همان مقدار را نشان می‌دهد
+  dailyRuntime.leaguePoints = typeof onLeagueDailyComplete === 'function'
+    ? Math.max(0, Math.floor(Number(onLeagueDailyComplete(dateKey)) || 0))
+    : 0;
   const player = getDailyPlayerIdentity();
   submitDailyLeaderboardScore(dateKey, {
     id: player.id, name: player.name,
@@ -2005,6 +2009,7 @@ function goldenRuntimeRecord() {
     streak: dailyRuntime.streak,
     medal: dailyRuntime.medal,
     reward: dailyRuntime.reward,
+    leaguePoints: Math.max(0, Math.floor(Number(dailyRuntime.leaguePoints) || 0)),
     rewarded: dailyRuntime.rewarded,
     claimedDiamonds: dailyRuntime.claimedDiamonds
   };
@@ -2158,6 +2163,16 @@ function goldenOpenResultModal() {
   if (diamondNote) {
     diamondNote.classList.toggle('hidden', earnedDiamonds <= 0);
     diamondNote.textContent = earnedDiamonds > 0 ? `+${toPersianNum(earnedDiamonds)} الماس امشب` : '';
+  }
+  // لیگ هفتگی: چیپ +۴۰۰ فقط وقتی همین حل، جایزه‌ی روزانه‌ی لیگ را تازه اعطا کرده باشد
+  const leagueChip = document.getElementById('dailyRecordLeagueChip');
+  if (leagueChip) {
+    const leaguePoints = Math.max(0, Math.floor(
+      Number(rec.leaguePoints) || Number(dailyRuntime.leaguePoints) || 0));
+    const showLeagueChip = leaguePoints > 0;
+    leagueChip.hidden = !showLeagueChip;
+    leagueChip.classList.toggle('hidden', !showLeagueChip);
+    if (showLeagueChip) leagueChip.textContent = `★ +${toPersianNum(leaguePoints)} امتیاز لیگ`;
   }
 
   const gridEl = document.getElementById('dailyResultGrid');

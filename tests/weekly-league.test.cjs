@@ -326,7 +326,7 @@ test('a new week settles the previous one: promotion, prize and a reset to zero'
   assert.equal(record.tierAfter, 'silver');
   assert.equal(record.claimed, false);
   assert.deepEqual({ coins: record.coins, diamonds: record.diamonds },
-    g.json("leaguePrizeFor('bronze', 'promote')"));
+    g.json("getTierRankReward('bronze', 1)"), 'Rank #1 settlement pays the tiered champion prize');
 
   assert.equal(g.run('leagueHasPendingSettlement()'), true);
 });
@@ -351,7 +351,8 @@ test('the imperial crown is awarded to the top 3 and never promotes further', ()
   assert.equal(record.outcome, 'crown');
   assert.equal(record.tierAfter, 'imperial');
   assert.equal(store.tier, 'imperial');
-  assert.equal(record.diamonds, 15);
+  assert.deepEqual({ coins: record.coins, diamonds: record.diamonds },
+    g.json("getTierRankReward('imperial', 1)"), 'Rank #1 crown pays the tiered champion prize above the base crown');
 });
 
 test('a week with no points settles nothing and pays nothing', () => {
@@ -371,7 +372,7 @@ test('settlement is locked per weekKey — rewards can never be claimed twice', 
 
   const coinsBefore = g.json('state.coins');
   const diamondsBefore = g.json('getDiamonds()');
-  const expected = g.json("leaguePrizeFor('bronze', 'promote')");
+  const expected = g.json("getTierRankReward('bronze', 1)");
 
   const paid = g.json('leagueClaimSettlement()');
   assert.equal(paid.outcome, 'promote');
@@ -506,9 +507,13 @@ test('the status line renders through leagueStatusText and surfaces the real pro
   assert.equal(g.run(`leagueStatusText(${JSON.stringify(board)})`),
     '👑 صدرنشین لیگ! جایگاهت رو تا پایان هفته حفظ کن');
   const prize = g.json("leaguePrizeFor('bronze', 'promote')");
+  const champion = g.json("getTierRankReward('bronze', 1)");
   const line = g.run(`leaguePrizeLine(${JSON.stringify(board)})`);
   assert.match(line, /جایزه‌ی صعود/);
-  assert.ok(line.includes(String(prize.coins).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])), 'header shows the exact payout coins');
+  const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  assert.ok(line.includes(fa(prize.coins)), 'header shows the base promotion coins');
+  assert.ok(line.includes('نفر اول') && line.includes(fa(champion.coins)), 'header shows the Rank #1 prize');
+  assert.equal(line, '🏆 جایزه‌ی صعود: از ۱۵۰ سکه + ۲ الماس (نفر اول: ۳۰۰ سکه + ۴ الماس)');
 });
 
 test('painting fills the strip, list and countdown without touching other modals', () => {
@@ -553,13 +558,16 @@ test('the Top-3 podium renders ranks 1–3 separately from the #4+ list with rea
   const podium = g.elements.get('leaguePodium');
   assert.match(podium.innerHTML, /lg-podium-card--1 is-me/, 'player-topped podium card is highlighted');
   assert.match(podium.innerHTML, /lg-podium-you">شما/, 'podium shows the شما badge');
-  // Every podium card carries the exact existing bronze promotion payout.
-  const prize = g.json("leaguePrizeFor('bronze', 'promote')");
-  const coinsFa = String(prize.coins).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
-  const diamondsFa = String(prize.diamonds).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  // Every podium card carries its own tiered prize: #1 > #2 > #3 (= base promotion).
+  const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
   assert.equal((podium.innerHTML.match(/lg-podium-prize--coin/g) || []).length, 3);
-  assert.ok(podium.innerHTML.includes(`+${coinsFa}`), 'podium chip shows real coins');
-  assert.ok(podium.innerHTML.includes(`+${diamondsFa}`), 'podium chip shows real diamonds');
+  [1, 2, 3].forEach(rank => {
+    const prize = g.json(`getTierRankReward('bronze', ${rank})`);
+    assert.ok(podium.innerHTML.includes(`+${fa(prize.coins)}`), `podium shows Rank #${rank} coins`);
+    assert.ok(podium.innerHTML.includes(`+${fa(prize.diamonds)}`), `podium shows Rank #${rank} diamonds`);
+  });
+  assert.ok(podium.innerHTML.includes('+۳۰۰') && podium.innerHTML.includes('+۲۲۵') && podium.innerHTML.includes('+۱۸۰'),
+    'bronze podium is visibly tiered (300 / 225 / 180)');
 
   const list = g.elements.get('leagueList');
   assert.ok(!/lg-podium-card/.test(list.innerHTML), 'podium stays out of the scrollable list');
@@ -605,7 +613,7 @@ test('the settlement overlay appears once a week has been settled and pays on cl
   assert.match(settle.innerHTML, /رتبه‌ی نهایی/);
 
   const coinsBefore = g.json('state.coins');
-  const expected = g.json("leaguePrizeFor('bronze', 'promote')");
+  const expected = g.json("getTierRankReward('bronze', 1)");
   assert.equal(btn.listeners.click.length, 1, 'the claim button is bound');
   btn.listeners.click[0]();
 
@@ -637,4 +645,157 @@ test('the «رتبه‌بندی» medallion opens the league through the existin
   const modal = g.elements.get('leaderboardModal');
   assert.equal(modal.classList.contains('is-open'), true);
   assert.equal(g.elements.get('leagueName').textContent, 'لیگ برنزی');
+});
+
+/* ── Tiered podium rewards (single source of truth) ───────────────────────── */
+
+test('getTierRankReward strictly tiers every podium above its promotion base', () => {
+  const g = game();
+  const rows = g.json(`
+    LEAGUE_TIERS.map((tier, tierIndex) => ({
+      id: tier.id,
+      base: leaguePrizeFor(tier.id, tier.crownTop ? 'crown' : 'promote'),
+      safe: leaguePrizeFor(tier.id, 'safe'),
+      r1: getTierRankReward(tier.id, 1),
+      r2: getTierRankReward(tier.id, 2),
+      r3: getTierRankReward(tier.id, 3),
+      r5: getTierRankReward(tier.id, 5),
+      byIndex: getTierRankReward(tierIndex, 1),
+      exposed: CharkhLeague.getTierRankReward(tier.id, 1)
+    }))
+  `);
+  rows.forEach(row => {
+    assert.ok(row.r1.coins > row.r2.coins, `${row.id}: #1 coins > #2`);
+    assert.ok(row.r2.coins > row.r3.coins, `${row.id}: #2 coins > #3`);
+    assert.ok(row.r3.coins >= row.base.coins, `${row.id}: #3 coins >= promotion base`);
+    assert.equal(row.r1.diamonds, row.base.diamonds + 2, `${row.id}: #1 gems = base + 2`);
+    assert.equal(row.r2.diamonds, row.base.diamonds + 1, `${row.id}: #2 gems = base + 1`);
+    assert.equal(row.r3.diamonds, row.base.diamonds, `${row.id}: #3 gems = base`);
+    assert.ok(row.r1.diamonds > row.r2.diamonds && row.r2.diamonds >= row.r3.diamonds,
+      `${row.id}: podium gems are tiered too`);
+    assert.deepEqual(row.byIndex, row.r1, `${row.id}: tier-index lookup matches tier-id lookup`);
+    assert.deepEqual(row.exposed, row.r1, `${row.id}: CharkhLeague exposes the same helper`);
+    if (row.id === 'bronze' || row.id === 'silver') {
+      assert.deepEqual(row.r5, row.base, `${row.id}: #5 keeps the exact base promotion prize`);
+      assert.ok(row.r3.coins > row.r5.coins, `${row.id}: #3 beats the #5 promotion payout`);
+    } else {
+      assert.deepEqual(row.r5, row.safe, `${row.id}: #5 is outside the promotion zone and pays the safe prize`);
+    }
+  });
+  assert.deepEqual(g.json("getTierRankReward('bronze', 1)"), { coins: 300, diamonds: 4 });
+  assert.deepEqual(g.json("getTierRankReward('bronze', 2)"), { coins: 225, diamonds: 3 });
+  assert.deepEqual(g.json("getTierRankReward('bronze', 3)"), { coins: 180, diamonds: 2 });
+});
+
+test('weekly settlement pays the exact tiered amount for Rank #1 vs #2 vs #3 vs #5', () => {
+  const g = game();
+  const rows = g.json(`
+    LEAGUE_TIERS.flatMap(tier => [1, 2, 3, 5].map(rank => {
+      const finals = leagueRivalFinals('2026-12-26', tier.id).map(r => r.final).sort((a, b) => b - a);
+      const candidates = [finals[0] + 5000, ...finals,
+        ...finals.map((v, i) => (i + 1 < finals.length ? Math.round((v + finals[i + 1]) / 2) : v - 500))];
+      let points = null;
+      for (const candidate of candidates) {
+        const board = leagueComputeBoard({ weekKey: '2026-12-26', tier: tier.id, playerPoints: candidate, fraction: 1 });
+        if (board.playerRank === rank) { points = candidate; break; }
+      }
+      const store = { tier: tier.id, weeklyPoints: points, settled: {} };
+      const record = leagueSettle(store, '2026-12-26');
+      return {
+        tier: tier.id, rank, recordRank: record.rank,
+        paid: { coins: record.coins, diamonds: record.diamonds },
+        expected: getTierRankReward(tier.id, rank)
+      };
+    }))
+  `);
+  assert.equal(rows.length, 20);
+  rows.forEach(row => {
+    assert.equal(row.recordRank, row.rank, `${row.tier} settlement lands on Rank #${row.rank}`);
+    assert.deepEqual(row.paid, row.expected, `${row.tier} Rank #${row.rank} settlement pays the displayed prize`);
+  });
+  const byTierRank = (tier, rank) => rows.find(r => r.tier === tier && r.rank === rank).paid;
+  [...new Set(rows.map(r => r.tier))].forEach(tier => {
+    assert.ok(byTierRank(tier, 1).coins > byTierRank(tier, 2).coins, `${tier}: settlement #1 > #2`);
+    assert.ok(byTierRank(tier, 2).coins > byTierRank(tier, 3).coins, `${tier}: settlement #2 > #3`);
+  });
+  assert.deepEqual(byTierRank('bronze', 5), g.json("leaguePrizeFor('bronze', 'promote')"),
+    'bronze #5 settlement still pays the exact base promotion prize');
+});
+
+/* ── ★ scoring legend + live league chips ─────────────────────────────────── */
+
+test('the ★ scoring legend renders the dynamic 120 / 400 / 25 constants', () => {
+  const g = game();
+  g.run('leaguePaint()');
+  const legend = g.elements.get('leagueScoringLegend');
+  assert.ok(legend, 'legend element exists in the league modal');
+  const expected = g.run(
+    `'★ امتیاز لیگ: مرحله +' + toPersianNum(LEAGUE_POINTS_LEVEL) +
+     ' • روزانه +' + toPersianNum(LEAGUE_POINTS_DAILY) +
+     ' • واژه‌ی اضافی +' + toPersianNum(LEAGUE_POINTS_BONUS_WORD)`);
+  assert.equal(g.run('leagueScoringLegendText()'), expected);
+  assert.equal(legend.textContent, expected);
+  ['۱۲۰', '۴۰۰', '۲۵'].forEach(digits =>
+    assert.ok(legend.textContent.includes(digits), `legend shows ${digits}`));
+});
+
+test('campaign victory shows the +۱۲۰ league chip and practice victories hide it', () => {
+  const g = game();
+  const win = reward => `
+    pendingVictoryAssistance = 0;
+    pendingVictory = { level: 4, reward: ${reward}, vipBoost: false, isMilestone: false, solved: 2, total: 2, bonus: 0, score: 250 };
+    openVictoryModal();`;
+  const chip = g.elements.get('victoryLeagueChip');
+  assert.ok(chip, 'victory league chip exists');
+
+  g.run(win(16));
+  assert.equal(chip.hidden, false);
+  assert.equal(chip.classList.contains('hidden'), false);
+  assert.equal(chip.textContent, '★ +۱۲۰ امتیاز لیگ');
+
+  g.run(win(0));
+  assert.equal(chip.hidden, true, 'zero-reward practice win hides the league chip');
+  assert.equal(chip.classList.contains('hidden'), true);
+
+  g.run('state.practiceLevel = 7;');
+  g.run(win(16));
+  assert.equal(chip.hidden, true, 'practice mode hides the league chip');
+
+  g.run('state.practiceLevel = null;');
+  g.run(win(16));
+  assert.equal(chip.hidden, false);
+  assert.equal(chip.textContent, '★ +۱۲۰ امتیاز لیگ');
+});
+
+test('daily 3/3 win shows the +۴۰۰ league chip only when the daily bonus is granted', () => {
+  const g = game();
+  g.run('leagueEnsureWeek(new Date());');
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 0);
+  g.run(`
+    dailyRuntime.active = true;
+    dailyRuntime.finished = false;
+    dailyRuntime.status = 'playing';
+    dailyRuntime.dateKey = royalTodayKey();
+    dailyRuntime.targetWords = ['ابر', 'باد', 'خاک'];
+    dailyRuntime.foundTargets = ['ابر', 'باد', 'خاک'];
+    state.foundTargets = new Set(['ابر', 'باد', 'خاک']);
+    dailyRuntime.movesUsed = 5;
+    dailyRuntime.moveLog = ['hit', 'hit', 'step', 'hit', 'hit'];
+    dailyRuntime.firstMoveAt = Date.now();
+    dailyRuntime.leaguePoints = 0;
+    state.grid = [];
+  `);
+  g.run('goldenFinishDay(); goldenOpenResultModal();');
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 400);
+  const chip = g.elements.get('dailyRecordLeagueChip');
+  assert.ok(chip, 'daily league chip exists');
+  assert.equal(chip.hidden, false);
+  assert.equal(chip.textContent, '★ +۴۰۰ امتیاز لیگ');
+
+  // The daily bonus is granted once per dateKey — a repeat call awards nothing.
+  assert.equal(g.run('onLeagueDailyComplete(royalTodayKey())'), 0);
+  assert.equal(g.json('leagueLoadStore().weeklyPoints'), 400);
+  g.run('dailyRuntime.leaguePoints = 0; goldenOpenResultModal();');
+  assert.equal(chip.hidden, true, 'no fresh daily award means no league chip');
+  assert.equal(chip.classList.contains('hidden'), true);
 });

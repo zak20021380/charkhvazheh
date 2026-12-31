@@ -110,6 +110,31 @@ function leaguePrizeFor(tierId, outcome) {
   return { coins: prize.coins, diamonds: prize.diamonds };
 }
 
+// Tiered podium reward — single source of truth for podium cards AND settlement.
+// Called with a tier id, tier index, or tier object. Podium ranks scale above
+// the base promotion/crown prize; every other rank keeps its exact base prize.
+function getTierRankReward(tierOrIndex, rank) {
+  const tier = (tierOrIndex && typeof tierOrIndex === 'object')
+    ? leagueTier(tierOrIndex.id)
+    : (typeof tierOrIndex === 'number' && Number.isFinite(tierOrIndex)
+        ? LEAGUE_TIERS[Math.max(0, Math.min(LEAGUE_TIERS.length - 1, Math.floor(tierOrIndex)))]
+        : leagueTier(tierOrIndex));
+  const r = Math.floor(Number(rank));
+  const outcome = leagueOutcomeForRank(tier.id, r);
+  const base = leaguePrizeFor(tier.id, outcome);
+  if (r >= 1 && r <= 3 && (outcome === 'promote' || outcome === 'crown')) {
+    const multiplier = r === 1 ? 2 : (r === 2 ? 1.5 : 1.2);
+    const gemBonus = r === 1 ? 2 : (r === 2 ? 1 : 0);
+    // Clean rounding: #1 is the exact double, #2 to the nearest 25, #3 to the nearest 10.
+    const step = r === 2 ? 25 : (r === 3 ? 10 : 1);
+    return {
+      coins: Math.round((base.coins * multiplier) / step) * step,
+      diamonds: base.diamonds + gemBonus
+    };
+  }
+  return { coins: base.coins, diamonds: base.diamonds };
+}
+
 /* ────────────────────────────────────────────────────────────────
  *  ۲) Store — own localStorage key, never the campaign save
  * ──────────────────────────────────────────────────────────────── */
@@ -303,7 +328,7 @@ function leagueSettle(store, prevKey) {
     weekKey: prevKey, tier: tierId, playerPoints: store.weeklyPoints, fraction: 1
   });
   const outcome = board.outcome;
-  const prize = leaguePrizeFor(tierId, outcome);
+  const prize = getTierRankReward(tierId, board.playerRank);
   const record = {
     weekKey: prevKey,
     tier: tierId,
@@ -421,6 +446,20 @@ function onLeagueDailySolved(dateKey) {
   store.weeklyPoints += LEAGUE_POINTS_DAILY;
   leagueWriteStore(store);
   return store.weeklyPoints;
+}
+
+function leagueDailyAwardedFor(dateKey) {
+  const key = String(dateKey || royalTodayKey());
+  return leagueLoadStore().dailyAwarded[key] === true;
+}
+
+// Award the daily bonus and report exactly what this call granted (400 or 0),
+// so the daily completion modal only celebrates a first-solve payout.
+function onLeagueDailyComplete(dateKey) {
+  const key = String(dateKey || royalTodayKey());
+  const already = leagueDailyAwardedFor(key);
+  onLeagueDailySolved(key);
+  return !already && leagueDailyAwardedFor(key) ? LEAGUE_POINTS_DAILY : 0;
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -600,18 +639,25 @@ function leagueStatusText(board) {
   return leagueGoal(board).text;
 }
 
-// Promotion/crown header line: the REAL end-of-week payout for this tier.
+// Promotion/crown header line: base payout → Rank #1 payout for this tier.
 function leaguePrizeLine(board) {
   const tier = leagueTier(board.tier);
-  const prize = leaguePrizeFor(tier.id, tier.crownTop ? 'crown' : 'promote');
+  const base = leaguePrizeFor(tier.id, tier.crownTop ? 'crown' : 'promote');
+  const first = getTierRankReward(tier.id, 1);
   const label = tier.crownTop ? 'جایزه‌ی تاجِ شاهنشاهی' : 'جایزه‌ی صعود';
-  const diamonds = prize.diamonds > 0 ? ` • +${toPersianNum(prize.diamonds)} الماس` : '';
-  return `🏆 ${label}: +${toPersianNum(prize.coins)} سکه${diamonds}`;
+  const baseDiamonds = base.diamonds > 0 ? ` + ${toPersianNum(base.diamonds)} الماس` : '';
+  const firstDiamonds = first.diamonds > 0 ? ` + ${toPersianNum(first.diamonds)} الماس` : '';
+  return `🏆 ${label}: از ${toPersianNum(base.coins)} سکه${baseDiamonds} (نفر اول: ${toPersianNum(first.coins)} سکه${firstDiamonds})`;
 }
 
-// Reward chip for a podium rank — the exact existing payout for that outcome.
+// Compact ★ scoring legend — always built from the live point constants.
+function leagueScoringLegendText() {
+  return `★ امتیاز لیگ: مرحله +${toPersianNum(LEAGUE_POINTS_LEVEL)} • روزانه +${toPersianNum(LEAGUE_POINTS_DAILY)} • واژه‌ی اضافی +${toPersianNum(LEAGUE_POINTS_BONUS_WORD)}`;
+}
+
+// Reward chip for a podium rank — the exact tiered payout for that rank.
 function leaguePodiumRewardHtml(board, entry) {
-  const prize = leaguePrizeFor(board.tier, leagueOutcomeForRank(board.tier, entry.rank));
+  const prize = getTierRankReward(board.tier, entry.rank);
   const diamonds = prize.diamonds > 0
     ? `<span class="lg-podium-prize lg-podium-prize--diamond"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#icoRoyalDiamond"/></svg><b>+${toPersianNum(prize.diamonds)}</b></span>`
     : '';
@@ -724,6 +770,12 @@ function leaguePaint(options) {
   if (nameEl) nameEl.textContent = leagueTier(store.tier).title;
   const statusEl = document.getElementById('leagueStatus');
   if (statusEl) statusEl.textContent = leaguePrizeLine(board);
+  const legendEl = document.getElementById('leagueScoringLegend');
+  if (legendEl) {
+    const legendText = leagueScoringLegendText();
+    legendEl.textContent = legendText;
+    legendEl.innerHTML = legendText;
+  }
   const podiumEl = document.getElementById('leaguePodium');
   if (podiumEl) podiumEl.innerHTML = leaguePodiumHtml(board);
   const dockEl = document.getElementById('leagueDockSummary');
@@ -834,6 +886,10 @@ if (typeof window !== 'undefined') {
     outcomeForRank: leagueOutcomeForRank,
     tierAfter: leagueTierAfter,
     prizeFor: leaguePrizeFor,
+    getTierRankReward,
+    scoringLegendText: leagueScoringLegendText,
+    dailyAwardedFor: leagueDailyAwardedFor,
+    onLeagueDailyComplete,
     rivalFinals: leagueRivalFinals,
     rivalScore: leagueRivalScore,
     statusText: leagueStatusText,

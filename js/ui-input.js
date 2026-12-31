@@ -1489,6 +1489,19 @@ function openVictoryModal() {
   else coins.textContent = presentation.highlight;
   const vipBadge = document.getElementById('victoryVipBadge');
   if (vipBadge) vipBadge.hidden = !summary.vipBoost || !presentation.hasCoins;
+  // لیگ هفتگی: چیپ امتیاز لیگ فقط در پیروزی واقعی کمپین (هرگز در تمرین)
+  const leagueChip = document.getElementById('victoryLeagueChip');
+  if (leagueChip) {
+    const leaguePoints = (typeof window !== 'undefined' && window.CharkhLeague && window.CharkhLeague.points)
+      ? Math.max(0, Math.floor(Number(window.CharkhLeague.points.level) || 0))
+      : 120;
+    const isPracticeWin = Number(summary.reward) === 0 ||
+      (typeof state !== 'undefined' && state && state.practiceLevel != null);
+    const showLeagueChip = !isPracticeWin && leaguePoints > 0;
+    leagueChip.hidden = !showLeagueChip;
+    leagueChip.classList.toggle('hidden', !showLeagueChip);
+    if (showLeagueChip) leagueChip.textContent = `★ +${toPersianNum(leaguePoints)} امتیاز لیگ`;
+  }
   document.getElementById('victoryRankBadge').textContent = presentation.rank;
   document.getElementById('victoryPraise').textContent = presentation.praise;
 
