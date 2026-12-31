@@ -309,7 +309,7 @@ test('post-cap valid bonus word shows the polite cap toast (rate-limited) with z
   assert.equal(g.run('state.stageBonusWords.length'), cap, 'stage bonus cap is unchanged');
   let toasts = g.json('window.__toasts');
   assert.equal(toasts.length, 1, 'exactly one polite toast for the valid capped bonus word');
-  assert.equal(toasts[0].msg, 'واژه‌ی درست! سقف خزانه‌ی این مرحله پُر شده');
+  assert.equal(toasts[0].msg, 'واژه\u200cی درست! سقف خزانه\u200cی این مرحله پُر شده');
   assert.equal(toasts[0].type, 'info');
 
   // Same slide scanned again immediately: rate-limited, no toast spam.
@@ -322,7 +322,7 @@ test('post-cap valid bonus word shows the polite cap toast (rate-limited) with z
   assert.deepEqual(collected(g), []);
   toasts = g.json('window.__toasts');
   assert.equal(toasts.length, 2, 'next slide after cooldown shows the toast again');
-  assert.equal(toasts[1].msg, 'واژه‌ی درست! سقف خزانه‌ی این مرحله پُر شده');
+  assert.equal(toasts[1].msg, 'واژه\u200cی درست! سقف خزانه\u200cی این مرحله پُر شده');
   assert.deepEqual(snapshot(), before, 'still zero economy/board drift');
 
   // A denied junk word on a capped slide never triggers the toast.

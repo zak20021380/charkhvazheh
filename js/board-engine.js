@@ -490,7 +490,7 @@ function pickSlideBonusMatch(matches, slide) {
 // یک توست کوتاه با فاصله‌ی زمانی نشان می‌دهیم. هیچ سکه، امتیاز، قلک یا
 // کاشی‌ای تغییر نمی‌کند و تخته ۱۰۰٪ دست‌نخورده می‌ماند.
 const BONUS_CAP_TOAST_COOLDOWN_MS = 2500;
-const BONUS_CAP_TOAST_MESSAGE = 'واژه‌ی درست! سقف خزانه‌ی این مرحله پُر شده';
+const BONUS_CAP_TOAST_MESSAGE = 'واژه\u200cی درست! سقف خزانه\u200cی این مرحله پُر شده';
 let lastBonusCapToastAt = -Infinity;
 
 function notifyBonusCapReached() {
