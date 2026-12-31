@@ -206,13 +206,13 @@ function putWord(matrix, axis, line, start, word) {
 }
 
 // ── 0) Timing contract ──────────────────────────────────────────────────────
-test('animation timing contract stays inside Candy-Crush burst/gravity/stagger/total windows', () => {
+test('animation timing contract stays inside the lush Royal-Match burst/gravity/stagger/total windows', () => {
   const g = makeGame();
   const t = g.json('({ burst: TARGET_BURST_MS, gravity: TARGET_GRAVITY_MS, stagger: TARGET_REFILL_STAGGER_MS, flight: TARGET_DROP_FLIGHT_MS })');
-  assert.ok(t.burst >= 140 && t.burst <= 170, `burst ${t.burst}ms in 140–170ms`);
-  assert.ok(t.gravity >= 220 && t.gravity <= 280, `gravity ${t.gravity}ms in 220–280ms`);
-  assert.ok(t.stagger >= 25 && t.stagger <= 40, `per-column stagger ${t.stagger}ms in 25–40ms`);
-  assert.ok(t.burst + t.gravity >= 380 && t.burst + t.gravity <= 460, `total ${t.burst + t.gravity}ms in 380–460ms`);
+  assert.ok(t.burst >= 440 && t.burst <= 480, `burst ${t.burst}ms in 440–480ms (golden anticipation + plush burst)`);
+  assert.ok(t.gravity >= 530 && t.gravity <= 600, `gravity ${t.gravity}ms in 530–600ms`);
+  assert.ok(t.stagger >= 55 && t.stagger <= 70, `per-column wave stagger ${t.stagger}ms in 55–70ms`);
+  assert.ok(t.burst + t.gravity >= 980 && t.burst + t.gravity <= 1080, `total ${t.burst + t.gravity}ms in 980–1080ms`);
 });
 
 // ── 1, 2, 3) Exact multiset conservation, found word broken, true column gravity ──

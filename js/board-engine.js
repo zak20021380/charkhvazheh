@@ -368,7 +368,7 @@ function resetCombo() {
 //        عمودی هرگز مثل یک خوشه‌ی L به نظر نمی‌رسند.
 const MAX_CASCADE_DEPTH = 6;   // سقف ایمنی چرخه‌های آبشار (هرگز حلقه‌ی بی‌پایان نمی‌شود)
 const MATCH_LOCK_MS = 750;     // ضربه ۱ — قفل، هاله و نمایش واژه‌ی هدف
-const BONUS_MATCH_LOCK_MS = 600; // ضربه ۱ — مکث خوانای واژه‌ی خزانه (۵۵۰–۶۵۰ms)
+const BONUS_MATCH_LOCK_MS = 450; // ضربه ۱ — پالس لوکس و روان واژه‌ی خزانه (۴۲۰–۴۸۰ms)
 const SHATTER_MS = 320;        // ضربه ۲ — بزرگ‌نمایی و متلاشی شدن
 const GRAVITY_MS = 420;        // ضربه ۳ — سقوط نرم و پر شدن از بالا
 const SHATTER_SCALE = 1.14;    // بیشینه‌ی بزرگ‌نمایی کاشی در لحظه‌ی شکستن
@@ -618,8 +618,8 @@ function lockMatchCells(cells, isBonus) {
 }
 
 // ضربه ۱ — قفل و نمایش واژه: هاله‌ی طلایی-زمردی + نفس ۱.۰۶×
-// واژه‌ی خزانه مکث کوتاه‌تر اما خوانا (۶۰۰ms) با پالس ease-out و درخشش
-// زمردی-طلایی می‌گیرد تا بازیکن واژه را بخواند و بعد کاشی‌ها بشکنند.
+// واژه‌ی خزانه پالس لوکس و روان (~۴۵۰ms) با منحنی ease-out و درخشش
+// زمردی-طلایی می‌گیرد تا بازیکن واژه را بخواند و لذت ببرد.
 // (زمان‌محورِ مطلق: ضرب‌آهنگ یک قراردادِ آزمون‌شده است و نباید با
 //  گام زمانی انباشتی جایگزین شود؛ پرشِ فریم فقط انیمیشن را جلو می‌برد.)
 function playMatchLock(cells, onDone, options) {
@@ -967,39 +967,49 @@ function playFinalTargetCelebration(entries, depth, done) {
   const reduced = prefersCalmMotion();
   const items = [];
   const seenTiles = new Set();
-  entries.forEach((entry, stack) => {
-    const { match, info } = entry;
-    lockMatchCells(match.cells, false).forEach(locked => {
+  entries.forEach(entry => {
+    lockMatchCells(entry.match.cells, false).forEach(locked => {
       if (!seenTiles.has(locked.tile)) {
         seenTiles.add(locked.tile);
         items.push(locked);
       }
     });
-    celebrateWord(match, {
-      gained: info.gained,
-      combo: info.combo,
-      isNewTarget: info.isNewTarget,
-      isTargetWord: true,
-      piggyGain: false,
-      piggyTicket: null,
-      stack,
-      shatter: false,
-      explode: true,
-      finalBurst: true,
-      cascade: depth,
-      multiplier: Math.max(1, depth)
-    });
-    match.cells.forEach(cell => {
-      const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
-      if (tile) { tile.locked = false; tile.matched = true; }
-    });
-    if (info.isNewTarget && typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') {
-      SFX.targetChime(info.combo, stack * 0.05);
-    }
   });
 
-  playTargetBurstAudio(1);
-  triggerHaptic('success');
+  // جلوه‌های جشن (حلقه/جرقه/گوی/چایم) در ضربه ۱ب پرتاب می‌شوند تا واژه‌ی پایانی
+  // نخست با هاله‌ی زرین و موج RTL خوانده شود، بعد بشکفد و به پیروزی برود.
+  let fxLaunched = false;
+  const launchBurstFx = () => {
+    if (fxLaunched) return;
+    fxLaunched = true;
+    entries.forEach((entry, stack) => {
+      const { match, info } = entry;
+      celebrateWord(match, {
+        gained: info.gained,
+        combo: info.combo,
+        isNewTarget: info.isNewTarget,
+        isTargetWord: true,
+        piggyGain: false,
+        piggyTicket: null,
+        stack,
+        shatter: false,
+        explode: true,
+        finalBurst: true,
+        cascade: depth,
+        multiplier: Math.max(1, depth)
+      });
+      match.cells.forEach(cell => {
+        const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
+        if (tile) { tile.locked = false; tile.matched = true; }
+      });
+      if (info.isNewTarget && typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') {
+        SFX.targetChime(info.combo, stack * 0.05);
+      }
+    });
+    playTargetBurstAudio(1);
+    triggerHaptic('success');
+  };
+
   state.mode = 'POPPING';
   lockBoardInput();
 
@@ -1014,25 +1024,68 @@ function playFinalTargetCelebration(entries, depth, done) {
       item.tile.flash = 0;
       item.tile.scale = 1;
       item.tile.scaleY = 1;
+      item.tile.alpha = 1;
       item.tile.yOffset = 0;
       item.tile.foundPulse = 0;
     });
     done();
   };
-  if (reduced || typeof requestAnimationFrame !== 'function') {
+  if (typeof requestAnimationFrame !== 'function') {
+    launchBurstFx();
     finish();
     return;
   }
+
+  const waveStep = items.length > 1
+    ? Math.min(TARGET_ANTICIPATION_STEP_MS,
+        Math.floor((TARGET_ANTICIPATION_MS - TARGET_ANTICIPATION_LIFT_MS) / (items.length - 1)))
+    : TARGET_ANTICIPATION_STEP_MS;
+  const burstMs = reduced ? TARGET_CALM_BURST_MS : TARGET_BURST_MS;
   function step(now) {
     try {
       const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
-      const p = Math.min(1, elapsed / TARGET_BURST_MS);
-      const pop = p < 0.4 ? 1 + 0.22 * (p / 0.4) : 1 + 0.22 * (1 - (p - 0.4) / 0.6);
-      items.forEach(item => {
-        item.tile.scale = pop;
-        item.tile.scaleY = pop;
-        item.tile.flash = 0.35 + 0.6 * Math.sin(Math.PI * p);
-      });
+      const p = Math.min(1, elapsed / burstMs);
+      if (reduced) {
+        // کاهش حرکت: پاپ کوتاه و ترد بدون موج/لرزش (~۱۴۰ms)
+        launchBurstFx();
+        const scale = p < 0.4 ? 1 + 0.12 * (p / 0.4) : Math.max(0, 1.12 * (1 - (p - 0.4) / 0.6));
+        const alpha = p < 0.4 ? 1 : 1 - (p - 0.4) / 0.6;
+        items.forEach(item => {
+          item.tile.scale = scale;
+          item.tile.scaleY = scale;
+          item.tile.alpha = alpha;
+          item.tile.flash = 0.4 * Math.sin(Math.PI * p);
+        });
+      } else if (elapsed < TARGET_ANTICIPATION_MS) {
+        // ضربه ۱الف — anticipation زرین با موج راست‌به‌چپ (۱.۰ → ۱.۱۶، easeOutCubic)
+        items.forEach((item, k) => {
+          const local = (elapsed - k * waveStep) / TARGET_ANTICIPATION_LIFT_MS;
+          const lift = local <= 0 ? 0 : targetEaseOutCubic(Math.min(1, local));
+          item.tile.scale = 1 + (TARGET_ANTICIPATION_SCALE - 1) * lift;
+          item.tile.scaleY = item.tile.scale;
+          item.tile.flash = 0.18 + 0.34 * lift;
+        });
+      } else {
+        // ضربه ۱ب — swell تا ۱.۲۶ و pop-dissolve روان، سپس گذار تمیز به پیروزی
+        launchBurstFx();
+        const q = Math.min(1, (elapsed - TARGET_ANTICIPATION_MS) / (TARGET_BURST_MS - TARGET_ANTICIPATION_MS));
+        let scale;
+        let alpha;
+        if (q < 0.32) {
+          scale = TARGET_ANTICIPATION_SCALE + (TARGET_POP_MAX_SCALE - TARGET_ANTICIPATION_SCALE) * targetEaseOutCubic(q / 0.32);
+          alpha = 1;
+        } else {
+          const dissolve = (q - 0.32) / 0.68;
+          scale = Math.max(0, TARGET_POP_MAX_SCALE * (1 - dissolve * dissolve));
+          alpha = 1 - dissolve * dissolve;
+        }
+        items.forEach(item => {
+          item.tile.scale = scale;
+          item.tile.scaleY = scale;
+          item.tile.alpha = alpha;
+          item.tile.flash = 0.52 + 0.4 * Math.sin(Math.PI * Math.min(1, q * 1.15));
+        });
+      }
       safeWakeBoard();
       if (p < 1) {
         requestAnimationFrame(step);
@@ -1108,7 +1161,8 @@ function playMatchSequence(matches, depth) {
     return;
   }
 
-  // ── واژه‌ی هدفِ غیرنهایی: فاز ۱ (انفجار ۱۵۵ms) → فاز ۲ (گرانش + پر شدن ۲۶۰ms) ──
+  // ── واژه‌ی هدفِ غیرنهایی: ضربه ۱الف (anticipation زرین ۲۵۰ms) → ضربه ۱ب (پاپ نرم ۲۱۰ms)
+  //    → ضربه ۲ (گرانش وزنی + پر شدن موجی ۵۸۰ms) ──
   const clearedCoordMap = new Map();
   targetEntries.forEach(entry => {
     entry.match.cells.forEach(cell => {
@@ -1119,100 +1173,149 @@ function playMatchSequence(matches, depth) {
   const justFoundWords = Array.from(new Set(targetEntries.map(entry => entry.match.word)));
   const reduced = prefersCalmMotion();
 
-  // جشن انفجاری واژه‌های هدف (همه‌ی جلوه‌های بوم/ذرات داخل celebrateWord رندر می‌شوند)
-  try {
-    targetEntries.forEach((entry, stack) => {
-      celebrateWord(entry.match, {
-        gained: entry.info.gained,
-        combo: entry.info.combo,
-        isNewTarget: entry.info.isNewTarget,
-        isTargetWord: true,
-        piggyGain: false,
-        piggyTicket: null,
-        stack,
-        shatter: false,
-        explode: true,
-        cascade: depth,
-        multiplier: Math.max(1, depth)
+  // جشن انفجاری واژه‌های هدف در «ضربه ۱ب» پرتاب می‌شود تا بازیکن نخست واژه‌ی
+  // درخشان را بخواند و لذت ببرد؛ مسیر همگام/بدون rAF همان لحظه اجرا می‌کند.
+  let burstFxLaunched = false;
+  const launchBurstFx = () => {
+    if (burstFxLaunched) return;
+    burstFxLaunched = true;
+    try {
+      targetEntries.forEach((entry, stack) => {
+        celebrateWord(entry.match, {
+          gained: entry.info.gained,
+          combo: entry.info.combo,
+          isNewTarget: entry.info.isNewTarget,
+          isTargetWord: true,
+          piggyGain: false,
+          piggyTicket: null,
+          stack,
+          shatter: false,
+          explode: true,
+          cascade: depth,
+          multiplier: Math.max(1, depth)
+        });
+        if (entry.info.isNewTarget && typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') {
+          SFX.targetChime(entry.info.combo, stack * 0.04);
+        }
       });
-      if (entry.info.isNewTarget && typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') {
-        SFX.targetChime(entry.info.combo, stack * 0.04);
-      }
-    });
-    // جشن واژه‌های خزانه‌ی هم‌موج: پرواز ذرات به سمت خزانه (کاشی‌هایشان حذف نشده‌اند)
-    bonusEntries.forEach((entry, stack) => {
-      if (typeof showWordShowcase === 'function') showWordShowcase(displayWord(entry.match.word), entry.info, entry.match);
-      celebrateWord(entry.match, {
-        gained: entry.info.gained,
-        combo: entry.info.combo,
-        isNewTarget: false,
-        isTargetWord: false,
-        piggyGain: entry.info.piggyGain,
-        piggyTicket: entry.info.piggyTicket,
-        stack: targetEntries.length + stack,
-        shatter: false,
-        popWave: false,
-        cascade: depth,
-        multiplier: Math.max(1, depth)
+      // جشن واژه‌های خزانه‌ی هم‌موج: پرواز ذرات به سمت خزانه (کاشی‌هایشان حذف نشده‌اند)
+      bonusEntries.forEach((entry, stack) => {
+        if (typeof showWordShowcase === 'function') showWordShowcase(displayWord(entry.match.word), entry.info, entry.match);
+        celebrateWord(entry.match, {
+          gained: entry.info.gained,
+          combo: entry.info.combo,
+          isNewTarget: false,
+          isTargetWord: false,
+          piggyGain: entry.info.piggyGain,
+          piggyTicket: entry.info.piggyTicket,
+          stack: targetEntries.length + stack,
+          shatter: false,
+          popWave: false,
+          cascade: depth,
+          multiplier: Math.max(1, depth)
+        });
       });
-    });
-  } catch (err) {
-    console.error('[چرخ‌واژه] خطای افکت انفجار هدف (ادامه منطق):', err);
-  }
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای افکت انفجار هدف (ادامه منطق):', err);
+    }
 
-  playTargetBurstAudio(targetEntries[0] ? targetEntries[0].info.combo : 1);
-  triggerHaptic('success');
+    playTargetBurstAudio(targetEntries[0] ? targetEntries[0].info.combo : 1);
+    triggerHaptic('success');
+  };
 
-  // کاشی‌های در حال انفجار در فاز ۱ علامت matched می‌گیرند تا در لحظه‌ی اول بدرخشند
+  // ترتیب خوانش راست‌به‌چپ برای موج درخشش ضربه ۱الف (ردیف‌ها بالا→پایین،
+  // ستون‌ها راست→چپ). ترتیب clearedCoords برای منطق گرانش دست‌نخورده می‌ماند.
+  const waveOrder = clearedCoords.slice().sort((a, b) => (a.r - b.r) || (b.c - a.c));
+  const waveStep = waveOrder.length > 1
+    ? Math.min(TARGET_ANTICIPATION_STEP_MS,
+        Math.floor((TARGET_ANTICIPATION_MS - TARGET_ANTICIPATION_LIFT_MS) / (waveOrder.length - 1)))
+    : TARGET_ANTICIPATION_STEP_MS;
+
+  // کاشی‌های هدف از همان ابتدا هاله‌ی زرین می‌گیرند و با موج RTL بالا می‌کشند
   const burstTiles = [];
-  clearedCoords.forEach(coord => {
+  waveOrder.forEach((coord, waveIndex) => {
     const tile = state.grid[coord.r] && state.grid[coord.r][coord.c];
     if (!tile) return;
     tile.matched = true;
-    tile.locked = false;
+    tile.locked = true;
     tile.bonusMatch = false;
     tile.bonusShimmer = 0;
-    tile.flash = 0.5;
+    tile.flash = 0.18;
     tile.scale = 1;
     tile.scaleY = 1;
-    burstTiles.push(tile);
+    tile.alpha = 1;
+    burstTiles.push({ tile, delayMs: waveIndex * waveStep });
   });
 
   let burstEnded = false;
   const beginDrop = () => {
     if (burstEnded) return;
     burstEnded = true;
-    burstTiles.forEach(tile => {
+    launchBurstFx();
+    burstTiles.forEach(({ tile }) => {
       tile.matched = false;
       tile.locked = false;
       tile.flash = 0;
       tile.scale = 1;
       tile.scaleY = 1;
+      tile.alpha = 1;
     });
     runTargetGravityPhase(clearedCoords, justFoundWords);
   };
 
-  if (reduced || typeof requestAnimationFrame !== 'function') {
+  if (typeof requestAnimationFrame !== 'function') {
     beginDrop();
     return;
   }
 
+  const burstMs = reduced ? TARGET_CALM_BURST_MS : TARGET_BURST_MS;
   const t0 = performance.now();
   function stepBurst(now) {
     try {
       const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
-      const p = Math.min(1, elapsed / TARGET_BURST_MS);
-      let scale;
-      if (p < 0.42) {
-        scale = 1 + (TARGET_POP_MAX_SCALE - 1) * (p / 0.42);
+      const p = Math.min(1, elapsed / burstMs);
+      if (reduced) {
+        // کاهش حرکت: پاپ کوتاه و ترد بدون موج/لرزش (~۱۴۰ms)
+        launchBurstFx();
+        const scale = p < 0.4 ? 1 + 0.12 * (p / 0.4) : Math.max(0, 1.12 * (1 - (p - 0.4) / 0.6));
+        const alpha = p < 0.4 ? 1 : 1 - (p - 0.4) / 0.6;
+        burstTiles.forEach(({ tile }) => {
+          tile.scale = scale;
+          tile.scaleY = scale;
+          tile.alpha = alpha;
+          tile.flash = 0.4 * Math.sin(Math.PI * p);
+        });
+      } else if (elapsed < TARGET_ANTICIPATION_MS) {
+        // ضربه ۱الف — هاله‌ی زرین گرم + lift/swell نرم (۱.۰ → ۱.۱۶، easeOutCubic)
+        // با موج ترتیبی راست‌به‌چپ (~۳۵ms هر حرف) تا چشم واژه را بخواند.
+        burstTiles.forEach(({ tile, delayMs }) => {
+          const local = (elapsed - delayMs) / TARGET_ANTICIPATION_LIFT_MS;
+          const lift = local <= 0 ? 0 : targetEaseOutCubic(Math.min(1, local));
+          tile.scale = 1 + (TARGET_ANTICIPATION_SCALE - 1) * lift;
+          tile.scaleY = tile.scale;
+          tile.flash = 0.18 + 0.34 * lift;
+        });
       } else {
-        scale = Math.max(0.06, TARGET_POP_MAX_SCALE * (1 - (p - 0.42) / 0.58));
+        // ضربه ۱ب — swell نرم تا ۱.۲۶ سپس pop-dissolve روان (scale → 0، محو آلفا)
+        launchBurstFx();
+        const q = Math.min(1, (elapsed - TARGET_ANTICIPATION_MS) / (TARGET_BURST_MS - TARGET_ANTICIPATION_MS));
+        let scale;
+        let alpha;
+        if (q < 0.32) {
+          scale = TARGET_ANTICIPATION_SCALE + (TARGET_POP_MAX_SCALE - TARGET_ANTICIPATION_SCALE) * targetEaseOutCubic(q / 0.32);
+          alpha = 1;
+        } else {
+          const dissolve = (q - 0.32) / 0.68;
+          scale = Math.max(0, TARGET_POP_MAX_SCALE * (1 - dissolve * dissolve));
+          alpha = 1 - dissolve * dissolve;
+        }
+        burstTiles.forEach(({ tile }) => {
+          tile.scale = scale;
+          tile.scaleY = scale;
+          tile.alpha = alpha;
+          tile.flash = 0.52 + 0.4 * Math.sin(Math.PI * Math.min(1, q * 1.15));
+        });
       }
-      burstTiles.forEach(tile => {
-        tile.scale = scale;
-        tile.scaleY = scale;
-        tile.flash = 0.35 + 0.62 * Math.sin(Math.PI * Math.min(1, p * 1.15));
-      });
       safeWakeBoard();
       if (p < 1) {
         requestAnimationFrame(stepBurst);
@@ -1242,7 +1345,7 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
   }
 
   if (!result || !Array.isArray(result.dropItems) || !result.dropItems.length ||
-      typeof requestAnimationFrame !== 'function' || prefersCalmMotion()) {
+      typeof requestAnimationFrame !== 'function') {
     // منطق قبلاً همگام اعمال شده است؛ پرچم‌ها را پاک و جریان را می‌بندیم
     try { ensureBoardFilled(); } catch (err) {}
     finishCascade();
@@ -1254,6 +1357,9 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
   const items = result.dropItems;
   const tickMarks = result.landingTicks || [];
   const tickDone = tickMarks.map(() => false);
+  // کاهش حرکت: سقوط کوتاه و ترد (~۱۶۰ms) بدون stagger/squash؛ مجموع fallback ≈۳۰۰ms
+  const calm = prefersCalmMotion();
+  const envelopeMs = calm ? TARGET_CALM_DROP_MS : TARGET_GRAVITY_MS;
   const t0 = performance.now();
   let settled = false;
 
@@ -1271,18 +1377,31 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
 
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        const local = (elapsed - it.delayMs) / it.durationMs;
+        const delay = calm ? 0 : it.delayMs;
+        const duration = calm ? TARGET_CALM_DROP_MS : it.durationMs;
+        const local = (elapsed - delay) / duration;
         const tile = it.tile;
         if (local <= 0) {
           tile.yOffset = -it.startOffsetRows * pitch;
           tile.scale = 1;
           tile.scaleY = 1;
+          // کاشی‌های بازگشتی تا پیش از شروع سقوطشان نامرئی می‌مانند (ورود از بالای تخته)
+          tile.alpha = it.isReturning && !calm ? 0 : 1;
           continue;
         }
         if (local >= 1) {
           tile.yOffset = 0;
           tile.scale = 1;
           tile.scaleY = 1;
+          tile.alpha = 1;
+          continue;
+        }
+        if (calm) {
+          const e = targetEaseOutCubic(local);
+          tile.yOffset = -(1 - e) * it.startOffsetRows * pitch;
+          tile.scale = 1;
+          tile.scaleY = 1;
+          tile.alpha = 1;
           continue;
         }
         const progress = gravitySettleCurve(local);
@@ -1290,11 +1409,14 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
         const squash = gravityLandingSquash(local);
         tile.scale = squash.scaleX;
         tile.scaleY = squash.scaleY;
+        // محو ورودی کاشی‌های بازگشتی در ۳۵٪ نخست سقوطشان (alpha 0 → 1)
+        tile.alpha = it.isReturning ? Math.min(1, local / 0.35) : 1;
       }
 
-      // تیک‌های چوبیِ نشستن ستون‌ها هم‌زمان با رسیدن کاشی‌ها به کف
+      // تیک‌های چوبیِ نشستن ستون‌ها دقیقاً هم‌زمان با برخورد هر ستون به کف
       for (let t = 0; t < tickMarks.length; t++) {
-        if (!tickDone[t] && elapsed >= tickMarks[t].atMs) {
+        const tickAt = calm ? TARGET_CALM_DROP_MS * 0.6 : tickMarks[t].atMs;
+        if (!tickDone[t] && elapsed >= tickAt) {
           tickDone[t] = true;
           if (typeof SFX !== 'undefined' && SFX && typeof SFX.landTick === 'function') {
             SFX.landTick(tickMarks[t].step);
@@ -1303,7 +1425,7 @@ function runTargetGravityPhase(clearedCoords, justFoundWords) {
       }
 
       safeWakeBoard();
-      if (elapsed < TARGET_GRAVITY_MS) {
+      if (elapsed < envelopeMs) {
         requestAnimationFrame(stepDrop);
       } else {
         finalize();
@@ -1408,6 +1530,7 @@ function clearMatchedTileFlags() {
       if (tile.yOffset) tile.yOffset = 0;
       if (tile.scale !== undefined && tile.scale !== 1) tile.scale = 1;
       if (tile.scaleY !== undefined && tile.scaleY !== 1) tile.scaleY = 1;
+      if (tile.alpha !== undefined && tile.alpha !== 1) tile.alpha = 1;
     }
   }
 }
@@ -2864,12 +2987,26 @@ function planPreservedRefill(baseCells) {
  *   ۵) منطق کاملاً همگام و قطعی است؛ پس از نشستن هیچ اسکن خودکاری (`collectNewMatches`
  *      یا `scoreMatch` غیرفعال) اجرا نمی‌شود، پس هیچ خزانه‌ای پاسیو جایزه نمی‌گیرد.
  * ==========================================================================*/
-const TARGET_BURST_MS = 155;             // فاز ۱ — پاپ و انفجار زرین (۱۴۰ تا ۱۷۰ms)
-const TARGET_POP_MAX_SCALE = 1.24;       // اوج بزرگ‌نمایی کاشی پیش از ترکیدن
-const TARGET_GRAVITY_MS = 260;           // سقف پنجره‌ی فاز ۲ — سقوط + نشستن (۲۲۰ تا ۲۸۰ms)
-const TARGET_REFILL_STAGGER_MS = 28;     // گام تأخیر بین ستون‌های پر شدن (۲۵ تا ۴۰ms)
-const TARGET_DROP_FLIGHT_MS = 200;       // مدت پرواز سقوط هر کاشی (بیشینه ۵۶ + ۲۰۰ = ۲۵۶ms)
+// ضرب‌آهنگ سه‌ضربه‌ی لوکس (~۱۰۴۰ms): ضربه ۱الف anticipation زرین با موج RTL
+// (۲۵۰ms) → ضربه ۱ب پاپ نرم و پرتاب گوی (۲۱۰ms) → ضربه ۲ سقوط وزنی و پر شدن
+// موجی ستون‌ها با نشستن بالشتکی (پنجره‌ی ۵۸۰ms). منطق/چندمجموعه دست‌نخورده است.
+const TARGET_BURST_MS = 460;             // فاز ۱ — anticipation (۲۵۰ms) + پاپ نرم (۲۱۰ms)
+const TARGET_ANTICIPATION_MS = 250;      // ضربه ۱الف — هاله‌ی زرین + موج درخشش راست‌به‌چپ
+const TARGET_ANTICIPATION_SCALE = 1.16;  // اوج lift/swell ضربه ۱الف (easeOutCubic)
+const TARGET_ANTICIPATION_LIFT_MS = 110; // مدت بالاکشیدن هر کاشی در موج anticipation
+const TARGET_ANTICIPATION_STEP_MS = 35;  // گام موج RTL هر حرف (با سقف تمیز برای واژه‌های بلند)
+const TARGET_POP_MAX_SCALE = 1.26;       // اوج بزرگ‌نمایی کاشی پیش از pop-dissolve
+const TARGET_GRAVITY_MS = 580;           // سقف پنجره‌ی فاز ۲ — سقوط وزنی + پر شدن موجی + نشستن (۵۳۰ تا ۶۰۰ms)
+const TARGET_REFILL_STAGGER_MS = 60;     // گام تأخیر موجی بین ستون‌ها (۵۵ تا ۷۰ms؛ رتبه سقف ۴ ⇒ ≤۲۴۰ms)
+const TARGET_DROP_FLIGHT_MS = 320;       // پرواز سقوط هر کاشی (برخورد در ۶۰٪ ⇒ دنباله‌ی نشستن ~۱۲۸ms)
+const TARGET_CALM_BURST_MS = 140;        // کاهش حرکت: پاپ کوتاه و ترد (بدون موج/لرزش)
+const TARGET_CALM_DROP_MS = 160;         // کاهش حرکت: سقوط کوتاه (مجموع fallback ≈۳۰۰ms)
 const TARGET_MAX_EXHAUSTIVE_PERMS = 360; // سقف شمارش کامل جایگشت‌های یکتا برای k کوچک
+
+// easeOutCubic محلی (مستقل از renderer) برای منحنی‌های انفجار/سقوط
+function targetEaseOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
 
 // RNG قطعی مستقل (FNV-1a + mulberry32) تا برنامه‌ریز هم‌حرفی کاملاً خالص و تکرارپذیر بماند
 function targetScatterRng(seedStr) {
@@ -2890,27 +3027,29 @@ function targetScatterRng(seedStr) {
   return next;
 }
 
-// منحنی فرود گرانشی: شتاب ثقلی تا برخورد با کف، سپس دو جهش میرا که هرگز از کف عبور نمی‌کنند
+// منحنی فرود گرانشی: شتاب وزنی easeInQuad تا برخورد با کف (۶۰٪ پرواز)، سپس
+// یک جهش میرای نرم و بالشتکی (فقط یک overshoot ملایم) که هرگز از کف عبور نمی‌کند.
 function gravitySettleCurve(p) {
   const t = Number(p);
   if (!(t > 0)) return 0;
   if (t >= 1) return 1;
-  const floorT = 0.72;
+  const floorT = 0.60;
   if (t < floorT) {
     const u = t / floorT;
     return u * u;
   }
   const u = (t - floorT) / (1 - floorT);
-  return 1 - 0.065 * Math.abs(Math.sin(Math.PI * u * 2)) * (1 - u);
+  return 1 - 0.06 * Math.sin(Math.PI * u) * (1 - u);
 }
 
-// فشردگی نرم فرود (squash) و بازگشت فنری به شکل عادی؛ خارج از پنجره‌ی فرود دقیقاً (1,1)
+// فشردگی بالشتکیِ حافظِ حجم در لحظه‌ی فرود (۱.۰۸ × ۰.۹۲) که در دنباله‌ی ~۱۲۸ms
+// به‌نرمی به (۱,۱) برمی‌گردد؛ خارج از پنجره‌ی فرود دقیقاً (1,1).
 function gravityLandingSquash(p) {
   const t = Number(p);
-  if (!(t >= 0.72 && t < 1)) return { scaleX: 1, scaleY: 1 };
-  const u = (t - 0.72) / 0.28;
-  const dip = Math.sin(Math.PI * u) * (1 - u * 0.65);
-  return { scaleX: 1 + 0.1 * dip, scaleY: 1 - 0.14 * dip };
+  if (!(t >= 0.60 && t < 1)) return { scaleX: 1, scaleY: 1 };
+  const u = (t - 0.60) / 0.40;
+  const dip = Math.pow(Math.sin(Math.PI * u), 0.85);
+  return { scaleX: 1 + 0.08 * dip, scaleY: 1 - 0.08 * dip };
 }
 
 function normalizeClearedCoordSet(clearedCells) {
@@ -3384,7 +3523,7 @@ function applyGravityAndRefill(onSettled, options) {
     }
   }
 
-  // رتبه‌ی ستون‌های دارای بازگشت برای stagger قطعی (۰ تا ۵۶ms)
+  // رتبه‌ی ستون‌های دارای بازگشت برای stagger موجی قطعی (۰ تا ۲۴۰ms)
   const refillCols = [];
   for (let c = 0; c < nCols; c++) if (plan.columnHoles[c] > 0) refillCols.push(c);
   const colRank = new Array(nCols).fill(0);
@@ -3405,6 +3544,7 @@ function applyGravityAndRefill(onSettled, options) {
       tile.scale = 1;
       tile.scaleY = 1;
       tile.yOffset = 0;
+      tile.alpha = 1;
 
       const isReturning = clearedTileSet.has(tile);
       const startOffsetRows = isReturning
@@ -3412,7 +3552,7 @@ function applyGravityAndRefill(onSettled, options) {
         : Math.max(0, r - (oldRowByTile.has(tile) ? oldRowByTile.get(tile) : r));
       if (!isReturning && startOffsetRows <= 0) continue;
 
-      const delayMs = isReturning ? Math.min(colRank[c], 2) * TARGET_REFILL_STAGGER_MS : 0;
+      const delayMs = isReturning ? Math.min(colRank[c], 4) * TARGET_REFILL_STAGGER_MS : 0;
       dropItems.push({
         tile,
         toR: r,
@@ -3422,7 +3562,7 @@ function applyGravityAndRefill(onSettled, options) {
         delayMs,
         durationMs: TARGET_DROP_FLIGHT_MS
       });
-      const landAt = delayMs + TARGET_DROP_FLIGHT_MS * 0.72;
+      const landAt = delayMs + TARGET_DROP_FLIGHT_MS * 0.60;
       if (!tickByColumn.has(c) || landAt < tickByColumn.get(c)) tickByColumn.set(c, landAt);
     }
   }

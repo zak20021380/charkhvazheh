@@ -295,7 +295,7 @@ for (const size of [4, 5]) {
         assert.deepEqual(sorted(marked), sorted(cells), 'only the straight شنا cells burst, never adjacent شنا-like extra');
         assert.equal(g.run('__gravityCalls'), 0, 'gravity has not run during the burst phase itself');
 
-        g.frame(160);   // beyond TARGET_BURST_MS (155ms): phase 1 finishes, gravity phase begins
+        g.frame(480);   // beyond TARGET_BURST_MS (460ms): phase 1 finishes, gravity phase begins
         assert.ok(g.run('__gravityCalls >= 1') || g.run('state.mode') === 'IDLE');
         for (let i = 0; g.pendingFrames && i < 200; i++) g.frame(16);
         assert.equal(g.pendingFrames, 0, 'all cascade animation frames settle cleanly');
@@ -464,8 +464,8 @@ test('bonus words hold with a distinct emerald-gold glow, pulse in place and set
     pendingVictory = null;`);
   slideInPlace(g, 'ROW', 1);
 
-  assert.ok(g.run('BONUS_MATCH_LOCK_MS >= 550 && BONUS_MATCH_LOCK_MS <= 650'),
-    'bonus readable hold stays in the 550–650ms window');
+  assert.ok(g.run('BONUS_MATCH_LOCK_MS >= 420 && BONUS_MATCH_LOCK_MS <= 480'),
+    'bonus luxurious pulse stays in the 420–480ms window');
 
   g.run('resolveBoardScan()');
   assert.equal(g.run('state.mode'), 'POPPING');

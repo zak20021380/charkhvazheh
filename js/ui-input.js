@@ -2230,16 +2230,18 @@ celebrateWord = function (match, info) {
   fxRing(cx, cy, tileSize * 0.35, tileSize * (info.isNewTarget ? 2.1 : 1.5));
   fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75);
 
-  // ۲ب) انفجار کندی‌کراش واژه‌ی هدف: حلقه‌ی شوک زرین در هر کاشی، ترکش‌ها و ذرات طلایی
-  //     که رو به بالا به سمت خانه‌های همان واژه در کارت هدف می‌پرند
+  // ۲ب) انفجار کندی‌کراش واژه‌ی هدف: حلقه‌ی شوک زرینِ پهن‌تر و نرم‌تر در هر کاشی،
+  //     ترکش‌ها، جرقه‌های طلاییِ شناور (عمر ~۴۵۰–۶۰۰ms با درگ ملایم) و گوی‌های
+  //     نورانی که در قوس منحنی ~۵۶۰ms به سمت خانه‌های واژه در کارت هدف می‌روند
+  //     و به‌طور طبیعی با سقوط کاشی‌ها هم‌پوشانی می‌کنند.
   if (info.explode) {
     const burstAnchor = goalWordAnchor(match.word);
     const calm = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
     pts.forEach((p, k) => {
-      fxRing(p.x, p.y, tileSize * 0.26, tileSize * (info.finalBurst ? 1.5 : 1.3), '255, 214, 84', info.finalBurst ? 440 : 320);
-      fxSparks(p.x, p.y, info.finalBurst ? 14 : 10, 0.85);
+      fxRing(p.x, p.y, tileSize * 0.26, tileSize * (info.finalBurst ? 1.8 : 1.6), '255, 214, 84', info.finalBurst ? 520 : 420);
+      fxSparks(p.x, p.y, info.finalBurst ? 16 : 12, 0.9, SPARK_GOLD, { lifeMin: 0.45, lifeVar: 0.15, drag: 0.8, gravity: 120 });
       if (!calm) fxShards(p.x, p.y, L.tile * 0.82);
-      fxOrb(p, burstAnchor, 'gold', null, info.finalBurst ? 440 : 360, { delay: k * 20 });
+      fxOrb(p, burstAnchor, 'gold', null, info.finalBurst ? 520 : 560, { delay: k * 30 });
     });
   }
 
@@ -2248,7 +2250,7 @@ celebrateWord = function (match, info) {
 
   // ۴) واژه‌ی هدف هیچ متن شناور/بنری نمی‌گیرد؛ فقط گوی طلایی به لوح هدف می‌رود.
 
-  // ۵) گوی طلایی: واژه‌ی هدف به گروه خانه‌های خودش در لوح هدف
+  // ۵) گوی طلایی: واژه‌ی هدف در قوس منحنی ~۵۶۰ms به گروه خانه‌های خودش در لوح هدف
   if (info.isNewTarget) {
     const anchor = goalWordAnchor(match.word);
     noteSlotRevealStart();
@@ -2257,7 +2259,7 @@ celebrateWord = function (match, info) {
       fxRing(anchor.x, anchor.y, 6, 30, '253, 224, 71', 460);
       pulseElement(goalCardEl, 'fx-goal-pulse');
       noteSlotRevealDone();
-    });
+    }, 560);
   }
 
   // ۶) واژه‌ی اضافه: گوی‌های طلایی-فیروزه‌ای به کپسول خزانه + پالس و درخشش زرین
@@ -2280,18 +2282,20 @@ celebrateWord = function (match, info) {
     const last = pts.length - 1;
     pts.forEach((p, k) => {
       treasureFlights += 1;
-      fxOrb(p, dest, 'gold', () => {
+      // گوی‌های زمردیِ منحنی و روان به سمت صندوقچه‌ی خزانه (تخته ۱۰۰٪ ثابت می‌ماند)
+      fxOrb(p, dest, 'emerald', () => {
         treasureFlights = Math.max(0, treasureFlights - 1);
         if (k === last && !pillHandlesArrival) arrive();
       }, PIGGY_ORB_MS, {
         delay: k * PIGGY_ORB_STAGGER_MS   // بدون حرف: هیچ متنی روی تخته سفر نمی‌کند
       });
     });
-    fxRing(cx, cy, tileSize * 0.3, tileSize * 1.5, '247, 201, 82', 520);
+    fxRing(cx, cy, tileSize * 0.3, tileSize * 1.5, '52, 211, 153', 520);
   }
 
-  // ۷) لرزش ظریف تخته برای واژه‌ی هدف
-  if (info.isNewTarget) fxBoardShake(2, 150);
+  // ۷) لرزش بسیار ظریف و میرای تخته برای واژه‌ی هدف (~۲px سینوسیِ میرا، ۱۸۰ms؛
+  //    تحت prefers-reduced-motion خود fxBoardShake آن را رد می‌کند)
+  if (info.isNewTarget) fxBoardShake(2, 180);
 };
 
 

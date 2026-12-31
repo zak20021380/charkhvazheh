@@ -448,7 +448,12 @@ if (typeof document.createElement === 'function') {
   }
 }
 
-function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD) {
+// opts اختیاری: { lifeMin, lifeVar, drag, gravity } — برای جرقه‌های طلاییِ
+// شناورِ انفجار هدف با عمر ~۴۵۰–۶۰۰ms و درگ هوای ملایم (پیش‌فرض‌ها دست‌نخورده).
+function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD, opts) {
+  const o = opts || {};
+  const lifeMin = o.lifeMin != null ? o.lifeMin : 0.55;
+  const lifeVar = o.lifeVar != null ? o.lifeVar : 0.45;
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
     const speed = (120 + Math.random() * 260) * spread;
@@ -459,7 +464,9 @@ function fxSparks(x, y, count = 25, spread = 1, palette = SPARK_GOLD) {
       vy: Math.sin(angle) * speed - 60,
       r: 1.6 + Math.random() * 2.6,
       age: 0,
-      life: 0.55 + Math.random() * 0.45,
+      life: lifeMin + Math.random() * lifeVar,
+      drag: o.drag != null ? o.drag : undefined,
+      g: o.gravity != null ? o.gravity : undefined,
       rgb: palette[Math.random() < 0.72 ? 0 : 1]
     });
   }
@@ -900,7 +907,8 @@ function fxFrame(now) {
 
     const e = easeInOutCubic(t);
     const pos = fxBezierPoint(o, e);
-    const rgb = o.kind === 'piggy' ? '251, 113, 133' : '253, 224, 71';
+    const rgb = o.kind === 'piggy' ? '251, 113, 133'
+      : o.kind === 'emerald' ? '52, 211, 153' : '253, 224, 71';
 
     fxCtx.save();
     fxCtx.globalCompositeOperation = 'lighter';
@@ -946,9 +954,9 @@ function fxFrame(now) {
       fxCtx.rotate(t * Math.PI * 2.2);
       fxCtx.beginPath();
       fxCtx.arc(0, 0, 8, 0, Math.PI * 2);
-      fxCtx.fillStyle = '#fef08a';
+      fxCtx.fillStyle = o.kind === 'emerald' ? '#6ee7b7' : '#fef08a';
       fxCtx.fill();
-      fxCtx.strokeStyle = '#ffffff';
+      fxCtx.strokeStyle = o.kind === 'emerald' ? '#d1fae5' : '#ffffff';
       fxCtx.lineWidth = 1.2;
       fxCtx.stroke();
     }
@@ -2516,6 +2524,10 @@ function tileSpriteBundle(tile, px, py, paintSize, flagBits, bright) {
 function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = false, hintLift = 1) {
   if (!(size > 0)) return;
 
+  // محو آلفای کاشی (pop-dissolve انفجار / fade-in سقوط بازگشتی)؛ پیش‌فرض ۱
+  const tileAlpha = (tile.alpha === undefined || !Number.isFinite(tile.alpha)) ? 1 : clamp01(tile.alpha);
+  if (tileAlpha <= 0) return;
+
   const { sx, sy } = renderScale;
   const cx = drawX + size / 2;
   const cy = drawY + size / 2 + (tile.yOffset || 0);
@@ -2541,6 +2553,7 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   const glyphState = keypadSkin ? (matched ? 2 : (isSliding ? 1 : 0)) : !!isSliding;
   const bundle = tileSpriteBundle(tile, px, py, paintSize, flagBits, glyphState);
 
+  ctx.globalAlpha = tileAlpha;
   if (matched) {
     const haloKind = tile.bonusMatch ? 'bonus' : '';
     if (!bundle.halo || bundle.haloKind !== haloKind) {
@@ -2554,24 +2567,25 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
   if (pulse > 0.01) {
     if (!bundle.pulse) bundle.pulse = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'pulse');
-    ctx.globalAlpha = 0.85 * pulse;
+    ctx.globalAlpha = 0.85 * pulse * tileAlpha;
     stampSprite(bundle.pulse, cx, cy, scale, scaleY);
   }
   const bonusShimmer = tile.bonusMatch ? (tile.bonusShimmer || 0) : 0;
   if (bonusShimmer > 0.01) {
     if (!bundle.bonus) bundle.bonus = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'bonus');
-    ctx.globalAlpha = 0.95 * bonusShimmer;
+    ctx.globalAlpha = 0.95 * bonusShimmer * tileAlpha;
     stampSprite(bundle.bonus, cx, cy, scale, scaleY);
   }
   const flash = tile.flash || 0;
   if (flash > 0.01) {
     if (!bundle.flash) bundle.flash = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'flash');
-    ctx.globalAlpha = 0.95 * flash;
+    ctx.globalAlpha = 0.95 * flash * tileAlpha;
     stampSprite(bundle.flash, cx, cy, scale, scaleY);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = tileAlpha;
 
   if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale, scaleY);
+  ctx.globalAlpha = 1;
 }
 
 // تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم.
@@ -2607,7 +2621,16 @@ function drawMatchConnectors(L) {
     }
     return hasLinks;
   };
+  // پرتوهای اتصال با محو آلفای کاشی‌های در حال pop-dissolve هم‌نفس می‌شوند
+  let linkAlpha = 1;
+  for (let r = 0; r < L.rows; r++) {
+    for (let c = 0; c < L.cols; c++) {
+      const t = tileAt(r, c);
+      if (t && t.matched && t.alpha !== undefined && t.alpha < linkAlpha) linkAlpha = clamp01(t.alpha);
+    }
+  }
   ctx.save();
+  ctx.globalAlpha = linkAlpha;
   ctx.lineCap = 'round';
   if (traceLinks(false)) {
     ctx.strokeStyle = keypadSkin ? 'rgba(16, 185, 129, 0.32)' : 'rgba(255, 213, 79, 0.24)';
@@ -3563,6 +3586,7 @@ function boardMotionActive() {
       if (t.yOffset) return true;
       if (t.scale !== undefined && t.scale !== 1) return true;
       if (t.scaleY !== undefined && t.scaleY !== 1) return true;
+      if (t.alpha !== undefined && t.alpha !== 1) return true;   // محو انفجار/ورود
       if (t.dropFrom < 0) return true;                   // در حال فرود
     }
   }
