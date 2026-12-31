@@ -3937,9 +3937,9 @@ function triggerRevealWord(options) {
   const cost = revealWordCost();
   if (!freeAd && freeLeft <= 0 && state.coins < cost) {
     // سکه ناکافی: قرص شناور «تماشا» (یا پیام سقف مرحله) — هرگز مودال تمام‌صفحه؛
-    // توست کوتاه کمبود سکه هم مثل گذشته پخش می‌شود، ولی این‌بار راه رایگان را هم پیش پا می‌گذارد
+    // خط «سکه کافی نیست» داخل همان قرص می‌نشیند، پس توست مرکزی فقط وقتی قرص باز نشد می‌آید
     const offer = typeof offerRewardedBooster === 'function' ? offerRewardedBooster('reveal') : false;
-    if (offer === 'cap') return;
+    if (offer === 'pill' || offer === 'cap') return;
     showToast(`سکه کافی نیست! (${toPersianNum(cost)} سکه نیاز است)`, 'warn');
     return;
   }
@@ -5222,12 +5222,12 @@ function triggerHint(options) {
 
   if (!freeAd && state.coins < HINT_COST) {
     // سکه ناکافی: نخست قابلیت اجرا با سنجش ارزان (بدون فراخوان حلّال) بررسی می‌شود
-    // تا تبلیغ بی‌اثر پیشنهاد نشود؛ توست کوتاه کمبود سکه مثل گذشته همراه قرص می‌آید
+    // تا تبلیغ بی‌اثر پیشنهاد نشود؛ قرص باز شود توست مرکزیِ تکراری پخش نمی‌شود
     triggerHaptic('warning');
     const offer = hasActionableHintTarget() && typeof offerRewardedBooster === 'function'
       ? offerRewardedBooster('hint')
       : false;
-    if (offer === 'cap') return;
+    if (offer === 'pill' || offer === 'cap') return;
     showToast('سکه کافی نیست! (۲۰ سکه نیاز است)', 'warn');
     return;
   }
@@ -5595,7 +5595,7 @@ function triggerShuffle(options) {
     }
     triggerHaptic('warning');
     const offer = typeof offerRewardedBooster === 'function' ? offerRewardedBooster('shuffle') : false;
-    if (offer === 'cap') return;
+    if (offer === 'pill' || offer === 'cap') return;
     showToast('سکه کافی نیست! (۱۵ سکه نیاز است)', 'warn');
     return;
   }

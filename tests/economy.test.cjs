@@ -970,7 +970,11 @@ test('a free reveal is consumed before the 40-coin cost and the dock pill switch
   // no free reveals and too few coins → refused
   g.run(`window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type }); ${setup} triggerRevealWord();`);
   assert.equal(g.run('state.revealedClues["ابر"]'), undefined);
-  assert.equal(g.run('window.__toasts[0].type'), 'warn');
+  assert.equal(g.run('window.__toasts.length'), 0, 'no duplicate center toast: merged pill carries the insufficient-coins line');
+  assert.equal(g.elements.get('rewardedBoosterPill').classList.contains('is-on'), true, 'compact pill opens under the cap');
+  assert.equal(g.elements.get('rewardedPillTitle').textContent, 'کشف حرف رایگان!');
+  assert.equal(g.elements.get('rewardedPillCost').textContent, '۴۰');
+  assert.equal(g.elements.get('rewardedPillQuota').textContent, '۲/۲');
 
   // two free reveals in stock → emerald/gold pill, button unlocked
   g.run('grantFreeReveals(2); updateHUD();');
@@ -1084,9 +1088,11 @@ test('reveal refuses when coins are short without charging or touching the board
   assert.equal(g.run('state.foundTargets.size'), 0);
   assert.deepEqual(g.json('state.revealedClues'), {});
   const toasts = g.run('window.__toasts');
-  assert.equal(toasts.length, 1);
-  assert.equal(toasts[0].type, 'warn');
-  assert.match(toasts[0].msg, /۴۰/);
+  assert.equal(toasts.length, 0, 'no duplicate center toast: merged pill carries the insufficient-coins line');
+  assert.equal(g.elements.get('rewardedBoosterPill').classList.contains('is-on'), true, 'compact pill opens under the cap');
+  assert.equal(g.elements.get('rewardedPillTitle').textContent, 'کشف حرف رایگان!');
+  assert.equal(g.elements.get('rewardedPillCost').textContent, '۴۰');
+  assert.equal(g.elements.get('rewardedPillQuota').textContent, '۲/۲');
 });
 
 test('reveal is disabled during daily challenge runs and never charges coins', () => {
@@ -1666,8 +1672,11 @@ test('Hint with insufficient coins never solves, charges, or leaves a stale bann
 
   assert.equal(g.run('state.coins'), 7, 'insufficient-coins tap never deducts coins');
   assert.equal(g.run('window.__hintSolveCalls'), 0, 'findBestHintMove is never called on a rejected purchase');
-  assert.deepEqual(g.json('window.__toasts'), [{ msg: 'سکه کافی نیست! (۲۰ سکه نیاز است)', type: 'warn' }],
-    'the insufficient-coins feedback fires once');
+  assert.deepEqual(g.json('window.__toasts'), [], 'no duplicate center toast: the merged pill carries the insufficient-coins line');
+  assert.equal(g.elements.get('rewardedBoosterPill').classList.contains('is-on'), true, 'compact pill opens under the cap');
+  assert.equal(g.elements.get('rewardedPillTitle').textContent, 'راهنمای رایگان!');
+  assert.equal(g.elements.get('rewardedPillCost').textContent, '۲۰');
+  assert.equal(g.elements.get('rewardedPillQuota').textContent, '۲/۲');
   assert.equal(g.run('state.hint'), null, 'no active hint state is created');
   assert.equal(g.run('state.activeHint'), null, 'the activeHint alias is empty too');
   assert.equal(g.run('hintBannerEl.classList.contains("is-on")'), false, 'stale banner is hidden immediately');

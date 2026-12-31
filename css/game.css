@@ -2607,10 +2607,10 @@ canvas#boardCanvas.canvas-shuffle-pop {
 .rewarded-booster-pill.is-shuffle .ico-shuffle { display: block; }
 .rewarded-pill-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rewarded-pill-text b {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
   line-height: 1.3;
-  color: #FFE9A3;
+  color: #FFF6DB;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2619,14 +2619,13 @@ canvas#boardCanvas.canvas-shuffle-pop {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 1.4;
-  color: rgba(255, 248, 231, 0.82);
+  line-height: 1.35;
+  color: #f5d076;
+  white-space: nowrap;
 }
-.rewarded-pill-sub s { color: rgba(255, 214, 140, 0.75); text-decoration-thickness: 1.5px; }
-.rewarded-pill-free { color: #7CF5C8; font-weight: 900; }
-.rewarded-pill-dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(233, 185, 78, 0.85); flex: 0 0 auto; }
+.rewarded-pill-sep { color: rgba(245, 208, 118, 0.7); font-size: 9px; line-height: 1; flex: 0 0 auto; }
 #rewardedPillQuota {
   padding: 0 7px;
   border-radius: 999px;
@@ -2676,15 +2675,17 @@ canvas#boardCanvas.canvas-shuffle-pop {
 }
 .rewarded-pill-close {
   position: absolute;
-  top: 3px;
-  left: 7px;
-  width: 20px;
-  height: 20px;
-  padding: 4px;
-  border: 0;
+  top: -7px;
+  left: -7px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  padding: 5px;
+  border: 1px solid rgba(233, 185, 78, 0.6);
   border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 248, 231, 0.55);
+  background: rgba(13, 22, 52, 0.96);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: rgba(255, 248, 231, 0.75);
   cursor: pointer;
 }
 .rewarded-pill-close svg { width: 100%; height: 100%; display: block; }

@@ -155,6 +155,14 @@ function assertPill(g, booster, title, cost, quota) {
   assert.equal(g.elements.get('rewardedPillTitle').textContent, title);
   assert.equal(g.elements.get('rewardedPillCost').textContent, cost);
   assert.equal(g.elements.get('rewardedPillQuota').textContent, quota);
+  // Merged line 1 inside the pill: «سکه کافی نیست (cost) • remaining/cap» above the free title.
+  const pillStart = html.indexOf('id="rewardedBoosterPill"');
+  const pillHtml = html.slice(pillStart, pillStart + 3000);
+  assert.ok(pillHtml.includes('سکه کافی نیست'), 'pill markup carries the merged insufficient-coins line');
+  assert.ok(pillHtml.indexOf('سکه کافی نیست') < pillHtml.indexOf('id="rewardedPillTitle"'), 'merged line sits above the free title');
+  const merged = `سکه کافی نیست (${g.elements.get('rewardedPillCost').textContent}) • ${g.elements.get('rewardedPillQuota').textContent}`;
+  assert.equal(merged, `سکه کافی نیست (${cost}) • ${quota}`, 'merged line shows dynamic cost + remaining quota');
+  assert.deepEqual(g.toasts(), [], 'no duplicate center insufficient-coins toast when the pill opens');
   // No full-screen modal lock and no preview before tapping «تماشا».
   assert.equal(g.run('state.inputLocked'), false, 'board input stays unlocked while pill is visible');
   assert.equal(g.elements.get('rewardedAdModal').classList.contains('is-open'), false, 'no big modal opened');
@@ -183,6 +191,17 @@ test('insufficient coins on Shuffle shows the compact pill (15c, no modal lock)'
   g.run('triggerShuffle()');
   assertPill(g, 'shuffle', 'چینش مجدد رایگان!', '۱۵', '۲/۲');
   assert.deepEqual(g.json('state.grid.flatMap(r => r.map(t => t.letter)).sort()'), before, 'board untouched before watching');
+});
+
+test('at the 2/stage cap the center toast still fires cleanly and the pill never opens', () => {
+  const g = game(); stage(g);
+  g.run('state.stageRewardedAds = 2; triggerRevealWord();');
+  assert.equal(g.pill().classList.contains('is-on'), false, 'no pill at cap');
+  assert.equal(g.pill().hidden, true);
+  assert.equal(g.run('state.coins'), 0);
+  assert.deepEqual(g.json('state.revealedClues'), {}, 'nothing revealed at cap');
+  assert.ok(g.toasts().some(m => m.includes('سکه کافی نیست') && m.includes('سقف کمک ویدیویی این مرحله تکمیل شده')),
+    'cap center toast still fires');
 });
 
 test('completing a native rewarded ad runs Reveal free at 0 coins and counts the stage use', async () => {
