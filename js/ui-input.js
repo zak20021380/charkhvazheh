@@ -936,16 +936,11 @@ function wireRewardedBoosterPill() {
   rewardedPillWired = true;
   const pill = rewardedPillEl('rewardedBoosterPill');
   const watch = rewardedPillEl('rewardedPillWatch');
-  const close = rewardedPillEl('rewardedPillClose');
   const vault = rewardedPillEl('rewardedPillVault');
   const on = (el, type, cb) => {
     try { if (el && typeof el.addEventListener === 'function') el.addEventListener(type, cb); } catch (e) { /* ignore */ }
   };
   on(watch, 'click', () => { watchRewardedBoosterPill(); });
-  on(close, 'click', e => {
-    try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (err) { /* ignore */ }
-    hideRewardedBoosterPill();
-  });
   on(vault, 'click', e => {
     try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); } catch (err) { /* ignore */ }
     claimRewardedPillVault();

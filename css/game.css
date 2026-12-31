@@ -2673,22 +2673,6 @@ canvas#boardCanvas.canvas-shuffle-pop {
   0%, 55% { left: -35%; }
   85%, 100% { left: 115%; }
 }
-.rewarded-pill-close {
-  position: absolute;
-  top: -7px;
-  left: -7px;
-  z-index: 2;
-  width: 22px;
-  height: 22px;
-  padding: 5px;
-  border: 1px solid rgba(233, 185, 78, 0.6);
-  border-radius: 50%;
-  background: rgba(13, 22, 52, 0.96);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  color: rgba(255, 248, 231, 0.75);
-  cursor: pointer;
-}
-.rewarded-pill-close svg { width: 100%; height: 100%; display: block; }
 /* روبان خزانه‌ی پر: زبانه‌ی باریک زرین چسبیده به لبه‌ی بالای قرص */
 .rewarded-pill-vault {
   position: absolute;

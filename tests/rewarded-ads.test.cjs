@@ -160,6 +160,8 @@ function assertPill(g, booster, title, cost, quota) {
   const pillHtml = html.slice(pillStart, pillStart + 3000);
   assert.ok(pillHtml.includes('سکه کافی نیست'), 'pill markup carries the merged insufficient-coins line');
   assert.ok(pillHtml.indexOf('سکه کافی نیست') < pillHtml.indexOf('id="rewardedPillTitle"'), 'merged line sits above the free title');
+  assert.equal(g.elements.has('rewardedPillClose'), false, 'no × close button is rendered in the pill');
+  assert.ok(!pillHtml.includes('rewardedPillClose'), 'pill markup carries no close button');
   const merged = `سکه کافی نیست (${g.elements.get('rewardedPillCost').textContent}) • ${g.elements.get('rewardedPillQuota').textContent}`;
   assert.equal(merged, `سکه کافی نیست (${cost}) • ${quota}`, 'merged line shows dynamic cost + remaining quota');
   assert.deepEqual(g.toasts(), [], 'no duplicate center insufficient-coins toast when the pill opens');
@@ -305,6 +307,28 @@ test('full vault (8/8) slim ribbon appears only when full and claims immediately
   assert.equal(g.run('state.piggyCount'), 0, 'vault opened by ribbon tap');
   assert.equal(g.run('state.coins'), 80, '8 × 10 vault coins claimed');
   assert.equal(g.pill().classList.contains('is-on'), false, 'pill dismissed after claim');
+});
+
+test('no × close button; outside tap and 6.5s auto-dismiss still hide the pill', () => {
+  const g = game(); stage(g);
+  assert.equal(g.elements.has('rewardedPillClose'), false, 'no × close button element is rendered');
+  assert.ok(!html.includes('id="rewardedPillClose"'), 'pill markup has no close button');
+
+  g.run('triggerRevealWord()');
+  assertPill(g, 'reveal', 'کشف حرف رایگان!', '۴۰', '۲/۲');
+  const listeners = g.sandbox.document.listeners.pointerdown || [];
+  assert.ok(listeners.length >= 1, 'outside-tap dismiss listener is wired');
+  listeners.forEach(cb => cb({ target: {} }));   // tap outside the pill (incl. starting on the board)
+  assert.equal(g.pill().classList.contains('is-on'), false, 'outside tap hides the pill');
+  assert.equal(g.pill().hidden, true, 'outside tap hides the pill element');
+
+  g.run('triggerRevealWord()');
+  assertPill(g, 'reveal', 'کشف حرف رایگان!', '۴۰', '۲/۲');
+  g.tick(6499);
+  assert.equal(g.pill().classList.contains('is-on'), true, 'pill still open before 6.5s');
+  g.tick(1);
+  assert.equal(g.pill().classList.contains('is-on'), false, '6.5s auto-dismiss hides the pill');
+  assert.equal(g.pill().hidden, true, 'auto-dismiss hides the pill element');
 });
 
 test('Tapsell→Adivery waterfall, music pause/restore, input lock only during playback, preview fallback', async () => {
