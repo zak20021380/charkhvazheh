@@ -1206,3 +1206,113 @@
   #piggyModal.is-ready #breakPiggyBtn::after { opacity: 0; }
   #piggyModal .piggy-bar > i { transition: none; }
 }
+
+/* ================================================================
+   LEAVE STAGE CONFIRMATION — تأیید ترک مرحله
+   هم‌خانواده‌ی #settingsModal/#piggyModal: لاجورد نیمه‌شب + طلای عتیق،
+   نشان خروج در مدالیون زرین، و دو کنش لمسی «ادامه‌ی بازی» / «ترک مرحله».
+   ================================================================ */
+#leaveStageModal .leave-stage-card {
+  position: relative;
+  width: min(100%, 340px);
+  padding: 20px 18px 18px;
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(245, 194, 73, .16) 0%, rgba(245, 194, 73, 0) 56%),
+    linear-gradient(165deg, rgba(16, 31, 68, 0.98), rgba(7, 14, 34, 0.99));
+  border: 1.5px solid rgba(201, 162, 39, 1);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, .74),
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 0 0 3px rgba(16, 31, 68, 0.97),
+    inset 0 0 0 4px rgba(201, 162, 39, .42);
+  color: #FFF8EC;
+  text-align: center;
+}
+#leaveStageModal .leave-stage-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 72px;
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(30, 64, 175, 0));
+  pointer-events: none;
+}
+#leaveStageModal .leave-stage-emblem {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #FFE49A;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 232, 150, .30), rgba(201, 162, 39, .10) 55%, rgba(10, 21, 50, .95) 100%);
+  border: 2px solid #F5C249;
+  box-shadow: 0 4px 0 #071029, 0 10px 20px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+#leaveStageModal .leave-stage-emblem svg { width: 30px; height: 30px; }
+#leaveStageModal .leave-stage-title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.5;
+  color: #FFF3C4;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 0 18px rgba(201, 162, 39, .35);
+}
+#leaveStageModal .leave-stage-text {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.95;
+  color: rgba(220, 232, 255, .85);
+}
+#leaveStageModal .leave-stage-actions {
+  display: flex;
+  gap: 10px;
+}
+#leaveStageModal .leave-stage-btn {
+  flex: 1 1 0;
+  min-height: 48px;
+  padding: 11px 8px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.5;
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+}
+#leaveStageModal .leave-stage-stay {
+  color: #EFFFF6;
+  background: linear-gradient(180deg, #2FD48A 0%, #0B7A4B 100%);
+  border: 1.5px solid #A7F3D0;
+  box-shadow: 0 4px 0 #064E2E, 0 8px 16px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .5);
+  text-shadow: 0 1px 2px rgba(3, 60, 35, .55);
+}
+#leaveStageModal .leave-stage-confirm {
+  color: #FFE4E6;
+  background: linear-gradient(180deg, #E11D48 0%, #881337 100%);
+  border: 1.5px solid #F5C249;
+  box-shadow: 0 4px 0 #4C0519, 0 8px 16px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .35);
+  text-shadow: 0 1px 2px rgba(60, 2, 18, .6);
+}
+#leaveStageModal .leave-stage-btn:active {
+  transform: translateY(3px);
+  filter: brightness(1.1);
+}
+#leaveStageModal .leave-stage-stay:active { box-shadow: 0 1px 0 #064E2E, inset 0 1px 0 rgba(255, 255, 255, .5); }
+#leaveStageModal .leave-stage-confirm:active { box-shadow: 0 1px 0 #4C0519, inset 0 1px 0 rgba(255, 255, 255, .35); }
+#leaveStageModal .leave-stage-btn:focus-visible {
+  outline: 2px solid #7DF3DC;
+  outline-offset: 3px;
+}
+@media (max-width: 380px), (max-height: 660px) {
+  #leaveStageModal .leave-stage-card { padding: 16px 14px 15px; border-radius: 22px; }
+  #leaveStageModal .leave-stage-emblem { width: 54px; height: 54px; margin-bottom: 8px; }
+  #leaveStageModal .leave-stage-emblem svg { width: 25px; height: 25px; }
+  #leaveStageModal .leave-stage-title { font-size: 18px; }
+  #leaveStageModal .leave-stage-text { font-size: 11.5px; margin-bottom: 13px; }
+  #leaveStageModal .leave-stage-btn { min-height: 44px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #leaveStageModal .leave-stage-btn { transition: none; }
+}

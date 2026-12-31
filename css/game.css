@@ -1395,27 +1395,90 @@ canvas#boardCanvas.canvas-shuffle-pop {
   height: 36px;
   border-radius: 50%;
 }
-#game-screen .settings-btn svg { width: 20px; height: 20px; }
-#game-screen .settings-btn[aria-expanded="true"] { filter: brightness(1.16); }
-#game-screen .settings-popover {
+#game-screen .settings-btn svg {
+  width: 20px;
+  height: 20px;
+  transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
+}
+#game-screen .settings-btn[aria-expanded="true"] {
+  filter: brightness(1.16);
+  border-color: #FFE49A;
+  box-shadow: 0 3px 0 #071029, 0 0 16px rgba(245, 194, 73, .55), inset 0 1px 0 rgba(255, 255, 255, .30);
+}
+#game-screen .settings-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+/* کشوی عمودی درون‌بازی: کپسول لاجوردیِ یخ‌زده با قاب زرین، دقیقاً زیر چرخ‌دنده.
+   بالای کارت هدف و تخته می‌نشیند (z-index ۶۰) و روی صفحه‌ی ۳۶۰ پیکسلی هرگز بریده نمی‌شود. */
+#game-screen .settings-drawer {
   position: absolute;
-  top: calc(100% + 9px);
+  top: calc(100% + 8px);
   right: 0;
-  z-index: 40;
+  z-index: 60;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 7px;
-  padding: 7px;
+  padding: 8px 7px;
   border: 1.5px solid #F5C249;
   border-radius: 999px;
-  background: linear-gradient(180deg, #16307A, #0C1C45);
-  box-shadow: 0 5px 0 #071029, 0 12px 24px rgba(7, 16, 41, .42), inset 0 1px 0 rgba(255, 255, 255, .25);
-  animation: settingsPopoverIn 160ms cubic-bezier(.34, 1.56, .64, 1);
+  background: linear-gradient(180deg, rgba(27, 59, 130, .96), rgba(12, 28, 69, .97));
+  box-shadow: 0 5px 0 #071029, 0 14px 28px rgba(7, 16, 41, .45), inset 0 1px 0 rgba(255, 255, 255, .28);
+  animation: settingsDrawerIn 220ms cubic-bezier(.34, 1.56, .64, 1);
 }
-#game-screen .settings-popover .icon-btn { width: 34px; height: 34px; }
-#game-screen .settings-popover .icon-btn svg { width: 18px; height: 18px; }
-@keyframes settingsPopoverIn {
-  from { opacity: 0; transform: translateY(-5px) scale(.88); }
+#game-screen .settings-drawer.hidden { display: none; }
+@keyframes settingsDrawerIn {
+  from { opacity: 0; transform: translateY(-6px) scale(.88); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#game-screen .settings-drawer .icon-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  color: #FFF6D6;
+  background: linear-gradient(180deg, #2FD48A 0%, #0B7A4B 100%);
+  border: 2px solid #FFE49A;
+  box-shadow: 0 3px 0 #064E2E, 0 0 14px rgba(52, 211, 153, .45), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+#game-screen .settings-drawer .icon-btn svg { width: 19px; height: 19px; }
+/* حالت خاموش: مدالیونِ لاجوردی-خاکستریِ کم‌نور با خط موربِ یاقوتی */
+#game-screen .settings-drawer .icon-btn.is-muted {
+  color: #9FB0C9;
+  background: linear-gradient(180deg, #33415E 0%, #1B2742 100%);
+  border-color: rgba(180, 194, 218, .55);
+  box-shadow: 0 3px 0 #0B1220, inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+#game-screen .settings-drawer .icon-btn.is-muted svg { opacity: .75; }
+#game-screen .settings-drawer .drawer-slash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #FB7185;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  opacity: 0;
+  pointer-events: none;
+}
+#game-screen .settings-drawer .icon-btn.is-muted .drawer-slash { opacity: 1; }
+#game-screen .settings-drawer .leave-stage-drawer-btn {
+  color: #FFE4E6;
+  background: linear-gradient(180deg, #F43F5E 0%, #9F1239 100%);
+  border-color: #F5C249;
+  box-shadow: 0 3px 0 #50071A, 0 0 12px rgba(244, 63, 94, .35), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+#game-screen .settings-drawer .icon-btn:focus-visible {
+  outline: 2px solid #FFE49A;
+  outline-offset: 3px;
+}
+@media (max-width: 380px) {
+  #game-screen .settings-drawer { gap: 6px; padding: 7px 6px; }
+  #game-screen .settings-drawer .icon-btn { width: 34px; height: 34px; }
+  #game-screen .settings-drawer .icon-btn svg { width: 17px; height: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-screen .settings-btn svg { transition: none; transform: none; }
+  #game-screen .settings-drawer { animation: none; }
 }
 
 /* لوح هدف: شیشه‌ی کریستالیِ نیمه‌شفاف در قاب زر چکش‌خورده‌ی سه‌بعدی با گیره‌های فیروزه‌ی شوش.
@@ -1654,7 +1717,7 @@ canvas#boardCanvas.canvas-shuffle-pop {
 }
 @media (prefers-reduced-motion: reduce) {
   #game-screen .obj-spark { animation: none; opacity: .7; }
-  #game-screen .settings-popover { animation: none; }
+  #game-screen .settings-drawer { animation: none; }
 }
 /* Borderless floating board and matching discovery overlays */
 #game-screen .board-stage::before {

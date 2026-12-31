@@ -43,6 +43,8 @@ function getCellAtPoint(pos) {
 }
 
 function onPointerDown(e) {
+  // تعامل با شبکه‌ی حروف، کشوی تنظیمات درون‌بازی را همیشه می‌بندد
+  closeIngameDrawer();
   // قفل موقت: فقط در حین شکستن/سقوط کاشی‌ها (بلافاصله پس از نشستن آزاد می‌شود)
   if (state.inputLocked) return;
   // چالش شبانه: پس از پایان چالش (برد/باخت) هیچ حرکتی پذیرفته نیست
@@ -2679,34 +2681,58 @@ function bindEvents() {
     if (on) SFX.confirmChime();
   });
 
-  // دکمه‌ی خانه‌ی HUD: بازگشت پاک به منوی اصلی؛ پاپ‌اور و شنونده‌های قدیمی دست‌نخورده می‌مانند
+  // چرخ‌دنده‌ی HUD: کشوی عمودی موسیقی / صدای بازی / ترک مرحله را باز و بسته می‌کند.
+  // بستن با لمس بیرون کشو، تعامل با تخته (onPointerDown)، کلید Escape و هر
+  // جابه‌جایی صفحه (showScreen) انجام می‌شود؛ ترک مرحله نخست مودال تأیید را باز می‌کند.
   const gameSettingsBtn = document.getElementById('gameSettingsBtn');
-  const gameSettingsPopover = document.getElementById('gameSettingsPopover');
-  const setGameSettingsOpen = (open) => {
-    if (!gameSettingsBtn || !gameSettingsPopover) return;
-    gameSettingsPopover.classList.toggle('hidden', !open);
-  };
-  if (gameSettingsBtn && gameSettingsPopover) {
-    gameSettingsBtn.addEventListener('click', () => {
-      setGameSettingsOpen(false);
-      if (typeof clearHintUI === 'function') clearHintUI();
-      else clearActiveHint();
-      if (state.drag.active) {
-        state.drag.active = false;
-        state.drag.axis = null;
-        state.drag.offsetPx = 0;
-        if (state.mode === 'DRAGGING') state.mode = 'IDLE';
-      }
-      showScreen('menu');
+  const gameSettingsDrawer = document.getElementById('gameSettingsDrawer');
+  syncIngameAudioButtons();
+  if (gameSettingsBtn && gameSettingsDrawer) {
+    gameSettingsBtn.addEventListener('click', (e) => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      toggleIngameDrawer();
     });
-    gameSettingsPopover.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (e.target.closest('button')) setGameSettingsOpen(false);
-    });
-    window.addEventListener('click', () => setGameSettingsOpen(false));
+    const closeDrawerWhenTapOutside = (e) => {
+      if (!isIngameDrawerOpen()) return;
+      const t = e && e.target;
+      if (!t) { closeIngameDrawer(); return; }
+      const inside = t === gameSettingsBtn || t === gameSettingsDrawer
+        || (typeof t.closest === 'function' && (
+          t.closest('.settings-wrap') || t.closest('#gameSettingsBtn') || t.closest('#gameSettingsDrawer')))
+        || (typeof gameSettingsBtn.contains === 'function' && gameSettingsBtn.contains(t))
+        || (typeof gameSettingsDrawer.contains === 'function' && gameSettingsDrawer.contains(t));
+      if (!inside) closeIngameDrawer();
+    };
+    window.addEventListener('pointerdown', closeDrawerWhenTapOutside, true);
+    window.addEventListener('click', closeDrawerWhenTapOutside, true);
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setGameSettingsOpen(false);
+      if (e && e.key === 'Escape') closeIngameDrawer();
     });
+  }
+
+  // موسیقی کشو: همان مسیر مشترک مودال تنظیمات (state + ذخیره + MusicController)
+  const gameMusicToggleBtn = document.getElementById('gameMusicToggleBtn');
+  if (gameMusicToggleBtn) {
+    gameMusicToggleBtn.addEventListener('click', () => {
+      setMusicEnabled(state.musicOn === false);
+    });
+  }
+
+  // ترک مرحله: کشو بسته و مودال تأیید باز می‌شود (بدون خروج فوری)
+  const leaveStageBtn = document.getElementById('leaveStageBtn');
+  if (leaveStageBtn) {
+    leaveStageBtn.addEventListener('click', () => openLeaveStageModal());
+  }
+  const leaveStageStayBtn = document.getElementById('leaveStageStayBtn');
+  if (leaveStageStayBtn) {
+    leaveStageStayBtn.addEventListener('click', () => {
+      const modal = document.getElementById('leaveStageModal');
+      if (modal && typeof closeModal === 'function') closeModal(modal);
+    });
+  }
+  const leaveStageConfirmBtn = document.getElementById('leaveStageConfirmBtn');
+  if (leaveStageConfirmBtn) {
+    leaveStageConfirmBtn.addEventListener('click', () => confirmLeaveStage());
   }
 
   // مودال راهنما
@@ -2723,7 +2749,8 @@ function bindEvents() {
     syncOverlayState();
     wakeBoardLoop();
   };
-  document.getElementById('helpBtn').addEventListener('click', openHelp);
+  const helpBtn = document.getElementById('helpBtn');
+  if (helpBtn) helpBtn.addEventListener('click', openHelp);
   document.getElementById('closeHelpBtn').addEventListener('click', closeHelp);
   document.getElementById('gotItHelpBtn').addEventListener('click', closeHelp);
 
@@ -3522,7 +3549,6 @@ function syncSettingsUI() {
   const soundSwitch = document.getElementById('setSoundSwitch');
   const musicSwitch = document.getElementById('setMusicSwitch');
   const hapticsSwitch = document.getElementById('setHapticsSwitch');
-  if (!soundSwitch && !musicSwitch && !hapticsSwitch) return;
   if (soundSwitch) {
     soundSwitch.classList.toggle('is-on', state.soundOn);
     soundSwitch.setAttribute('aria-checked', String(state.soundOn));
@@ -3536,11 +3562,91 @@ function syncSettingsUI() {
     hapticsSwitch.classList.toggle('is-on', state.hapticsEnabled);
     hapticsSwitch.setAttribute('aria-checked', String(state.hapticsEnabled));
   }
+  // کشوی درون‌بازی دقیقاً از همان وضعیت واقعی می‌خواند و همیشه با تنظیمات همگام است
+  syncIngameAudioButtons();
+}
+
+/* ── کشوی تنظیمات درون‌بازی (چرخ‌دنده → موسیقی / صدای بازی / ترک مرحله) ──────
+ * دکمه‌های موسیقی و صدا فقط از مسیر setMusicEnabled/setSoundEnabled تغییر
+ * می‌کنند تا state، ذخیره‌سازی و مودال تنظیمات منوی اصلی هرگز از هم جدا نشوند. */
+function syncIngameAudioButtons() {
+  const musicBtn = document.getElementById('gameMusicToggleBtn');
+  if (musicBtn && musicBtn.classList) {
+    const musicOn = state.musicOn !== false;
+    musicBtn.classList.toggle('is-muted', !musicOn);
+    musicBtn.classList.toggle('is-on', musicOn);
+    if (typeof musicBtn.setAttribute === 'function') musicBtn.setAttribute('aria-pressed', String(musicOn));
+  }
+  const soundBtn = document.getElementById('soundToggleBtn');
+  if (soundBtn && soundBtn.classList) {
+    const soundOn = state.soundOn === true;
+    soundBtn.classList.toggle('is-on', soundOn);
+    soundBtn.classList.toggle('is-muted', !soundOn);
+    if (typeof soundBtn.setAttribute === 'function') soundBtn.setAttribute('aria-pressed', String(soundOn));
+  }
+}
+
+function setIngameDrawerOpen(open) {
+  const btn = document.getElementById('gameSettingsBtn');
+  const drawer = document.getElementById('gameSettingsDrawer');
+  if (!btn || !drawer || !drawer.classList || !btn.classList) return false;
+  const next = open === true;
+  drawer.classList.toggle('is-open', next);
+  drawer.classList.toggle('hidden', !next);
+  if (typeof drawer.setAttribute === 'function') drawer.setAttribute('aria-hidden', String(!next));
+  if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-expanded', String(next));
+  btn.classList.toggle('is-open', next);
+  if (next) syncIngameAudioButtons();
+  return next;
+}
+
+function setGameSettingsOpen(open) {
+  return setIngameDrawerOpen(open);
+}
+
+function isIngameDrawerOpen() {
+  const drawer = document.getElementById('gameSettingsDrawer');
+  return !!drawer && !!drawer.classList && drawer.classList.contains('is-open');
+}
+
+function closeIngameDrawer() {
+  return setIngameDrawerOpen(false);
+}
+
+function toggleIngameDrawer() {
+  return setIngameDrawerOpen(!isIngameDrawerOpen());
+}
+
+// ترک مرحله: نخست کشو بسته و مودال تأیید باز می‌شود؛ خروج فقط با دکمه‌ی تأیید
+function openLeaveStageModal() {
+  closeIngameDrawer();
+  if (typeof openModalById === 'function') openModalById('leaveStageModal');
+}
+
+// تأیید ترک: دقیقاً همان جریان بازگشت پیشین به منوی اصلی (پاک‌کردن راهنما و
+// کشیدن فعال، سپس showScreen('menu') با گذار صوتی و خروج از تمرین/چالش)
+function confirmLeaveStage() {
+  const modal = document.getElementById('leaveStageModal');
+  if (modal && typeof closeModal === 'function' && modal.classList.contains('is-open')) {
+    closeModal(modal);
+  }
+  closeIngameDrawer();
+  if (typeof clearHintUI === 'function') clearHintUI();
+  else if (typeof clearActiveHint === 'function') clearActiveHint();
+  if (state.drag && state.drag.active) {
+    state.drag.active = false;
+    state.drag.axis = null;
+    state.drag.offsetPx = 0;
+    if (state.mode === 'DRAGGING') state.mode = 'IDLE';
+  }
+  showScreen('menu');
 }
 
 
 // جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
 function showScreen(name) {
+  // جابه‌جایی صفحه/مرحله همیشه کشوی تنظیمات را می‌بندد
+  closeIngameDrawer();
   if (name === activeScreen) {
     // همان صفحه (مثلاً شروع دوباره/تلاش مجدد): اگر مودال پیروزی باز است،
     // استینگ باید فوراً محو و خاموش شود تا به مرحله‌ی بعد سرریز نکند.
@@ -3719,8 +3825,8 @@ function bindMenuEvents() {
     });
   }
 
-  const homeBtn = document.getElementById('homeBtn');
-  if (homeBtn) homeBtn.addEventListener('click', () => showScreen('menu'));
+  // دکمه‌ی خانه‌ی پیشین با چرخ‌دنده‌ی تنظیمات جایگزین شده است؛ ترک مرحله از
+  // کشوی درون‌بازی (bindEvents) با مودال تأیید #leaveStageModal انجام می‌شود.
 
   // موزاییک سفرنامه: ضربه روی صندوقچه‌ی بازشدنی ⇒ دریافت جایزه؛
   // ضربه روی کاشی ⇒ اجرای فوری همان مرحله (یا لرزش + توست اگر قفل باشد)

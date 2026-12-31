@@ -16,10 +16,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <!-- Split stylesheets: cascade order is significant (theme → game → menu → modals) -->
   <link rel="stylesheet" href="css/theme.css" />
-  <link rel="stylesheet" href="css/game.css?v=20261231-pillclean" />
+  <link rel="stylesheet" href="css/game.css?v=20261231-ingamemenu" />
   <link rel="stylesheet" href="css/tutorial.css" />
   <link rel="stylesheet" href="css/menu.css" />
-  <link rel="stylesheet" href="css/modals.css" />
+  <link rel="stylesheet" href="css/modals.css?v=20261231-ingamemenu" />
   <!-- Daily Challenge + Weekly Leaderboard royal module (loaded last, additive only) -->
   <link rel="stylesheet" href="css/royal-extras.css" />
   <!-- Golden Row Rubik-Wordle night theme (daily-mode only, loaded last) -->
@@ -164,6 +164,29 @@
           </g>
           <path d="M12 5.4a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2zm0 3.9a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z" fill-rule="evenodd"/>
         </g>
+      </symbol>
+      <!-- چرخ‌دنده‌ی سلطنتی کشوی درون‌بازی: طلای گرادیانی با حلقه‌ی عاجی و مرکز لاجوردی -->
+      <symbol id="icoGearRoyal" viewBox="0 0 24 24">
+        <g fill="url(#gGold)" stroke="#FFF3C4" stroke-width="0.7" stroke-linejoin="round">
+          <rect x="10.4" y="1.6" width="3.2" height="4.6" rx="1"/>
+          <rect x="10.4" y="17.8" width="3.2" height="4.6" rx="1"/>
+          <rect x="1.6" y="10.4" width="4.6" height="3.2" rx="1"/>
+          <rect x="17.8" y="10.4" width="4.6" height="3.2" rx="1"/>
+          <g transform="rotate(45 12 12)">
+            <rect x="10.4" y="1.6" width="3.2" height="4.6" rx="1"/>
+            <rect x="10.4" y="17.8" width="3.2" height="4.6" rx="1"/>
+            <rect x="1.6" y="10.4" width="4.6" height="3.2" rx="1"/>
+            <rect x="17.8" y="10.4" width="4.6" height="3.2" rx="1"/>
+          </g>
+          <path d="M12 5.4a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2zm0 3.9a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z" fill-rule="evenodd"/>
+        </g>
+        <circle cx="12" cy="12" r="2.6" fill="#0C1C45" stroke="#FFF3C4" stroke-width="0.8"/>
+        <ellipse cx="9.2" cy="7.8" rx="2.1" ry="1" transform="rotate(-32 9.2 7.8)" fill="#FFFFFF" opacity="0.55"/>
+      </symbol>
+      <!-- درِ خروج با پیکان: نشان «ترک مرحله» در کشو و مودال تأیید -->
+      <symbol id="icoExit" viewBox="0 0 24 24">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M16 17l5-5-5-5M21 12H9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
       <symbol id="icoBag" viewBox="0 0 24 24">
         <path d="M5.2 8.2h13.6l-1.1 10.4a2.2 2.2 0 0 1-2.2 1.9H8.5a2.2 2.2 0 0 1-2.2-1.9z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
@@ -1469,23 +1492,17 @@
         </span>
       </button>
 
-      <!-- Floating settings popover; original control IDs and handlers remain unchanged -->
+      <!-- دکمه‌ی چرخ‌دنده‌ی سلطنتی + کشوی عمودی درون‌بازی: موسیقی / صدای بازی / ترک مرحله -->
       <div class="settings-wrap">
-        <button id="gameSettingsBtn" class="icon-btn settings-btn" type="button" aria-label="بازگشت به منوی اصلی" title="بازگشت به منوی اصلی">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" fill="#FFFFFF"/></svg>
+        <button id="gameSettingsBtn" class="icon-btn settings-btn" type="button" aria-label="تنظیمات بازی" title="تنظیمات بازی" aria-haspopup="true" aria-expanded="false" aria-controls="gameSettingsDrawer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoGearRoyal"/></svg>
         </button>
-        <div id="gameSettingsPopover" class="settings-popover hidden" role="group" aria-label="تنظیمات بازی">
-          <button id="homeBtn" class="icon-btn home-btn" type="button" aria-label="بازگشت به نقشه مراحل" title="نقشه مراحل">
-            <svg aria-hidden="true"><use href="#icoHome"/></svg>
+        <div id="gameSettingsDrawer" class="settings-drawer hidden" role="group" aria-label="تنظیمات بازی" aria-hidden="true">
+          <button id="gameMusicToggleBtn" class="icon-btn ingame-drawer-btn" type="button" aria-label="موسیقی" aria-pressed="true" title="موسیقی">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoMusic"/></svg>
+            <span class="drawer-slash" aria-hidden="true"></span>
           </button>
-          <button id="helpBtn" class="icon-btn" type="button" aria-label="راهنما" title="راهنما">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.15"/>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-              <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
-            </svg>
-          </button>
-          <button id="soundToggleBtn" class="icon-btn" type="button" aria-label="صدا" title="صدا">
+          <button id="soundToggleBtn" class="icon-btn ingame-drawer-btn" type="button" aria-label="صدای بازی" aria-pressed="true" title="صدای بازی">
             <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.28"/>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
@@ -1496,6 +1513,9 @@
               <line x1="23" y1="9" x2="17" y2="15"/>
               <line x1="17" y1="9" x2="23" y2="15"/>
             </svg>
+          </button>
+          <button id="leaveStageBtn" class="icon-btn ingame-drawer-btn leave-stage-drawer-btn" type="button" aria-label="ترک مرحله" title="ترک مرحله">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoExit"/></svg>
           </button>
         </div>
       </div>
@@ -2692,6 +2712,21 @@
             <span class="set-label">لرزش (ویبره)</span>
             <button id="setHapticsSwitch" class="switch is-on" type="button" role="switch" aria-checked="true" aria-label="لرزش (ویبره)"><i></i></button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEAVE STAGE CONFIRMATION — تأیید ترک مرحله: هیچ‌گاه با یک لمس تصادفی از مرحله خارج نمی‌شود -->
+    <div id="leaveStageModal" class="q-modal" role="dialog" aria-modal="true" aria-labelledby="leaveStageTitle" aria-describedby="leaveStageText">
+      <div class="q-card leave-stage-card">
+        <div class="leave-stage-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><use href="#icoExit"/></svg>
+        </div>
+        <h3 id="leaveStageTitle" class="q-title leave-stage-title">ترک مرحله؟</h3>
+        <p id="leaveStageText" class="leave-stage-text">آیا مطمئنی می‌خوای از این مرحله خارج بشی و به منوی اصلی برگردی؟ پیشرفت کلی‌ات حفظ می‌شود.</p>
+        <div class="leave-stage-actions">
+          <button id="leaveStageStayBtn" class="leave-stage-btn leave-stage-stay" type="button">ادامه‌ی بازی</button>
+          <button id="leaveStageConfirmBtn" class="leave-stage-btn leave-stage-confirm" type="button">ترک مرحله</button>
         </div>
       </div>
     </div>
