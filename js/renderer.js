@@ -558,6 +558,11 @@ function fxConfetti(origin) {
 // لرزش میرای ظریف کادر تخته (۲ پیکسل، ۱۵۰ میلی‌ثانیه)
 function fxBoardShake(amplitude = 2, dur = 150) {
   if (!boardFrameEl) return;
+  if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) {
+    FX.shake = null;
+    boardFrameEl.style.transform = '';
+    return;
+  }
   FX.shake = { t0: performance.now(), dur, amp: amplitude };
   fxKick();
 }
@@ -2458,17 +2463,18 @@ function drawKeySockets(L) {
 
 // مُهر یک اسپرایت حول مرکز (cx, cy) با transform صریح: بدون save/restore و
 // هم‌تراز با شبکه‌ی پیکسل، تا drawImage دقیقاً ۱:۱ و بدون تاری انجام شود
-function stampSprite(sprite, cx, cy, scale) {
+function stampSprite(sprite, cx, cy, scale, scaleY) {
+  const sY = (typeof scaleY === 'number' && scaleY > 0) ? scaleY : scale;
   const { sx, sy } = renderScale;
   const w = sprite.w * scale;
-  const h = sprite.h * scale;
+  const h = sprite.h * sY;
   let dx = cx - w / 2;
   let dy = cy - h / 2;
-  if (scale === 1) {
+  if (scale === 1 && sY === 1) {
     dx = Math.round(dx * sx) / sx;
     dy = Math.round(dy * sy) / sy;
   }
-  ctx.setTransform(sx * scale, 0, 0, sy * scale, dx * sx, dy * sy);
+  ctx.setTransform(sx * scale, 0, 0, sy * sY, dx * sx, dy * sy);
   ctx.drawImage(sprite.canvas, 0, 0, sprite.w, sprite.h);
 }
 
@@ -2513,7 +2519,10 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
   const { sx, sy } = renderScale;
   const cx = drawX + size / 2;
   const cy = drawY + size / 2 + (tile.yOffset || 0);
-  const scale = (tile.scale === undefined ? 1 : tile.scale) * (hintLift || 1);
+  const rawScale = (tile.scale === undefined || !Number.isFinite(tile.scale) || tile.scale <= 0) ? 1 : tile.scale;
+  const rawScaleY = (tile.scaleY === undefined || !Number.isFinite(tile.scaleY) || tile.scaleY <= 0) ? 1 : tile.scaleY;
+  const scale = rawScale * (hintLift || 1);
+  const scaleY = rawScaleY * (hintLift || 1);
   const matched = !!tile.matched;
   const locked = matched && !!tile.locked;
 
@@ -2538,31 +2547,31 @@ function drawSingleTile(tile, drawX, drawY, size, isHinted = false, isSliding = 
       bundle.halo = getTileHaloSprite(tileSpriteKey(px, py), px, py, paintSize, haloKind);
       bundle.haloKind = haloKind;
     }
-    stampSprite(bundle.halo, cx, cy, scale);
+    stampSprite(bundle.halo, cx, cy, scale, scaleY);
   }
-  stampSprite(bundle.body, cx, cy, scale);
+  stampSprite(bundle.body, cx, cy, scale, scaleY);
 
   const pulse = Math.max(tile.foundPulse || 0, tile.morph || 0);
   if (pulse > 0.01) {
     if (!bundle.pulse) bundle.pulse = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'pulse');
     ctx.globalAlpha = 0.85 * pulse;
-    stampSprite(bundle.pulse, cx, cy, scale);
+    stampSprite(bundle.pulse, cx, cy, scale, scaleY);
   }
   const bonusShimmer = tile.bonusMatch ? (tile.bonusShimmer || 0) : 0;
   if (bonusShimmer > 0.01) {
     if (!bundle.bonus) bundle.bonus = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'bonus');
     ctx.globalAlpha = 0.95 * bonusShimmer;
-    stampSprite(bundle.bonus, cx, cy, scale);
+    stampSprite(bundle.bonus, cx, cy, scale, scaleY);
   }
   const flash = tile.flash || 0;
   if (flash > 0.01) {
     if (!bundle.flash) bundle.flash = getTileOverlaySprite(tileSpriteKey(px, py), px, py, paintSize, 'flash');
     ctx.globalAlpha = 0.95 * flash;
-    stampSprite(bundle.flash, cx, cy, scale);
+    stampSprite(bundle.flash, cx, cy, scale, scaleY);
   }
   ctx.globalAlpha = 1;
 
-  if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale);
+  if (bundle.glyph) stampSprite(bundle.glyph, cx, cy, scale, scaleY);
 }
 
 // تیرهای طلایی میان کاشی‌های متصلِ واژه؛ بدون shadowBlur در حلقه‌ی فریم.
@@ -3553,6 +3562,7 @@ function boardMotionActive() {
       if (t.bonusMatch || t.bonusShimmer > 0) return true;
       if (t.yOffset) return true;
       if (t.scale !== undefined && t.scale !== 1) return true;
+      if (t.scaleY !== undefined && t.scaleY !== 1) return true;
       if (t.dropFrom < 0) return true;                   // در حال فرود
     }
   }

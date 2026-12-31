@@ -611,7 +611,7 @@ function normalizeStageBoard(raw) {
   const nonce = Number(raw.nonce);
   const rows = Math.floor(Number(raw.rows));
   const cols = Math.floor(Number(raw.cols));
-  if (!Number.isFinite(level) || level < 2) return null;
+  if (!Number.isFinite(level) || level < 1) return null;
   if (!(rows >= 2 && rows <= 8 && cols >= 2 && cols <= 8)) return null;
   if (!Array.isArray(raw.targets) || !raw.targets.length) return null;
   const targets = raw.targets.filter(word =>
@@ -3487,9 +3487,10 @@ function loadLevel(levelNum, nonce, options) {
       });
     }
     if (!sameStage) state.lastRevealedClueWord = null;
-    // ادامه‌ی مرحله‌ی ۱ از میانه‌ی آموزش: «موز» ساخته شده ⇒ همان تخته‌ی پس از پر شدن
-    if (built.handcrafted && sameStage && state.foundTargets.size === 1 &&
-        state.foundTargets.has(LEVEL_ONE_LESSON.targets[0])) {
+    // ادامه‌ی مرحله‌ی ۱ از میانه‌ی آموزش: اگر عکس تخته‌ی ذخیره‌شده (پس از انفجار و گرانش)
+    // وجود دارد همان بازگردانی می‌شود؛ تخته‌ی پیش‌فرض afterFirst فقط برای ذخیره‌های قدیمی است.
+    if (built.handcrafted && sameStage && !(resume && resume.grid) &&
+        state.foundTargets.size === 1 && state.foundTargets.has(LEVEL_ONE_LESSON.targets[0])) {
       state.grid = matrixToTileGrid(levelOneCells(LEVEL_ONE_LESSON.afterFirst));
     }
   } else {

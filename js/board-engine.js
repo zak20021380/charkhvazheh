@@ -7,9 +7,10 @@
  *  the single inline <script> they came from — load order in index.html matters.
  *  Contents: dictionary buckets + display spelling · RTL/vertical line scan ·
  *  full-board intentional scan (no auto-cascade) ·
- *  match signatures & claimed-word dedup · combo scoring · static-board golden
- *  pulse celebration (no tile removal / no wave refills) · reveal/hint/shuffle.
- *  (Legacy refill planners remain as pure, uncalled audit helpers.)
+ *  match signatures & claimed-word dedup · combo scoring · target explosion
+ *  + true column gravity + same-letter scattered refill (exact multiset, zero
+ *  new letters) · emerald-glow bonus hold in place · reveal/hint/shuffle.
+ *  (Legacy wave refill planners remain as pure, uncalled audit helpers.)
  * ==========================================================================*/
 
 /********************************************************************
@@ -676,8 +677,9 @@ function playMatchLock(cells, onDone, options) {
   requestAnimationFrame(step);
 }
 
-// ضربه ۲ — پالس/درخشش طلایی روی کاشی‌های واژه بدون حذف یا جابه‌جایی
-// (قاعده‌ی «تخته‌ی ثابت»: هیچ کاشی‌ای حذف، جابه‌جا یا جایگزین نمی‌شود)
+// ضربه ۲ — پالس/درخشش روی کاشی‌های واژه‌ی خزانه بدون حذف یا جابه‌جایی
+// (قاعده‌ی «خزانه‌ی ایزوله»: واژه‌ی خزانه کاشی‌ها را حذف نمی‌کند و باعث گرانش نمی‌شود)
+const SPARK_EMERALD_BONUS = ['52, 211, 153', '167, 243, 208'];
 function pulseMatchedCells(cells, onDone) {
   const items = [];
   cells.forEach(cell => {
@@ -721,7 +723,12 @@ function pulseMatchedCells(cells, onDone) {
           L.x + item.cell.c * L.pitch + L.tile / 2,
           L.y + item.cell.r * L.pitch + L.tile / 2
         );
-        fxSparks(center.x, center.y, 7, 0.62);             // جرقه‌ی طلایی روی همان کاشی
+        if (item.tile.bonusMatch) {
+          // واژه‌ی خزانه: جرقه‌ی زمردی روی همان کاشی (کاشی حذف نمی‌شود)
+          fxSparks(center.x, center.y, 7, 0.58, SPARK_EMERALD_BONUS);
+        } else {
+          fxSparks(center.x, center.y, 7, 0.62);           // جرقه‌ی طلایی
+        }
         item.tile.matched = false;
         item.tile.locked = false;
         item.tile.bonusMatch = false;
@@ -842,64 +849,102 @@ function resetTargetPraiseState() {
   targetPraiseLast.genius = '';
 }
 
-// یک موج واژه: واژه‌ها یکی پس از دیگری ضربه‌ی ۱ (قفل/هاله) و ضربه‌ی ۲
-// (پالس طلایی و جرقه) را می‌گیرند، اما کاشی‌ها هرگز حذف/جابه‌جا/جایگزین
-// نمی‌شوند. پس از پایان موج، تخته همان چندمجموعه‌ی ثابت را نگه می‌دارد و
-// مستقیم به finishCascade می‌رود (بدون گرانش، بدون پر شدن، بدون موج تازه).
-function playMatchSequence(matches, depth) {
-  const queue = matches.slice();
-  let index = 0;
+// صدای لایه‌ی انفجار هدف: «پاپ» تیز + «شایمر» طلایی روی بافت صوتی موجود SFX.
+// js/audio.js دست‌نخورده می‌ماند؛ بافت صوتی فقط از SFX.context() خوانده می‌شود
+// (هرگز AudioContext تازه ساخته نمی‌شود) و به state.soundOn و sound.enabled احترام کامل دارد.
+function playTargetBurstAudio(combo) {
+  try {
+    if (!state || state.soundOn !== true) return;
+    if (typeof sound !== 'undefined' && sound && sound.enabled === false) return;
+    if (typeof SFX === 'undefined' || !SFX || typeof SFX.context !== 'function') return;
+    const c = SFX.context();
+    if (!c || c.state === 'closed' || typeof c.createOscillator !== 'function' ||
+        typeof c.createGain !== 'function') return;
+    const now = c.currentTime;
+    if (!Number.isFinite(now)) return;
 
+    // ضربه‌ی پاپ کوتاه و گرم
+    const popOsc = c.createOscillator();
+    const popGain = c.createGain();
+    popOsc.type = 'triangle';
+    popOsc.frequency.setValueAtTime(680, now);
+    popOsc.frequency.exponentialRampToValueAtTime(165, now + 0.07);
+    popGain.gain.setValueAtTime(0.001, now);
+    popGain.gain.exponentialRampToValueAtTime(0.22, now + 0.005);
+    popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    popOsc.connect(popGain);
+    popGain.connect(c.destination);
+    popOsc.start(now);
+    popOsc.stop(now + 0.095);
+
+    // شایمر بلورین صعودی (با ارتفاع کمی وابسته به کمبو)
+    const semis = Math.min(Math.max(Number(combo) || 1, 1) - 1, 7);
+    const mult = Math.pow(2, semis / 12);
+    [1318.51, 1975.53, 2637.02].forEach((freq, i) => {
+      const t0 = now + 0.018 + i * 0.024;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * mult, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.075 - i * 0.018, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.26);
+    });
+  } catch (err) {
+    // هر محدودیت Web Audio در WebView هرگز جریان بازی را متوقف نمی‌کند
+  }
+}
+
+function safeRaf(callback) {
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(callback);
+    return true;
+  }
+  return false;
+}
+
+function safeWakeBoard() {
+  if (typeof wakeBoardLoop === 'function') wakeBoardLoop();
+}
+
+function prefersCalmMotion() {
+  return typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+}
+
+// بخش واژه‌های خزانه (فقط وقتی هیچ واژه‌ی هدفی در این لغزش پیدا نشده باشد):
+// هاله‌ی زمردی، پالس درجا و پرواز ذرات به صندوقچه — صفر حذف، صفر گرانش.
+function playBonusOnlySequence(entries, depth) {
+  let index = 0;
   function playNext() {
-    if (index >= queue.length) {
+    if (index >= entries.length) {
       finishCascade();
       return;
     }
-
-    const match = queue[index];
+    const entry = entries[index];
     const stack = index;
     index += 1;
-
+    const { match, info } = entry;
     if (!matchStillOnBoard(match)) {
       playNext();
       return;
     }
 
-    const info = scoreMatch(match, depth);
-    if (!info) {
-      playNext();
-      return;
-    }
-
-    if (!info.isTargetWord) info.piggyTicket = reservePiggyFlight(info);
-    updateHUD();
-    saveProgress();
-
     state.mode = 'POPPING';
-    if (info.isTargetWord) {
-      // حداقل یک واژه‌ی هدف پیدا شد ⇒ بازیکن به نتیجه‌ی راهنما رسید
-      clearActiveHint();
-    } else if (state.hint) {
-      // پالس واژه‌ی خزانه هرگز راهنما را لغو نمی‌کند؛ فقط بعد از نشستن کامل
-      // تخته در finishCascade() رایگان از نو محاسبه می‌شود.
-      state.hint.needsRecompute = true;
-    }
     lockBoardInput();
-
-    // ضربه ۱ — قفل و هاله روی کاشی‌ها. هیچ متن واژه‌ای روی تخته یا پایین آن
-    // ساخته نمی‌شود؛ واژه‌ی خزانه فقط چیپ پذیرش را زیر پیل خزانه‌ی HUD می‌گیرد.
-    if (!info.isTargetWord && typeof showWordShowcase === 'function') {
+    if (typeof showWordShowcase === 'function') {
       showWordShowcase(displayWord(match.word), info, match);
     }
 
     playMatchLock(match.cells, () => {
-      // ضربه ۲ — پالس/درخشش طلایی روی کاشی‌ها + گوی/حروف پرنده به خانه‌ی هدف
-      // (shatter:false ⇒ موج پاپ کاشی‌ها هم اجرا می‌شود؛ کاشی‌ها روی تخته می‌مانند)
       celebrateWord(match, {
         gained: info.gained,
         combo: info.combo,
-        isNewTarget: info.isNewTarget,
-        isTargetWord: info.isTargetWord,
+        isNewTarget: false,
+        isTargetWord: false,
         piggyGain: info.piggyGain,
         piggyTicket: info.piggyTicket,
         bonusPillActive: info.bonusPillActive,
@@ -908,19 +953,368 @@ function playMatchSequence(matches, depth) {
         cascade: depth,
         multiplier: Math.max(1, depth)
       });
-
-      if (info.isNewTarget) SFX.targetChime(info.combo, 0);
-      triggerHaptic(info.isNewTarget ? 'success' : 'light');   // واژه‌ی هدف یا واژه‌ی جایزه
-
-      // واژه‌ی هدف هیچ پاپ‌آپ/بنر/روبان متنی نمی‌گیرد (صفر متن)؛ فقط زنجیره‌ی
-      // پیاپی واژه‌های هدف نگه داشته می‌شود. واژه‌ی خزانه زنجیره را می‌شکند.
-      if (!info.isTargetWord) registerNonTargetWord();
-
+      triggerHaptic('light');
+      registerNonTargetWord();
       pulseMatchedCells(match.cells, playNext);
-    }, { isBonus: !info.isTargetWord });
+    }, { isBonus: true });
+  }
+  playNext();
+}
+
+// نمایش انفجار باشکوه واژه‌ی هدفِ پایانی: پاپ زرین + گوی‌ها به خانه‌های هدف،
+// سپس مستقیم به جریان پیروزی (بدون گرانش و بدون پر کردن تخته‌ی تمام‌شده).
+function playFinalTargetCelebration(entries, depth, done) {
+  const reduced = prefersCalmMotion();
+  const items = [];
+  const seenTiles = new Set();
+  entries.forEach((entry, stack) => {
+    const { match, info } = entry;
+    lockMatchCells(match.cells, false).forEach(locked => {
+      if (!seenTiles.has(locked.tile)) {
+        seenTiles.add(locked.tile);
+        items.push(locked);
+      }
+    });
+    celebrateWord(match, {
+      gained: info.gained,
+      combo: info.combo,
+      isNewTarget: info.isNewTarget,
+      isTargetWord: true,
+      piggyGain: false,
+      piggyTicket: null,
+      stack,
+      shatter: false,
+      explode: true,
+      finalBurst: true,
+      cascade: depth,
+      multiplier: Math.max(1, depth)
+    });
+    match.cells.forEach(cell => {
+      const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
+      if (tile) { tile.locked = false; tile.matched = true; }
+    });
+    if (info.isNewTarget && typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') {
+      SFX.targetChime(info.combo, stack * 0.05);
+    }
+  });
+
+  playTargetBurstAudio(1);
+  triggerHaptic('success');
+  state.mode = 'POPPING';
+  lockBoardInput();
+
+  const t0 = performance.now();
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    items.forEach(item => {
+      item.tile.matched = false;
+      item.tile.locked = false;
+      item.tile.flash = 0;
+      item.tile.scale = 1;
+      item.tile.scaleY = 1;
+      item.tile.yOffset = 0;
+      item.tile.foundPulse = 0;
+    });
+    done();
+  };
+  if (reduced || typeof requestAnimationFrame !== 'function') {
+    finish();
+    return;
+  }
+  function step(now) {
+    try {
+      const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
+      const p = Math.min(1, elapsed / TARGET_BURST_MS);
+      const pop = p < 0.4 ? 1 + 0.22 * (p / 0.4) : 1 + 0.22 * (1 - (p - 0.4) / 0.6);
+      items.forEach(item => {
+        item.tile.scale = pop;
+        item.tile.scaleY = pop;
+        item.tile.flash = 0.35 + 0.6 * Math.sin(Math.PI * p);
+      });
+      safeWakeBoard();
+      if (p < 1) {
+        requestAnimationFrame(step);
+      } else {
+        finish();
+      }
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای جشن هدف پایانی؛ ادامه به پیروزی:', err);
+      finish();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+// چرخه‌ی اصلی تشخیص واژه‌ها پس از لغزش:
+//  • فقط واژه‌ی خزانه ⇒ درجا زمردی بدرخشد و به خزانه برسد، تخته ۱۰۰٪ ثابت بماند.
+//  • واژه‌ی هدف ⇒ انفجار کاشی‌های هدف + گرانش واقعی ستونی + بازگشت همان حروف به بالا
+//    (چندمجموعه‌ی حروف ۱۰۰٪ حفظ می‌شود و هیچ حرف جدیدی وارد تخته نمی‌شود)؛
+//    واژه‌های خزانه‌ی هم‌موج هم پاداش و پرواز به صندوقچه می‌گیرند.
+//  • واژه‌ی هدفِ آخرین مرحله ⇒ جشن انفجاری و مستقیم به جریان پیروزی (بدون refill).
+function playMatchSequence(matches, depth) {
+  const list = (Array.isArray(matches) ? matches : []).slice();
+  const entries = [];
+  let hasTarget = false;
+
+  // پاداش‌دهی همگام و قطعی پیش از شروع انیمیشن‌ها (foundTargets فوراً معتبر است)
+  for (let i = 0; i < list.length; i++) {
+    const match = list[i];
+    if (!match || !matchStillOnBoard(match)) continue;
+    const info = scoreMatch(match, depth);
+    if (!info) continue;
+    const entry = { match, info };
+    if (info.isTargetWord) {
+      hasTarget = true;
+    } else {
+      if (typeof reservePiggyFlight === 'function') info.piggyTicket = reservePiggyFlight(info);
+    }
+    entries.push(entry);
   }
 
-  playNext();
+  if (!entries.length) {
+    finishCascade();
+    return;
+  }
+
+  state.mode = 'POPPING';
+  if (hasTarget) {
+    clearActiveHint();
+  } else if (state.hint) {
+    state.hint.needsRecompute = true;
+  }
+  lockBoardInput();
+
+  const targetEntries = entries.filter(entry => entry.info.isTargetWord);
+  const bonusEntries = entries.filter(entry => !entry.info.isTargetWord);
+
+  if (!hasTarget) {
+    try { updateHUD(); } catch (err) {}
+    try { saveProgress(); } catch (err) {}
+    playBonusOnlySequence(bonusEntries, depth);
+    return;
+  }
+
+  try { updateHUD(); } catch (err) {}
+  try { saveProgress(); } catch (err) {}
+
+  const isFinal = (typeof allTargetsFound === 'function')
+    ? allTargetsFound()
+    : (state.targetWords.length > 0 && state.foundTargets.size >= state.targetWords.length);
+
+  if (isFinal) {
+    playFinalTargetCelebration(targetEntries, depth, () => finishCascade());
+    return;
+  }
+
+  // ── واژه‌ی هدفِ غیرنهایی: فاز ۱ (انفجار ۱۵۵ms) → فاز ۲ (گرانش + پر شدن ۲۶۰ms) ──
+  const clearedCoordMap = new Map();
+  targetEntries.forEach(entry => {
+    entry.match.cells.forEach(cell => {
+      clearedCoordMap.set(`${cell.r}.${cell.c}`, { r: cell.r, c: cell.c });
+    });
+  });
+  const clearedCoords = Array.from(clearedCoordMap.values()).sort((a, b) => (a.r - b.r) || (a.c - b.c));
+  const justFoundWords = Array.from(new Set(targetEntries.map(entry => entry.match.word)));
+  const reduced = prefersCalmMotion();
+
+  // جشن انفجاری واژه‌های هدف (همه‌ی جلوه‌های بوم/ذرات داخل celebrateWord رندر می‌شوند)
+  try {
+    targetEntries.forEach((entry, stack) => {
+      celebrateWord(entry.match, {
+        gained: entry.info.gained,
+        combo: entry.info.combo,
+        isNewTarget: entry.info.isNewTarget,
+        isTargetWord: true,
+        piggyGain: false,
+        piggyTicket: null,
+        stack,
+        shatter: false,
+        explode: true,
+        cascade: depth,
+        multiplier: Math.max(1, depth)
+      });
+      if (entry.info.isNewTarget && typeof SFX !== 'undefined' && SFX && typeof SFX.targetChime === 'function') {
+        SFX.targetChime(entry.info.combo, stack * 0.04);
+      }
+    });
+    // جشن واژه‌های خزانه‌ی هم‌موج: پرواز ذرات به سمت خزانه (کاشی‌هایشان حذف نشده‌اند)
+    bonusEntries.forEach((entry, stack) => {
+      if (typeof showWordShowcase === 'function') showWordShowcase(displayWord(entry.match.word), entry.info, entry.match);
+      celebrateWord(entry.match, {
+        gained: entry.info.gained,
+        combo: entry.info.combo,
+        isNewTarget: false,
+        isTargetWord: false,
+        piggyGain: entry.info.piggyGain,
+        piggyTicket: entry.info.piggyTicket,
+        stack: targetEntries.length + stack,
+        shatter: false,
+        popWave: false,
+        cascade: depth,
+        multiplier: Math.max(1, depth)
+      });
+    });
+  } catch (err) {
+    console.error('[چرخ‌واژه] خطای افکت انفجار هدف (ادامه منطق):', err);
+  }
+
+  playTargetBurstAudio(targetEntries[0] ? targetEntries[0].info.combo : 1);
+  triggerHaptic('success');
+
+  // کاشی‌های در حال انفجار در فاز ۱ علامت matched می‌گیرند تا در لحظه‌ی اول بدرخشند
+  const burstTiles = [];
+  clearedCoords.forEach(coord => {
+    const tile = state.grid[coord.r] && state.grid[coord.r][coord.c];
+    if (!tile) return;
+    tile.matched = true;
+    tile.locked = false;
+    tile.bonusMatch = false;
+    tile.bonusShimmer = 0;
+    tile.flash = 0.5;
+    tile.scale = 1;
+    tile.scaleY = 1;
+    burstTiles.push(tile);
+  });
+
+  let burstEnded = false;
+  const beginDrop = () => {
+    if (burstEnded) return;
+    burstEnded = true;
+    burstTiles.forEach(tile => {
+      tile.matched = false;
+      tile.locked = false;
+      tile.flash = 0;
+      tile.scale = 1;
+      tile.scaleY = 1;
+    });
+    runTargetGravityPhase(clearedCoords, justFoundWords);
+  };
+
+  if (reduced || typeof requestAnimationFrame !== 'function') {
+    beginDrop();
+    return;
+  }
+
+  const t0 = performance.now();
+  function stepBurst(now) {
+    try {
+      const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
+      const p = Math.min(1, elapsed / TARGET_BURST_MS);
+      let scale;
+      if (p < 0.42) {
+        scale = 1 + (TARGET_POP_MAX_SCALE - 1) * (p / 0.42);
+      } else {
+        scale = Math.max(0.06, TARGET_POP_MAX_SCALE * (1 - (p - 0.42) / 0.58));
+      }
+      burstTiles.forEach(tile => {
+        tile.scale = scale;
+        tile.scaleY = scale;
+        tile.flash = 0.35 + 0.62 * Math.sin(Math.PI * Math.min(1, p * 1.15));
+      });
+      safeWakeBoard();
+      if (p < 1) {
+        requestAnimationFrame(stepBurst);
+      } else {
+        beginDrop();
+      }
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای انیمیشن انفجار هدف؛ اجرای مستقیم گرانش:', err);
+      beginDrop();
+    }
+  }
+  requestAnimationFrame(stepBurst);
+}
+
+// فاز ۲ — گرانش ستونی و بازگشت همان حروف به خانه‌های بالایی + انیمیشن فرود
+function runTargetGravityPhase(clearedCoords, justFoundWords) {
+  let result = null;
+  try {
+    result = applyGravityAndRefill(null, {
+      clearedCoords,
+      foundWords: justFoundWords,
+      checkHints: true
+    });
+  } catch (err) {
+    console.error('[چرخ‌واژه] خطای منطق گرانش/پر کردن هم‌حرفی:', err);
+    result = null;
+  }
+
+  if (!result || !Array.isArray(result.dropItems) || !result.dropItems.length ||
+      typeof requestAnimationFrame !== 'function' || prefersCalmMotion()) {
+    // منطق قبلاً همگام اعمال شده است؛ پرچم‌ها را پاک و جریان را می‌بندیم
+    try { ensureBoardFilled(); } catch (err) {}
+    finishCascade();
+    return;
+  }
+
+  state.mode = 'FALLING';
+  lockBoardInput();
+  const items = result.dropItems;
+  const tickMarks = result.landingTicks || [];
+  const tickDone = tickMarks.map(() => false);
+  const t0 = performance.now();
+  let settled = false;
+
+  const finalize = () => {
+    if (settled) return;
+    settled = true;
+    finishCascade();
+  };
+
+  function stepDrop(now) {
+    try {
+      const elapsed = Math.max(0, (Number.isFinite(now) ? now : performance.now()) - t0);
+      const L = getBoardLayout();
+      const pitch = (L && L.pitch) || 60;
+
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const local = (elapsed - it.delayMs) / it.durationMs;
+        const tile = it.tile;
+        if (local <= 0) {
+          tile.yOffset = -it.startOffsetRows * pitch;
+          tile.scale = 1;
+          tile.scaleY = 1;
+          continue;
+        }
+        if (local >= 1) {
+          tile.yOffset = 0;
+          tile.scale = 1;
+          tile.scaleY = 1;
+          continue;
+        }
+        const progress = gravitySettleCurve(local);
+        tile.yOffset = -(1 - progress) * it.startOffsetRows * pitch;
+        const squash = gravityLandingSquash(local);
+        tile.scale = squash.scaleX;
+        tile.scaleY = squash.scaleY;
+      }
+
+      // تیک‌های چوبیِ نشستن ستون‌ها هم‌زمان با رسیدن کاشی‌ها به کف
+      for (let t = 0; t < tickMarks.length; t++) {
+        if (!tickDone[t] && elapsed >= tickMarks[t].atMs) {
+          tickDone[t] = true;
+          if (typeof SFX !== 'undefined' && SFX && typeof SFX.landTick === 'function') {
+            SFX.landTick(tickMarks[t].step);
+          }
+        }
+      }
+
+      safeWakeBoard();
+      if (elapsed < TARGET_GRAVITY_MS) {
+        requestAnimationFrame(stepDrop);
+      } else {
+        finalize();
+      }
+    } catch (err) {
+      console.error('[چرخ‌واژه] خطای انیمیشن فرود کاشی‌ها؛ تسویه فوری:', err);
+      finalize();
+    }
+  }
+
+  stepDrop(t0);
 }
 
 // یک چرخه‌ی اسکن: اسکن کامل تخته (همه‌ی ردیف‌ها و ستون‌ها)، و در صورت
@@ -1010,7 +1404,10 @@ function clearMatchedTileFlags() {
       if (tile.matched) tile.matched = false;
       if (tile.locked) tile.locked = false;
       if (tile.flash) tile.flash = 0;
+      if (tile.morph) tile.morph = 0;
+      if (tile.yOffset) tile.yOffset = 0;
       if (tile.scale !== undefined && tile.scale !== 1) tile.scale = 1;
+      if (tile.scaleY !== undefined && tile.scaleY !== 1) tile.scaleY = 1;
     }
   }
 }
@@ -1023,6 +1420,9 @@ function finishCascade() {
   state.cascadeDepth = 0;
   state.mode = 'IDLE';
   unlockBoardInput();
+  if (typeof syncTutorial === 'function') {
+    try { syncTutorial(); } catch (err) {}
+  }
   // تور ایمنی ضد بن‌بست: پس از هر نشستن (لغزش، آبشار، پر شدن)، اگر هیچ هدفِ
   // حل‌نشده‌ای از نظر حروف ساختنی نباشد، موج تازه همین‌جا کاشته می‌شود.
   try {
@@ -1037,6 +1437,7 @@ function finishCascade() {
   }
   try {
     saveProgress();
+    if (lastRefillMode === 'gravity-scatter' && typeof flushProgress === 'function') flushProgress();
   } catch (err) {
     console.error('[چرخ‌واژه] ذخیره‌ی پیشرفت ناموفق بود:', err);
   }
@@ -2444,18 +2845,614 @@ function planPreservedRefill(baseCells) {
   return null;
 }
 
-// قاعده‌ی «تخته‌ی ثابت»: هیچ کاشی‌ای حذف نمی‌شود و هیچ حرف تازه‌ای میان مرحله
-// وارد تخته نمی‌شود؛ پس گرانش و پر شدنِ موج ۲+ کاملاً غیرفعال است. این تابع
-// فقط برای سازگاری با فراخوانی‌های قدیمی، جریان را بی‌درنگ به گام بعد می‌رساند
-// و چندمجموعه‌ی کاشی‌های تخته را مو‌به‌مو دست‌نخورده نگه می‌دارد.
+/* ── ۷.۴الف — انفجار واژه‌ی هدف + گرانش ستونی + بازگشت همان حروف (Candy-Crush) ──
+ * قرارداد سخت (IRONCLAD):
+ *   ۱) فقط کاشی‌های واژه‌های «هدف»ِ یافته‌شده در همین حرکت منفجر می‌شوند (خانه‌ی
+ *      مشترکِ دو هدف هم‌پوشان فقط یک‌بار شمرده می‌شود). واژه‌ی «خزانه» هرگز
+ *      گرانش یا پر شدن ایجاد نمی‌کند و کاشی‌هایش سر جایشان می‌مانند.
+ *   ۲) چندمجموعه‌ی حروف تخته ۱۰۰٪ حفظ می‌شود: removedLetters دقیقاً حروفِ خانه‌های
+ *      منفجرشده است و دقیقاً همان حروف در خانه‌های خالیِ بالای ستون‌ها قرار می‌گیرند.
+ *      هیچ حرف تازه/تصادفی هرگز ساخته یا تزریق نمی‌شود؛ هر آبجکت کاشی هم روی تخته
+ *      باقی می‌ماند (فقط مختصات (r, c) کاشی‌ها به‌روز می‌شود، حرفشان هرگز عوض نمی‌شود).
+ *   ۳) در هر ستون بازمانده‌ها به پایین ستون می‌افتند و ترتیب نسبیِ بالا→پایین‌شان
+ *      دست‌نخورده حفظ می‌شود؛ خانه‌های خالی فقط در «بالای» هر ستون قرار می‌گیرند.
+ *   ۴) پراکندگی حروفِ بازگشتی قطعی (seeded از level + تعداد واژه‌های یافته‌شده) است و:
+ *      الف) هرگز واژه‌ی تازه‌یافته را در هیچ جای تخته به شکل آماده باقی نمی‌گذارد؛
+ *      ب) از شکل‌گیریِ خودکار واژه‌های هدفِ باقی‌مانده (و واژه‌های خزانه) اجتناب می‌کند؛
+ *      ج) همسایه‌های تکراریِ یکسان و ماندن حرف در همان جای قبلی را می‌شکند و پراکنده می‌چیند؛
+ *      د) روی تخته‌ی منتخب راهنمای واقعیِ حل‌کننده (`findBestHintMove`) معتبر وجود دارد.
+ *   ۵) منطق کاملاً همگام و قطعی است؛ پس از نشستن هیچ اسکن خودکاری (`collectNewMatches`
+ *      یا `scoreMatch` غیرفعال) اجرا نمی‌شود، پس هیچ خزانه‌ای پاسیو جایزه نمی‌گیرد.
+ * ==========================================================================*/
+const TARGET_BURST_MS = 155;             // فاز ۱ — پاپ و انفجار زرین (۱۴۰ تا ۱۷۰ms)
+const TARGET_POP_MAX_SCALE = 1.24;       // اوج بزرگ‌نمایی کاشی پیش از ترکیدن
+const TARGET_GRAVITY_MS = 260;           // سقف پنجره‌ی فاز ۲ — سقوط + نشستن (۲۲۰ تا ۲۸۰ms)
+const TARGET_REFILL_STAGGER_MS = 28;     // گام تأخیر بین ستون‌های پر شدن (۲۵ تا ۴۰ms)
+const TARGET_DROP_FLIGHT_MS = 200;       // مدت پرواز سقوط هر کاشی (بیشینه ۵۶ + ۲۰۰ = ۲۵۶ms)
+const TARGET_MAX_EXHAUSTIVE_PERMS = 360; // سقف شمارش کامل جایگشت‌های یکتا برای k کوچک
+
+// RNG قطعی مستقل (FNV-1a + mulberry32) تا برنامه‌ریز هم‌حرفی کاملاً خالص و تکرارپذیر بماند
+function targetScatterRng(seedStr) {
+  const text = String(seedStr == null ? '' : seedStr);
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  let a = h >>> 0;
+  const next = () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  next.int = n => (n > 0 ? Math.floor(next() * n) : 0);
+  return next;
+}
+
+// منحنی فرود گرانشی: شتاب ثقلی تا برخورد با کف، سپس دو جهش میرا که هرگز از کف عبور نمی‌کنند
+function gravitySettleCurve(p) {
+  const t = Number(p);
+  if (!(t > 0)) return 0;
+  if (t >= 1) return 1;
+  const floorT = 0.72;
+  if (t < floorT) {
+    const u = t / floorT;
+    return u * u;
+  }
+  const u = (t - floorT) / (1 - floorT);
+  return 1 - 0.065 * Math.abs(Math.sin(Math.PI * u * 2)) * (1 - u);
+}
+
+// فشردگی نرم فرود (squash) و بازگشت فنری به شکل عادی؛ خارج از پنجره‌ی فرود دقیقاً (1,1)
+function gravityLandingSquash(p) {
+  const t = Number(p);
+  if (!(t >= 0.72 && t < 1)) return { scaleX: 1, scaleY: 1 };
+  const u = (t - 0.72) / 0.28;
+  const dip = Math.sin(Math.PI * u) * (1 - u * 0.65);
+  return { scaleX: 1 + 0.1 * dip, scaleY: 1 - 0.14 * dip };
+}
+
+function normalizeClearedCoordSet(clearedCells) {
+  const set = new Set();
+  if (!clearedCells) return set;
+  const addOne = item => {
+    if (item == null) return;
+    if (typeof item === 'string') {
+      const parts = item.split('.');
+      const r = Number(parts[0]), c = Number(parts[1]);
+      if (Number.isInteger(r) && Number.isInteger(c)) set.add(`${r}.${c}`);
+    } else if (typeof item === 'object') {
+      const r = Number(item.r), c = Number(item.c);
+      if (Number.isInteger(r) && Number.isInteger(c)) set.add(`${r}.${c}`);
+    }
+  };
+  if (typeof clearedCells.forEach === 'function') clearedCells.forEach(addOne);
+  else if (Array.isArray(clearedCells)) clearedCells.forEach(addOne);
+  return set;
+}
+
+// جست‌وجوی سریع و خالصِ راهنمای تک‌لغزشی / دولغزشی روی ماتریس نامزد — دقیقاً همان
+// هسته‌ی عمق ۱ و عمق ۲ «findBestHintMove» (با همان collectHintTargetMoves و خطوط
+// رشته‌ای)، بدون هزینه‌ی سنگین جست‌وجوی عمق ۳ هنگام عدم وجود مسیر.
+function gravityHint12(matrix, unsolved, maxDepth) {
+  if (!Array.isArray(unsolved) || !unsolved.length) return null;
+  const nRows = matrix.length, nCols = matrix[0].length;
+  if (!nRows || !nCols) return null;
+
+  const baseLines = buildHintLines(matrix);
+  const d1Map = collectHintTargetMoves(baseLines, nRows, unsolved);
+  if (d1Map.size) {
+    let best = null;
+    for (const mv of d1Map.values()) {
+      const finalMatrix = applyHintMoveToMatrix(matrix, mv);
+      const words = mv.words.filter(word => letterMatrixHasWord(finalMatrix, word));
+      if (!words.length) continue;
+      const steps = Math.abs(mv.delta);
+      if (!best || steps < best.steps) {
+        best = {
+          plan: [{ axis: mv.axis, index: mv.index, delta: mv.delta }],
+          targetWord: words[0],
+          word: words[0],
+          depth: 1,
+          steps
+        };
+      }
+    }
+    if (best) return best;
+  }
+  if (maxDepth < 2) return null;
+
+  const moves = hintCanonicalMoves(nRows, nCols);
+  const lines1 = cloneHintLines(baseLines);
+  for (let i1 = 0; i1 < moves.length; i1++) {
+    const m1 = moves[i1];
+    applyHintMoveToLines(lines1, nRows, m1);
+    const candMap = collectHintTargetMoves(lines1, nRows, unsolved);
+    for (const m2 of candMap.values()) {
+      if (m2.axis === m1.axis && m2.index === m1.index) continue;
+      const mid1 = applyHintMoveToMatrix(matrix, { axis: m1.axis, index: m1.index, delta: m1.delta });
+      const finalMatrix = applyHintMoveToMatrix(mid1, m2);
+      const words = m2.words.filter(word => letterMatrixHasWord(finalMatrix, word));
+      if (!words.length) continue;
+      applyHintMoveToLines(lines1, nRows, { axis: m1.axis, index: m1.index, delta: -m1.delta });
+      return {
+        plan: [
+          { axis: m1.axis, index: m1.index, delta: m1.delta },
+          { axis: m2.axis, index: m2.index, delta: m2.delta }
+        ],
+        targetWord: words[0],
+        word: words[0],
+        depth: 2,
+        steps: Math.abs(m1.delta) + Math.abs(m2.delta)
+      };
+    }
+    applyHintMoveToLines(lines1, nRows, { axis: m1.axis, index: m1.index, delta: -m1.delta });
+  }
+  return null;
+}
+
+// اسکلت گرانش خالص روی ماتریس حروف: بازمانده‌ها در هر ستون به کف می‌افتند و خانه‌های
+// خالی فقط در بالای ستون‌ها قرار می‌گیرند. removedLetters دقیقاً حروف خانه‌های حذف‌شده است.
+function computeGravitySkeleton(baseMatrix, clearedCells) {
+  const rows = Array.isArray(baseMatrix) ? baseMatrix.length : 0;
+  const cols = rows && Array.isArray(baseMatrix[0]) ? baseMatrix[0].length : 0;
+  const clearedSet = normalizeClearedCoordSet(clearedCells);
+  const clearedCoords = [];
+  clearedSet.forEach(key => {
+    const parts = key.split('.');
+    const r = Number(parts[0]), c = Number(parts[1]);
+    if (r >= 0 && r < rows && c >= 0 && c < cols) clearedCoords.push({ r, c });
+  });
+  clearedCoords.sort((a, b) => (a.r - b.r) || (a.c - b.c));
+  const removedLetters = clearedCoords.map(pos => String(baseMatrix[pos.r][pos.c] || ''));
+
+  const gravityMatrix = Array.from({ length: rows }, () => new Array(cols).fill(''));
+  const emptyTopSlots = [];
+  const survivorMoves = [];
+  const columnHoles = new Array(cols).fill(0);
+
+  for (let c = 0; c < cols; c++) {
+    const survivors = [];
+    for (let r = 0; r < rows; r++) {
+      if (!clearedSet.has(`${r}.${c}`)) {
+        survivors.push({ letter: String(baseMatrix[r][c] || ''), fromR: r });
+      }
+    }
+    const holes = rows - survivors.length;
+    columnHoles[c] = holes;
+    for (let r = 0; r < holes; r++) emptyTopSlots.push({ r, c, holesInColumn: holes });
+    for (let i = 0; i < survivors.length; i++) {
+      const toR = holes + i;
+      gravityMatrix[toR][c] = survivors[i].letter;
+      survivorMoves.push({ fromR: survivors[i].fromR, toR, c });
+    }
+  }
+  emptyTopSlots.sort((a, b) => (a.r - b.r) || (a.c - b.c));
+  return { rows, cols, clearedCoords, removedLetters, gravityMatrix, emptyTopSlots, survivorMoves, columnHoles };
+}
+
+
+// برنامه‌ریز خالص و قطعی جایگشت حروف بازگشتی روی خانه‌های خالی بالای ستون‌ها.
+// خروجی ۱۰۰٪ JSON-safe و بدون هیچ تغییری در state یا آرایه‌های ورودی است.
+function planTargetGravityDrop(baseMatrix, clearedCells, options) {
+  const opts = options || {};
+  const skel = computeGravitySkeleton(baseMatrix, clearedCells);
+  const rows = skel.rows, cols = skel.cols;
+  const gravityMatrix = skel.gravityMatrix;
+  const emptyTopSlots = skel.emptyTopSlots;
+  const survivorMoves = skel.survivorMoves;
+  const columnHoles = skel.columnHoles;
+  const removedLetters = Array.isArray(opts.removedLetters)
+    ? opts.removedLetters.slice()
+    : skel.removedLetters;
+
+  const foundList = Array.from(new Set(
+    (Array.isArray(opts.foundWords) ? opts.foundWords : []).filter(w => typeof w === 'string' && w)
+  ));
+  const foundSet = new Set(foundList);
+  const remainingList = Array.from(new Set(
+    (Array.isArray(opts.remainingWords) ? opts.remainingWords : []).filter(w =>
+      typeof w === 'string' && w && !foundSet.has(w))
+  ));
+  const remainingSet = new Set(remainingList);
+  const targetSet = new Set(
+    (Array.isArray(opts.targetWords) && opts.targetWords.length ? opts.targetWords : foundList.concat(remainingList))
+      .filter(w => typeof w === 'string' && w)
+  );
+
+  const k = Math.min(emptyTopSlots.length, removedLetters.length);
+  const slots = emptyTopSlots.slice(0, k);
+  const lettersPool = removedLetters.slice(0, k);
+
+  const finalizeResult = (chosenMatrix, chosenLetters, extra) => {
+    const assignments = [];
+    const used = new Array(lettersPool.length).fill(false);
+    for (let i = 0; i < slots.length; i++) {
+      const letter = chosenLetters[i];
+      let foundIndex = -1;
+      for (let j = 0; j < lettersPool.length; j++) {
+        if (!used[j] && lettersPool[j] === letter) { foundIndex = j; break; }
+      }
+      if (foundIndex === -1) foundIndex = i; // دفاعی؛ هرگز در جایگشت معتبر رخ نمی‌دهد
+      used[foundIndex] = true;
+      assignments.push(foundIndex);
+    }
+    return Object.assign({
+      matrix: chosenMatrix,
+      removedLetters: lettersPool.slice(),
+      emptyTopSlots: slots.map(s => ({ r: s.r, c: s.c, holesInColumn: s.holesInColumn })),
+      columnHoles: columnHoles.slice(),
+      assignments,               // assignments[i] = اندیس حرف در removedLetters برای اسلات i
+      survivorMoves,
+      rows,
+      cols
+    }, extra || {});
+  };
+
+  if (!k || !rows || !cols) {
+    return finalizeResult(gravityMatrix.map(row => row.slice()), [], {
+      foundViolations: 0, remainingViolations: 0, bonusCount: 0, hintMove: null
+    });
+  }
+
+  const slotBefore = slots.map(s => String(baseMatrix[s.r][s.c] || ''));
+
+  // امتیاز ایستا: اولویت اول شکست واژه‌ی تازه‌یافته، دوم عدم ساخت هدف باقی‌مانده،
+  // سپس شکستن همسایه‌های تکراری، پرهیز از خوشه‌ی تک‌حرفی در یک ستون و تغییر حرف اسلات‌ها
+  const slotFlag = Array.from({ length: rows }, () => new Array(cols).fill(false));
+  slots.forEach(s => { slotFlag[s.r][s.c] = true; });
+
+  function evaluateStatic(letters) {
+    const matrix = gravityMatrix.map(row => row.slice());
+    for (let i = 0; i < slots.length; i++) matrix[slots[i].r][slots[i].c] = letters[i];
+
+    let foundV = 0;
+    for (let f = 0; f < foundList.length; f++) {
+      if (letterMatrixHasWord(matrix, foundList[f])) foundV++;
+    }
+    let remV = 0;
+    for (let m = 0; m < remainingList.length; m++) {
+      if (letterMatrixHasWord(matrix, remainingList[m])) remV++;
+    }
+
+    let scatter = 0;
+    for (let r = 0; r < rows; r++) {
+      const flagRow = slotFlag[r];
+      for (let c = 0; c < cols; c++) {
+        const ch = matrix[r][c];
+        if (!ch) continue;
+        if (c + 1 < cols && matrix[r][c + 1] === ch) {
+          scatter += (flagRow[c] || flagRow[c + 1]) ? 10 : 2;
+        }
+        if (r + 1 < rows && matrix[r + 1][c] === ch) {
+          scatter += (flagRow[c] || slotFlag[r + 1][c]) ? 10 : 2;
+        }
+      }
+    }
+
+    for (let i = 0; i < slots.length; i++) {
+      if (letters[i] === slotBefore[i]) scatter += 6;
+      let priorSame = 0;
+      for (let j = 0; j < i; j++) {
+        if (slots[j].c === slots[i].c && letters[j] === letters[i]) priorSame++;
+      }
+      if (priorSame) scatter += 5 * priorSame;
+    }
+
+    const staticScore = foundV * 1e12 + remV * 1e9 + scatter;
+    return { foundV, remV, scatter, staticScore, letters: letters.slice(), matrix, key: letters.join('|') };
+  }
+
+  const candidates = [];
+  const seenKeys = new Set();
+  const pushCandidate = letters => {
+    const key = letters.join('|');
+    if (seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    candidates.push(evaluateStatic(letters));
+    return true;
+  };
+
+  // الف) شمارش کامل جایگشت‌های یکتا چندمجموعه تا سقف (برای هر کلمه‌ی ۳/۴/۵ حرفی تک‌هدف ⇒ ۱۰۰٪ کامل)
+  const maxEx = Number.isFinite(opts.maxExhaustive) ? opts.maxExhaustive : TARGET_MAX_EXHAUSTIVE_PERMS;
+  const countsMap = new Map();
+  lettersPool.forEach(ch => countsMap.set(ch, (countsMap.get(ch) || 0) + 1));
+  const uniqLetters = Array.from(countsMap.keys()).sort();
+  const uniqCounts = uniqLetters.map(ch => countsMap.get(ch));
+  const partial = new Array(k);
+  let exhaustiveStopped = false;
+
+  function enumerate(filledDepth) {
+    if (exhaustiveStopped) return;
+    if (filledDepth === k) {
+      pushCandidate(partial);
+      if (candidates.length >= maxEx) exhaustiveStopped = true;
+      return;
+    }
+    for (let u = 0; u < uniqLetters.length; u++) {
+      if (uniqCounts[u] <= 0) continue;
+      uniqCounts[u]--;
+      partial[filledDepth] = uniqLetters[u];
+      enumerate(filledDepth + 1);
+      uniqCounts[u]++;
+      if (exhaustiveStopped) return;
+    }
+  }
+  if (k <= 9) enumerate(0); else exhaustiveStopped = true;
+
+  // ب) اگر فضای جایگشت بزرگ بود، نمونه‌های درهم ریخته‌شده با بذر قطعی + بهینه‌سازی محلی
+  const rng = targetScatterRng(opts.seed || 'target-gravity-scatter');
+  const shuffleCopy = arr => {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rng.int(i + 1);
+      const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    return out;
+  };
+  if (exhaustiveStopped) {
+    for (let n = 0; n < 224; n++) pushCandidate(shuffleCopy(lettersPool));
+    candidates.sort((a, b) => (a.staticScore - b.staticScore) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    const seeds = candidates.slice(0, 6);
+    for (const seed of seeds) {
+      let cur = seed.letters.slice();
+      let curScore = seed.staticScore;
+      for (let it = 0; it < 120; it++) {
+        const a = rng.int(k), b = rng.int(k);
+        if (a === b || cur[a] === cur[b]) continue;
+        const next = cur.slice();
+        const tmp = next[a]; next[a] = next[b]; next[b] = tmp;
+        const scored = evaluateStatic(next);
+        if (scored.staticScore < curScore) {
+          cur = next;
+          curScore = scored.staticScore;
+          pushCandidate(cur);
+        }
+      }
+    }
+  }
+
+  candidates.sort((a, b) => (a.staticScore - b.staticScore) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const zeroViolation = candidates.filter(c => c.foundV === 0 && c.remV === 0);
+  const hintPool = (zeroViolation.length ? zeroViolation : candidates).slice(0, 160);
+  hintPool.sort((a, b) => (a.scatter - b.scatter) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
+  let chosen = hintPool[0];
+  let chosenHint = null;
+  const wantHints = opts.checkHints !== false && remainingList.length > 0;
+  if (wantHints) {
+    // سقف‌های شمارشیِ سخت برای اینکه کل منطق حتی در بدترین حالت کمتر از یک فریمِ طولانی بماند
+    const d1Limit = Math.min(hintPool.length, 48);
+    for (let i = 0; i < d1Limit && !chosenHint; i++) {
+      const h = gravityHint12(hintPool[i].matrix, remainingList, 1);
+      if (h) { chosen = hintPool[i]; chosenHint = h; }
+    }
+    if (!chosenHint) {
+      const d2Limit = Math.min(hintPool.length, 24);
+      for (let i = 0; i < d2Limit && !chosenHint; i++) {
+        const h = gravityHint12(hintPool[i].matrix, remainingList, 2);
+        if (h) { chosen = hintPool[i]; chosenHint = h; }
+      }
+    }
+    if (!chosenHint) {
+      const d3Limit = Math.min(hintPool.length, Number.isFinite(opts.maxD3Scan) ? opts.maxD3Scan : 4);
+      for (let i = 0; i < d3Limit && !chosenHint; i++) {
+        const h = gravityHint3Pure(hintPool[i].matrix, remainingList);
+        if (h) { chosen = hintPool[i]; chosenHint = h; }
+      }
+    }
+  }
+
+  let chosenBonusCount = 0;
+  const chosenFoundMatches = scanLetterMatrix(chosen.matrix);
+  for (let m = 0; m < chosenFoundMatches.length; m++) {
+    if (!targetSet.has(chosenFoundMatches[m].word)) chosenBonusCount++;
+  }
+
+
+  return finalizeResult(chosen.matrix, chosen.letters, {
+    foundViolations: chosen.foundV,
+    remainingViolations: chosen.remV,
+    bonusCount: chosenBonusCount,
+    hintMove: chosenHint ? { plan: chosenHint.plan.map(s => ({ axis: s.axis, index: s.index, delta: s.delta })), targetWord: chosenHint.targetWord || chosenHint.word || '' } : null,
+    hintChecked: !!chosenHint,
+    remainingTargets: remainingList.slice()
+  });
+}
+
+// بررسی خالصِ وجود مسیر عمق ۳ با همان هسته‌ی دقیق findBoundedDepth3HintPlan (بدون
+// دست‌زدن به state.grid و بدون اسکن عمق ۴)؛ هر نتیجه‌ی غیر null تضمین می‌کند
+// findBestHintMove روی همین ماتریس هم حتماً یک نقشه‌ی معتبر برمی‌گرداند.
+function gravityHint3Pure(matrix, remainingList) {
+  if (!Array.isArray(remainingList) || !remainingList.length) return null;
+  const nRows = matrix.length, nCols = matrix[0].length;
+  if (!nRows || !nCols) return null;
+  const unsolved = filterReachableHintTargets(matrix, remainingList)
+    .filter(word => !letterMatrixHasWord(matrix, word));
+  if (!unsolved.length) return null;
+  const moves = hintCanonicalMoves(nRows, nCols);
+  const moveOrder = new Map();
+  moves.forEach((move, i) => moveOrder.set(`${move.axis}|${move.index}|${move.delta}`, i));
+  const baseLines = buildHintLines(matrix);
+  const baseWords = new Set(scanLetterMatrix(matrix).map(match => normalizeWord(match.word)));
+  const bonusFor = hintBonusCounter(baseWords);
+  const cand = findBoundedDepth3HintPlan(matrix, baseLines, unsolved, moves, moveOrder, bonusFor);
+  if (!cand) return null;
+  const finalized = finalizeHintCandidate(cand, matrix);
+  return {
+    plan: finalized.plan.map(s => ({ axis: s.axis, index: s.index, delta: s.delta })),
+    targetWord: finalized.targetWord,
+    word: finalized.word || finalized.targetWord,
+    depth: finalized.plan.length
+  };
+}
+
+// اعمال همگام و قطعی گرانش + بازگشت همان حروف روی state.grid با همان آبجکت‌های کاشی.
+// تغییر حرف هر کاشی هرگز اتفاق نمی‌افتد؛ فقط مختصات (r, c) کاشی‌ها عوض می‌شود و
+// خروجی شامل توصیف حرکت‌ها برای انیمیشن فرود است. onSettled بلافاصله و همگام صدا زده می‌شود.
 function applyGravityAndRefill(onSettled, options) {
+  const opts = options || {};
+  const startedAt = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  const nRows = getBoardRows();
+  const nCols = getBoardCols();
+
+  const clearedSet = normalizeClearedCoordSet(opts.clearedCoords || opts.clearedKeys);
+  const clearedCoords = [];
+  clearedSet.forEach(key => {
+    const parts = key.split('.');
+    const r = Number(parts[0]), c = Number(parts[1]);
+    if (r >= 0 && r < nRows && c >= 0 && c < nCols) clearedCoords.push({ r, c });
+  });
+  clearedCoords.sort((a, b) => (a.r - b.r) || (a.c - b.c));
+
+  if (!clearedCoords.length) {
+    lastRefillAutoReshuffled = false;
+    lastRefillMode = 'static';
+    lastRefillSilentMutations = 0;
+    lastRefillPlanMs = 0;
+    lastRefillScrambleMoves = [];
+    if (onSettled) onSettled();
+    else finishCascade();
+    return { matrix: boardLetterMatrix(), dropItems: [], landingTicks: [], removedLetters: [] };
+  }
+
+  const oldGrid = state.grid.map(row => row.slice());
+  const beforeMatrix = boardLetterMatrix();
+  const oldRowByTile = new Map();
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (oldGrid[r][c]) oldRowByTile.set(oldGrid[r][c], r);
+    }
+  }
+
+  // کاشی‌های حذف‌شده به همان ترتیب (r,c) که برنامه‌ریز حروف را چیده است:
+  // k = ۰ بازمانده‌ها، اسلات i به کاشی clearedTiles[assignments[i]] واگذار می‌شود
+  const sortedClearedTiles = clearedCoords.map(pos => oldGrid[pos.r][pos.c]);
+  const clearedTileSet = new Set(sortedClearedTiles);
+  const removedLetters = sortedClearedTiles.map(t => (t && t.letter) || '');
+
+  const defaultRemaining = (Array.isArray(state.targetWords) ? state.targetWords : [])
+    .filter(w => !state.foundTargets.has(w));
+  const remainingWords = Array.isArray(opts.remainingWords) ? opts.remainingWords : defaultRemaining;
+  const foundWords = Array.isArray(opts.foundWords) ? opts.foundWords : [];
+
+  const boardKey = beforeMatrix.map(row => row.join('')).join('|');
+  const seed = opts.seed || `gravity:${state.level}:${state.foundTargets.size}:${state.boardNonce}:${boardKey}`;
+
+  const plan = planTargetGravityDrop(beforeMatrix, clearedCoords, {
+    foundWords,
+    remainingWords,
+    targetWords: state.targetWords,
+    removedLetters,
+    seed,
+    checkHints: opts.checkHints,
+    maxD3Scan: opts.maxD3Scan
+  });
+
+  // چیدمان نهایی آبجکت‌های کاشی در nextGrid — هیچ آبجکت تازه یا حرف تازه‌ای ساخته نمی‌شود
+  const nextGrid = Array.from({ length: nRows }, () => new Array(nCols).fill(null));
+  for (const move of plan.survivorMoves) {
+    const tile = oldGrid[move.fromR] && oldGrid[move.fromR][move.c];
+    if (!tile) continue;
+    tile.r = move.toR;
+    tile.c = move.c;
+    nextGrid[move.toR][move.c] = tile;
+  }
+  for (let i = 0; i < plan.emptyTopSlots.length; i++) {
+    const slot = plan.emptyTopSlots[i];
+    const tileIndex = plan.assignments[i];
+    const tile = sortedClearedTiles[tileIndex];
+    if (!tile) continue;
+    tile.r = slot.r;
+    tile.c = slot.c;
+    nextGrid[slot.r][slot.c] = tile;
+  }
+  // تور دفاعی: در هر صورت تمام آبجکت‌های کاشی دقیقاً یک‌بار روی تخته می‌نشینند
+  const placedTiles = new Set();
+  nextGrid.forEach(row => row.forEach(t => { if (t) placedTiles.add(t); }));
+  const unplaced = sortedClearedTiles.filter(t => t && !placedTiles.has(t));
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      if (nextGrid[r][c]) continue;
+      const spare = unplaced.pop();
+      if (spare) {
+        spare.r = r;
+        spare.c = c;
+        nextGrid[r][c] = spare;
+      }
+    }
+  }
+
+  // رتبه‌ی ستون‌های دارای بازگشت برای stagger قطعی (۰ تا ۵۶ms)
+  const refillCols = [];
+  for (let c = 0; c < nCols; c++) if (plan.columnHoles[c] > 0) refillCols.push(c);
+  const colRank = new Array(nCols).fill(0);
+  refillCols.forEach((c, rank) => { colRank[c] = rank; });
+
+  const dropItems = [];
+  const tickByColumn = new Map();
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c < nCols; c++) {
+      const tile = nextGrid[r][c];
+      if (!tile) continue;
+      tile.matched = false;
+      tile.locked = false;
+      tile.flash = 0;
+      tile.morph = 0;
+      tile.bonusMatch = false;
+      tile.bonusShimmer = 0;
+      tile.scale = 1;
+      tile.scaleY = 1;
+      tile.yOffset = 0;
+
+      const isReturning = clearedTileSet.has(tile);
+      const startOffsetRows = isReturning
+        ? plan.columnHoles[c]
+        : Math.max(0, r - (oldRowByTile.has(tile) ? oldRowByTile.get(tile) : r));
+      if (!isReturning && startOffsetRows <= 0) continue;
+
+      const delayMs = isReturning ? Math.min(colRank[c], 2) * TARGET_REFILL_STAGGER_MS : 0;
+      dropItems.push({
+        tile,
+        toR: r,
+        c,
+        isReturning,
+        startOffsetRows,
+        delayMs,
+        durationMs: TARGET_DROP_FLIGHT_MS
+      });
+      const landAt = delayMs + TARGET_DROP_FLIGHT_MS * 0.72;
+      if (!tickByColumn.has(c) || landAt < tickByColumn.get(c)) tickByColumn.set(c, landAt);
+    }
+  }
+
+  state.grid = nextGrid;
   lastRefillAutoReshuffled = false;
-  lastRefillMode = 'static';
+  lastRefillMode = 'gravity-scatter';
   lastRefillSilentMutations = 0;
-  lastRefillPlanMs = 0;
   lastRefillScrambleMoves = [];
-  if (onSettled) onSettled();
-  else finishCascade();
+  const endedAt = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  lastRefillPlanMs = Math.max(0, Math.round((endedAt - startedAt) * 100) / 100);
+
+  const landingTicks = Array.from(tickByColumn.keys()).map(c => ({
+    atMs: Math.round(tickByColumn.get(c) * 10) / 10,
+    step: colRank[c] % 8
+  })).sort((a, b) => (a.atMs - b.atMs) || (a.step - b.step));
+
+  if (typeof onSettled === 'function') onSettled();
+  return {
+    matrix: boardLetterMatrix(),
+    removedLetters: plan.removedLetters,
+    emptyTopSlots: plan.emptyTopSlots,
+    columnHoles: plan.columnHoles,
+    foundViolations: plan.foundViolations,
+    remainingViolations: plan.remainingViolations,
+    bonusCount: plan.bonusCount,
+    hintMove: plan.hintMove,
+    dropItems,
+    landingTicks
+  };
 }
 
 
@@ -3531,7 +4528,129 @@ function findBestHintMove() {
   if (tracked) return finalizeHintCandidate(tracked, base);
 
   const depth3 = findBoundedDepth3HintPlan(base, baseLines, unsolved, moves, moveOrder, bonusFor);
-  return depth3 ? finalizeHintCandidate(depth3, base) : null;
+  if (depth3) return finalizeHintCandidate(depth3, base);
+
+  // ── عمق ۴ (فقط روی مراحل واقعی کمپینِ ساخته‌شده با loadLevel و خارج از چالش شبانه) ──
+  // پس از انفجار و گرانش کاشی‌های هدف ممکن است برخی چیدمان‌ها به ۴ لغزش نیاز داشته باشند؛
+  // به‌جای بازگرداندن null و معطوف شدن بازیکن به چینش مجدد، با بودجه‌ی محدود و قطعی
+  // یک مسیر معتبر ۴حرکتی برمی‌گردانیم. تخته‌های ساختگی/آزمون‌های عمق ۳ بدون تبار loadLevel
+  // در محدوده‌ی عمق ≤۳ باقی می‌مانند.
+  if (depth4HintAllowedHere()) {
+    const depth4 = findBudgetedDepth4HintPlan(base, baseLines, unsolved, moves, moveOrder, bonusFor);
+    return depth4 ? finalizeHintCandidate(depth4, base) : null;
+  }
+  return null;
+}
+
+const HINT_DEPTH4_BEAM_CHECK_BUDGET = 180; // سقف وضعیت‌های دوحرکتیِ بررسی‌شده با هسته‌ی دقیق در عمق ۴
+
+function depth4HintAllowedHere() {
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return false;
+  return typeof stageProvenanceMatches === 'function' && stageProvenanceMatches();
+}
+
+// جست‌وجوی هدایت‌شده (beam) برای نقشه‌ی حداکثر ۴حرکتی روی مراحل واقعی کمپین:
+// همه‌ی وضعیت‌های دولغزشی (m1,m2) یکتاسازی می‌شوند، با نزدیکیِ حروف به اهداف رتبه‌بندی
+// می‌شوند و هسته‌ی دقیق دولغزشی (gravityHint12) روی برترین‌ها اجرا می‌شود؛ بنابراین
+// حاصل همیشه نقشه‌ای معتبر با طول ≤۴ حرکت و ساختار makeHintPlanCandidate است.
+function findBudgetedDepth4HintPlan(base, baseLines, unsolved, moves, moveOrder, bonusFor) {
+  const nRows = Array.isArray(base) && base.length ? base.length : getBoardRows();
+  const nCols = Array.isArray(base[0]) ? base[0].length : 0;
+  const mLen = moves.length;
+  if (!mLen || !unsolved.length || !nCols) return null;
+
+  const seenKeys = new Set();
+  const states = [];
+  for (let i1 = 0; i1 < mLen; i1++) {
+    const m1 = moves[i1];
+    const lines1 = cloneHintLines(baseLines);
+    applyHintMoveToLines(lines1, nRows, m1);
+    for (let i2 = 0; i2 < mLen; i2++) {
+      const m2 = moves[i2];
+      if (m2.axis === m1.axis && m2.index === m1.index) continue;
+      const lines2 = cloneHintLines(lines1);
+      applyHintMoveToLines(lines2, nRows, m2);
+      const key = lines2.rows.join('|') + '#' + lines2.cols.join('|');
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+
+      let bestFrag = 0;
+      let nearCount = 0;
+      for (let w = 0; w < unsolved.length; w++) {
+        const word = unsolved[w];
+        const L = word.length;
+        let wordBest = 0;
+        for (let r = 0; r < nRows; r++) {
+          if (L <= nCols) {
+            const rd = lines2.rowDbl[r];
+            for (let s = 0; s < nCols && s + L <= rd.length; s++) {
+              let hits = 0;
+              for (let k = 0; k < L; k++) if (rd[s + k] === word[k]) hits++;
+              if (hits > wordBest) wordBest = hits;
+            }
+          }
+        }
+        for (let c = 0; c < nCols; c++) {
+          if (L <= nRows) {
+            const cd = lines2.colDbl[c];
+            for (let s = 0; s < nRows && s + L <= cd.length; s++) {
+              let hits = 0;
+              for (let k = 0; k < L; k++) if (cd[s + k] === word[k]) hits++;
+              if (hits > wordBest) wordBest = hits;
+            }
+          }
+        }
+        if (wordBest >= L - 1) nearCount++;
+        if (wordBest > bestFrag) bestFrag = wordBest;
+      }
+      states.push({
+        m1: { axis: m1.axis, index: m1.index, delta: m1.delta },
+        m2: { axis: m2.axis, index: m2.index, delta: m2.delta },
+        lines: lines2,
+        i1, i2,
+        heuristic: nearCount * 100 + bestFrag * 10
+      });
+    }
+  }
+
+  states.sort((a, b) => (b.heuristic - a.heuristic) || (a.i1 - b.i1) || (a.i2 - b.i2));
+
+  const results = [];
+  const limit = Math.min(states.length, HINT_DEPTH4_BEAM_CHECK_BUDGET);
+  for (let s = 0; s < limit; s++) {
+    const st = states[s];
+    const mat2 = hintLinesToMatrix(st.lines, nRows);
+    const sub = gravityHint12(mat2, unsolved, 2);
+    if (!sub || !Array.isArray(sub.plan) || !sub.plan.length) continue;
+    const plan = [st.m1, st.m2].concat(sub.plan.map(step => ({ axis: step.axis, index: step.index, delta: step.delta })));
+    let finalMatrix = base;
+    try { finalMatrix = applyHintPlan(base, plan); } catch (err) { continue; }
+    const words = unsolved.filter(word => letterMatrixHasWord(finalMatrix, word));
+    if (!words.length) continue;
+
+    const mid1 = applyHintMoveToMatrix(base, st.m1);
+    const bonus1 = bonusFor(mid1);
+    const bonus2 = bonusFor(mat2);
+    results.push(makeHintPlanCandidate(plan, words, {
+      depth: plan.length,
+      intermediateBonus: bonus1 + bonus2,
+      dirty: (bonus1 + bonus2) > 0 ? 1 : 0,
+      order: s
+    }));
+    if (results.length >= 8) break;
+  }
+
+  if (!results.length) return null;
+  results.sort((a, b) =>
+    a.dirty - b.dirty ||
+    b.solvedCount - a.solvedCount ||
+    b.targetLength - a.targetLength ||
+    a.totalSteps - b.totalSteps ||
+    a.intermediateBonus - b.intermediateBonus ||
+    a.repeated - b.repeated ||
+    a.order - b.order
+  );
+  return results[0];
 }
 
 function activeHintDirection(hint) {
@@ -4093,6 +5212,22 @@ function planSmartShuffle() {
     if (!shuffleMatricesDiffer(matrix, beforeMatrix)) continue;
     if (shuffleMatrixHasFreshMatch(matrix)) continue;
     return { matrix, smart: true, word: candidate.word };
+  }
+
+  // پاسخ میانیِ تضمین‌دار برای تخته‌های شلوغ پس از چندین انفجار: اگر چیدمان کاملاً بی‌واژه
+  // ساخته نشد، یک چیدمان L−۱ هوشمند بگزین که حداقل یک راهنمای واقعیِ تک‌لغزشی برای هدف
+  // بسازد (بدون هیچ هدف حل‌نشده‌ی ازپیش‌آماده روی تخته). هیچ حرف تازه‌ای وارد نمی‌شود.
+  if (candidates.length) {
+    const unsolvedNow = (state.targetWords || []).filter(w => !state.foundTargets.has(w));
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const candidate = candidates[(SHUFFLE_SMART_ATTEMPTS + attempt) % candidates.length];
+      const matrix = buildSmartShuffleMatrix(candidate, movableCells, movableLetters, beforeMatrix);
+      if (!matrix || !shuffleMatricesDiffer(matrix, beforeMatrix)) continue;
+      if (unsolvedNow.some(w => letterMatrixHasWord(matrix, w))) continue;
+      if (gravityHint12(matrix, unsolvedNow.length ? unsolvedNow : [candidate.word], 1)) {
+        return { matrix, smart: true, word: candidate.word };
+      }
+    }
   }
 
   for (let attempt = 0; attempt < SHUFFLE_FALLBACK_ATTEMPTS; attempt++) {

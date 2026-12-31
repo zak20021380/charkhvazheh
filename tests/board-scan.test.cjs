@@ -71,6 +71,69 @@ function slideInPlace(g, axis, index) {
     applyCyclicShift('${axis}', ${index}, 1);`);
 }
 
+// Tags every tile with a JSON-serializable identity marker so assertions can prove
+// exact tile-object conservation (zero spawned/destroyed tiles) and true column gravity.
+function tagTileIds(g) {
+  g.run(`state.grid.forEach((row, r) => row.forEach((tile, c) => { if (tile) tile.__testId = r + '_' + c; }));`);
+}
+
+function snapshotTaggedGrid(g) {
+  return g.json('state.grid.map((row, r) => row.map((t, c) => ({ id: t.__testId, letter: t.letter, r, c })))');
+}
+
+// Strong assertions for Candy-Crush target explosion + true column gravity + same-letter refill:
+//   • exact letter multiset preserved and every tile object survives with its own letter;
+//   • survivors occupy the bottom rows of their column in preserved top-to-bottom order;
+//   • the exploded tiles (returning letters) occupy only the newly emptied top slots of each column.
+function assertGravityConservation(before, after, clearedCoords, label = 'gravity') {
+  const nRows = before.length, nCols = before[0].length;
+  assert.equal(after.length, nRows, `${label}: row count unchanged`);
+  const beforeById = new Map();
+  before.forEach((row, r) => {
+    assert.equal(row.length, nCols, `${label}: before row ${r} width`);
+    row.forEach(cell => {
+      assert.ok(cell && cell.id && cell.letter, `${label}: tagged tile present`);
+      beforeById.set(cell.id, cell.letter);
+    });
+  });
+  const afterIds = [];
+  const afterLetters = [];
+  const clearedSet = new Set(clearedCoords.map(p => `${p.r}.${p.c}`));
+  const survivorIdGlobal = new Set();
+  const returningIdGlobal = new Set();
+
+  // Column-by-column survivor order (survivors never change columns; returning letters scatter across top slots)
+  const survivorIdsByCol = [];
+  for (let c = 0; c < nCols; c++) {
+    const colSurvivors = [];
+    for (let r = 0; r < nRows; r++) {
+      const cell = before[r][c];
+      if (clearedSet.has(`${r}.${c}`)) returningIdGlobal.add(cell.id);
+      else { colSurvivors.push(cell.id); survivorIdGlobal.add(cell.id); }
+    }
+    survivorIdsByCol.push(colSurvivors);
+  }
+
+  for (let c = 0; c < nCols; c++) {
+    const survivorIds = survivorIdsByCol[c];
+    const holes = nRows - survivorIds.length;
+    for (let r = 0; r < nRows; r++) {
+      const tile = after[r] && after[r][c];
+      assert.ok(tile && tile.id && tile.letter, `${label}: no null/empty cell at (${r},${c})`);
+      assert.equal(beforeById.get(tile.id), tile.letter, `${label}: tile ${tile.id} kept its exact letter (zero letter rewrites)`);
+      afterIds.push(tile.id);
+      afterLetters.push(tile.letter);
+      if (r < holes) {
+        assert.ok(returningIdGlobal.has(tile.id) && !survivorIdGlobal.has(tile.id), `${label}: top empty slot (${r},${c}) holds a returning letter (id ${tile.id}), not a survivor`);
+      } else {
+        assert.equal(tile.id, survivorIds[r - holes], `${label}: survivor at (${r},${c}) dropped in its own column in preserved relative order`);
+      }
+    }
+  }
+  assert.deepEqual(afterIds.slice().sort(), Array.from(beforeById.keys()).sort(), `${label}: exact same tile objects (zero spawned/deleted)`);
+  assert.deepEqual(afterLetters.slice().sort(), Array.from(beforeById.values()).sort(), `${label}: exact letter multiset conserved 100%`);
+}
+
 test('common three-letter Persian nouns are ingested (شنا once); pure verbs are absent', () => {
   const g = game();
   for (const word of ['شنا', 'نان', 'دست', 'کاه', 'ماه', 'برف']) {
@@ -164,41 +227,50 @@ test('scan output is always one straight row or column — never L-shaped or dia
   assert.equal(g.scan(diagonal).some(match => match.word === 'کاه'), false);
 });
 
-test('an L-shaped pair resolves one straight word at a time and leaves every tile in place', () => {
+test('an L-shaped pair resolves as straight target words and explodes their shared union once with gravity', () => {
   const g = game();
   const matrix = Array.from({ length: 5 }, () => Array(5).fill('ژ'));
   matrix[0][4] = 'ک'; matrix[0][3] = 'ا'; matrix[0][2] = 'ه';
   matrix[1][4] = 'و'; matrix[2][4] = 'ه';
   g.sandbox.testMatrix = matrix;
-  g.run(`gridSize = 5; state.targetWords = ['کاه', 'کوه'];
+  g.run(`setBoardDimensions(5, 5); gridSize = 5; state.targetWords = ['کاه', 'کوه', 'باد'];
+    state.foundTargets = new Set(); state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-    globalThis.__tilesBefore = state.grid.map(row => row.slice());
     globalThis.__gravityCalls = 0;
     const originalGravity = applyGravityAndRefill;
     applyGravityAndRefill = (...args) => { __gravityCalls++; return originalGravity(...args); };`);
+  tagTileIds(g);
+  const before = snapshotTaggedGrid(g);
+
+  const straightMatches = g.json('collectNewMatches().map(m => ({ word: m.word, axis: m.axis, straight: isStraightMatch(m) }))');
+  assert.deepEqual(straightMatches.map(m => m.word).sort(), ['کاه', 'کوه'].sort(), 'both straight target words match');
+  assert.ok(straightMatches.every(m => m.straight), 'every match is a straight row/column — never an L-shaped cluster');
 
   g.run('resolveBoardScan()');
-  g.frame(760);   // ضربه ۱ — قفل و نمایش
-  // فقط واژه‌ی افقی (ردیف ۰) در این لحظه قفل/هایلایت شده؛ واژه‌ی عمودی هنوز نوبتش نشده
+  assert.equal(g.run(`state.mode === 'POPPING' && state.inputLocked`), true, 'burst phase locks input');
+  assert.deepEqual(g.json('Array.from(state.foundTargets).sort()'), ['کاه', 'کوه'].sort(), 'both overlapping targets credited immediately');
   assert.deepEqual(g.json('state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile && tile.matched ? [r + "." + c] : [])).sort()'),
-    ['0.2', '0.3', '0.4'], 'only the straight horizontal word is highlighted first (never an L-shape)');
+    ['0.2', '0.3', '0.4', '1.4', '2.4'],
+    'union of target cells bursts with the shared cell (0,4) counted exactly once');
 
-  g.frame(330);   // ضربه ۲ — پالس طلایی روی همان کاشی‌ها
   for (let i = 0; g.pendingFrames && i < 400; i++) g.frame(16);
 
-  // هر دو واژه‌ی راست‌خط جداگانه ثبت می‌شوند (خوشه‌ی L ساخته نمی‌شود) و هیچ کاشی‌ای حذف/جابه‌جا نمی‌شود
-  assert.deepEqual(g.json('Array.from(state.claimedWords).sort()'), ['کاه', 'کوه'].sort());
+  assert.equal(g.run('__gravityCalls'), 1, 'gravity + same-letter refill runs once for the whole overlapping wave');
+  assert.deepEqual(g.json('Array.from(state.claimedWords).sort()'), ['کاه', 'کوه'].sort(), 'no bonus or unfound target auto-claimed');
   assert.deepEqual(g.json('Array.from(state.foundTargets).sort()'), ['کاه', 'کوه'].sort());
-  assert.equal(g.run('__gravityCalls'), 0, 'no gravity/refill step runs after a match');
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.r === r && tile.c === c && tile.letter === testMatrix[r][c]))'), true,
-    'every tile object stays at its exact (r, c) coordinate with the same letter');
+  assertGravityConservation(before, snapshotTaggedGrid(g), [
+    { r: 0, c: 2 }, { r: 0, c: 3 }, { r: 0, c: 4 }, { r: 1, c: 4 }, { r: 2, c: 4 }
+  ], 'overlapping multi-target gravity');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کاه')`), false, 'just-found «کاه» is broken after refill');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کوه')`), false, 'just-found «کوه» is broken after refill');
   assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
 });
 
 for (const size of [4, 5]) {
   for (const axis of ['ROW', 'COL']) {
     for (const start of [0, 1]) {
-      test(`${size}×${size} ${axis} offset ${start}: only شنا is matched and every tile stays at its exact coordinate`, () => {
+      test(`${size}×${size} ${axis} offset ${start}: only شنا explodes, survivors drop down and exact letters refill from top`, () => {
         const g = game();
         const { matrix, cells } = placement(size, axis, size - 1, start, 'شنا');
         const extra = axis === 'ROW'
@@ -206,40 +278,38 @@ for (const size of [4, 5]) {
           : { r: start === 0 ? 3 : 0, c: size - 1 };
         matrix[extra.r][extra.c] = 'ا';
         g.sandbox.testMatrix = matrix;
-        g.run(`gridSize = ${size}; state.targetWords = ['شنا'];
+        g.run(`setBoardDimensions(${size}, ${size}); gridSize = ${size}; state.targetWords = ['شنا', 'کوه'];
+          state.foundTargets = new Set(); state.claimedWords = new Set(); state.scoredSignatures = new Set();
+          state.mode = 'IDLE'; state.inputLocked = false;
           state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-          globalThis.__beforeGrid = state.grid.map(row => row.slice());
           globalThis.__gravityCalls = 0;
           const originalGravity = applyGravityAndRefill;
           applyGravityAndRefill = (...args) => { __gravityCalls++; return originalGravity(...args); };`);
+        tagTileIds(g);
+        const before = snapshotTaggedGrid(g);
+
         g.run('resolveBoardScan()');
-        assert.equal(g.run(`state.mode === 'POPPING' && state.inputLocked`), true);
+        assert.equal(g.run(`state.mode === 'POPPING' && state.inputLocked`), true, 'phase 1 burst runs with input locked');
         const sorted = items => items.map(({r, c}) => `${r}.${c}`).sort();
         const marked = g.json('state.grid.flatMap((row, r) => row.flatMap((tile, c) => tile.matched ? [{r, c}] : []))');
-        assert.deepEqual(sorted(marked), sorted(cells));
-        assert.equal(g.run(`__beforeGrid[${extra.r}][${extra.c}].matched`), false);
-        // ضربه ۱ (۷۵۰ms) قفل/هاله، ضربه ۲ (۳۲۰ms) پالس طلایی — بدون حذف کاشی
-        g.frame(760);
-        assert.equal(g.run(`state.mode === 'POPPING' && state.inputLocked`), true);
-        g.frame(330);
-        for (let i = 0; g.pendingFrames && i < 100; i++) g.frame(16);
-        assert.equal(g.pendingFrames, 0);
-        assert.equal(g.run(`state.mode === 'IDLE' && !state.inputLocked`), true);
-        // هیچ کاشی‌ای حذف، جابه‌جا یا جایگزین نشده است: همان آبجکت‌ها سرِ همان مختصات
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c < size; c++) {
-            assert.equal(g.run(`state.grid[${r}][${c}] === __beforeGrid[${r}][${c}]`), true,
-              `tile (${r},${c}) is the very same object`);
-            assert.equal(g.run(`state.grid[${r}][${c}].r === ${r} && state.grid[${r}][${c}].c === ${c}`), true,
-              `tile (${r},${c}) keeps its coordinates`);
-            assert.equal(g.run(`state.grid[${r}][${c}].letter`), matrix[r][c], `tile (${r},${c}) keeps its letter`);
-          }
-        }
-        assert.equal(g.run('state.grid.flat().every(tile => !!tile && !!tile.letter && !tile.matched && !tile.locked)'), true,
-          'no tile is left locked or missing');
-        assert.equal(g.run('__gravityCalls'), 0, 'no gravity or refill runs after a match');
+        assert.deepEqual(sorted(marked), sorted(cells), 'only the straight شنا cells burst, never adjacent شنا-like extra');
+        assert.equal(g.run('__gravityCalls'), 0, 'gravity has not run during the burst phase itself');
+
+        g.frame(160);   // beyond TARGET_BURST_MS (155ms): phase 1 finishes, gravity phase begins
+        assert.ok(g.run('__gravityCalls >= 1') || g.run('state.mode') === 'IDLE');
+        for (let i = 0; g.pendingFrames && i < 200; i++) g.frame(16);
+        assert.equal(g.pendingFrames, 0, 'all cascade animation frames settle cleanly');
+        assert.equal(g.run(`state.mode === 'IDLE' && !state.inputLocked`), true, 'input unlocked after gravity settle');
+        assert.equal(g.run('__gravityCalls'), 1, 'exactly one gravity + same-letter refill step runs');
+        assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile && tile.letter && tile.r === r && tile.c === c && !tile.matched && !tile.locked))'), true,
+          'board is full, coordinates consistent, no tile left matched or locked');
+
+        assertGravityConservation(before, snapshotTaggedGrid(g), cells, `${size}×${size} ${axis} offset ${start}`);
+        assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'شنا')`), false, 'found «شنا» is no longer formed on board');
+        assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کوه')`), false, 'unfound target «کوه» is not passively preformed');
         assert.deepEqual(g.json('Array.from(state.claimedWords)'), ['شنا']);
         assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['شنا']);
+        assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word fabricated by refill');
       });
     }
   }
@@ -502,47 +572,53 @@ test('a bonus word on an orthogonal line through a changed intersection cell is 
   assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'settled persistent bonus never re-triggers');
 });
 
-test('a static match never runs a passive refill scan, auto-claims bonus words, or re-credits the persistent word', () => {
+test('a target explosion and gravity refill never run a passive bonus scan or re-credit words', () => {
   const g = game();
-  // «کوه» به‌صورت افقی در ردیف آخر آماده است و با یک اسکن مستقیم (بدون لغزش) حل می‌شود.
-  // قاعده‌ی «تخته‌ی ثابت»: کاشی‌ها سر جایشان می‌مانند؛ نه حذفی هست، نه پر کردنی، نه
-  // اسکن غیرفعالی که واژه‌ی دیگری را خودکار ثبت کند.
+  // «کوه» افقی در ردیف آخر آماده است؛ پس از منفجرشدن، کاشی‌ها سقوط می‌کنند و همان حروف از بالا برمی‌گردند.
+  // نباید هیچ اسکن غیرفعالی واژه‌ی خزانه یا هدف تازه‌ای را خودکار ثبت کند.
   const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
   'کوه'.split('').forEach((ch, k) => { matrix[3][3 - k] = ch; });
   g.sandbox.testMatrix = matrix;
-  g.run(`gridSize = 4;
+  g.run(`setBoardDimensions(4, 4); gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
     state.coins = 100; state.levelScore = 0;
     state.targetWords = ['کوه', 'باد'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = []; state.piggyCount = 0;
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-    globalThis.__tilesBefore = state.grid.map(row => row.slice());
     globalThis.__scoredClaims = [];
+    globalThis.__gravityCalls = 0;
+    const __origGravity = applyGravityAndRefill;
+    applyGravityAndRefill = (...args) => { __gravityCalls++; return __origGravity(...args); };
     const __origScore = scoreMatch;
     scoreMatch = function (match, depth) {
       const info = __origScore(match, depth);
       if (info) globalThis.__scoredClaims.push({ word: match.word, target: !!info.isTargetWord, depth });
       return info;
     };`);
+  tagTileIds(g);
+  const before = snapshotTaggedGrid(g);
 
   g.run('resolveBoardScan();');
   settleAllFrames(g);
 
-  const claims = g.json('__scoredClaims');
-  assert.deepEqual(claims, [{ word: 'کوه', target: true, depth: 0 }], 'only the direct target claim is scored, once');
-  assert.equal(g.run('state.piggyCount'), 0, 'no bonus word fills the piggy bank');
-  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word is recorded');
+  assert.deepEqual(g.json('__scoredClaims'), [{ word: 'کوه', target: true, depth: 0 }], 'only the direct target claim is scored, once');
+  assert.equal(g.run('__gravityCalls'), 1, 'gravity + refill ran once after target explosion');
+  assert.equal(g.run('state.piggyCount'), 0, 'no passive bonus word fills the piggy bank');
+  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word is recorded by refill');
   assert.equal(g.run(`state.claimedWords.has('نان')`), false, 'no bonus word is ever claimed');
+  assert.equal(g.run('state.claimedWords.size'), 1, 'only «کوه» is in claimedWords');
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.inputLocked'), false);
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.letter === testMatrix[r][c]))'), true,
-    'the settled board is the exact same static grid: zero tiles deleted, shifted or spawned');
-  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [],
-    'the found target still sitting on the grid never re-triggers');
+  assertGravityConservation(before, snapshotTaggedGrid(g), [{ r: 3, c: 1 }, { r: 3, c: 2 }, { r: 3, c: 3 }], 'bottom-row target explosion');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کوه')`), false, 'found «کوه» no longer sits on board');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'باد')`), false, 'remaining target «باد» is not passively formed');
+  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'settled post-refill board awards nothing passively');
+
   g.run('resolveBoardScan();');
   settleAllFrames(g);
-  assert.deepEqual(g.json('__scoredClaims').map(c => c.word), ['کوه'], 're-scanning the persistent word awards no duplicate credit');
+  assert.deepEqual(g.json('__scoredClaims').map(c => c.word), ['کوه'], 're-scanning awards no duplicate credit');
+  assert.equal(g.run('__gravityCalls'), 1, 're-scanning an already-settled quiet board never re-triggers gravity');
 });
 
 test('passive chain scan (resolveBoardScan(true)) never auto-claims bonus words', () => {
@@ -2482,6 +2558,10 @@ function vaultGame() {
     rememberTargetWords = () => {};
     syncMenuHUD = () => {};
     royalRefreshMedallion = () => {};
+    // Pin the Daily test clock to a fixed date with 3 non-overlapping riddle targets
+    // (some calendar dates e.g. 2026-12-31 draw «اواز» and «اوا» where اوا is a substring
+    // of اواز, which breaks single-word placement fixtures independent of engine changes).
+    royalTodayKey = () => '2026-12-15';
     planNewSlotsRefill = cells => cells.map(row => row.map(cell => ({ ...cell, letter: cell.letter || 'ژ' })));
     planSolvableRefill = cells => cells.map(row => row.map(cell => ({ ...cell, letter: cell.letter || 'ژ' })));
     globalThis.__originals = { checkLevelCompletion, planNewSlotsRefill, planSolvableRefill, flushProgress: __realFlush };
@@ -3446,28 +3526,42 @@ for (const { rows: R, cols: C, cases } of RECT_SHAPES) {
     assert.equal(hintRes.badPlans, 0, 'every hint plan solves its promised target legally');
     assert.equal(hintRes.activeHintOk, true, 'triggerHint activates a valid rectangular hint');
 
-    // 4) Full live match: preformed target → lock → golden pulse → IDLE static board (no removal/refill)
+    // 4) Full live match: target explodes → gravity + same-letter top refill → IDLE unlocked board
     g.run(`(() => {
       loadLevel(12, 0, { rows: ${R}, cols: ${C} });
+      setBoardDimensions(${R}, ${C});
       state.targetWords = ['کوه', 'باد', 'ابر'];
       const m = Array.from({ length: ${R} }, () => Array(${C}).fill('ژ'));
       [...'کوه'].forEach((ch, k) => { m[0][${C} - 1 - k] = ch; });
       state.grid = m.map((row, r) => row.map((ch, c) => createTile(ch, r, c)));
       state.foundTargets = new Set(); state.claimedWords = new Set();
       state.mode = 'IDLE'; state.inputLocked = false;
-      globalThis.__rectTilesBefore = state.grid.map(row => row.slice());
-      globalThis.__rectMatrixBefore = boardLetterMatrix();
+      state.grid.forEach((row, r) => row.forEach((t, c) => { t.__rectId = r + ':' + c; }));
+      globalThis.__rectExpectedIds = state.grid.flat().map(t => t.__rectId).sort();
+      globalThis.__rectExpectedLetters = state.grid.flat().map(t => t.letter).sort().join('');
       resolveBoardScan(false);
     })()`);
     g.settle(1500);
-    const afterCascade = g.json('({ mode: state.mode, locked: state.inputLocked, found: Array.from(state.foundTargets), dims: [state.grid.length, state.grid[0].length], full: state.grid.every(r => r.length === ' + C + ' && r.every(t => t && !!t.letter)), sameLetters: JSON.stringify(boardLetterMatrix()) === JSON.stringify(__rectMatrixBefore), sameTiles: state.grid.every((row, r) => row.every((tile, c) => tile === __rectTilesBefore[r][c] && tile.r === r && tile.c === c)) })');
-    assert.equal(afterCascade.found.includes('کوه'), true, 'preformed target was found and credited');
-    assert.equal(afterCascade.mode, 'IDLE', 'board settles back to IDLE without any refill');
+    const afterCascade = g.json(`({
+      mode: state.mode,
+      locked: state.inputLocked,
+      found: Array.from(state.foundTargets),
+      dims: [state.grid.length, state.grid[0].length],
+      full: state.grid.every((row, ri) => row.length === ${C} && row.every((t, ci) => t && !!t.letter && t.r === ri && t.c === ci && !t.matched && !t.locked)),
+      ids: state.grid.flat().map(t => t.__rectId).sort(),
+      letters: state.grid.flat().map(t => t.letter).sort().join(''),
+      expectedIds: globalThis.__rectExpectedIds,
+      expectedLetters: globalThis.__rectExpectedLetters,
+      foundStillFormed: letterMatrixHasWord(boardLetterMatrix(), 'کوه')
+    })`);
+    assert.equal(afterCascade.found.includes('کوه'), true, 'target was found and credited');
+    assert.equal(afterCascade.mode, 'IDLE', 'board settles back to IDLE after gravity refill');
     assert.equal(afterCascade.locked, false, 'input unlocked after settling');
-    assert.deepEqual(afterCascade.dims, [R, C], 'static board keeps exact rows×cols');
-    assert.equal(afterCascade.full, true, 'every cell still holds its original tile letter');
-    assert.equal(afterCascade.sameLetters, true, 'no tile was deleted, shifted or spawned');
-    assert.equal(afterCascade.sameTiles, true, 'the exact same tile objects stay at their coordinates');
+    assert.deepEqual(afterCascade.dims, [R, C], 'board keeps exact rows×cols');
+    assert.equal(afterCascade.full, true, 'every cell holds a clean filled tile');
+    assert.deepEqual(afterCascade.ids, afterCascade.expectedIds, 'exact same tile objects remain on board (zero spawned/lost)');
+    assert.equal(afterCascade.letters, afterCascade.expectedLetters, 'exact letter multiset conserved through gravity + refill');
+    assert.equal(afterCascade.foundStillFormed, false, 'found «کوه» broken after refill');
   });
 }
 
@@ -4023,59 +4117,62 @@ function preservationGame(targets) {
   const g = game();
   g.sandbox.testMatrix = [['ژ', 'د', 'ژ', 'ژ'], ['ژ', 'ژ', 'ا', 'ب'], ['ژ', 'ه', 'و', 'ک']];
   g.sandbox.testTargets = targets;
-  g.run(`state.targetWords = testTargets.slice(); state.foundTargets = new Set();
+  g.run(`setBoardDimensions(3, 4);
+    state.targetWords = testTargets.slice(); state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set(); state.stageBonusWords = [];
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-    globalThis.__tilesBefore = state.grid.map(row => row.slice());
-    globalThis.__matrixBefore = boardLetterMatrix();
     globalThis.__planned = 0;
     const stub = planSolvableRefill;
     planSolvableRefill = (...args) => { __planned++; return stub(...args); };
     globalThis.__gravityCalls = 0;
     const realGravity = applyGravityAndRefill;
     applyGravityAndRefill = (...args) => { __gravityCalls++; return realGravity(...args); };`);
+  tagTileIds(g);
+  g.__beforeSnapshot = snapshotTaggedGrid(g);
   slideInPlace(g, 'ROW', 2);
+  g.__clearedCoords = g.json('collectNewMatches().filter(m => m.word === "کوه").flatMap(m => m.cells.map(c => ({ r: c.r, c: c.c })))');
+  assert.equal(g.__clearedCoords.length, 3, 'کوه 3 target cells detected before explosion');
   g.run('resolveBoardScan()');
   settleAllFrames(g);
   assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کوه']);
   return g;
 }
 
-test('matching a word keeps the exact board tile multiset and coordinates untouched (zero tiles deleted, zero spawned)', () => {
+test('matching a target word conserves exact tile objects and letter multiset through gravity refill', () => {
   const g = preservationGame(['کوه', 'باد']);
-  assert.equal(g.run('__planned'), 0, 'the old refill planner never runs');
-  assert.equal(g.run('__gravityCalls'), 0, 'no gravity/refill step runs after a match');
+  assert.equal(g.run('__planned'), 0, 'the old wave-refill planner never runs');
+  assert.equal(g.run('__gravityCalls'), 1, 'exactly one gravity + same-letter refill runs after explosion');
   assert.equal(g.run('lastRefillAutoReshuffled'), false, 'no auto-reshuffle runs');
-  assert.equal(g.run('lastRefillMode'), 'static', 'refill mode stays static');
-  assert.equal(g.run('lastRefillSilentMutations'), 0, 'zero tile mutations');
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.r === r && tile.c === c && tile.letter === testMatrix[r][c]))'), true,
-    'every tile is the very same object at the exact same coordinate with the exact same letter');
-  assert.deepEqual(g.json('boardLetterMatrix()'), g.json('__matrixBefore'), 'board letter multiset is byte-identical');
+  assert.equal(g.run('lastRefillMode'), 'gravity-scatter', 'refill mode is deterministic same-letter gravity scatter');
+  assert.equal(g.run('lastRefillSilentMutations'), 0, 'zero silent letter rewrites');
+  assertGravityConservation(g.__beforeSnapshot, snapshotTaggedGrid(g), g.__clearedCoords, 'preservation 3×4');
   assert.equal(g.run('state.grid.flat().every(tile => !!tile && !!tile.letter && !tile.matched && !tile.locked && !tile.morph)'), true,
-    'no tile is removed, left locked, or replaced with a fresh morphing tile');
-  assert.equal(g.run('state.grid.flat().length'), g.run('__tilesBefore.flat().length'), 'exact same tile count');
+    'no tile is left locked, matched or morphing after settle');
+  assert.equal(g.run('state.grid.flat().length'), g.__beforeSnapshot.flat().length, 'exact same tile count');
   assert.equal(g.run('state.mode'), 'IDLE');
-  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'the found word still aligned on row 2 never re-triggers');
+  assert.equal(g.run('state.inputLocked'), false);
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کوه')`), false, 'found word broken and no longer aligned');
+  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'post-refill board credits nothing passively');
   g.run('resolveBoardScan();');
   settleAllFrames(g);
   assert.deepEqual(g.json('[...state.foundTargets]'), ['کوه'], 'no duplicate target credit');
   assert.deepEqual(g.json('state.stageBonusWords'), [], 'no bonus word is fabricated by any refill');
+  assert.equal(g.run('__gravityCalls'), 1, 'second scan does not trigger extra gravity');
 });
 
 test('matching a word never introduces new letters for another target mid-level', () => {
   const g = preservationGame(['کوه', 'باد', 'سیب']);
   assert.equal(g.run('__planned'), 0, 'the old refill planner never runs');
-  assert.equal(g.run('__gravityCalls'), 0, 'no gravity/refill step runs');
-  assert.equal(g.run('lastRefillMode'), 'static');
-  assert.deepEqual(g.json('boardLetterMatrix()'), g.json('__matrixBefore'), 'no missing letters of «سیب» are injected');
+  assert.equal(g.run('__gravityCalls'), 1, 'gravity + same-letter refill runs once');
+  assert.equal(g.run('lastRefillMode'), 'gravity-scatter');
+  assertGravityConservation(g.__beforeSnapshot, snapshotTaggedGrid(g), g.__clearedCoords, 'no-new-letters 3×4');
   const letters = g.json('boardLetterMatrix().flat().sort()');
   assert.equal(letters.includes('س'), false, 'no س tile appears from nowhere');
   assert.equal(letters.includes('ی'), false, 'no ی tile appears from nowhere');
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.letter === testMatrix[r][c]))'), true,
-    'every tile stays on its coordinate with its original letter');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'سیب')`), false, 'unfound «سیب» is never fabricated or preformed');
 });
 
-test('an already-found word sitting still on the grid never re-triggers or awards duplicate credit', () => {
+test('an already-found exploded target never re-triggers or awards duplicate credit', () => {
   const g = game();
   const matrix = [
     ['ژ', 'ژ', 'ژ', 'ژ'],
@@ -4098,34 +4195,29 @@ test('an already-found word sitting still on the grid never re-triggers or award
   assert.deepEqual(first.found, ['کوه'], 'the target is found once');
   assert.equal(first.words, 1, 'exactly one word is credited');
   assert.ok(first.score > 0, 'first discovery scores');
-  assert.equal(g.scan(first.board).some(m => m.word === 'کوه'), true, 'the found word still sits aligned on the grid');
+  assert.equal(g.scan(first.board).some(m => m.word === 'کوه'), false, 'found target exploded and was cleared from board');
+  assert.equal(g.run('lastRefillMode'), 'gravity-scatter', 'non-final target find ran gravity refill');
 
-  // 1) Re-scanning the untouched board never re-triggers the still-aligned word.
+  // 1) Re-scanning the settled post-refill board awards zero extra score.
   g.run('resolveBoardScan();');
   settleAllFrames(g);
   assert.equal(g.run('state.levelScore'), first.score, 're-scan awards zero extra score');
   assert.equal(g.run('state.levelWords'), 1, 'word counter stays at one');
   assert.deepEqual(g.json('[...state.foundTargets]'), ['کوه'], 'no duplicate found entry');
 
-  // 2) Sliding an unrelated row and scanning again never re-triggers it either.
-  g.run(`applyCyclicShift('ROW', 0, 1); resolveBoardScan();`);
+  // 2) Re-forming «کوه» physically on row 3 and touching it with a real slide still awards nothing.
+  g.run(`state.grid[3][3].letter = 'ک'; state.grid[3][2].letter = 'و'; state.grid[3][1].letter = 'ه';`);
+  assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === 'کوه'), true, 'کوه physically re-formed on board');
+  slideInPlace(g, 'ROW', 3);   // real non-passive slide context on row 3 so کوه touches changed cells
+  const beforeRescanScore = g.run('state.levelScore');
+  g.run(`resolveBoardScan();`);
   settleAllFrames(g);
-  assert.equal(g.run('state.levelScore'), first.score, 'unrelated slide awards zero extra score');
-  assert.equal(g.run('state.levelWords'), 1);
-
-  // 3) Breaking the word and re-forming the exact same letters still awards nothing new.
-  g.run(`applyCyclicShift('ROW', 3, 2); resolveBoardScan();`);
-  settleAllFrames(g);
-  assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === 'کوه'), false, 'row 3 slide broke the word');
-  const brokenScore = g.run('state.levelScore');
-  g.run(`applyCyclicShift('ROW', 3, -2); resolveBoardScan();`);
-  settleAllFrames(g);
-  assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === 'کوه'), true, 'the same letters are re-formed into کوه');
-  assert.equal(g.run('state.levelScore'), brokenScore, 're-forming an already-found word awards zero score');
+  assert.equal(g.run('state.levelScore'), beforeRescanScore, 're-forming an already-found target awards zero score even on a real slide');
   assert.equal(g.run('state.levelWords'), 1, 'word counter never increments again');
   assert.deepEqual(g.json('[...state.foundTargets]'), ['کوه'], 'found set unchanged');
   assert.equal(g.run(`state.claimedWords.has('کوه')`), true, 'word stays claimed exactly once');
   assert.equal(g.run('state.mode'), 'IDLE');
+  assert.equal(g.run('state.inputLocked'), false);
 });
 
 test('enforceQuietRefillBoard only adjusts newSlots and never mutates surviving tiles', () => {
@@ -4201,21 +4293,22 @@ test('a matched word on a crowded board never triggers a free auto-reshuffle, to
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-    globalThis.__tilesBefore = state.grid.map(row => row.slice());
     window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     window.__shufflePulses = 0; pulseBoardShuffle = () => { window.__shufflePulses++; };`);
+  tagTileIds(g);
+  const before = snapshotTaggedGrid(g);
   g.run('resolveBoardScan();');
   settleAllFrames(g);
 
   assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کوه']);
   assert.equal(g.run('lastRefillAutoReshuffled'), false, 'no auto-reshuffle runs');
-  assert.equal(g.run('lastRefillMode'), 'static', 'refill mode stays static');
+  assert.equal(g.run('lastRefillMode'), 'gravity-scatter', 'same-letter gravity refill runs (not a free shuffle)');
   assert.equal(g.run('state.coins'), 100, 'no coins touched');
   assert.deepEqual(g.json('window.__toasts'), [], 'no auto-reshuffle notice appears');
   assert.equal(g.run('window.__shufflePulses'), 0, 'no board-shuffle visual feedback fires');
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.letter === testMatrix[r][c] && tile.r === r && tile.c === c))'), true,
-    'every tile keeps its exact identity, letter and coordinate');
-  assert.equal(g.run('state.grid.flat().every(tile => !tile.morph)'), true, 'no tile morphs or glows from a reshuffle');
+  assertGravityConservation(before, snapshotTaggedGrid(g), [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }], 'crowded board gravity');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کوه')`), false, 'found «کوه» broken after gravity refill');
+  assert.equal(g.run('state.grid.flat().every(tile => !tile.morph)'), true, 'no tile left morphing after settle');
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.inputLocked'), false);
 });
@@ -4234,41 +4327,70 @@ test('matching a word never injects missing letters for another target and never
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
     state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-    globalThis.__tilesBefore = state.grid.map(row => row.slice());
     window.__toasts = []; showToast = (msg, type) => window.__toasts.push({ msg, type });
     window.__shufflePulses = 0; pulseBoardShuffle = () => { window.__shufflePulses++; };`);
+  tagTileIds(g);
+  const before = snapshotTaggedGrid(g);
   g.run('resolveBoardScan();');
   settleAllFrames(g);
 
   assert.deepEqual(g.json('Array.from(state.foundTargets)'), ['کوه']);
   assert.equal(g.run('lastRefillAutoReshuffled'), false, 'no auto-reshuffle runs');
-  assert.equal(g.run('lastRefillMode'), 'static');
+  assert.equal(g.run('lastRefillMode'), 'gravity-scatter');
   assert.deepEqual(g.json('window.__toasts'), [], 'no toast appears');
   assert.equal(g.run('window.__shufflePulses'), 0, 'no shuffle pulse fires');
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.letter === testMatrix[r][c] && tile.r === r && tile.c === c))'), true,
-    'no letter of «کتاب» is injected; every tile stays at its exact coordinate');
+  assertGravityConservation(before, snapshotTaggedGrid(g), [{ r: 2, c: 0 }, { r: 2, c: 1 }, { r: 2, c: 2 }], 'no missing-letter injection');
+  const flatLetters = g.json('boardLetterMatrix().flat()');
+  for (const missing of ['ت', 'ا', 'ب']) {
+    assert.equal(flatLetters.includes(missing), false, `missing letter «${missing}» is never injected for «کتاب»`);
+  }
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کتاب')`), false, '«کتاب» never fabricated');
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.inputLocked'), false);
 });
 
-test('the Daily Challenge obeys the static-board rule: applyGravityAndRefill never refills or spawns tiles', () => {
+test('applyGravityAndRefill is synchronous, deterministic, conserves multiset, and never refills on zero cleared target cells', () => {
   const g = bonusBoard(4, 4, {}, ['شاه']);
   g.run(`dailyRuntime.active = true; onDailyCascadeSettled = () => {};
     state.foundTargets = new Set(['شاه']);
     state.claimedWords = new Set(['شاه']);
-    globalThis.__beforeBoard = boardLetterMatrix();
-    globalThis.__tilesBefore = state.grid.map(row => row.slice());
+    globalThis.__beforeMatrix = boardLetterMatrix();`);
+  tagTileIds(g);
+
+  // 1) With no cleared target cells (e.g. pure bonus path): callback fires synchronously and grid is 100% static.
+  g.run(`globalThis.__settledIdle = 0;
+    applyGravityAndRefill(() => { __settledIdle++; });`);
+  assert.equal(g.run('__settledIdle'), 1, 'idle settle callback fires synchronously');
+  assert.equal(g.run('lastRefillMode'), 'static', 'zero cleared cells never trigger gravity');
+  assert.deepEqual(g.json('boardLetterMatrix()'), g.json('__beforeMatrix'), 'zero-cleared board letters untouched');
+
+  // 2) With real cleared target cells (top row 0 cols 1..3): exact same letters drop/scatter deterministically.
+  const runOnce = () => g.json(`(() => {
+    state.grid.forEach((row, r) => row.forEach((t, c) => { t.__testId = r + '_' + c; }));
+    const before = state.grid.map((row, r) => row.map((t, c) => ({ id: t.__testId, letter: t.letter, r, c })));
     let settled = 0;
-    applyGravityAndRefill(() => { settled++; });`);
-  assert.equal(g.run('settled'), 1, 'the settle callback fires synchronously');
-  assert.equal(g.run('lastRefillAutoReshuffled'), false);
-  assert.equal(g.run('lastRefillMode'), 'static', 'Daily uses the same static mode (no refill planner)');
-  assert.deepEqual(g.json('boardLetterMatrix()'), g.json('__beforeBoard'), 'Daily board multiset is untouched');
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __tilesBefore[r][c] && tile.r === r && tile.c === c))'), true,
-    'every Daily tile object stays at its exact coordinate');
+    const res = applyGravityAndRefill(() => { settled++; }, {
+      clearedCoords: [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }],
+      foundWords: ['شاه'],
+      seed: 'daily-deterministic-test',
+      checkHints: false
+    });
+    return {
+      settled, after: state.grid.map((row, r) => row.map((t, c) => ({ id: t.__testId, letter: t.letter, r, c }))),
+      before, matrix: res.matrix,
+      lettersPos: state.grid.map(row => row.map(t => t.letter))
+    };
+  })()`);
+  const r1 = runOnce();
+  const r2 = runOnce();
+  assert.equal(r1.settled, 1, 'target-cleared settle callback fires synchronously (no animation timer dependency)');
+  assert.deepEqual(r1.matrix, r2.matrix, 'same-letter scatter is 100% deterministic for identical seed and inputs');
+  assert.deepEqual(r1.lettersPos, r2.lettersPos, 'tile letter placement is deterministic for identical seed and inputs');
+  assertGravityConservation(r1.before, r1.after, [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }], 'Daily synchronous gravity');
+  g.run('dailyRuntime.active = false;');
 });
 
-test('Daily matches keep their tiles in place and never refill', () => {
+test('Daily target matches explode with gravity and same-letter refill while preserving exact multiset', () => {
   const g = game();
   const matrix = [
     ['ژ', 'د', 'ژ', 'ژ'],
@@ -4283,21 +4405,25 @@ test('Daily matches keep their tiles in place and never refill', () => {
     state.targetWords = ['کوه', 'باد'];
     state.foundTargets = new Set(); state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0; state.hint = null; state.levelScore = 0;
-    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));
-    globalThis.__beforeTiles = state.grid.map(row => row.slice());
-    globalThis.__beforeMatrix = boardLetterMatrix();`);
+    state.grid = testMatrix.map((row, r) => row.map((letter, c) => createTile(letter, r, c)));`);
+  tagTileIds(g);
+  const before = snapshotTaggedGrid(g);
+  const cleared = g.json('collectNewMatches().filter(m => m.word === "کوه").flatMap(m => m.cells.map(c => ({ r: c.r, c: c.c })))');
+  assert.equal(cleared.length, 3);
+
   g.run('resolveBoardScan(false);');
   settleAllFrames(g);
 
   assert.deepEqual(g.json('[...state.foundTargets]'), ['کوه']);
-  assert.equal(g.run('state.grid.every((row, r) => row.every((tile, c) => tile === __beforeTiles[r][c] && tile.letter === testMatrix[r][c] && tile.r === r && tile.c === c))'), true,
-    'Daily tiles stay at their exact coordinates: zero deleted, zero spawned');
-  assert.deepEqual(g.json('boardLetterMatrix()'), g.json('__beforeMatrix'), 'Daily multiset is unchanged and deterministic');
+  assertGravityConservation(before, snapshotTaggedGrid(g), cleared, 'Daily target match gravity');
   assert.equal(g.run('lastRefillAutoReshuffled'), false);
-  assert.equal(g.run('lastRefillMode'), 'static');
+  assert.equal(g.run('lastRefillMode'), 'gravity-scatter');
+  assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'کوه')`), false, 'Daily found word broken after refill');
+  assert.equal(g.run('state.piggyCount'), 0, 'zero bonus credited in Daily');
+  assert.deepEqual(g.json('state.stageBonusWords'), [], 'no Daily bonus words fabricated');
   assert.equal(g.run('state.mode'), 'IDLE');
   assert.equal(g.run('state.inputLocked'), false);
-  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'the found word sitting on the Daily grid never re-triggers');
+  assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [], 'settled Daily board never auto-credits passively');
   g.run('dailyRuntime.active = false;');
 });
 
@@ -4668,23 +4794,29 @@ for (const direction of [-1, 1]) {
     g.settle();
 
     assert.deepEqual(g.json('[...state.foundTargets]'), ['موز']);
-    assert.deepEqual(g.json('lines()'), ['موز', 'یلف'],
-      'static board: موز stays aligned above the intact bottom row (no refill, no removal)');
+    // Step 1 explodes row 0 («موز») and refills row 0 with the SAME 3 letters scattered; bottom row never moves.
+    const row0Letters = g.json('state.grid[0].map(t => t.letter).slice().sort()');
+    assert.deepEqual(row0Letters, ['ز', 'م', 'و'].sort(), 'returned top-row letters are the exact same 3 letters of موز');
+    assert.equal(g.json('lines()')[1], 'یلف', 'bottom row letters stay intact (holes were in top row)');
+    assert.notEqual(g.json('lines()')[0], 'موز', 'top row no longer reads موز in reading order');
+    assert.equal(g.run(`letterMatrixHasWord(boardLetterMatrix(), 'موز')`), false, 'موز exploded and is no longer formed on board');
     assert.equal(g.run(`(() => {
       const before = startTiles.flat();
       const now = state.grid.flat();
       return now.length === before.length && now.every(tile => before.includes(tile)) &&
         state.grid.every((row, r) => row.every((tile, c) => tile.r === r && tile.c === c));
-    })()`), true, 'the exact same tile objects are still on the board (only slid, never deleted or spawned)');
+    })()`), true, 'the exact same tile objects remain on the board (dropped/refilled, never deleted or spawned)');
     assert.equal(g.run(`primingMultisetKey(boardLetterMatrix()) === primingMultisetKey(startTiles.map(row => row.map(t => t.letter)))`), true,
       'the board letter multiset is unchanged (zero letters added or removed)');
-    assert.equal(g.run('state.grid[1][1] === bottom[1] && state.grid[1][2] === bottom[2]'), true,
-      'untouched bottom tiles are the very same objects');
+    assert.equal(g.run('state.grid[1][0] === startTiles[0][0] && state.grid[1][1] === bottom[1] && state.grid[1][2] === bottom[2]'), true,
+      'post-slide bottom survivors stay at their exact cells through step-1 gravity');
     assert.equal(g.run('state.mode'), 'IDLE');
-    assert.deepEqual(g.json('findAllBoardMatches().map(m => m.word)'), ['موز'],
-      'the found word stays physically on the grid');
+    assert.equal(g.run('state.inputLocked'), false, 'input unlocked after step-1 gravity settle');
+    assert.equal(g.run('getTutorialStep().number'), 2, 'tutorial advances cleanly to step 2 on post-gravity board');
+    assert.equal(g.run('getTutorialStep().axis'), 'ROW');
+    assert.equal(g.run('getTutorialStep().index'), 1);
     assert.deepEqual(g.json('collectNewMatches().map(m => m.word)'), [],
-      'the already-found word sitting on the grid never re-triggers');
+      'post-refill board never re-triggers found target or unfound فیل');
     const scoreAfterFirst = g.run('state.levelScore');
     assert.ok(scoreAfterFirst > 0, 'first target scored');
 
@@ -4692,10 +4824,11 @@ for (const direction of [-1, 1]) {
     g.run('drag(1, 2, -1, 0);');
     g.settle();
     assert.deepEqual(g.json('[...state.foundTargets]'), ['موز', 'فیل']);
-    assert.deepEqual(g.json('lines()'), ['موز', 'فیل'], 'both solved words remain on the static grid');
+    assert.equal(g.json('lines()')[1], 'فیل', 'final target فیل sits solved on bottom row and goes straight to victory flow (no refill)');
     assert.ok(g.run('state.levelScore') > scoreAfterFirst, 'second target scores; the first is never credited twice');
     assert.equal(g.run('state.tutorialL1Done'), true);
     assert.equal(g.run('getTutorialStep()'), null);
+    assert.equal(g.run('state.inputLocked'), false, 'no stuck input lock after final target settles in test harness');
   });
 }
 

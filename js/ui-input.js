@@ -2222,12 +2222,26 @@ celebrateWord = function (match, info) {
   const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
   const tileSize = L.tile * pts[0].s;
 
-  // ۱) موج پاپ راست‌به‌چپ (فقط وقتی کاشی‌ها خودشان بزرگ نمی‌شوند)
-  if (!info.shatter) fxTilePopWave(cells);
+  // ۱) موج پاپ راست‌به‌چپ (در انفجار کاشی‌های هدف، مقیاس را خودِ چرخه‌ی انفجار کنترل می‌کند
+  //    تا fxFrame موج پاپ با اسکیل انفجار نجنگد)
+  if (!info.shatter && info.popWave !== false && !info.explode) fxTilePopWave(cells);
 
   // ۲) حلقه‌ی طلایی و ذرات درخشان از مرکز واژه — بدون هیچ متنی روی تخته
   fxRing(cx, cy, tileSize * 0.35, tileSize * (info.isNewTarget ? 2.1 : 1.5));
   fxSparks(cx, cy, info.isNewTarget ? 25 : 12, info.isNewTarget ? 1 : 0.75);
+
+  // ۲ب) انفجار کندی‌کراش واژه‌ی هدف: حلقه‌ی شوک زرین در هر کاشی، ترکش‌ها و ذرات طلایی
+  //     که رو به بالا به سمت خانه‌های همان واژه در کارت هدف می‌پرند
+  if (info.explode) {
+    const burstAnchor = goalWordAnchor(match.word);
+    const calm = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+    pts.forEach((p, k) => {
+      fxRing(p.x, p.y, tileSize * 0.26, tileSize * (info.finalBurst ? 1.5 : 1.3), '255, 214, 84', info.finalBurst ? 440 : 320);
+      fxSparks(p.x, p.y, info.finalBurst ? 14 : 10, 0.85);
+      if (!calm) fxShards(p.x, p.y, L.tile * 0.82);
+      fxOrb(p, burstAnchor, 'gold', null, info.finalBurst ? 440 : 360, { delay: k * 20 });
+    });
+  }
 
   // ۳) امتیاز شناور: عدد طلاییِ فشرده که به پیل «امتیاز» می‌رسد
   showFloatingScore(info.gained);
