@@ -1,5 +1,5 @@
 /* ============================================================================
- *  js/music.js — Main Menu / Lobby background music controller
+ *  js/music.js — Main Menu / Lobby + Victory music controller
  *  ----------------------------------------------------------------------------
  *  Classic script on purpose (no type="module"): works from file://, plain HTTP
  *  and a Capacitor / Telegram WebView with zero CORS issues.
@@ -9,27 +9,33 @@
  *     Deliberately NOT MediaElementAudioSourceNode: routing <audio> through the
  *     Web Audio graph gets muted by CORS on file:// and in several Android
  *     WebViews. Plain `audio.volume` works everywhere.
- *   · Scene-driven API: setScene('menu' | 'gameplay' | 'silent').
- *     Today 'menu' plays assets/mainmenu.mp3 and 'gameplay' fades music out
- *     completely. Adding a gameplay track later is a one-line entry in TRACKS +
- *     SCENE_TRACKS: setScene() already crossfades (the old track fades out while
- *     the new one fades in).
+ *   · Scene-driven API: setScene('menu' | 'gameplay' | 'silent' | 'victory').
+ *     'menu' plays assets/mainmenu.mp3 (looping), 'gameplay' is silent, and
+ *     'victory' owns assets/victory.mp3 (one-shot stage-clear sting). The
+ *     victory scene is also driven by playVictory() / stopVictory({ fadeMs })
+ *     so the stage victory modal can start/stop the sting with its own 90ms
+ *     fade-in and 280ms fade-out while every transition stays token-guarded.
  *   · Every browser API is guarded (Audio / document / window / rAF) so the
  *     Node VM test harness stays completely silent.
  *
  *  Public API
- *   MusicController.setScene('menu' | 'gameplay' | 'silent')
+ *   MusicController.setScene('menu' | 'gameplay' | 'silent' | 'victory')
+ *   MusicController.playVictory() / stopVictory({ fadeMs }) / preloadVictory()
+ *   MusicController.canPlayVictory() / isVictoryActive()
  *   MusicController.setEnabled(boolean)        → also global setMusicEnabled()
  *   MusicController.getScene() / isEnabled() / isPlaying() / getDebugState()
  * ==========================================================================*/
 
 const MusicController = (() => {
   /* ── Configuration ─────────────────────────────────────────────────── */
-  const MENU_VOLUME = 0.42;     // rich & welcoming, sits under button-click SFX
-  const FADE_IN_MS = 750;       // 0 → target when entering / unlocking the menu
-  const FADE_OUT_MS = 500;      // current → 0 on entering any playable stage
-  const MUTE_FADE_MS = 250;     // music toggle switched OFF
-  const FRAME_FALLBACK_MS = 16; // only used when requestAnimationFrame is absent
+  const MENU_VOLUME = 0.42;       // rich & welcoming, sits under button-click SFX
+  const VICTORY_VOLUME = 0.5;     // hero sting: slightly above menu, balanced vs SFX
+  const FADE_IN_MS = 750;         // 0 → target when entering / unlocking the menu
+  const FADE_OUT_MS = 500;        // current → 0 on entering any playable stage
+  const MUTE_FADE_MS = 250;       // music toggle switched OFF
+  const VICTORY_FADE_IN_MS = 90;  // click-free ramp-in when the victory modal opens
+  const VICTORY_FADE_OUT_MS = 280;// clean fade-out when the victory modal closes
+  const FRAME_FALLBACK_MS = 16;   // only used when requestAnimationFrame is absent
 
   // Track registry. Each track owns its own element + mix level.
   const TRACKS = {
@@ -37,35 +43,48 @@ const MusicController = (() => {
       key: 'menu',
       src: 'assets/mainmenu.mp3',
       volume: MENU_VOLUME,
+      loop: true,
       audio: null,          // lazily created HTMLAudioElement
       fade: null,           // active ramp descriptor (see fadeTrack)
       needsRestart: false,  // next start rewinds to 0 (after a completed stop)
       unavailable: false    // missing / undecodable asset: fail quietly
+    },
+    victory: {
+      key: 'victory',
+      src: 'assets/victory.mp3',
+      volume: VICTORY_VOLUME,
+      loop: false,          // one-shot stage-clear sting
+      audio: null,
+      fade: null,
+      needsRestart: false,
+      unavailable: false,
+      completed: false      // 'ended' fired: never restart from 0 on resume
     }
-    // Future dual-track support:
-    // gameplay: { key: 'gameplay', src: 'assets/gameplay.mp3', volume: 0.36, audio: null, fade: null, needsRestart: false, unavailable: false }
   };
 
   // Which track each scene owns. `null` = the scene is intentionally silent.
-  // Future dual-track: gameplay: 'gameplay'
-  const SCENE_TRACKS = { menu: 'menu', gameplay: null, silent: null };
+  const SCENE_TRACKS = { menu: 'menu', gameplay: null, silent: null, victory: 'victory' };
 
   // Controls that launch a stage directly. If the very first user gesture lands
   // on one of these we must NOT start menu music — that tap is entering a level.
+  // #nextLevelBtn is included so the tap that leaves the victory modal never
+  // re-triggers the victory sting.
   const LAUNCH_SELECTOR = [
     '#playCtaBtn',
     '.map-node',
     '#dailyStartBtn',
     '#dailyContinueBtn',
-    '#dailyLeaderboardStartBtn'
+    '#dailyLeaderboardStartBtn',
+    '#nextLevelBtn'
   ].join(', ');
   const UNLOCK_EVENTS = ['pointerdown', 'touchstart', 'click', 'keydown'];
 
   /* ── Module state ──────────────────────────────────────────────────── */
-  let scene = 'silent';     // 'menu' | 'gameplay' | 'silent'
+  let scene = 'silent';     // 'menu' | 'gameplay' | 'silent' | 'victory'
   let transitionToken = 0;  // bumped on every scene / toggle / lifecycle change
   let fadeSeq = 0;
   let unlockArmed = false;
+  let victoryRequested = false; // the victory modal is open and wants the sting
 
   /* ── Environment helpers (all Node-VM safe) ────────────────────────── */
   function nowMs() {
@@ -110,6 +129,28 @@ const MusicController = (() => {
     return false;
   }
 
+  function isOpenModal(el) {
+    if (!el || !el.classList || typeof el.classList.contains !== 'function') return false;
+    if (!el.classList.contains('is-open')) return false;
+    if (el.classList.contains('hidden')) return false;
+    return true;
+  }
+
+  // True while a victory surface (#victoryModal or #dailyRecordModal) is open.
+  // Used to guard tab-return / mute-toggle / gesture resumes so a closed modal
+  // can never resurrect the sting. Minimal hosts without modal markup pass.
+  function isVictorySurfaceOpen() {
+    try {
+      if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') {
+        return true;
+      }
+      const victoryModal = document.getElementById('victoryModal');
+      const dailyModal = document.getElementById('dailyRecordModal');
+      if (!victoryModal && !dailyModal) return true;
+      return isOpenModal(victoryModal) || isOpenModal(dailyModal);
+    } catch (e) { return true; }
+  }
+
   function canPlayScene(sceneName) {
     if (sceneName === 'silent') return false;
     if (!isMusicEnabled()) return false;
@@ -121,7 +162,7 @@ const MusicController = (() => {
     if (!track || track.unavailable) return false;
     if (scene === 'silent') return false;
     if (!canPlayScene(scene)) return false;
-    // Scene owns this track? (today only 'menu' → menu track)
+    // Scene owns this track? ('menu' → menu track, 'victory' → victory track)
     return SCENE_TRACKS[scene] === track.key;
   }
 
@@ -208,7 +249,7 @@ const MusicController = (() => {
       return null;
     }
     try {
-      audio.loop = true;
+      audio.loop = track.loop !== false;
       audio.preload = 'auto';
       audio.volume = 0;
       audio.playsInline = true;   // iOS WebView: never hand off to the native player
@@ -220,6 +261,16 @@ const MusicController = (() => {
         cancelFade(track);
         try { audio.pause(); } catch (e) { /* ignore */ }
       });
+      if (track.loop === false) {
+        // One-shot track reached its natural end: remember it so tab-return or
+        // ad-resume can never restart it from 0 behind the open modal.
+        audio.addEventListener('ended', () => {
+          track.completed = true;
+          track.needsRestart = true;
+          cancelFade(track);
+          setTrackVolume(track, 0);
+        });
+      }
     }
     track.audio = audio;
     return audio;
@@ -310,7 +361,8 @@ const MusicController = (() => {
     if (promise && typeof promise.then === 'function') {
       promise.then(() => {
         if (token !== transitionToken || !canPlayTrack(track)) {
-          // The player left the menu (or muted) before playback actually began.
+          // The player left the menu/victory modal (or muted) before playback
+          // actually began.
           if (!canPlayTrack(track)) silenceTrack(track);
           return;
         }
@@ -321,6 +373,104 @@ const MusicController = (() => {
       fadeTrack(track, track.volume, fadeMs, 'in');
     }
     return true;
+  }
+
+  /* ── Victory sting (one-shot, modal-owned) ─────────────────────────── */
+  // Preload assets/victory.mp3 with preload="auto" (no playback, no instance
+  // noise in the menu-only path). Safe to call repeatedly.
+  function preloadVictory() {
+    const track = TRACKS.victory;
+    if (!track || track.unavailable) return false;
+    if (typeof Audio !== 'function') return false;
+    const audio = ensureAudio(track);
+    return !!audio && !track.unavailable;
+  }
+
+  // True when music is enabled and the victory asset can be the hero audio
+  // (callers use this to suppress the synthesized fallback fanfare).
+  function canPlayVictory() {
+    if (!isMusicEnabled()) return false;
+    const track = TRACKS.victory;
+    if (!track || track.unavailable) return false;
+    return typeof Audio === 'function';
+  }
+
+  // Start the stage-clear sting from 0 with a click-free ~90ms ramp-in.
+  // Returns true when victory.mp3 is the hero audio (or will be once the tab
+  // is visible), false when muted / unavailable so callers can fall back.
+  function playVictory() {
+    const track = TRACKS.victory;
+    if (!track) return false;
+
+    if (!isMusicEnabled()) {
+      // Strictly obey the Music toggle: never start, and silence any tail.
+      victoryRequested = false;
+      ++transitionToken;
+      if (scene === 'victory') scene = 'gameplay';
+      stopTrack(track, 0);
+      return false;
+    }
+
+    victoryRequested = true;
+    track.completed = false;
+
+    if (scene !== 'victory') {
+      scene = 'victory';
+      disarmUnlock();
+    }
+    ++transitionToken;
+
+    // Fade out / duck any competing BGM (e.g. menu theme) cleanly.
+    Object.keys(TRACKS).forEach(key => {
+      if (key === 'victory') return;
+      stopTrack(TRACKS[key], VICTORY_FADE_OUT_MS);
+    });
+
+    const audio = ensureAudio(track);
+    if (!audio || track.unavailable) {
+      victoryRequested = false;
+      if (scene === 'victory') scene = 'gameplay';
+      return false;
+    }
+
+    // Every modal open starts the sting from the very top with zero click.
+    cancelFade(track);
+    try { if (audio.paused === false) audio.pause(); } catch (e) { /* ignore */ }
+    try { audio.currentTime = 0; } catch (e) { /* ignore */ }
+    setTrackVolume(track, 0);
+    track.needsRestart = false;
+
+    // Opened while the tab is hidden: keep the request; the visibility handler
+    // starts it cleanly from 0 the moment the tab returns.
+    if (isHidden()) return true;
+
+    const started = startTrack(track, { fadeMs: VICTORY_FADE_IN_MS });
+    if (!started) {
+      if (track.unavailable) {
+        victoryRequested = false;
+        if (scene === 'victory') scene = 'gameplay';
+        return false;
+      }
+      // play() threw synchronously: keep the request so the next real gesture
+      // can unlock it; music is still the intended hero audio.
+      armUnlock();
+      return true;
+    }
+    return true;
+  }
+
+  // Fade the victory sting out (~280ms default), pause it and rewind to 0.
+  function stopVictory(opts) {
+    const o = opts || {};
+    const ms = o.fadeMs != null ? Math.max(0, Number(o.fadeMs) || 0) : VICTORY_FADE_OUT_MS;
+    const track = TRACKS.victory;
+    const wasActive = victoryRequested || scene === 'victory' ||
+      !!(track.audio && track.audio.paused === false);
+    victoryRequested = false;
+    ++transitionToken;
+    if (scene === 'victory') scene = 'gameplay';
+    stopTrack(track, ms);
+    return wasActive;
   }
 
   /* ── Autoplay unlock (one-time first real gesture) ─────────────────── */
@@ -361,10 +511,22 @@ const MusicController = (() => {
   // Runs on the first real gesture ONLY. Starts menu music exclusively if the
   // player is still on the Main Menu at that moment — a first tap that opens a
   // stage (Play / stage map / Daily) must never trigger the menu theme.
+  // On the victory scene it is the one-time autoplay retry for the sting.
   function onFirstGesture(event) {
     if (!unlockArmed) return;
     disarmUnlock();
     if (isLaunchControl(event)) return;
+    if (scene === 'victory') {
+      const track = TRACKS.victory;
+      if (!victoryRequested || track.completed || !isVictorySurfaceOpen()) return;
+      if (!isMusicEnabled() || isHidden()) return;
+      if (track.audio) {
+        cancelFade(track);
+        setTrackVolume(track, 0);
+      }
+      startTrack(track, { fadeMs: VICTORY_FADE_IN_MS });
+      return;
+    }
     if (scene !== 'menu' || currentScreen() !== 'menu') return;
     if (!isMusicEnabled() || isHidden()) return;
     startTrack(TRACKS.menu, { fadeMs: FADE_IN_MS });
@@ -375,26 +537,47 @@ const MusicController = (() => {
     // Stop immediately: music must never keep playing in the background.
     ++transitionToken;
     disarmUnlock();
-    const track = TRACKS.menu;
-    cancelFade(track);
-    const audio = track.audio;
-    if (!audio) return;
-    // Paused in place while the menu was legitimately playing → resume from here.
-    if (scene === 'menu' && isMusicEnabled()) track.needsRestart = false;
-    try { if (audio.paused === false) audio.pause(); } catch (e) { /* ignore */ }
+
+    const menu = TRACKS.menu;
+    cancelFade(menu);
+    const menuAudio = menu.audio;
+    if (menuAudio) {
+      // Paused in place while the menu was legitimately playing → resume from here.
+      if (scene === 'menu' && isMusicEnabled()) menu.needsRestart = false;
+      try { if (menuAudio.paused === false) menuAudio.pause(); } catch (e) { /* ignore */ }
+    }
+
+    const victory = TRACKS.victory;
+    cancelFade(victory);
+    const victoryAudio = victory.audio;
+    if (victoryAudio) {
+      // Pause the sting in place (keep currentTime) so tab-return continues
+      // from the exact spot; a finished sting stays finished.
+      if (scene === 'victory' && isMusicEnabled() && !victory.completed) victory.needsRestart = false;
+      try { if (victoryAudio.paused === false) victoryAudio.pause(); } catch (e) { /* ignore */ }
+    }
   }
 
   function handleVisible() {
     if (isHidden()) return;
-    if (scene !== 'menu' || currentScreen() !== 'menu') return;
-    if (!isMusicEnabled()) return;
-    const track = TRACKS.menu;
-    if (track.audio) {
-      // Ramp up from silence so returning to the tab is a smooth fade-in.
-      cancelFade(track);
-      setTrackVolume(track, 0);
+    if (scene === 'menu' && currentScreen() === 'menu' && isMusicEnabled()) {
+      const track = TRACKS.menu;
+      if (track.audio) {
+        // Ramp up from silence so returning to the tab is a smooth fade-in.
+        cancelFade(track);
+        setTrackVolume(track, 0);
+      }
+      startTrack(track, { fadeMs: FADE_IN_MS });
     }
-    startTrack(track, { fadeMs: FADE_IN_MS });
+    if (scene === 'victory' && victoryRequested && isMusicEnabled() &&
+        !TRACKS.victory.completed && isVictorySurfaceOpen()) {
+      const track = TRACKS.victory;
+      if (track.audio) {
+        cancelFade(track);
+        setTrackVolume(track, 0);
+      }
+      startTrack(track, { fadeMs: VICTORY_FADE_IN_MS });
+    }
   }
 
   function onVisibilityChange() {
@@ -408,13 +591,73 @@ const MusicController = (() => {
 
   /* ── Scene switching ───────────────────────────────────────────────── */
   function normalizeScene(value) {
-    if (value === 'menu' || value === 'gameplay' || value === 'silent') return value;
+    if (value === 'menu' || value === 'gameplay' || value === 'silent' || value === 'victory') return value;
     return 'silent';
   }
 
   function setScene(nextScene) {
     const next = normalizeScene(nextScene);
     const prev = scene;
+
+    /* Victory scene: entered by playVictory(), or restored by AdManager's
+     * setScene(prevScene) after a rewarded ad. Never rewinds an in-flight /
+     * held sting — playVictory() owns the clean 0-start. */
+    if (next === 'victory') {
+      if (prev === 'victory') return scene;   // idempotent while already there
+      scene = 'victory';
+      ++transitionToken;
+      disarmUnlock();
+      Object.keys(TRACKS).forEach(key => {
+        if (key !== 'victory') stopTrack(TRACKS[key], VICTORY_FADE_OUT_MS);
+      });
+      const track = TRACKS.victory;
+      if (!victoryRequested) {
+        // Stale restore (e.g. an ad finished after the modal was closed):
+        // drop back to silent gameplay and make sure the sting is rewound.
+        scene = 'gameplay';
+        stopTrack(track, VICTORY_FADE_OUT_MS);
+        return scene;
+      }
+      if (track.completed || !canPlayTrack(track)) {
+        // Already finished, muted, or hidden: hold the position, never rewind.
+        cancelFade(track);
+        const audio = track.audio;
+        if (audio) {
+          if (!track.completed && !isHidden()) track.needsRestart = false;
+          try { if (audio.paused === false) audio.pause(); } catch (e) { /* ignore */ }
+        }
+        return scene;
+      }
+      const audio = track.audio;
+      if (audio && audio.paused === false) {
+        if (!track.fade) fadeTrack(track, track.volume, VICTORY_FADE_IN_MS, 'in');
+        return scene;
+      }
+      // Resume from the held position (tab switch / rewarded ad) or start at 0.
+      startTrack(track, { fadeMs: VICTORY_FADE_IN_MS });
+      return scene;
+    }
+
+    if (prev === 'victory') {
+      if (next === 'silent' && victoryRequested) {
+        // AdManager pause: hold the position so the restore resumes mid-sting
+        // instead of rewinding; never restarts a finished sting.
+        scene = 'silent';
+        ++transitionToken;
+        const track = TRACKS.victory;
+        cancelFade(track);
+        const audio = track.audio;
+        if (audio) {
+          if (!track.completed) track.needsRestart = false;
+          try { if (audio.paused === false) audio.pause(); } catch (e) { /* ignore */ }
+        }
+        return scene;
+      }
+      victoryRequested = false;
+    } else {
+      victoryRequested = false;
+    }
+
     scene = next;
     ++transitionToken;
 
@@ -427,10 +670,12 @@ const MusicController = (() => {
       Object.keys(TRACKS).forEach(key => { TRACKS[key].unavailable = false; });
     }
 
-    // 1) Fade out every track the new scene does not own. With a future
-    //    gameplay track this is already a smooth crossfade.
+    // 1) Fade out every track the new scene does not own. The victory sting
+    //    exits on its own crisp ~280ms curve; menu theme keeps its 500ms curve.
     Object.keys(TRACKS).forEach(key => {
-      if (key !== nextKey) stopTrack(TRACKS[key], FADE_OUT_MS);
+      if (key === nextKey) return;
+      const fadeMs = key === 'victory' ? VICTORY_FADE_OUT_MS : FADE_OUT_MS;
+      stopTrack(TRACKS[key], fadeMs);
     });
 
     // 2) Bring the new scene's track in smoothly when it is allowed to play.
@@ -450,6 +695,14 @@ const MusicController = (() => {
     if (!next) {
       disarmUnlock();
       stopTrack(TRACKS.menu, MUTE_FADE_MS);
+      stopTrack(TRACKS.victory, MUTE_FADE_MS);
+    } else if (scene === 'victory') {
+      // Re-enabling while the victory modal is still open resumes the sting
+      // (unless it already finished); otherwise stays silent.
+      const track = TRACKS.victory;
+      if (victoryRequested && !track.completed && isVictorySurfaceOpen() && !isHidden()) {
+        startTrack(track, { fadeMs: VICTORY_FADE_IN_MS });
+      }
     } else if (scene === 'menu' && currentScreen() === 'menu' && !isHidden()) {
       startTrack(TRACKS.menu, { fadeMs: FADE_IN_MS });
     }
@@ -457,8 +710,7 @@ const MusicController = (() => {
   }
 
   /* ── Diagnostics (tests / headless verification) ───────────────────── */
-  function getDebugState() {
-    const track = TRACKS.menu;
+  function readTrackDebug(track) {
     const audio = track.audio;
     let volume = 0;
     let paused = true;
@@ -471,12 +723,7 @@ const MusicController = (() => {
       try { audioSrc = String(audio.currentSrc || audio.src || ''); } catch (e) { /* ignore */ }
     }
     return {
-      scene,
-      enabled: isMusicEnabled(),
-      hidden: isHidden(),
-      screen: currentScreen(),
-      unlockArmed,
-      trackSrc: track.src,
+      src: track.src,
       audioCreated: !!audio,
       audioSrc,
       playing: !!audio && paused === false,
@@ -486,7 +733,48 @@ const MusicController = (() => {
       fading: !!track.fade,
       fadeKind: track.fade ? track.fade.kind : null,
       needsRestart: track.needsRestart,
-      unavailable: track.unavailable
+      unavailable: track.unavailable,
+      completed: track.completed === true
+    };
+  }
+
+  function getDebugState() {
+    const track = TRACKS.menu;
+    const menu = readTrackDebug(track);
+    const victory = readTrackDebug(TRACKS.victory);
+    return {
+      scene,
+      enabled: isMusicEnabled(),
+      hidden: isHidden(),
+      screen: currentScreen(),
+      unlockArmed,
+      trackSrc: track.src,
+      audioCreated: menu.audioCreated,
+      audioSrc: menu.audioSrc,
+      playing: menu.playing,
+      paused: menu.paused,
+      volume: menu.volume,
+      currentTime: menu.currentTime,
+      fading: menu.fading,
+      fadeKind: menu.fadeKind,
+      needsRestart: menu.needsRestart,
+      unavailable: menu.unavailable,
+      victory: {
+        requested: victoryRequested,
+        active: scene === 'victory',
+        src: victory.src,
+        audioCreated: victory.audioCreated,
+        audioSrc: victory.audioSrc,
+        playing: victory.playing,
+        paused: victory.paused,
+        volume: victory.volume,
+        currentTime: victory.currentTime,
+        fading: victory.fading,
+        fadeKind: victory.fadeKind,
+        needsRestart: victory.needsRestart,
+        unavailable: victory.unavailable,
+        completed: victory.completed
+      }
     };
   }
 
@@ -511,12 +799,25 @@ const MusicController = (() => {
       const audio = TRACKS.menu.audio;
       return !!audio && audio.paused === false;
     },
+    isVictoryPlaying: () => {
+      const audio = TRACKS.victory.audio;
+      return !!audio && audio.paused === false;
+    },
+    isVictoryActive: () => victoryRequested || scene === 'victory',
+    playVictory,
+    stopVictory,
+    preloadVictory,
+    canPlayVictory,
     getDebugState,
     TRACK_SRC: TRACKS.menu.src,
+    VICTORY_TRACK_SRC: TRACKS.victory.src,
     MENU_VOLUME,
+    VICTORY_VOLUME,
     FADE_IN_MS,
     FADE_OUT_MS,
     MUTE_FADE_MS,
+    VICTORY_FADE_IN_MS,
+    VICTORY_FADE_OUT_MS,
     TRACKS,
     SCENE_TRACKS
   };

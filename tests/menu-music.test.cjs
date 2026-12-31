@@ -250,7 +250,7 @@ test('mainmenu.mp3 exists at the controller path and js/music.js loads after aud
   assert.match(script, /assets\/mainmenu\.mp3/);
 
   // Script order constraints in index.html stay intact.
-  const audioAt = html.indexOf('src="js/audio.js"');
+  const audioAt = html.indexOf('src="js/audio.js');
   const musicAt = html.indexOf('src="js/music.js');
   const uiAt = html.indexOf('src="js/ui-input.js"');
   assert.ok(audioAt > 0 && musicAt > audioAt && uiAt > musicAt, 'audio.js → music.js → ui-input.js order');

@@ -2166,6 +2166,10 @@ function goldenOpenResultModal() {
   if (countdownEl) countdownEl.textContent = royalFormatCountdown(royalMsToMidnight());
 
   openModalById('dailyRecordModal');
+  // موسیقی پیروزی چالش شبانه (assets/victory.mp3) دقیقاً با باز شدن کارت نتیجه
+  if (dailyRuntime.active && typeof startVictoryMusic === 'function') {
+    startVictoryMusic({ fallbackFanfare: true });
+  }
   royalStartResultCountdown();
 }
 

@@ -1061,6 +1061,48 @@ let victoryTimer = null;
 let pendingVictory = null;
 let finaleFinished = false;
 
+// موسیقی پیروزی (assets/victory.mp3 از طریق MusicController): در لحظه‌ی باز
+// شدن مودال پیروزی از صفر پخش می‌شود؛ فانفار سنتزی فقط جایگزینِ زمان
+// خاموش‌بودن/در دسترس نبودن موسیقی است تا دو ملودی با هم رقابت نکنند.
+let victoryFallbackPlayed = false;
+function preloadVictoryMusic() {
+  try {
+    if (typeof MusicController !== 'undefined' && MusicController &&
+        typeof MusicController.preloadVictory === 'function') {
+      MusicController.preloadVictory();
+    }
+  } catch (err) { /* موسیقی اختیاری است و هرگز نباید جریان بازی را قطع کند */ }
+}
+function victoryMusicWillPlay() {
+  try {
+    return typeof MusicController !== 'undefined' && MusicController &&
+      typeof MusicController.canPlayVictory === 'function' && MusicController.canPlayVictory() === true;
+  } catch (err) { return false; }
+}
+function startVictoryMusic(opts) {
+  const o = opts || {};
+  let played = false;
+  try {
+    if (typeof MusicController !== 'undefined' && MusicController &&
+        typeof MusicController.playVictory === 'function') {
+      played = MusicController.playVictory() === true;
+    }
+  } catch (err) { played = false; }
+  if (!played && o.fallbackFanfare && typeof SFX !== 'undefined' && SFX &&
+      typeof SFX.victoryFanfare === 'function') {
+    try { SFX.victoryFanfare(); } catch (err) { /* ignore */ }
+  }
+  return played;
+}
+function stopVictoryMusic(fadeMs) {
+  try {
+    if (typeof MusicController !== 'undefined' && MusicController &&
+        typeof MusicController.stopVictory === 'function') {
+      MusicController.stopVictory(fadeMs != null ? { fadeMs: fadeMs } : undefined);
+    }
+  } catch (err) { /* ignore */ }
+}
+
 // Presentation-only, session-local assistance history; never serialized into game saves.
 let victoryAssistanceUsed = 0;
 let pendingVictoryAssistance = 0;
@@ -1157,6 +1199,9 @@ function checkLevelCompletion() {
     score: state.levelScore
   };
   pendingVictoryAssistance = victoryAssistanceUsed;
+  victoryFallbackPlayed = false;
+  // واکشی زودهنگام استینگ پیروزی در مکث جشن تا لحظه‌ی باز شدن مودال بی‌درنگ باشد
+  preloadVictoryMusic();
 
   // ۱) قفل ورودی تخته: در مکث جشن هیچ لغزش اضافه‌ای پذیرفته نمی‌شود
   state.mode = 'VICTORY_WAIT';
@@ -1183,7 +1228,12 @@ function checkLevelCompletion() {
     const L = getBoardLayout();
     const center = boardToViewport(L.W / 2, L.H / 2);
     fxConfetti({ x: center.x, y: center.y });
-    SFX.victoryFanfare();
+    // وقتی موسیقی روشن است assets/victory.mp3 قهرمان صوتی پیروزی است؛
+    // فانفار کوتاه سنتزی فقط هنگام خاموشی/نبود موسیقی جایگزین می‌شود.
+    if (!victoryMusicWillPlay()) {
+      victoryFallbackPlayed = true;
+      SFX.victoryFanfare();
+    }
     triggerHaptic('success');   // پیروزی مرحله
   } catch (err) {
     console.error('[چرخ‌واژه] جلوه‌های پیروزی ناموفق بود:', err);
@@ -1463,12 +1513,16 @@ function openVictoryModal() {
 
   modal.classList.remove('hidden');
   modal.classList.add('flex', 'is-open');
+  // موسیقی پیروزی دقیقاً هم‌زمان با باز شدن مودال از currentTime = 0 آغاز می‌شود
+  startVictoryMusic({ fallbackFanfare: !victoryFallbackPlayed });
   syncOverlayState();
 
   syncMenuHUD();
 }
 
 function startNextLevel() {
+  // بستن مودال پیروزی: استینگ طی ~۲۸۰ms محو، متوقف و به صفر بازگردانده می‌شود
+  stopVictoryMusic(280);
   stopVictoryCounts();
   hideVictoryHistoricalFact();
   if (victoryTimer) {
@@ -3474,7 +3528,15 @@ function syncSettingsUI() {
 
 // جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
 function showScreen(name) {
-  if (name === activeScreen) return;
+  if (name === activeScreen) {
+    // همان صفحه (مثلاً شروع دوباره/تلاش مجدد): اگر مودال پیروزی باز است،
+    // استینگ باید فوراً محو و خاموش شود تا به مرحله‌ی بعد سرریز نکند.
+    if (typeof MusicController !== 'undefined' && MusicController &&
+        typeof MusicController.isVictoryActive === 'function' && MusicController.isVictoryActive()) {
+      stopVictoryMusic(280);
+    }
+    return;
+  }
   // خروج از مرحله به منو راهنما، بنر و هایلایت‌های فعال را کاملاً پاک می‌کند
   if (name === 'menu') {
     if (typeof clearHintUI === 'function') clearHintUI();
@@ -3619,6 +3681,8 @@ function closeModal(modal) {
     cancelAdPreview();
     return;
   }
+  // بستن مودال پیروزی (کمپین یا چالش شبانه): محو نرم ~۲۸۰ms موسیقی پیروزی
+  if (modal.id === 'victoryModal' || modal.id === 'dailyRecordModal') stopVictoryMusic(280);
   modal.classList.remove('is-open');
   document.querySelectorAll('[aria-controls="' + modal.id + '"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
