@@ -1482,11 +1482,15 @@ test('settings modal drops the About row and ships an enabled haptics toggle', (
   assert.match(hapticsLabel, /لرزش \(ویبره\)/);
   assert.doesNotMatch(hapticsLabel, /به‌زودی/);
 
-  // موسیقی متن همچنان تمیز در وضعیت غیرفعال می‌ماند
-  const musicAt = modal.indexOf('icoMusic');
-  const musicRow = modal.slice(musicAt, modal.indexOf('</button>', musicAt));
-  assert.match(musicRow, /موسیقی متن<small>به‌زودی<\/small>/);
-  assert.match(musicRow, /<button class="switch" type="button" disabled/);
+  // ردیف موسیقی متن: اکنون فعال است (بدون «به‌زودی»، بدون disabled، با شناسه‌ی کلید)
+  const musicAt = modal.indexOf('id="setMusicSwitch"');
+  assert.ok(musicAt > 0, 'music switch exists');
+  const musicButton = modal.slice(musicAt, modal.indexOf('</button>', musicAt));
+  assert.match(musicButton, /role="switch"/);
+  assert.doesNotMatch(musicButton, /disabled|به‌زودی/);
+  const musicLabel = modal.slice(modal.indexOf('icoMusic'), musicAt);
+  assert.match(musicLabel, /موسیقی متن/);
+  assert.doesNotMatch(musicLabel, /به‌زودی/);
 });
 
 test('sound and haptics flags persist and reload through loadSave', () => {

@@ -2659,10 +2659,10 @@
             <span class="set-label">افکت‌های صوتی</span>
             <button id="setSoundSwitch" class="switch is-on" type="button" role="switch" aria-checked="true" aria-label="افکت‌های صوتی"><i></i></button>
           </div>
-          <div class="set-row is-soon">
+          <div class="set-row">
             <span class="set-ic"><svg aria-hidden="true"><use href="#icoMusic"/></svg></span>
-            <span class="set-label">موسیقی متن<small>به‌زودی</small></span>
-            <button class="switch" type="button" disabled aria-disabled="true" aria-label="موسیقی متن"><i></i></button>
+            <span class="set-label">موسیقی متن</span>
+            <button id="setMusicSwitch" class="switch is-on" type="button" role="switch" aria-checked="true" aria-label="موسیقی متن"><i></i></button>
           </div>
           <div class="set-row">
             <span class="set-ic"><svg aria-hidden="true"><use href="#icoVibrate"/></svg></span>
@@ -3102,8 +3102,10 @@
   <script src="words.js?v=20261230-khzaneh"></script>
 
   <!-- موتور بازی: اسکریپت‌های کلاسیکِ وابسته به ترتیب (بدون type="module") -->
-  <script src="js/state.js?v=20261230-gravity"></script>
+  <script src="js/state.js?v=20261231-menu-music"></script>
   <script src="js/audio.js"></script>
+  <!-- موسیقی متن منوی اصلی: HTMLAudioElement + محو نرم (js/music.js) -->
+  <script src="js/music.js?v=20261231-menu-music"></script>
   <script src="js/board-engine.js?v=20261231-smooth"></script>
   <script src="js/renderer.js?v=20261231-smooth"></script>
   <script src="js/economy.js"></script>

@@ -225,6 +225,8 @@ let state = {
   vipExpiresAt: 0,
   vipLastClaimDate: '',
   soundOn: true,
+  // موسیقی متن منوی اصلی (js/music.js) — مستقل از افکت‌های صوتی
+  musicOn: true,
   hapticsEnabled: true,
   boardNonce: 0,
   // آموزش تعاملی مرحله‌ی ۱ (js/tutorial.js) یک‌بار برای همیشه تمام شده است؟
@@ -488,6 +490,10 @@ function loadSave() {
     state.soundOn = parsed.soundOn;
     sound.enabled = parsed.soundOn;
   }
+  // ذخیره‌های قدیمی کلید musicOn ندارند: موسیقی متن به‌طور پیش‌فرض روشن می‌ماند
+  if (typeof parsed.musicOn === 'boolean') {
+    state.musicOn = parsed.musicOn;
+  }
   if (typeof parsed.hapticsEnabled === 'boolean') {
     state.hapticsEnabled = parsed.hapticsEnabled;
   }
@@ -679,6 +685,7 @@ function flushProgress() {
       vipExpiresAt: Math.max(0, Math.floor(Number(state.vipExpiresAt) || 0)),
       vipLastClaimDate: typeof state.vipLastClaimDate === 'string' ? state.vipLastClaimDate : '',
       soundOn: state.soundOn,
+      musicOn: state.musicOn !== false,
       hapticsEnabled: state.hapticsEnabled,
       tutorialL1Done: state.tutorialL1Done === true,
       boardNonce: real ? real.boardNonce : state.boardNonce,

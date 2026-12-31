@@ -3264,11 +3264,17 @@ function syncMenuHUD() {
 
 function syncSettingsUI() {
   const soundSwitch = document.getElementById('setSoundSwitch');
+  const musicSwitch = document.getElementById('setMusicSwitch');
   const hapticsSwitch = document.getElementById('setHapticsSwitch');
-  if (!soundSwitch && !hapticsSwitch) return;
+  if (!soundSwitch && !musicSwitch && !hapticsSwitch) return;
   if (soundSwitch) {
     soundSwitch.classList.toggle('is-on', state.soundOn);
     soundSwitch.setAttribute('aria-checked', String(state.soundOn));
+  }
+  if (musicSwitch) {
+    const musicOn = state.musicOn !== false;
+    musicSwitch.classList.toggle('is-on', musicOn);
+    musicSwitch.setAttribute('aria-checked', String(musicOn));
   }
   if (hapticsSwitch) {
     hapticsSwitch.classList.toggle('is-on', state.hapticsEnabled);
@@ -3293,6 +3299,13 @@ function showScreen(name) {
   const prev = prevName === 'menu' ? menuScreen : gameScreen;
   const next = name === 'menu' ? menuScreen : gameScreen;
   activeScreen = name;
+
+  // موسیقی متن: منوی اصلی قطعه‌ی mainmenu.mp3 را با محو نرم بالا می‌آورد و
+  // ورود به هر مرحله (کمپین، نقشه‌ی مراحل، تمرین یا چالش شبانه) آن را محو و
+  // کاملاً خاموش می‌کند؛ بازگشت به منو دوباره با محو نرم پخش را آغاز می‌کند.
+  if (typeof MusicController !== 'undefined') {
+    MusicController.setScene(name === 'menu' ? 'menu' : 'gameplay');
+  }
 
   prev.classList.remove('anim-in');
   next.classList.remove('anim-out');
@@ -3583,6 +3596,15 @@ function bindMenuEvents() {
     });
   }
 
+  // کلید موسیقی متن: خاموش‌کردن، محو سریع (~۲۵۰ms) و توقف کامل؛ روشن‌کردن فقط
+  // روی منوی اصلی محو نرم را از نو آغاز می‌کند (درون مرحله کاری انجام نمی‌دهد)
+  const musicSwitch = document.getElementById('setMusicSwitch');
+  if (musicSwitch) {
+    musicSwitch.addEventListener('click', () => {
+      setMusicEnabled(state.musicOn === false);
+    });
+  }
+
   const hapticsSwitch = document.getElementById('setHapticsSwitch');
   if (hapticsSwitch) {
     hapticsSwitch.addEventListener('click', () => {
@@ -3636,6 +3658,11 @@ window.onload = function () {
   initMenuScreen();
   if (typeof initDailyLeaderboard === 'function') initDailyLeaderboard();
   if (typeof initWeeklyLeague === 'function') initWeeklyLeague();
+  // موسیقی منو پس از مسیریابی اولیه: اگر لینک مستقیم چالش شبانه بازیکن را
+  // مستقیم به تخته برده باشد، موسیقی منو هرگز آغاز نمی‌شود.
+  if (typeof MusicController !== 'undefined') {
+    MusicController.setScene(activeScreen === 'menu' ? 'menu' : 'gameplay');
+  }
   // بافت صوتی در زمان بیکاری ساخته می‌شود تا نخستین تیک کشیدن استال نکند
   if (state.soundOn && SFX.prewarm) {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(() => SFX.prewarm(), { timeout: 1500 });
