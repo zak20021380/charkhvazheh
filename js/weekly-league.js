@@ -450,25 +450,36 @@ function leagueStripHtml(activeTierId) {
   const activeIndex = leagueTierIndex(activeTierId);
   return LEAGUE_TIERS.map((tier, index) => {
     const state = index === activeIndex ? ' is-active' : (index > activeIndex ? ' is-locked' : ' is-passed');
+    // Short tier name (لیگ برنزی ← برنزی) keeps the 5-shield rail legible at 360px.
+    const shortName = tier.title.replace(/^لیگ\s*/, '');
     return `<span class="lg-emblem lg-emblem--${tier.id}${state}" role="listitem"`
       + ` aria-label="${tier.title}${index === activeIndex ? ' • لیگ فعلی' : ''}" title="${tier.title}">`
       + leagueShieldSvg(tier.id)
+      + `<span class="lg-emblem-label">${shortName}</span>`
       + `</span>`;
   }).join('');
 }
 
-function leagueRowHtml(entry) {
+// Varied jewel tones for avatar badges (deterministic per rank).
+function leagueAvatarTone(rank) {
+  return Math.abs(Math.floor(Number(rank)) || 0) % 5;
+}
+
+function leagueRowHtml(entry, board) {
   const me = entry.isPlayer ? ' is-me' : '';
+  const cutoff = board ? leagueCutoffRank(board) : 0;
+  const promo = cutoff && entry.rank <= cutoff ? ' is-promo-zone' : '';
   const tag = entry.isPlayer ? '<i>شما</i>' : '';
-  return `<div class="lg-row${me}" role="listitem" aria-label="رتبه ${toPersianNum(entry.rank)}: ${entry.name} با ${toPersianNum(entry.score)} امتیاز">`
+  const delay = Math.max(0, (entry.rank - 4)) * 35;
+  return `<div class="lg-row${me}${promo} lg-row--tone-${leagueAvatarTone(entry.rank)}" role="listitem" style="animation-delay:${delay}ms" aria-label="رتبه ${toPersianNum(entry.rank)}: ${entry.name} با ${toPersianNum(entry.score)} امتیاز">`
     + `<span class="lg-rank">${toPersianNum(entry.rank)}</span>`
-    + `<span class="lg-avatar" aria-hidden="true">${entry.avatarInitial || '؟'}</span>`
+    + `<span class="lg-avatar lg-avatar--tone-${leagueAvatarTone(entry.rank)}" aria-hidden="true">${entry.avatarInitial || '؟'}</span>`
     + `<span class="lg-name">${entry.name}${tag}</span>`
     + `<span class="lg-score"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoStar"/></svg><b>${toPersianNum(entry.score)}</b></span>`
     + `</div>`;
 }
 
-function leagueZoneHtml(kind) {
+function leagueZoneHtml(kind, board) {
   if (kind === 'crown') {
     return `<div class="lg-zone lg-zone--crown" role="separator">`
       + `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>`
@@ -477,43 +488,176 @@ function leagueZoneHtml(kind) {
   if (kind === 'demote') {
     return `<div class="lg-zone lg-zone--demote" role="separator"><span>▼ منطقه‌ی سقوط</span></div>`;
   }
-  return `<div class="lg-zone lg-zone--promote" role="separator"><span>▲ منطقه‌ی صعود</span></div>`;
+  const top = board ? leagueCutoffRank(board) : 5;
+  return `<div class="lg-zone lg-zone--promote" role="separator"><span>▲ منطقه‌ی صعود (${toPersianNum(top)} نفر برتر)</span></div>`;
 }
 
+// Ranks #4+ only — ranks 1–3 live on the podium above the scrollable list.
 function leagueListHtml(board) {
   const html = [];
   const size = board.entries.length;
-  const promoteTop = board.promoteTop;
-  const crownTop = board.crownTop;
-  const demoteFrom = board.demoteBottom ? size - board.demoteBottom : -1;
-  board.entries.forEach((entry, index) => {
-    if (index === demoteFrom) html.push(leagueZoneHtml('demote'));
-    html.push(leagueRowHtml(entry));
-    if (crownTop && index === crownTop - 1) html.push(leagueZoneHtml('crown'));
-    else if (promoteTop && index === promoteTop - 1) html.push(leagueZoneHtml('promote'));
+  const cutoff = leagueCutoffRank(board);
+  const demoteFromRank = board.demoteBottom ? size - board.demoteBottom + 1 : -1;
+  // When the whole promotion/crown zone fits on the podium (cutoff ≤ 3),
+  // its divider caps the list so the boundary stays visible at a glance.
+  if (cutoff && cutoff <= 3) html.push(leagueZoneHtml(board.crownTop ? 'crown' : 'promote', board));
+  board.entries.slice(3).forEach(entry => {
+    if (entry.rank === demoteFromRank) html.push(leagueZoneHtml('demote', board));
+    html.push(leagueRowHtml(entry, board));
+    if (cutoff && cutoff > 3 && entry.rank === cutoff) {
+      html.push(leagueZoneHtml(board.crownTop ? 'crown' : 'promote', board));
+    }
   });
   return html.join('');
 }
 
+/* ── Smart micro-goal (retention copy — always name the NEXT reachable step) ──
+ *  cutoffRank is the LAST special slot: promoteTop (e.g. #5 in bronze/silver)
+ *  or crownTop (#3 in imperial). The gap is measured against that exact entry
+ *  — never the rank below it — so there is no off-by-one.
+ *  Tie-break (leagueCompareEntries): a tied player ranks AHEAD of a rival,
+ *  so reaching the target score is enough; the gap is therefore
+ *  `targetScore - playerScore` clamped at 0, with no spurious +1. */
+function leagueCutoffRank(board) {
+  const tier = board && board.tier ? leagueTier(board.tier)
+    : (board && typeof board.crownTop === 'number' ? board : null);
+  if (board && typeof board.crownTop === 'number' && typeof board.promoteTop === 'number'
+      && !board.tier) return board.crownTop || board.promoteTop || 0;
+  if (!tier) return 0;
+  return tier.crownTop || tier.promoteTop || 0;
+}
+
+function leagueGapToScore(targetScore, playerScore) {
+  const target = Math.max(0, Math.round(Number(targetScore) || 0));
+  const mine = Math.max(0, Math.round(Number(playerScore) || 0));
+  return Math.max(0, target - mine);
+}
+
+function leagueGoal(board) {
+  const tier = leagueTier(board.tier);
+  const entries = board.entries || [];
+  const player = board.player;
+  const none = { text: '', kind: 'none', gap: 0, targetRank: 0, targetName: '', cutoffRank: 0, cutoffGap: 0, progress: 0 };
+  if (!player) return none;
+  const rank = player.rank;
+  const cutoffRank = leagueCutoffRank(board);
+  const cutoffEntry = cutoffRank ? entries[cutoffRank - 1] : null;
+  const cutoffGap = cutoffEntry ? leagueGapToScore(cutoffEntry.score, player.score) : 0;
+  const above = rank > 1 ? entries[rank - 2] : null;
+  const progressTo = targetScore => {
+    const target = Math.max(0, Math.round(Number(targetScore) || 0));
+    if (target <= 0) return 100;
+    return Math.max(0, Math.min(100, Math.round((player.score / target) * 100)));
+  };
+
+  if (rank === 1) {
+    return {
+      text: '👑 صدرنشین لیگ! جایگاهت رو تا پایان هفته حفظ کن',
+      kind: 'crown-first', gap: 0, targetRank: 1, targetName: player.name,
+      cutoffRank, cutoffGap, progress: 100
+    };
+  }
+  if (cutoffRank && rank <= cutoffRank) {
+    const gap = above ? leagueGapToScore(above.score, player.score) : 0;
+    const zoneName = tier.crownTop ? 'منطقه‌ی تاجِ شاهنشاهی!' : 'منطقه‌ی صعودی!';
+    return {
+      text: `🔥 در ${zoneName} فقط ${toPersianNum(gap)} امتیاز تا رتبه‌ی ${toPersianNum(rank - 1)}`,
+      kind: 'in-zone', gap, targetRank: rank - 1, targetName: above ? above.name : '',
+      cutoffRank, cutoffGap, progress: above ? progressTo(above.score) : 100
+    };
+  }
+  if (board.outcome === 'demote' && tier.demoteBottom) {
+    const safe = entries[entries.length - tier.demoteBottom - 1];
+    const gap = safe ? leagueGapToScore(safe.score, player.score) : 0;
+    return {
+      text: `⚠️ در منطقه‌ی سقوطی! فقط ${toPersianNum(gap)} امتیاز تا نجات از سقوط!`,
+      kind: 'demote-escape', gap, targetRank: safe ? safe.rank : rank,
+      targetName: safe ? safe.name : '', cutoffRank, cutoffGap,
+      progress: safe ? progressTo(safe.score) : 0
+    };
+  }
+  if (cutoffRank && rank - cutoffRank <= 2) {
+    const nextTier = leagueTierAfter(tier.id, 'promote');
+    const headline = tier.crownTop
+      ? `⚡ خیلی نزدیکی! فقط ${toPersianNum(cutoffGap)} امتیاز تا منطقه‌ی تاجِ شاهنشاهی`
+      : `⚡ خیلی نزدیکی! فقط ${toPersianNum(cutoffGap)} امتیاز تا صعود به لیگ ${leagueTier(nextTier).title.replace(/^لیگ\s*/, '')}`;
+    return {
+      text: headline, kind: 'near-cutoff', gap: cutoffGap, targetRank: cutoffRank,
+      targetName: cutoffEntry ? cutoffEntry.name : '', cutoffRank, cutoffGap,
+      progress: cutoffEntry ? progressTo(cutoffEntry.score) : 0
+    };
+  }
+  const gap = above ? leagueGapToScore(above.score, player.score) : 0;
+  return {
+    text: `🎯 فقط ${toPersianNum(gap)} امتیاز تا سبقت از ${above ? above.name : ''}!`,
+    kind: 'next-rival', gap, targetRank: rank - 1, targetName: above ? above.name : '',
+    cutoffRank, cutoffGap, progress: above ? progressTo(above.score) : 0
+  };
+}
+
 // One-line motivational status for the player's current rank.
 function leagueStatusText(board) {
+  return leagueGoal(board).text;
+}
+
+// Promotion/crown header line: the REAL end-of-week payout for this tier.
+function leaguePrizeLine(board) {
   const tier = leagueTier(board.tier);
-  const entries = board.entries;
+  const prize = leaguePrizeFor(tier.id, tier.crownTop ? 'crown' : 'promote');
+  const label = tier.crownTop ? 'جایزه‌ی تاجِ شاهنشاهی' : 'جایزه‌ی صعود';
+  const diamonds = prize.diamonds > 0 ? ` • +${toPersianNum(prize.diamonds)} الماس` : '';
+  return `🏆 ${label}: +${toPersianNum(prize.coins)} سکه${diamonds}`;
+}
+
+// Reward chip for a podium rank — the exact existing payout for that outcome.
+function leaguePodiumRewardHtml(board, entry) {
+  const prize = leaguePrizeFor(board.tier, leagueOutcomeForRank(board.tier, entry.rank));
+  const diamonds = prize.diamonds > 0
+    ? `<span class="lg-podium-prize lg-podium-prize--diamond"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#icoRoyalDiamond"/></svg><b>+${toPersianNum(prize.diamonds)}</b></span>`
+    : '';
+  return `<span class="lg-podium-prize lg-podium-prize--coin"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoMintCoin"/></svg><b>+${toPersianNum(prize.coins)}</b></span>` + diamonds;
+}
+
+function leaguePodiumCardHtml(board, entry) {
+  const me = entry.isPlayer ? ' is-me' : '';
+  const tag = entry.isPlayer ? '<span class="lg-podium-you">شما</span>' : '';
+  const crown = entry.rank === 1
+    ? '<svg class="lg-podium-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>' : '';
+  return `<article class="lg-podium-card lg-podium-card--${entry.rank}${me}" role="listitem" aria-label="رتبه ${toPersianNum(entry.rank)}: ${entry.name} با ${toPersianNum(entry.score)} امتیاز">`
+    + crown
+    + `<span class="lg-podium-avatar lg-podium-avatar--${entry.rank}" aria-hidden="true">${entry.avatarInitial || '؟'}</span>`
+    + `<span class="lg-podium-name">${entry.name}${tag}</span>`
+    + `<span class="lg-podium-score lg-score"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoStar"/></svg><b>${toPersianNum(entry.score)}</b></span>`
+    + `<span class="lg-podium-rewards">${leaguePodiumRewardHtml(board, entry)}</span>`
+    + `<span class="lg-podium-rank">${toPersianNum(entry.rank)}</span>`
+    + `</article>`;
+}
+
+// Center #1 tallest, right #2, left #3 (RTL: DOM order 2-1-3 reads right→left).
+function leaguePodiumHtml(board) {
+  const top = (board.entries || []).slice(0, 3);
+  if (!top.length) return '';
+  const byRank = rank => top.find(entry => entry.rank === rank);
+  const ordered = [byRank(2), byRank(1), byRank(3)].filter(Boolean);
+  return ordered.map(entry => leaguePodiumCardHtml(board, entry)).join('');
+}
+
+function leagueDockHtml(board) {
   const player = board.player;
   if (!player) return '';
-  const zone = board.outcome;
-  if (zone === 'crown') return 'در منطقه‌ی تاجِ شاهنشاهی هستی — جایگاهت رو حفظ کن!';
-  if (zone === 'promote') return 'در منطقه‌ی صعود هستی — جایگاهت رو حفظ کن!';
-  if (zone === 'demote') {
-    const safeIndex = entries.length - tier.demoteBottom - 1;
-    const safe = entries[safeIndex];
-    const need = Math.max(1, (safe ? safe.score : player.score) - player.score);
-    return `در منطقه‌ی سقوط هستی — ${toPersianNum(need)} امتیاز تا نجات!`;
-  }
-  const cutoff = tier.crownTop ? entries[tier.crownTop - 1] : entries[tier.promoteTop - 1];
-  const need = Math.max(1, (cutoff ? cutoff.score : player.score) - player.score);
-  const target = tier.crownTop ? 'منطقه‌ی تاجِ شاهنشاهی' : 'منطقه‌ی صعود';
-  return `فقط ${toPersianNum(need)} امتیاز تا ${target}!`;
+  const goal = leagueGoal(board);
+  const cutoffChip = (goal.kind === 'next-rival' && goal.cutoffRank)
+    ? `<span class="lg-dock-cutoff">تا منطقه‌ی صعود (رتبه‌ی ${toPersianNum(goal.cutoffRank)}): ${toPersianNum(goal.cutoffGap)} امتیاز</span>`
+    : '';
+  return `<div class="lg-dock-top">`
+    + `<span class="lg-dock-rank">رتبه‌ی ${toPersianNum(player.rank)}</span>`
+    + `<span class="lg-avatar lg-avatar--tone-${leagueAvatarTone(player.rank)} lg-dock-avatar" aria-hidden="true">${player.avatarInitial || 'ش'}</span>`
+    + `<span class="lg-dock-name">شما</span>`
+    + `<span class="lg-dock-score lg-score"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoStar"/></svg><b>${toPersianNum(player.score)}</b></span>`
+    + `</div>`
+    + `<p class="lg-dock-goal">${goal.text}</p>`
+    + `<div class="lg-dock-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${goal.progress}" aria-label="پیشرفت تا رتبه‌ی بعدی"><span style="width:${goal.progress}%"></span></div>`
+    + cutoffChip;
 }
 
 function leagueSettlementHtml(record) {
@@ -541,6 +685,27 @@ function leagueUpdateCountdown() {
   if (!el) return;
   const left = royalNextWeekReset(new Date()).getTime() - Date.now();
   el.textContent = `تا پایان هفته: ${royalFormatWeekLeft(left)}`;
+  // Warm amber urgency glow in the final 24 hours.
+  const urgent = left >= 0 && left < 24 * 60 * 60 * 1000;
+  const pill = (typeof el.closest === 'function' && el.closest('.lb-reset-pill')) || el;
+  if (pill && pill.classList) pill.classList.toggle('lg-countdown--urgent', urgent);
+  if (el.classList) el.classList.toggle('lg-countdown--urgent', urgent);
+}
+
+// Instant play: close the league and resume the active gameplay stage.
+function leaguePlayNow() {
+  const modal = document.getElementById('leaderboardModal');
+  leagueStopCountdown();
+  if (modal && typeof closeModal === 'function') closeModal(modal);
+  else if (modal && modal.classList) modal.classList.remove('is-open');
+  if (typeof showScreen === 'function') showScreen('game');
+}
+
+function leagueBindPlayButton() {
+  const btn = document.getElementById('leaguePlayBtn');
+  if (!btn || btn.dataset.leagueBound === '1' || typeof btn.addEventListener !== 'function') return;
+  btn.dataset.leagueBound = '1';
+  btn.addEventListener('click', leaguePlayNow);
 }
 
 function leaguePaint(options) {
@@ -558,7 +723,11 @@ function leaguePaint(options) {
   const nameEl = document.getElementById('leagueName');
   if (nameEl) nameEl.textContent = leagueTier(store.tier).title;
   const statusEl = document.getElementById('leagueStatus');
-  if (statusEl) statusEl.textContent = leagueStatusText(board);
+  if (statusEl) statusEl.textContent = leaguePrizeLine(board);
+  const podiumEl = document.getElementById('leaguePodium');
+  if (podiumEl) podiumEl.innerHTML = leaguePodiumHtml(board);
+  const dockEl = document.getElementById('leagueDockSummary');
+  if (dockEl) dockEl.innerHTML = leagueDockHtml(board);
   const listEl = document.getElementById('leagueList');
   if (listEl) {
     // A periodic repaint must never yank the list back to the top mid-read.
@@ -580,6 +749,7 @@ function leaguePaint(options) {
   }
   if (card) card.classList.toggle('is-settling', !!pending);
   leagueBindClaimButton();
+  leagueBindPlayButton();
   leagueUpdateCountdown();
   leagueSyncMedallion(store);
   return board;
@@ -667,6 +837,13 @@ if (typeof window !== 'undefined') {
     rivalFinals: leagueRivalFinals,
     rivalScore: leagueRivalScore,
     statusText: leagueStatusText,
+    goal: leagueGoal,
+    cutoffRank: leagueCutoffRank,
+    gapToScore: leagueGapToScore,
+    prizeLine: leaguePrizeLine,
+    podiumHtml: leaguePodiumHtml,
+    dockHtml: leagueDockHtml,
+    playNow: leaguePlayNow,
     pendingSettlement: leaguePendingSettlement,
     hasPendingSettlement: leagueHasPendingSettlement,
     claimSettlement: leagueClaimSettlement,

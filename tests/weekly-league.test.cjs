@@ -412,17 +412,103 @@ test('a settled week is never settled again on a later rollover', () => {
 
 /* ── Status line + painting ─────────────────────────────────────────────── */
 
-test('the status bar motivates toward the next zone', () => {
+/* Synthetic board for goal-copy checks (leagueGoal is pure over board shape). */
+function goalBoard(g, tierId, { playerRank, scores, names }) {
+  const entries = scores.map((score, i) => ({
+    id: i + 1 === playerRank ? 'player' : `rival-${i + 1}`,
+    name: i + 1 === playerRank ? 'شما' : (names && names[i]) || `رقیب ${i + 1}`,
+    score,
+    rank: i + 1,
+    isPlayer: i + 1 === playerRank
+  }));
+  const board = {
+    tier: tierId,
+    weekKey: '2026-12-26',
+    entries,
+    player: entries[playerRank - 1],
+    playerRank,
+    outcome: g.run(`leagueOutcomeForRank(${JSON.stringify(tierId)}, ${playerRank})`),
+    crownTop: g.run(`leagueTier(${JSON.stringify(tierId)}).crownTop`),
+    promoteTop: g.run(`leagueTier(${JSON.stringify(tierId)}).promoteTop`),
+    demoteBottom: g.run(`leagueTier(${JSON.stringify(tierId)}).demoteBottom`)
+  };
+  return g.json(`leagueGoal(${JSON.stringify(board)})`);
+}
+
+test('promotion gap targets the true cutoff (#5 in bronze), never #6, with exact tie-break', () => {
   const g = game();
-  const board = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'gold', playerPoints: 100000, fraction: 1 })");
+  // Tie-break: the player wins ties in leagueCompareEntries, so reaching the
+  // target score is enough — gap is target − mine clamped at 0 (no +1).
+  assert.equal(g.run('leagueGapToScore(500, 500)'), 0);
+  assert.equal(g.run('leagueGapToScore(500, 499)'), 1);
+  assert.equal(g.run('leagueGapToScore(500, 600)'), 0);
+
+  // Bronze cutoff is rank 5 (score 500); player sits at rank 6 with 450.
+  const scores = [900, 800, 700, 600, 500, 450, 400, 350, 300, 250, 200, 150, 100, 50, 0];
+  const goal = goalBoard(g, 'bronze', { playerRank: 6, scores });
+  assert.equal(goal.cutoffRank, 5);
+  assert.equal(goal.gap, 50, 'gap measured against rank #5 score (500 − 450), not #6');
+  assert.equal(goal.cutoffGap, 50);
+
+  // Same invariant on a real computed board for every tier.
+  const checks = g.json(`
+    LEAGUE_TIERS.map(tier => {
+      const board = leagueComputeBoard({ weekKey: '2026-12-26', tier: tier.id, playerPoints: 0, fraction: 1 });
+      const goal = leagueGoal(board);
+      const cutoff = leagueCutoffRank(board);
+      return {
+        id: tier.id, cutoff, goalCutoffRank: goal.cutoffRank, cutoffGap: goal.cutoffGap,
+        expectedGap: Math.max(0, board.entries[cutoff - 1].score - board.player.score)
+      };
+    })
+  `);
+  checks.forEach(row => {
+    assert.equal(row.goalCutoffRank, row.cutoff, `${row.id}: goal uses the true cutoff rank`);
+    assert.equal(row.cutoffGap, row.expectedGap, `${row.id}: cutoff gap equals cutoff-entry score minus player score`);
+  });
+});
+
+test('motivational micro-goal copy adapts: #1, in-zone, near promotion, and next-rival', () => {
+  const g = game();
+  const scores = [900, 800, 700, 600, 500, 450, 400, 350, 300, 250, 200, 150, 100, 50, 0];
+
+  const first = goalBoard(g, 'bronze', { playerRank: 1, scores });
+  assert.equal(first.kind, 'crown-first');
+  assert.equal(first.text, '👑 صدرنشین لیگ! جایگاهت رو تا پایان هفته حفظ کن');
+
+  const inZone = goalBoard(g, 'bronze', { playerRank: 3, scores });
+  assert.equal(inZone.kind, 'in-zone');
+  assert.equal(inZone.text, '🔥 در منطقه‌ی صعودی! فقط ۱۰۰ امتیاز تا رتبه‌ی ۲');
+
+  const near = goalBoard(g, 'bronze', { playerRank: 6, scores });
+  assert.equal(near.kind, 'near-cutoff');
+  assert.equal(near.text, '⚡ خیلی نزدیکی! فقط ۵۰ امتیاز تا صعود به لیگ نقره‌ای');
+
+  const near2 = goalBoard(g, 'bronze', { playerRank: 7, scores });
+  assert.equal(near2.kind, 'near-cutoff', 'two ranks below the zone is still "near"');
+
+  const names = scores.map((_, i) => `رقیب ${i + 1}`);
+  names[8] = 'آیدا نیک‌پی';
+  const far = goalBoard(g, 'bronze', { playerRank: 10, scores, names });
+  assert.equal(far.kind, 'next-rival');
+  assert.equal(far.text, '🎯 فقط ۵۰ امتیاز تا سبقت از آیدا نیک‌پی!');
+  assert.equal(far.targetName, 'آیدا نیک‌پی');
+  assert.equal(far.cutoffGap, 250, 'far players still get a compact secondary cutoff chip (900→500 zone math)');
+
+  const demoted = goalBoard(g, 'gold', { playerRank: 15, scores });
+  assert.equal(demoted.kind, 'demote-escape');
+  assert.match(demoted.text, /^⚠️ در منطقه‌ی سقوطی! فقط [۰-۹]+ امتیاز تا نجات از سقوط!$/);
+});
+
+test('the status line renders through leagueStatusText and surfaces the real promotion prize', () => {
+  const g = game();
+  const board = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'bronze', playerPoints: 100000, fraction: 1 })");
   assert.equal(g.run(`leagueStatusText(${JSON.stringify(board)})`),
-    'در منطقه‌ی صعود هستی — جایگاهت رو حفظ کن!');
-
-  const last = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'gold', playerPoints: 0, fraction: 1 })");
-  assert.match(g.run(`leagueStatusText(${JSON.stringify(last)})`), /^در منطقه‌ی سقوط هستی — [۰-۹]+ امتیاز تا نجات!$/);
-
-  const mid = g.json("leagueComputeBoard({ weekKey: '2026-12-26', tier: 'gold', playerPoints: 2500, fraction: 1 })");
-  assert.match(g.run(`leagueStatusText(${JSON.stringify(mid)})`), /^فقط [۰-۹]+ امتیاز تا منطقه‌ی صعود!$/);
+    '👑 صدرنشین لیگ! جایگاهت رو تا پایان هفته حفظ کن');
+  const prize = g.json("leaguePrizeFor('bronze', 'promote')");
+  const line = g.run(`leaguePrizeLine(${JSON.stringify(board)})`);
+  assert.match(line, /جایزه‌ی صعود/);
+  assert.ok(line.includes(String(prize.coins).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])), 'header shows the exact payout coins');
 });
 
 test('painting fills the strip, list and countdown without touching other modals', () => {
@@ -438,12 +524,72 @@ test('painting fills the strip, list and countdown without touching other modals
   assert.match(g.elements.get('leagueCountdown').textContent, /^تا پایان هفته: /);
 
   const list = g.elements.get('leagueList');
-  assert.equal((list.innerHTML.match(/class="lg-row/g) || []).length, 15);
-  assert.equal((list.innerHTML.match(/lg-row is-me/g) || []).length, 1);
-  assert.match(list.innerHTML, /▲ منطقه‌ی صعود/);
+  // Top-3 live on the podium; the scrollable list carries ranks #4–#15 only.
+  assert.equal((list.innerHTML.match(/class="lg-row/g) || []).length, 12);
+  assert.match(list.innerHTML, /▲ منطقه‌ی صعود \(۵ نفر برتر\)/);
   assert.ok(!/منطقه‌ی سقوط/.test(list.innerHTML), 'bronze has no demotion zone');
   assert.equal(g.elements.get('leagueSettle').hidden, true);
   assert.equal(board.entries.length, 15);
+
+  const podium = g.elements.get('leaguePodium');
+  assert.equal((podium.innerHTML.match(/lg-podium-card--/g) || []).length, 3);
+  assert.match(podium.innerHTML, /lg-podium-card--1/);
+  assert.match(podium.innerHTML, /lg-podium-card--2/);
+  assert.match(podium.innerHTML, /lg-podium-card--3/);
+
+  const dock = g.elements.get('leagueDockSummary');
+  assert.match(dock.innerHTML, /رتبه‌ی [۰-۹]+/);
+  assert.match(dock.innerHTML, /lg-dock-progress/);
+  assert.match(dock.innerHTML, /شما/);
+});
+
+test('the Top-3 podium renders ranks 1–3 separately from the #4+ list with real reward chips', () => {
+  const g = game();
+  const weekKey = g.run('royalWeekStartKey(new Date())');
+  g.seed({ version: 1, tier: 'bronze', weekKey, weeklyPoints: 100000, settled: {}, dailyAwarded: {} });
+  const board = g.json('leaguePaint()');
+  assert.equal(board.playerRank, 1);
+
+  const podium = g.elements.get('leaguePodium');
+  assert.match(podium.innerHTML, /lg-podium-card--1 is-me/, 'player-topped podium card is highlighted');
+  assert.match(podium.innerHTML, /lg-podium-you">شما/, 'podium shows the شما badge');
+  // Every podium card carries the exact existing bronze promotion payout.
+  const prize = g.json("leaguePrizeFor('bronze', 'promote')");
+  const coinsFa = String(prize.coins).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  const diamondsFa = String(prize.diamonds).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  assert.equal((podium.innerHTML.match(/lg-podium-prize--coin/g) || []).length, 3);
+  assert.ok(podium.innerHTML.includes(`+${coinsFa}`), 'podium chip shows real coins');
+  assert.ok(podium.innerHTML.includes(`+${diamondsFa}`), 'podium chip shows real diamonds');
+
+  const list = g.elements.get('leagueList');
+  assert.ok(!/lg-podium-card/.test(list.innerHTML), 'podium stays out of the scrollable list');
+  assert.equal((list.innerHTML.match(/class="lg-row/g) || []).length, 12);
+  assert.equal((list.innerHTML.match(/lg-row is-me/g) || []).length, 0, 'the #1 player has no list row (they are on the podium)');
+});
+
+test('the sticky dock renders rank/score/progress and its CTA closes the modal into gameplay', () => {
+  const g = game();
+  g.run('royalOpenLeaderboard()');
+  const modal = g.elements.get('leaderboardModal');
+  assert.equal(modal.classList.contains('is-open'), true);
+
+  const dock = g.elements.get('leagueDockSummary');
+  assert.match(dock.innerHTML, /رتبه‌ی [۰-۹]+/);
+  assert.match(dock.innerHTML, /lg-dock-score/);
+  assert.match(dock.innerHTML, /lg-dock-progress/);
+  assert.match(dock.innerHTML, /width:\d+%/);
+  assert.match(dock.innerHTML, /شما/);
+  // Player starts at 0 points (far from the zone): the dock targets the next
+  // rival but still carries the compact promotion-cutoff chip.
+  assert.match(dock.innerHTML, /lg-dock-cutoff/);
+  assert.match(dock.innerHTML, /🎯 فقط [۰-۹]+ امتیاز تا سبقت از/);
+
+  const btn = g.elements.get('leaguePlayBtn');
+  assert.equal(btn.listeners.click.length, 1, 'play CTA is bound once');
+  btn.listeners.click[0]();
+
+  assert.equal(modal.classList.contains('is-open'), false, 'CTA closes the league modal');
+  assert.equal(g.run('activeScreen'), 'game', 'CTA lands on the gameplay screen');
 });
 
 test('the settlement overlay appears once a week has been settled and pays on click', () => {
