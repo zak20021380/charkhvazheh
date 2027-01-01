@@ -62,14 +62,14 @@
   --v-chest-value: 13.5px;
   --v-chest-mt: 11px;
   --v-chest-emblem: 30px;
-  --v-tray-pad-y: 15px;
-  --v-tray-pad-b: 13px;
+  --v-tray-pad-y: 14px;
+  --v-tray-pad-b: 12px;
   --v-tray-gap: 14px;
   --v-sum-pad-y: 13px;
   --v-sum-label: 11px;
   --v-sum-value: 21px;
-  --v-stats-gap: 16px;
-  --v-cta-h: 52px;
+  --v-stats-gap: 18px;
+  --v-cta-h: 54px;
   --v-cta-text: 17.5px;
 
   /* Core palette. */
@@ -134,14 +134,16 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background:
-    url("data:image/svg+xml,%3Csvg width='84' height='84' viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23FDE68A' stroke-width='0.65' stroke-opacity='0.032'%3E%3Cpath d='M42 0L57.75 15.75L84 15.75L68.25 42L84 68.25L57.75 68.25L42 84L26.25 68.25L0 68.25L15.75 42L0 15.75L26.25 15.75Z'/%3E%3Ccircle cx='42' cy='42' r='16.5'/%3E%3C/g%3E%3C/svg%3E") padding-box,
-    radial-gradient(96% 36% at 50% 0%, rgba(250, 204, 92, 0.16) 0%, rgba(250, 204, 92, 0.03) 50%, rgba(250, 204, 92, 0) 76%) padding-box,
-    linear-gradient(180deg, #14244d 0%, #0d1938 40%, #091229 76%, #070e21 100%) padding-box,
-    linear-gradient(180deg, rgba(253, 232, 166, 0.72) 0%, rgba(212, 169, 76, 0.34) 28%, rgba(148, 163, 184, 0.14) 64%, rgba(212, 169, 76, 0.32) 100%) border-box;
+    url("data:image/svg+xml,%3Csvg width='84' height='84' viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23FDE68A' stroke-width='0.65' stroke-opacity='0.036'%3E%3Cpath d='M42 0L57.75 15.75L84 15.75L68.25 42L84 68.25L57.75 68.25L42 84L26.25 68.25L0 68.25L15.75 42L0 15.75L26.25 15.75Z'/%3E%3Ccircle cx='42' cy='42' r='16.5'/%3E%3C/g%3E%3C/svg%3E") padding-box,
+    radial-gradient(92% 38% at 50% 0%, rgba(252, 210, 102, 0.22) 0%, rgba(248, 198, 86, 0.05) 48%, rgba(248, 198, 86, 0) 76%) padding-box,
+    radial-gradient(80% 30% at 50% 100%, rgba(235, 175, 52, 0.08) 0%, rgba(235, 175, 52, 0) 72%) padding-box,
+    linear-gradient(180deg, #162854 0%, #0e1b3c 38%, #09122a 76%, #060d20 100%) padding-box,
+    linear-gradient(180deg, rgba(255, 238, 178, 0.78) 0%, rgba(224, 178, 80, 0.36) 28%, rgba(148, 163, 184, 0.14) 64%, rgba(224, 178, 80, 0.36) 100%) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 214, 0.28),
-    0 30px 72px -14px rgba(0, 0, 0, 0.86),
-    0 12px 28px -8px rgba(0, 0, 0, 0.56);
+    inset 0 1px 0 rgba(255, 248, 222, 0.34),
+    inset 0 0 0 1px rgba(255, 236, 178, 0.055),
+    0 32px 76px -14px rgba(0, 0, 0, 0.88),
+    0 12px 28px -8px rgba(0, 0, 0, 0.58);
 }
 
 /* Remove legacy heavy inner borders & corners cleanly. */
@@ -319,16 +321,16 @@
 #victoryModal .victory-ribbon-label::before,
 #victoryModal .victory-ribbon-label::after {
   content: '';
-  flex: 0 0 26px;
-  width: 26px;
+  flex: 0 0 34px;
+  width: 34px;
   height: 1px;
-  background: linear-gradient(90deg, rgba(253, 224, 148, 0) 0%, rgba(253, 224, 148, 0.5) 100%);
+  background: linear-gradient(90deg, rgba(253, 224, 148, 0) 0%, rgba(253, 224, 148, 0.58) 100%);
   transform: none;
   box-shadow: none;
   opacity: 1;
 }
 #victoryModal .victory-ribbon-label::after {
-  background: linear-gradient(270deg, rgba(253, 224, 148, 0) 0%, rgba(253, 224, 148, 0.5) 100%);
+  background: linear-gradient(270deg, rgba(253, 224, 148, 0) 0%, rgba(253, 224, 148, 0.58) 100%);
 }
 
 /* ----------------------------------------------------------------------------
@@ -338,10 +340,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   width: fit-content;
   max-width: 100%;
   margin: 0 auto var(--v-rank-mb);
-  padding: 3px 12px 4px;
+  padding: 3.5px 13px 4px;
   border-radius: 999px;
   font-size: var(--v-rank-size);
   font-weight: 700;
@@ -349,9 +352,11 @@
   letter-spacing: 0;
   color: var(--v-turq-ink);
   white-space: nowrap;
-  background: rgba(45, 212, 191, 0.085);
-  border: 1px solid rgba(94, 234, 212, 0.2);
-  box-shadow: none;
+  background: linear-gradient(180deg, rgba(45, 212, 191, 0.13) 0%, rgba(16, 78, 90, 0.22) 100%);
+  border: 1px solid rgba(94, 234, 212, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(165, 243, 252, 0.18),
+    0 4px 12px rgba(2, 8, 22, 0.26);
   text-shadow: none;
 }
 
@@ -405,11 +410,14 @@
   margin: 0 auto var(--v-tray-gap);
   padding: var(--v-tray-pad-y) 14px var(--v-tray-pad-b);
   border-radius: 20px;
-  border: 1px solid rgba(253, 224, 148, 0.16);
+  border: 1px solid transparent;
   background:
-    radial-gradient(88% 120% at 50% 0%, rgba(250, 204, 92, 0.13) 0%, rgba(250, 204, 92, 0.025) 56%, rgba(250, 204, 92, 0) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(5, 11, 28, 0.34) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.12);
+    radial-gradient(76% 110% at 50% 0%, rgba(252, 206, 94, 0.18) 0%, rgba(248, 194, 72, 0.04) 52%, rgba(248, 194, 72, 0) 100%) padding-box,
+    linear-gradient(180deg, rgba(22, 40, 82, 0.56) 0%, rgba(6, 13, 32, 0.62) 100%) padding-box,
+    linear-gradient(180deg, rgba(255, 234, 168, 0.34) 0%, rgba(212, 169, 76, 0.14) 52%, rgba(255, 234, 168, 0.09) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.18),
+    inset 0 -12px 24px rgba(2, 6, 18, 0.34);
 }
 
 #victoryModal .victory-coin-banner {
@@ -494,18 +502,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   margin-top: 8px;
-  padding: 3px 13px 4px;
+  padding: 3.5px 14px 4px;
   border-radius: 999px;
   white-space: nowrap;
   font-size: 11px;
   font-weight: 800;
   line-height: 1.45;
-  color: #fce8a6;
-  background: rgba(18, 36, 76, 0.62);
-  border: 1px solid rgba(253, 224, 148, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.08);
+  color: #fde9ab;
+  background: linear-gradient(180deg, rgba(26, 48, 96, 0.72) 0%, rgba(12, 26, 58, 0.76) 100%);
+  border: 1px solid rgba(253, 224, 148, 0.30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.14),
+    0 3px 10px rgba(2, 6, 18, 0.28);
   text-shadow: none;
   font-variant-numeric: tabular-nums;
 }
@@ -618,10 +628,20 @@
   direction: rtl;
   background: none;
   border: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: none;
 }
+#victoryModal .stage-summary::before,
+#victoryModal .stage-summary::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(246, 212, 127, 0) 0%, rgba(246, 212, 127, 0.24) 22%, rgba(246, 212, 127, 0.24) 78%, rgba(246, 212, 127, 0) 100%);
+  pointer-events: none;
+}
+#victoryModal .stage-summary::before { top: 0; }
+#victoryModal .stage-summary::after { bottom: 0; }
 
 #victoryModal .sum-pill {
   position: relative;
@@ -644,7 +664,7 @@
   bottom: 14%;
   right: 0;
   width: 1px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(180deg, rgba(246, 212, 127, 0) 0%, rgba(246, 212, 127, 0.18) 50%, rgba(246, 212, 127, 0) 100%);
   box-shadow: none;
   pointer-events: none;
 }
@@ -653,7 +673,7 @@
   font-size: var(--v-sum-label);
   font-weight: 600;
   line-height: 1.45;
-  color: #8fa3c4;
+  color: #9bb0d1;
   letter-spacing: 0;
   white-space: nowrap;
   text-shadow: none;
@@ -671,7 +691,13 @@
 }
 #victoryModal #sumTargets,
 #victoryModal #sumBonus { color: #f1f5f9; }
-#victoryModal #sumScore { color: #fde68a; }
+#victoryModal #sumScore {
+  color: #fde68a;
+  background: linear-gradient(180deg, #fff6cf 0%, #f8d472 60%, #e0a02c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 
 /* ----------------------------------------------------------------------------
  *  7. EDITORIAL HISTORICAL FACT CALLOUT — quiet slate glass, gold right rail
@@ -875,103 +901,119 @@
 #victoryModal.has-fact-card .historical-fact-card { margin-bottom: 13px; }
 
 /* ----------------------------------------------------------------------------
- *  8. JEWEL EMERALD SATIN PRIMARY CTA — refined, modern, tactile
+ *  8. SOVEREIGN BURNISHED GOLD PRIMARY CTA — minted royal plaque, tactile
  * -------------------------------------------------------------------------- */
 #victoryModal #nextLevelBtn {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   min-height: var(--v-cta-h);
   margin: 0;
   padding: 0 22px;
-  border-radius: 15px;
-  border: 1px solid rgba(167, 243, 208, 0.3);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 246, 206, 0.82);
   overflow: hidden;
   isolation: isolate;
   cursor: pointer;
-  color: #ffffff;
+  color: #1f1002;
   font-family: inherit;
   font-size: var(--v-cta-text);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.25;
-  letter-spacing: 0;
-  text-shadow: 0 1px 2px rgba(4, 47, 30, 0.55);
-  background: linear-gradient(180deg, #1fc57f 0%, #0f9a62 56%, #0a7449 100%);
+  letter-spacing: -0.005em;
+  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.58);
+  background:
+    radial-gradient(68% 120% at 50% 0%, rgba(255, 253, 236, 0.44) 0%, rgba(255, 253, 236, 0) 68%),
+    linear-gradient(180deg, #ffefb0 0%, #f7cb5c 36%, #dfa128 78%, #c27d11 100%);
   box-shadow:
-    0 3px 0 #064c30,
-    0 12px 26px -6px rgba(15, 154, 98, 0.48),
-    0 4px 10px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(236, 255, 245, 0.38);
-  transition: transform 90ms ease;
+    0 4px 0 #7b4a06,
+    0 14px 30px -6px rgba(226, 162, 38, 0.42),
+    0 6px 14px rgba(2, 6, 18, 0.56),
+    inset 0 1.5px 0 rgba(255, 253, 242, 0.88),
+    inset 0 -1.5px 0 rgba(122, 68, 4, 0.34);
+  transition: transform 90ms ease, box-shadow 90ms ease;
   -webkit-tap-highlight-color: transparent;
   animation: none;
 }
+/* Engraved hairline inner filigree border for minted-gold craft. */
 #victoryModal #nextLevelBtn::before {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 1px;
+  inset: 3px;
+  border-radius: 12.5px;
+  border: 1px solid rgba(255, 252, 232, 0.32);
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.42) 50%, rgba(255, 255, 255, 0) 100%);
+  background: none;
 }
+/* Slow silk metallic sheen sweep across the gold face. */
 #victoryModal #nextLevelBtn::after {
   content: '';
   position: absolute;
   top: -35%;
   bottom: -35%;
   left: 0;
-  width: 28%;
+  width: 30%;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 253, 240, 0.48) 50%, rgba(255, 255, 255, 0) 100%);
   transform: translateX(-220%);
   opacity: 0;
-  animation: vCtaSheen 6.6s cubic-bezier(0.4, 0, 0.2, 1) 2s infinite;
+  animation: vCtaSheen 6.6s cubic-bezier(0.4, 0, 0.2, 1) 1.8s infinite;
 }
 #victoryModal .victory-cta-label {
   position: relative;
   z-index: 2;
   display: inline-block;
-  padding-bottom: 0;
+  padding-bottom: 1px;
 }
 #victoryModal .victory-cta-arrow {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
   display: block;
-  width: 18px;
-  height: 18px;
-  color: rgba(255, 255, 255, 0.94);
+  width: 24px;
+  height: 24px;
+  color: #1f1002;
   filter: none;
   /* Chevron tip points strictly RIGHT (+X): no scaleX flip, no RTL mirroring. */
   transform: none;
   transition: transform 120ms ease;
 }
-#victoryModal .victory-cta-arrow circle { display: none; }
-#victoryModal .victory-cta-arrow path { stroke-width: 2.8; }
+#victoryModal .victory-cta-arrow circle {
+  display: block;
+  fill: rgba(31, 16, 2, 0.11);
+  stroke: rgba(31, 16, 2, 0.22);
+  stroke-width: 1.1;
+}
+#victoryModal .victory-cta-arrow path {
+  stroke-width: 2.8;
+  transform: translateX(-0.7px) scale(0.74);
+  transform-origin: center;
+}
 
 #victoryModal #nextLevelBtn:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow:
-    0 1px 0 #064c30,
-    0 6px 14px -4px rgba(15, 154, 98, 0.36),
-    0 2px 6px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(236, 255, 245, 0.3);
+    0 1px 0 #7b4a06,
+    0 6px 14px -4px rgba(226, 162, 38, 0.30),
+    0 2px 6px rgba(2, 6, 18, 0.44),
+    inset 0 1px 0 rgba(255, 253, 242, 0.72),
+    inset 0 -1px 0 rgba(122, 68, 4, 0.28);
 }
 #victoryModal #nextLevelBtn:active .victory-cta-arrow { transform: translateX(2px); }
 #victoryModal #nextLevelBtn:focus-visible {
-  outline: 2.5px solid rgba(110, 231, 183, 0.9);
+  outline: 2.5px solid rgba(255, 232, 150, 0.95);
   outline-offset: 3px;
 }
 @media (hover: hover) {
   #victoryModal #nextLevelBtn:hover {
-    background: linear-gradient(180deg, #27d48b 0%, #12aa6c 56%, #0c8252 100%);
+    background:
+      radial-gradient(68% 120% at 50% 0%, rgba(255, 254, 242, 0.56) 0%, rgba(255, 254, 242, 0) 68%),
+      linear-gradient(180deg, #fff4be 0%, #fbd46d 36%, #e7aa30 78%, #cc8716 100%);
   }
 }
 
@@ -1124,7 +1166,8 @@
   #victoryModal .victory-league-chip { margin-top: 5px; padding: 2px 10px 3px; font-size: 10px; }
   #victoryModal .victory-chest-row { padding: 7px 2px 0; gap: 7px; }
   #victoryModal .victory-chest-emblem svg { width: 18px; height: 18px; }
-  #victoryModal .victory-cta-arrow { width: 16px; height: 16px; }
+  #victoryModal .victory-cta-arrow { width: 21px; height: 21px; }
+  #victoryModal #nextLevelBtn::before { inset: 2.5px; border-radius: 11px; }
   #victoryModal.has-fact-card {
     --v-pad-top: 48px;
     --v-pad-bottom: 12px;
@@ -1207,7 +1250,9 @@
   #victoryModal .victory-chest-emblem svg { width: 16px; height: 16px; }
   #victoryModal .victory-chest-row .victory-chest-value { padding: 1.5px 8px 2px; }
   #victoryModal .sum-pill { padding: 0 3px; gap: 1px; }
-  #victoryModal .victory-cta-arrow { width: 15px; height: 15px; }
+  #victoryModal .victory-cta-arrow { width: 19px; height: 19px; }
+  #victoryModal #nextLevelBtn { border-radius: 14px; }
+  #victoryModal #nextLevelBtn::before { inset: 2.5px; border-radius: 10.5px; }
   #victoryModal.has-fact-card {
     --v-pad-top: 42px;
     --v-pad-bottom: 10px;
