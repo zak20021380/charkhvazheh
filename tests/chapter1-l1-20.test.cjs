@@ -236,15 +236,24 @@ test('Chapter 1: exact L1–20 ultra-slow grid/word curve with 55 unique Tier-1 
   assert.deepEqual(builtTargets[17].map(w => w[0]).sort(), ['س', 'س', 'ش', 'ش'], 'L18 dual pairs س+ش');
   assert.deepEqual(builtTargets[19].map(w => w[0]).sort(), ['ش', 'ش', 'چ', 'چ'], 'L20 finale dual pairs ش+چ');
 
-  // L21–L200 curve rows stay untouched for Phase 2/3.
+  // L21–L50 follow the Phase 2 ultra-slow curve; L51–L200 legacy rows stay untouched.
   const legacy = g.json(`({
     p21: getLevelPlan(21), p24: getLevelPlan(24), p25: getLevelPlan(25),
-    p26: getLevelPlan(26), p60: getLevelPlan(60), p81: getLevelPlan(81), p100: getLevelPlan(100)
+    p26: getLevelPlan(26), p28: getLevelPlan(28), p29: getLevelPlan(29), p30: getLevelPlan(30),
+    p34: getLevelPlan(34), p48: getLevelPlan(48), p50: getLevelPlan(50),
+    p51: getLevelPlan(51), p60: getLevelPlan(60), p81: getLevelPlan(81), p100: getLevelPlan(100)
   })`);
-  assert.deepEqual([legacy.p21.rows, legacy.p21.cols, legacy.p21.lengths.length, legacy.p21.minShifts, legacy.p21.maxShifts], [3, 3, 4, 1, 2]);
-  assert.deepEqual([legacy.p24.rows, legacy.p24.cols, legacy.p24.lengths.length, legacy.p24.minShifts, legacy.p24.maxShifts], [3, 3, 4, 2, 2]);
-  assert.deepEqual([legacy.p25.rows, legacy.p25.cols, legacy.p25.lengths.length, legacy.p25.minShifts, legacy.p25.maxShifts], [3, 3, 5, 2, 2]);
-  assert.deepEqual([legacy.p26.rows, legacy.p26.cols, legacy.p26.lengths], [3, 4, [3, 4, 3, 4, 3]]);
+  assert.deepEqual([legacy.p21.rows, legacy.p21.cols, legacy.p21.lengths, legacy.p21.minShifts, legacy.p21.maxShifts], [3, 3, [3, 3, 3], 1, 1]);
+  assert.deepEqual([legacy.p24.rows, legacy.p24.cols, legacy.p24.lengths, legacy.p24.minShifts, legacy.p24.maxShifts], [3, 3, [3, 3, 3, 3], 1, 1]);
+  assert.deepEqual([legacy.p25.rows, legacy.p25.cols, legacy.p25.lengths, legacy.p25.minShifts, legacy.p25.maxShifts], [3, 3, [3, 3, 3, 3], 1, 1]);
+  assert.deepEqual([legacy.p26.rows, legacy.p26.cols, legacy.p26.lengths], [3, 4, [3, 3, 3]]);
+  assert.deepEqual([legacy.p28.rows, legacy.p28.cols, legacy.p28.lengths], [3, 4, [3, 3, 4]]);
+  assert.deepEqual([legacy.p29.rows, legacy.p29.cols, legacy.p29.lengths, legacy.p29.minShifts, legacy.p29.maxShifts], [3, 3, [3, 3, 3], 1, 1]);
+  assert.deepEqual([legacy.p30.rows, legacy.p30.cols, legacy.p30.lengths, legacy.p30.minShifts, legacy.p30.maxShifts], [3, 4, [3, 3, 3, 4], 1, 1]);
+  assert.deepEqual([legacy.p34.rows, legacy.p34.cols, legacy.p34.lengths], [3, 3, [3, 3, 3]]);
+  assert.deepEqual([legacy.p48.rows, legacy.p48.cols, legacy.p48.lengths], [3, 4, [4, 4, 4, 4]]);
+  assert.deepEqual([legacy.p50.rows, legacy.p50.cols, legacy.p50.lengths, legacy.p50.minShifts, legacy.p50.maxShifts], [3, 4, [3, 4, 4, 4, 4], 1, 2]);
+  assert.deepEqual([legacy.p51.rows, legacy.p51.cols, legacy.p51.lengths, legacy.p51.minShifts, legacy.p51.maxShifts], [3, 4, [4, 4, 4, 4, 4, 4], 2, 2]);
   assert.deepEqual([legacy.p60.rows, legacy.p60.cols, legacy.p60.lengths], [4, 4, [3, 3, 4, 3, 3, 4]]);
   assert.deepEqual([legacy.p81.rows, legacy.p81.cols, legacy.p81.lengths], [4, 5, [3, 4, 5, 3, 4, 5]]);
   assert.deepEqual([legacy.p100.rows, legacy.p100.cols, legacy.p100.lengths], [5, 5, [4, 4, 5, 4, 5, 4, 4]]);
@@ -296,9 +305,11 @@ test('Chapter 1: Domino Clue Reveal pre-reveals one starter letter and chains on
   assert.deepEqual(g.json('state.revealedClues'), { [targets2[0]]: [1] },
     'keepProgress keeps resumed clues intact');
 
-  // A fresh stage outside Chapter 1 gets no starter clue.
+  // A fresh stage outside Chapter 1 gets the Phase 2 starter clue (L21–L50), never a blind tray.
   g.run('loadLevel(21, 0);');
-  assert.deepEqual(g.json('state.revealedClues'), {}, 'L21 receives no starter clue');
+  const targets21 = g.json('state.targetWords');
+  assert.deepEqual(g.json('state.revealedClues'), { [targets21[0]]: [0] },
+    'L21 receives a starter clue on its first target (L21–L35 taper)');
 
   // Solving a target chains one letter to the next unsolved target, never the same word twice.
   g.run('state.recentTargetWords = []; lastBuiltLevelNum = null; loadLevel(3, 0);');
@@ -369,7 +380,7 @@ test('Chapter 1: first shuffle per stage is free (0 coins), second costs 15; fre
   assert.equal(g.run('state.freeShuffleAvailable'), true, 'every fresh stage load resets the free shuffle');
 });
 
-test('Chapter 1: free idle nudge fires at 16s (L2–20) / 24s (L21+) with 0 coin cost and clears on interaction', () => {
+test('Chapter 1: free idle nudge fires at 16s (L2–20) / 20s (L21–50) / 24s (L51+) with 0 coin cost and clears on interaction', () => {
   const g = game();
   g.run("activeScreen = 'game'; loadLevel(2, 0); state.coins = 50;");
   const t0 = g.run('performance.now()');
@@ -386,12 +397,19 @@ test('Chapter 1: free idle nudge fires at 16s (L2–20) / 24s (L21+) with 0 coin
   g.run("notePlayerInteraction('drag');");
   assert.equal(g.run('state.idleNudge'), null, 'nudge clears on interaction');
 
-  // L21+ uses the longer 24-second delay.
+  // L21–L50 use the smooth 20-second bridge.
   g.run('loadLevel(21, 0); state.coins = 50;');
   const t21 = g.run('performance.now()');
-  assert.equal(g.run(`maybeShowIdleNudge(${t21 + 23999})`), false, 'L21+ waits 24 seconds');
-  assert.equal(g.run(`maybeShowIdleNudge(${t21 + 24000})`), true, 'L21+ fires at 24 seconds');
-  assert.equal(g.run('state.coins'), 50, 'L21+ idle nudge is also free');
+  assert.equal(g.run(`maybeShowIdleNudge(${t21 + 19999})`), false, 'L21–L50 waits 20 seconds');
+  assert.equal(g.run(`maybeShowIdleNudge(${t21 + 20000})`), true, 'L21–L50 fires at 20 seconds');
+  assert.equal(g.run('state.coins'), 50, 'L21–L50 idle nudge is also free');
+
+  // L51+ keeps the 24-second delay.
+  g.run('loadLevel(51, 0); state.coins = 50;');
+  const t51 = g.run('performance.now()');
+  assert.equal(g.run(`maybeShowIdleNudge(${t51 + 23999})`), false, 'L51+ waits 24 seconds');
+  assert.equal(g.run(`maybeShowIdleNudge(${t51 + 24000})`), true, 'L51+ fires at 24 seconds');
+  assert.equal(g.run('state.coins'), 50, 'L51+ idle nudge is also free');
 
   // L1 tutorial, modals, ads, victory, reels and hidden tabs pause the nudge.
   g.run('loadLevel(1, 0);');

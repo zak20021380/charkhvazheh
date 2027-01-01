@@ -583,8 +583,9 @@ function scoreMatch(match, cascadeDepth) {
     if (state.revealedClues && typeof state.revealedClues === 'object') {
       delete state.revealedClues[wordKey];
     }
-    // Domino Clue Reveal (L2–L20): پس از هر هدفِ حل‌شده، یک حرف تازه (ترجیحاً اندیس ۰)
+    // Domino Clue Taper (L2–L35): پس از هر هدفِ حل‌شده، یک حرف تازه (ترجیحاً اندیس ۰)
     // روی واژه‌ی حل‌نشده‌ی بعدی رایگان روشن می‌شود؛ هرگز واژه‌ای را خودکار کامل نمی‌کند.
+    // L36–L50 و L51+ زنجیره ندارند (revealDominoClueForUnsolved خودش null می‌دهد).
     if (typeof revealDominoClueForUnsolved === 'function') {
       dominoClue = revealDominoClueForUnsolved();
     }
@@ -5651,13 +5652,14 @@ function triggerShuffle(options) {
 /********************************************************************
  * ۷.۴ب — نشانگر نرمِ بی‌حرکتی (Automatic FREE Idle Nudge)
  * ----------------------------------------------------------------------------
- *  اگر بازیکن در L2–L20 برای ۱۶ ثانیه (و در L21+ برای ۲۴ ثانیه) هیچ تعاملی
- *  نداشته باشد، کوتاه‌ترین حرکت معتبر ۱ تا ۲ لغزشی به‌صورت یک درخشش طلاییِ
- *  ملایم و نشانه‌ی جهت‌دار روی همان ردیف/ستون نشان داده می‌شود؛ کاملاً رایگان
- *  (۰ سکه)، در حالت کاهش حرکت ساکن، و با اولین لمس/لغزش/واژه پاک می‌شود.
+ *  اگر بازیکن در L2–L20 برای ۱۶ ثانیه، در L21–L50 برای ۲۰ ثانیه و در L51+ برای
+ *  ۲۴ ثانیه هیچ تعاملی نداشته باشد، کوتاه‌ترین حرکت معتبر ۱ تا ۲ لغزشی به‌صورت
+ *  یک درخشش طلاییِ ملایم و نشانه‌ی جهت‌دار روی همان ردیف/ستون نشان داده می‌شود؛
+ *  کاملاً رایگان (۰ سکه)، در حالت کاهش حرکت ساکن، و با اولین لمس/لغزش/واژه پاک می‌شود.
  *  در آموزش مرحله‌ی ۱، مودال‌ها، تبلیغ، پیروزی، #screenReels و تب پنهان متوقف است.
  ********************************************************************/
 const IDLE_NUDGE_EARLY_MS = 16000;
+const IDLE_NUDGE_MID_MS = 20000;
 const IDLE_NUDGE_LATE_MS = 24000;
 let idleNudgeTimer = null;
 let idleNudgeLastActivityAt = 0;
@@ -5671,7 +5673,9 @@ function idleNudgeNow() {
 function idleNudgeDelayForLevel(levelNum) {
   const lv = Math.floor(Number(levelNum));
   if (!(lv >= 2)) return 0;          // مرحله‌ی ۱ آموزشی است
-  return lv <= 20 ? IDLE_NUDGE_EARLY_MS : IDLE_NUDGE_LATE_MS;
+  if (lv <= 20) return IDLE_NUDGE_EARLY_MS;
+  if (lv <= 50) return IDLE_NUDGE_MID_MS;   // پل نرم فصل ۲ (L21–L50)
+  return IDLE_NUDGE_LATE_MS;
 }
 
 function idleNudgePaused() {
@@ -6442,9 +6446,12 @@ function runFinale(style, onDone) {
  *  پس گامِ خوانشِ فارسی (راست‌به‌چپ) یعنی visualStepLeft(r, c) = (r, c - 1).
  *
  *  باندها:
- *    ۱ (مراحل ۲–۱۵): ۲ واژه‌ی آغازگر (یا ۱ اگر موج ۱ حداکثر ۲ هدف باشد):
+ *    ۱ (مراحل ۲–۲۰): ۲ واژه‌ی آغازگر (یا ۱ اگر موج ۱ حداکثر ۲ هدف باشد):
  *        قلاب = خمِ L راست‌به‌چپ، پژواک = خوشه‌ی فشرده‌ی ۲×۲
- *    ۲ (۱۶–۶۰): قلابِ خمِ L یا پله‌ی Z؛ و اگر موج ۱ ≥ ۴ هدف باشد، خوشه‌ی نرم ۲×۲/۲×۳
+ *    ۲ (۲۱–۶۰): قلابِ خمِ L یا پله‌ی Z؛ و اگر موج ۱ ≥ ۴ هدف باشد، خوشه‌ی نرم ۲×۲/۲×۳.
+ *        برای L21–L50 کفِ آسانیِ زنده (evaluateEarlyLiveEaseFloor) روی هر نامزد
+ *        اجباری است: چند جای‌گذاری/جهتِ قلاب جست‌وجو می‌شود و اگر هیچ چیدمان
+ *        پرایم‌شده‌ای کف را پاس نکند، تمیز به تخته‌ی آرام glance برمی‌گردد.
  *    ۳ (۶۱+): یک قلابِ ظریف (خمِ L، پله‌ی Z، جریان مورب یا نفس‌گیر یک‌خانه‌ای)
  *        + جفتِ پیشوندی دوحرفی از واژه‌ی دوم اگر موج ۱ ≥ ۵ هدف باشد
  *  هر الگوی آغازگر یک مسیر حلِ واقعیِ ۲ تا ۳ لغزشی دارد که پیش از پذیرش بررسی می‌شود.
@@ -6993,7 +7000,52 @@ function primingMultisetKey(cells) {
 }
 
 // ── پاس اصلی: فقط جای حروفِ همان چندمجموعه را عوض می‌کند (قطعی، بی‌افت حرف) ──
+const _primingResultCache = new Map();
+function clonePrimingResult(r) {
+  const out = {
+    applied: r.applied,
+    band: r.band,
+    cells: r.cells.map(row => row.map(cell => ({ letter: cell.letter, isTarget: !!cell.isTarget }))),
+    primed: (r.primed || []).map(entry => ({
+      word: entry.word, kind: entry.kind, variant: entry.variant, split: entry.split,
+      role: entry.role, cells: entry.cells.map(p => ({ r: p.r, c: p.c }))
+    })),
+    prefixPair: r.prefixPair ? {
+      word: r.prefixPair.word, letters: r.prefixPair.letters,
+      cells: r.prefixPair.cells.map(p => ({ r: p.r, c: p.c }))
+    } : null
+  };
+  if (r.reason !== undefined) out.reason = r.reason;
+  if (r.score !== undefined) out.score = r.score;
+  if (r.stats !== undefined) out.stats = Object.assign({}, r.stats);
+  return out;
+}
 function arrangeInitialGridWithPriming(cells, targets, options) {
+  const opts = options || {};
+  const trace = Array.isArray(opts.trace) ? opts.trace : null;
+  const cacheable = !trace && opts.enabled !== false && Array.isArray(cells) && cells.length > 0;
+  let cacheKey = '';
+  if (cacheable) {
+    cacheKey = JSON.stringify([
+      Number.isFinite(Number(opts.levelNum)) ? Number(opts.levelNum) : 0,
+      opts.nonce || 0,
+      opts.seed != null ? String(opts.seed) : '',
+      Array.isArray(targets) ? targets : [],
+      cells.map(row => (Array.isArray(row) ? row : []).map(cell => (
+        typeof cell === 'string' ? [cell, false] : [(cell && cell.letter) || '', !!(cell && cell.isTarget)]
+      )))
+    ]);
+    const hit = _primingResultCache.get(cacheKey);
+    if (hit) return clonePrimingResult(hit);
+  }
+  const res = arrangeInitialGridWithPrimingCore(cells, targets, options);
+  if (cacheable) {
+    if (_primingResultCache.size > 400) _primingResultCache.clear();
+    _primingResultCache.set(cacheKey, clonePrimingResult(res));
+  }
+  return clonePrimingResult(res);
+}
+function arrangeInitialGridWithPrimingCore(cells, targets, options) {
   const opts = options || {};
   const rows = Array.isArray(cells) ? cells.length : 0;
   const cols = rows && Array.isArray(cells[0]) ? cells[0].length : 0;
@@ -7041,6 +7093,17 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
       rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
       rows, cols, seed, trace, levelNum);
     if (b1) return b1;
+  }
+
+  // باند ۲ (L21–L50): جست‌وجوی چیدمان پرایم‌شده‌ای که «کفِ آسانیِ زنده» را هم پاس کند
+  // (تخته‌ی آرام، ≥۱ هدفِ کاشته‌ی تک‌لغزشی، صفر هدف بیش از ۲ لغزش). اگر هیچ
+  // چیدمانی پیدا نشود، تمیز به تخته‌ی آرامِ glance برمی‌گردیم (applied: false).
+  if (band === 2 && levelNum >= 21 && levelNum <= 50 && typeof measureGlanceAndBonus === 'function') {
+    const b2 = arrangeBand2EasePriming(original, wave1,
+      rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
+      rows, cols, seed, trace, levelNum);
+    if (b2) return b2;
+    return unchanged(band, 'ease-floor');
   }
 
   const rng = createRng(seed);
@@ -7850,6 +7913,166 @@ function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, 
       targetHits: 0, bonusHits: 0, straightRowTargets: 0,
       linearPenalty: wm.misleadingFragmentCount * 25, adjacentDup: wm.adjacentDuplicatePairs,
       compositeScore: compFinal
+    }
+  };
+}
+
+// ── پرایمینگ فضاییِ باند ۲ ویژه‌ی فصل ۲ (L21–L50): قلاب + کفِ آسانیِ زنده ──────────
+//  • قلاب از میان واژه‌های Wave-1 انتخاب می‌شود (اول ۳ حرفی‌ها چون مسیر حلِ خمِ L
+//    دو‌لغزشی است) و در چند جای‌گذاری/جهتِ مختلفِ rtl_l_bend آزمایش می‌شود؛
+//  • سایر هدف‌های کاشته‌ی Wave-1 روی «ساقه‌ی مستقیمِ تک‌لغزشی» (buildDirectStemGeometry)
+//    به‌عنوان راهنما کاشته می‌شوند تا کفِ آسانیِ زنده حفظ شود؛
+//  • هر نامزد باید هم‌زمان: آرام باشد (۰ واژه)، الگوی قلاب را مستقیماً بازشناختنی
+//    نگه دارد، مسیر حلِ تأییدشده‌ی ≤۳ لغزش داشته باشد، و کف
+//    evaluateEarlyLiveEaseFloor را پاس کند (≥۱ هدفِ تک‌لغزشی، صفر هدف >۲ لغزش)؛
+//  • اگر هیچ چیدمانی همه‌ی شرط‌ها را پاس نکند null برمی‌گردد تا فراخواننده تمیز به
+//    تخته‌ی آرامِ glance خودش برگردد. خروجی از seed کاملاً قطعی است.
+function arrangeBand2EasePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace, levelNum) {
+  const origMultisetKey = primingMultisetKey(original);
+  const easeFloorLevel = Number.isFinite(Number(levelNum)) ? Number(levelNum) : 21;
+
+  const freshPool = () => {
+    const out = [];
+    original.forEach(row => row.forEach(c => { if (c.letter) out.push({ letter: c.letter, isTarget: c.isTarget }); }));
+    return out;
+  };
+  const takeFrom = (poolArr, letter) => {
+    let idx = -1;
+    for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter && poolArr[i].isTarget) { idx = i; break; }
+    if (idx === -1) for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter) { idx = i; break; }
+    return idx === -1 ? null : poolArr.splice(idx, 1)[0];
+  };
+  const availFromPool = p => { const a = {}; for (const t of p) a[t.letter] = (a[t.letter] || 0) + 1; return a; };
+
+  function placeWordOnGrid(workGrid, workPool, word, positions) {
+    if (!Array.isArray(positions) || positions.length !== word.length) return false;
+    const need = {}, seen = new Set();
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (!p || p.r < 0 || p.r >= rows || p.c < 0 || p.c >= cols) return false;
+      const key = p.r + '.' + p.c;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const cur = workGrid[p.r][p.c];
+      if (cur) { if (cur.letter !== word[k]) return false; }
+      else need[word[k]] = (need[word[k]] || 0) + 1;
+    }
+    const avail = availFromPool(workPool);
+    for (const ch in need) if ((avail[ch] || 0) < need[ch]) return false;
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (workGrid[p.r][p.c]) continue;
+      const tile = takeFrom(workPool, word[k]);
+      if (!tile) return false;
+      workGrid[p.r][p.c] = tile;
+    }
+    return true;
+  }
+
+  const rankedHooks = wave1.map((word, index) => ({
+    word: word, index: index,
+    rank: (word.length === 3 ? 0 : 10) + (typeof wordDifficultyTier === 'function' ? wordDifficultyTier(word) : 2)
+  })).sort((a, b) => a.rank - b.rank || a.index - b.index);
+
+  const hookPlCache = new Map();
+  const hookPlsFor = word => {
+    if (!hookPlCache.has(word)) {
+      const pls = buildPrimingPlacements(word.length, rows, cols, ['rtl_l_bend']).filter(pl =>
+        pl.kind === 'rtl_l_bend' && primingPatternSolvePlans(pl, word.length, rows, cols).length > 0);
+      hookPlCache.set(word, pls);
+    }
+    return hookPlCache.get(word);
+  };
+  const stemGeomCache = {};
+  const stemGeomsFor = len => {
+    if (!stemGeomCache[len]) stemGeomCache[len] = buildDirectStemGeometry(len, rows, cols);
+    return stemGeomCache[len];
+  };
+
+  function buildCandidate(hookWord, hookPl, localRng) {
+    const workGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const workPool = freshPool();
+    if (!placeWordOnGrid(workGrid, workPool, hookWord, hookPl.cells)) return null;
+    const hookEntry = {
+      word: hookWord, kind: hookPl.kind, variant: hookPl.variant || '', split: hookPl.split,
+      role: 'hook', cells: hookPl.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+    // راهنماها: سایر هدف‌های کاشته‌ی Wave-1 روی ساقه‌ی مستقیمِ تک‌لغزشی
+    // (بلندترین راهنما اول تا ساقه‌ی ۴ حرفی جای کافی داشته باشد)
+    const guides = wave1.filter(w => w !== hookWord).sort((a, b) => b.length - a.length);
+    if (guides.length > 1 && localRng() < 0.5) guides.reverse();
+    for (let gi = 0; gi < guides.length; gi++) {
+      const w = guides[gi], geoms = stemGeomsFor(w.length);
+      if (!geoms.length) continue;
+      const idxOrder = geoms.map((_, idx) => idx);
+      shuffleInPlace(idxOrder, localRng);
+      for (let k = 0; k < idxOrder.length; k++) {
+        if (placeWordOnGrid(workGrid, workPool, w, geoms[idxOrder[k]].cells)) break;
+      }
+    }
+    const restCells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!workGrid[r][c]) restCells.push({ r, c });
+    if (restCells.length !== workPool.length) return null;
+
+    let bestLocal = null;
+    for (let s = 0; s < 8; s++) {
+      const poolCopy = workPool.map(t => ({ letter: t.letter, isTarget: t.isTarget }));
+      shuffleInPlace(poolCopy, localRng);
+      const trial = workGrid.map(row => row.map(c => (c ? { letter: c.letter, isTarget: c.isTarget } : null)));
+      for (let i = 0; i < restCells.length; i++) trial[restCells[i].r][restCells[i].c] = poolCopy[i];
+      const matrix = trial.map(row => row.map(cell => cell.letter));
+      if (scanLetterMatrix(matrix).length) continue;
+      const detected = findPrimedPatternsInGrid(trial, hookWord, ['rtl_l_bend']).some(f =>
+        f.kind === hookPl.kind && JSON.stringify(f.cells) === JSON.stringify(hookEntry.cells));
+      if (!detected) continue;
+      if (!initialBoardHasPrimedSolvePath(trial, hookEntry, 3)) continue;
+      const ease = typeof evaluateEarlyLiveEaseFloor === 'function'
+        ? evaluateEarlyLiveEaseFloor(trial, wave1, easeFloorLevel)
+        : { ok: true, oneSlide: 1, nonWrapOneSlide: 1, preferTwo: false };
+      if (!ease.ok) continue;
+      const m = measureGlanceAndBonus(matrix, wave1, allTargetsNorm, { full: false });
+      const score = glanceCompositeScore(m) + ease.oneSlide * 40 + ease.nonWrapOneSlide * 30 +
+        (ease.preferTwo ? 30 : 0);
+      if (!bestLocal || score > bestLocal.score) bestLocal = { trial: trial, score: score, ease: ease, m: m };
+      if (ease.oneSlide >= 2 && ease.nonWrapOneSlide >= 1) break;
+    }
+    return bestLocal ? { trial: bestLocal.trial, score: bestLocal.score, ease: bestLocal.ease, m: bestLocal.m, hookEntry: hookEntry } : null;
+  }
+
+  let best = null;
+  for (let hi = 0; hi < rankedHooks.length; hi++) {
+    const hookWord = rankedHooks[hi].word;
+    const pls = hookPlsFor(hookWord).slice();
+    const plRng = createRng(`${seed}:b2pl:${hi}`);
+    for (const pl of pls) {
+      const avgR = pl.cells.reduce((s, p) => s + p.r, 0) / hookWord.length;
+      const avgC = pl.cells.reduce((s, p) => s + p.c, 0) / hookWord.length;
+      pl._score = (rows > 1 ? avgR / (rows - 1) : 0) * 0.55 +
+        (cols > 1 ? ((cols - 1) - avgC) / (cols - 1) : 0) * 0.45 + plRng() * 0.5;
+    }
+    pls.sort((a, b) => a._score - b._score);
+    const topPls = pls.slice(0, 20);
+    for (let pi = 0; pi < topPls.length; pi++) {
+      const localRng = createRng(`${seed}:b2j:${hi}:${pi}`);
+      const cand = buildCandidate(hookWord, topPls[pi], localRng);
+      if (!cand) continue;
+      if (!best || cand.score > best.score) best = { trial: cand.trial, score: cand.score, ease: cand.ease, m: cand.m, hookEntry: cand.hookEntry, hookWord: hookWord };
+      if (cand.ease.oneSlide >= 2 && cand.ease.nonWrapOneSlide >= 1) break;
+    }
+    if (best && best.ease.oneSlide >= 2 && best.ease.nonWrapOneSlide >= 1) break;
+  }
+  if (!best) return null;
+  if (primingMultisetKey(best.trial) !== origMultisetKey) return null;
+  if (trace) trace.push({ band2Winner: true, hook: best.hookWord, score: best.score });
+  return {
+    applied: true, band: 2, cells: best.trial, primed: [best.hookEntry],
+    prefixPair: null, score: best.score,
+    stats: {
+      seed: seed, hookKind: best.hookEntry.kind,
+      pathOk: initialBoardHasPrimedSolvePath(best.trial, best.hookEntry, 3),
+      targetHits: 0, bonusHits: 0, straightRowTargets: 0,
+      linearPenalty: best.m.misleadingFragmentCount * 25, adjacentDup: best.m.adjacentDuplicatePairs,
+      compositeScore: best.score
     }
   };
 }

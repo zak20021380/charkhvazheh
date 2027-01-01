@@ -1211,8 +1211,8 @@ test('revealedClues persists with stage progress, survives reload, and resets on
     loadLevel(12, 0, { keepProgress: true });`);
   assert.deepEqual(reloaded.json('state.revealedClues'), clues, 'same-stage keepProgress preserves clues');
 
-  reloaded.run(`loadLevel(21, 0);`);
-  assert.deepEqual(reloaded.json('state.revealedClues'), {}, 'a new stage outside Chapter 1 resets revealed clues');
+  reloaded.run(`loadLevel(51, 0);`);
+  assert.deepEqual(reloaded.json('state.revealedClues'), {}, 'a new stage outside Chapter 1/2 (L51+) resets revealed clues');
 
   // A stale save whose clues belong to another stage is dropped on keepProgress.
   reloaded.run(`state.level = 13; state.revealedClues = ${JSON.stringify(clues)};
@@ -1779,11 +1779,11 @@ test('stale hint + low coins: after a paid hint and its clearing move, another H
 // ─────────────────────────────────────────────────────────────────────────────
 
 test('mid-stage save/reload restores the live static board, targets, solved words and clues', () => {
-  const g = game({ level: 42, coins: 500, recentTargetWords: [] });
+  const g = game({ level: 43, coins: 500, recentTargetWords: [] });
   g.run(`(() => {
     buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
     positionFeedbackZones = () => {};
-    loadLevel(42, 0);
+    loadLevel(43, 0);
     globalThis.__initialBoard = boardLetterMatrix();
     // Live mid-stage state: first three targets solved; tiles stay put (static rule).
     state.foundTargets = new Set(state.targetWords.slice(0, 3));
@@ -1830,14 +1830,14 @@ test('mid-stage save/reload restores the live static board, targets, solved word
 });
 
 test('a legacy save without a saved board rebuilds a statically complete board on load instead of deadlocking', () => {
-  // Capture the five real Stage-42 static targets, then write a pre-fix save (no stageBoard).
-  const seed = game({ level: 42, coins: 500, recentTargetWords: [] });
+  // Capture the five real Stage-43 static targets (3×4 Chapter 2 wave), then write a pre-fix save (no stageBoard).
+  const seed = game({ level: 43, coins: 500, recentTargetWords: [] });
   seed.run(`buildObjectiveSlots = () => {}; resizeCanvas = () => {}; updateHUD = () => {}; saveProgress = () => {};
-    positionFeedbackZones = () => {}; loadLevel(42, 0);`);
+    positionFeedbackZones = () => {}; loadLevel(43, 0);`);
   const targets = seed.json('state.targetWords');
   assert.equal(targets.length, 5);
   const legacyBase = {
-    v: 5, level: 42, coins: 500, diamonds: 0, piggyCount: 0, claimedChests: [],
+    v: 5, level: 43, coins: 500, diamonds: 0, piggyCount: 0, claimedChests: [],
     soundOn: false, hapticsEnabled: false, tutorialL1Done: true, boardNonce: 0,
     foundTargets: targets.slice(0, 3), revealedClues: {}, claimedWords: [],
     stageBonusWords: [], recentTargetWords: []

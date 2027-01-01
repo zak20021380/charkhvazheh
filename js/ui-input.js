@@ -614,7 +614,7 @@ function regroupGoalRows(rowIndices) {
 function applyGoalSlotLayout() {
   if (!goalSlotsEl) return;
   const daily = isDailyLayout();
-  const words = state.targetWords || [];
+  const words = orderedGoalWords();
   const rows = Math.max(1, getBoardRows() || 3);
   const cols = Math.max(1, getBoardCols() || 3);
   const key = `${daily ? 'd' : 'c'}|${words.join('|')}|${rows}x${cols}|${window.innerWidth}x${window.innerHeight}`;
@@ -684,12 +684,25 @@ function applyGoalSlotLayout() {
   fitBoardFrame();
 }
 
+// Display-only short-to-long ordering for the top goal tray: 3-letter words
+// always render before 4-letter words (stable within equal lengths). Never
+// mutates state.targetWords — canonical planted/deferred order, save provenance
+// and slot lookup by word stay untouched.
+function orderedGoalWords() {
+  const words = Array.isArray(state.targetWords) ? state.targetWords : [];
+  return words
+    .map((word, index) => ({ word: word, index: index }))
+    .sort((a, b) => (a.word.length - b.word.length) || (a.index - b.index))
+    .map(item => item.word);
+}
+
 // ساخت/همگام‌سازی گروه‌های خانه بر اساس واژه‌های هدف همین مرحله.
 // اگر فهرست واژه‌ها عوض شده باشد، کارت از نو ساخته می‌شود و واژه‌های
 // از پیش یافته (بارگذاری ذخیره) بی‌درنگ پر می‌شوند.
 function buildObjectiveSlots() {
   if (!goalSlotsEl) return;
   const words = state.targetWords || [];
+  const displayWords = orderedGoalWords();
   const signature = words.join('|');
   const rebuilt = signature !== goalSlotsSignature;
   const totalSlots = words.reduce((sum, word) => sum + word.length, 0);
@@ -701,7 +714,7 @@ function buildObjectiveSlots() {
     goalSlotsEl.innerHTML = '';
     if (goalSlotsEl.dataset) goalSlotsEl.dataset.rowsKey = '';
 
-    words.forEach(word => {
+    displayWords.forEach(word => {
       const group = document.createElement('span');
       group.className = 'obj-word';
       group.dataset.word = word;
