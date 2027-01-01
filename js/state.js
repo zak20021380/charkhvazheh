@@ -348,6 +348,78 @@ const CHAPTER4_STAGE_PLANS = (function buildChapter4Plans() {
   return Object.freeze(out);
 })();
 
+// Chapter 5 (L151–L200) Grand Finale 4-wave plans + permanent Endless protection
+// (L201+). Immutable per-stage table so custom layouts/tests can never be
+// mistaken for the standard campaign plan. L1–L150 remain on their existing
+// paths; ENDLESS_CURVE[(lv - 101) % 6] stays byte-identical for L201+.
+const CHAPTER5_STAGE_PLANS = (function buildChapter5Plans() {
+  const raw = {
+    // Wave 1 (L151–L165): gentle re-entry after L150 finale, shifts 1–2.
+    151: [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    152: [4, 5, [3, 3, 4, 4, 5], 1, 2],
+    153: [4, 5, [3, 3, 4, 4, 4, 5], 1, 2],
+    154: [5, 5, [3, 4, 4, 4, 5], 1, 2],
+    155: [4, 5, [3, 3, 4, 4, 4], 1, 2],
+    156: [5, 5, [3, 3, 4, 4, 4, 5], 1, 2],
+    157: [4, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    158: [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    159: [4, 5, [3, 3, 4, 4, 5], 1, 2],
+    160: [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    161: [4, 5, [3, 3, 4, 4, 4, 5], 1, 2],
+    162: [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    163: [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    164: [5, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    165: [5, 5, [4, 4, 4, 4, 5, 5], 1, 2],
+    // Wave 2 (L166–L180): consolidation + first Phase-5 7w climax at L180 (2–2).
+    166: [4, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    167: [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    168: [4, 5, [3, 3, 4, 4, 5], 1, 2],
+    169: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    170: [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    171: [4, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    172: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    173: [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    174: [5, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    175: [5, 5, [4, 4, 4, 4, 5, 5], 1, 2],
+    176: [4, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    177: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    178: [4, 5, [3, 3, 4, 4, 5], 1, 2],
+    179: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    180: [5, 5, [3, 3, 4, 4, 4, 5, 5], 2, 2],
+    // Wave 3 (L181–L195): confident rhythm, cushioned 7w peaks L185/190/195 (2–2).
+    181: [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    182: [4, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    183: [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    184: [4, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    185: [5, 5, [3, 3, 4, 4, 4, 5, 5], 2, 2],
+    186: [4, 5, [3, 3, 4, 4, 5], 1, 2],
+    187: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    188: [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    189: [5, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    190: [4, 5, [3, 3, 3, 4, 4, 4, 5], 2, 2],
+    191: [5, 5, [3, 4, 4, 4, 5], 1, 2],
+    192: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    193: [4, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    194: [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    195: [5, 5, [3, 3, 4, 4, 5, 5, 5], 2, 2],
+    // Wave 4 (L196–L200): grand campaign finale ascent, peaks L198/L200 (2–2).
+    196: [4, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    197: [5, 5, [3, 4, 4, 5, 5, 5], 1, 2],
+    198: [5, 5, [3, 3, 4, 4, 5, 5, 5], 2, 2],
+    199: [5, 5, [3, 3, 4, 4, 5], 1, 2],
+    200: [5, 5, [3, 4, 4, 4, 5, 5, 5], 2, 2]
+  };
+  const out = {};
+  Object.keys(raw).forEach(key => {
+    const row = raw[key];
+    out[Number(key)] = Object.freeze({
+      rows: row[0], cols: row[1], lengths: Object.freeze(row[2].slice()),
+      minShifts: row[3], maxShifts: row[4]
+    });
+  });
+  return Object.freeze(out);
+})();
+
 // Chapter 1 curated 53-word L2–L20 map (plus L1's موز/فیل = 55 unique concrete
 // Tier-1 nouns, zero repeats). Every set is injected through the existing
 // forced-targets path in buildLevelBoard, strictly gated to 2 <= lv <= 20.
@@ -394,6 +466,13 @@ function getLevelPlan(levelNum) {
     return {
       rows: chapter4.rows, cols: chapter4.cols, gridSize: Math.max(chapter4.rows, chapter4.cols),
       lengths: chapter4.lengths.slice(), minShifts: chapter4.minShifts, maxShifts: chapter4.maxShifts
+    };
+  }
+  const chapter5 = CHAPTER5_STAGE_PLANS[lv];
+  if (chapter5) {
+    return {
+      rows: chapter5.rows, cols: chapter5.cols, gridSize: Math.max(chapter5.rows, chapter5.cols),
+      lengths: chapter5.lengths.slice(), minShifts: chapter5.minShifts, maxShifts: chapter5.maxShifts
     };
   }
   const last = LEVEL_CURVE[LEVEL_CURVE.length - 1][0];
@@ -1984,6 +2063,44 @@ function phase4PreferredRule(levelNum) {
   return 'semantic-theme';
 }
 
+// ── Chapter 5 (L151–L200) + permanent Endless (L201+) protection ────────────
+// Concrete pools, rotating 4-mode cohesion and the Band-3 live ease floor now
+// extend permanently to every lv >= 151. L1–L150 stay untouched.
+function isPhase5CampaignLevel(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  return lv >= 151;
+}
+
+// Smart Phase-5 tier caps (strictly lv >= 151). Always at least 2 Tier-1 words,
+// max 2 Tier-2 words, and a two-step Tier-3 cap: 1 (L151–L170), 2 (L171+ &
+// Endless L201+).
+function phase5TierCaps(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  if (!(lv >= 151)) return null;
+  if (lv <= 170) return { maxTier2: 2, maxTier3: 1, minTier1: 2 };
+  return { maxTier2: 2, maxTier3: 2, minTier1: 2 };
+}
+
+// Seamless continuation of the (lv - 51) % 4 rotation forever (zero boundary
+// repeat between L150/L151 and L200/L201). Phase-3/4 helpers stay untouched.
+function phase5PreferredMode(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  const idx = ((lv - 51) % 4 + 4) % 4;
+  return ['start', 'dual', 'rhyme', 'theme'][idx];
+}
+
+function phase5PreferredRule(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  const mode = phase5PreferredMode(lv);
+  if (mode === 'start') {
+    const cycle = Math.floor((lv - 51) / 4);
+    return cycle % 2 === 0 ? 'all-same-start' : 'three-same-start';
+  }
+  if (mode === 'dual') return 'dual-same-start-pairs';
+  if (mode === 'rhyme') return 'rhyme-family';
+  return 'semantic-theme';
+}
+
 // Seeded cohesive concrete picker for L21–L50 (delegated from pickStaticTargetWords).
 // Samples K feasible candidate sets obeying: recency cooldown, tier caps, concrete
 // filter, static-board capacity (totalAfter <= rows*cols). Keeps the best-scoring
@@ -2000,6 +2117,9 @@ function pickCohesiveConcreteTargets(lengths, rng, excludeWords, levelNum, rows,
   }
   if (lv >= 101 && lv <= 150) {
     return pickPhase4CohesiveTargets(lengths, rng, excludeWords, levelNum, rows, capacity);
+  }
+  if (lv >= 151) {
+    return pickPhase5CohesiveTargets(lengths, rng, excludeWords, levelNum, rows, capacity);
   }
   const plantedCount = Math.max(0, Math.min(totalSlots, Math.floor(Number(rows) || 0)));
   const cap = Math.max(0, Math.floor(Number(capacity) || 0));
@@ -2207,6 +2327,15 @@ function pickPhase4CohesiveTargets(lengths, rng, excludeWords, levelNum, rows, c
   const lv = Math.floor(Number(levelNum));
   return pickRotatingCohesiveTargets(lengths, rng, excludeWords, lv, rows, capacity,
     phase4TierCaps(lv), phase4PreferredMode(lv), phase4PreferredRule(lv));
+}
+
+// Phase 5 cohesive concrete picker (L151–L200 + Endless L201+). Reuses the same
+// 910-word concrete pools and rotating builder with permanent Phase-5 caps and
+// seamless mode/rule continuation.
+function pickPhase5CohesiveTargets(lengths, rng, excludeWords, levelNum, rows, capacity) {
+  const lv = Math.floor(Number(levelNum));
+  return pickRotatingCohesiveTargets(lengths, rng, excludeWords, lv, rows, capacity,
+    phase5TierCaps(lv), phase5PreferredMode(lv), phase5PreferredRule(lv));
 }
 
 // Shared rotating cohesive concrete picker core (L51–L150). Builds candidates
@@ -2660,7 +2789,9 @@ function tierMixForLevel(levelNum) {
   // Chapter 4 (L101–L150): aligned with phase4TierCaps (1 / 2 Tier-3 cap).
   if (lv <= 115) return [0.55, 0.35, 0.10];
   if (lv <= 150) return [0.45, 0.35, 0.20];
-  return [0.25, 0.4, 0.35];
+  // Chapter 5 (L151–L200) + Endless (L201+): aligned with phase5TierCaps.
+  if (lv <= 170) return [0.55, 0.35, 0.10];
+  return [0.45, 0.35, 0.20];
 }
 
 // Full target pool for one length (legacy backup path + Daily when no levelNum).
@@ -2898,6 +3029,35 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
     const standardPlan = !!chapter4Plan && chapter4Plan.rows === nRows && chapter4Plan.cols === nCols &&
       list.length === chapter4Plan.lengths.length &&
       list.every((len, i) => Number(len) === chapter4Plan.lengths[i]);
+    if (standardPlan) {
+      const cohesive = pickCohesiveConcreteTargets(list, rng, excludeWords, levelNum, rows, capacity);
+      if (cohesive) return cohesive;
+    }
+  }
+  // Chapter 5 (L151–L200) + Endless (L201+): permanent concrete pools + 4-mode
+  // rotating cohesion, gated to the immutable standard plan only (L151–L200 from
+  // CHAPTER5_STAGE_PLANS; L201+ computed directly from ENDLESS_CURVE so custom
+  // test/layout plans still fall back to the legacy picker).
+  if (isPhase5CampaignLevel(levelNum)) {
+    const nRows = Math.max(1, Math.floor(Number(rows) || 0));
+    const nCols = nRows > 0 && capacity > 0 && capacity % nRows === 0 ? capacity / nRows : 0;
+    const lvKey = Math.floor(Number(levelNum));
+    let expected = null;
+    if (lvKey <= 200) {
+      const chapter5Plan = CHAPTER5_STAGE_PLANS[lvKey];
+      if (chapter5Plan) {
+        expected = { rows: chapter5Plan.rows, cols: chapter5Plan.cols, lengths: chapter5Plan.lengths };
+      }
+    } else {
+      const lastCurveLevel = LEVEL_CURVE[LEVEL_CURVE.length - 1][0];
+      const endlessRow = ENDLESS_CURVE[(lvKey - lastCurveLevel - 1) % ENDLESS_CURVE.length];
+      const endlessLengths = String(endlessRow[2]);
+      const expectedLengths = Array.from({ length: 7 }, (_, i) => Number(endlessLengths[i % endlessLengths.length]));
+      expected = { rows: endlessRow[0], cols: endlessRow[1], lengths: expectedLengths };
+    }
+    const standardPlan = !!expected && expected.rows === nRows && expected.cols === nCols &&
+      list.length === expected.lengths.length &&
+      list.every((len, i) => Number(len) === expected.lengths[i]);
     if (standardPlan) {
       const cohesive = pickCohesiveConcreteTargets(list, rng, excludeWords, levelNum, rows, capacity);
       if (cohesive) return cohesive;
@@ -4203,8 +4363,8 @@ function evaluateEarlyLiveEaseFloor(cellsOrMatrix, plantedTargets, levelNum) {
   });
   const total = planted.length;
   const lv = Math.floor(Number(levelNum));
-  const easeBand = lv >= 21 && lv <= 150;
-  const band = lv >= 21 && lv <= 60 ? 2 : (lv >= 61 && lv <= 150 ? 3 : 1);
+  const easeBand = lv >= 21;
+  const band = lv >= 21 && lv <= 60 ? 2 : (lv >= 61 ? 3 : 1);
   const result = {
     ok: false, total, quiet: false, strict: total >= 3, band: band,
     oneSlide: 0, nonWrapOneSlide: 0, withinTwo: 0, beyondTwo: total,
@@ -4406,14 +4566,13 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
   const band2Band = levelNum >= 21 && levelNum <= 50;
   const phase3Band = levelNum >= 51 && levelNum <= 100;
   const phase4Band = levelNum >= 101 && levelNum <= 150;
-  const easeBand = earlyBand || band2Band || phase3Band || phase4Band;
+  const phase5Band = levelNum >= 151;
+  const easeBand = earlyBand || band2Band || phase3Band || phase4Band || phase5Band;
   const attemptLimit = easeBand ? Math.min(maxAttempts, EARLY_BEST_OF_N_MAX_ATTEMPTS) : maxAttempts;
   const bestOfNTarget = earlyBand ? EARLY_BEST_OF_N_CANDIDATES
-    : phase3Band ? BAND3_BEST_OF_N_CANDIDATES
-      : phase4Band ? BAND3_BEST_OF_N_CANDIDATES : BAND2_BEST_OF_N_CANDIDATES;
+    : (phase3Band || phase4Band || phase5Band) ? BAND3_BEST_OF_N_CANDIDATES : BAND2_BEST_OF_N_CANDIDATES;
   const liveFinalistCount = earlyBand ? EARLY_LIVE_FINALISTS
-    : phase3Band ? BAND3_LIVE_FINALISTS
-      : phase4Band ? BAND3_LIVE_FINALISTS : BAND2_LIVE_FINALISTS;
+    : (phase3Band || phase4Band || phase5Band) ? BAND3_LIVE_FINALISTS : BAND2_LIVE_FINALISTS;
   const earlyByTargets = new Map();
   let earlyValidCount = 0;
 
@@ -4424,7 +4583,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     // تلاش‌های نخست هدف‌های استفاده‌نشده را ترجیح می‌دهند؛ اگر چیدمان سخت بود
     // (واژه‌های کم‌حرف/دیرکاشت) پس از سقف تلاش، انتخاب به حالت پایه برمی‌گردد
     // تا ساخت تخته هرگز کند یا ناموفق نشود.
-    const fresh = attempt < (earlyBand ? EARLY_FRESH_TARGET_ATTEMPTS : (band2Band || phase3Band || phase4Band) ? 32 : FRESH_TARGET_ATTEMPTS);
+    const fresh = attempt < (earlyBand ? EARLY_FRESH_TARGET_ATTEMPTS : (band2Band || phase3Band || phase4Band || phase5Band) ? 32 : FRESH_TARGET_ATTEMPTS);
     const targets = forced ? forced.slice()
       : pickStaticTargetWords(plan.lengths, rng, exclude, levelNum, rows, rows * cols, { fresh });
     if (!targets || targets.length !== plan.lengths.length) continue;
@@ -4582,10 +4741,11 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
         let free = true;
         for (const p of o.corePlaced) if (occupied[p.r][p.c]) { free = false; break; }
         if (!free) continue;
-        // Phase 4 (L101–L150): prune placements that would put two identical
-        // letters side-by-side horizontally — the exact adjacent-duplicate
-        // invariant evaluateGlanceCandidate enforces — before mutating the board.
-        if (phase4Band) {
+        // Phase 4 (L101–L150) + Phase 5 (L151+): prune placements that would put
+        // two identical letters side-by-side horizontally — the exact
+        // adjacent-duplicate invariant evaluateGlanceCandidate enforces — before
+        // mutating the board.
+        if (phase4Band || phase5Band) {
           const placed = [];
           for (let idx = 0; idx < o.corePlaced.length; idx++) {
             placed.push({ r: o.corePlaced[idx].r, c: o.corePlaced[idx].c, ch: w[o.coreKs[idx]] });
@@ -4776,7 +4936,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     if (!prev || score > prev.rawScore) earlyByTargets.set(tKey, { rawScore: score, result: result });
     earlyValidCount++;
     if (earlyByTargets.size >= bestOfNTarget) break;
-    if ((band2Band || phase3Band || phase4Band) && forced && earlyByTargets.size >= 1) break;
+    if ((band2Band || phase3Band || phase4Band || phase5Band) && forced && earlyByTargets.size >= 1) break;
   }
   if (easeBand && earlyByTargets.size) {
     const finalists = Array.from(earlyByTargets.values()).sort((a, b) => b.rawScore - a.rawScore)

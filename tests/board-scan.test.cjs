@@ -1149,9 +1149,9 @@ test('level milestones: every new grid size debuts where promised', () => {
   assert.equal(at(93), '5x5 [3,4,4,4,5]');
 });
 
-test('endless levels (L151+) cycle exact seven-word plans on 4×5 and 5×5 with row-bounded planting', () => {
+test('endless levels (L201+) cycle exact seven-word plans on 4×5 and 5×5 with row-bounded planting', () => {
   const g = game();
-  const start = 151;
+  const start = 201;
   const plans = g.json(`Array.from({ length: 60 }, (_, i) => getLevelPlan(${start} + i))`);
   const cycle = [
     [4, 5, '3445344', 2, 2], [5, 5, '4454445', 2, 2],

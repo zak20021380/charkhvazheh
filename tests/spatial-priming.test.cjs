@@ -121,12 +121,12 @@ test('priming classifier accepts RTL reading patterns and rejects their mirrored
   }
 });
 
-test('Stages 1-150: exact multiset, determinism, quiet boards, RTL priming and anti-triviality', () => {
+test('Stages 1-200: exact multiset, determinism, quiet boards, RTL priming and anti-triviality', () => {
   const g = game();
   const report = g.json(`(() => {
     lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
     const out = [];
-    for (let lv = 1; lv <= 150; lv++) {
+    for (let lv = 1; lv <= 200; lv++) {
       const raw = buildLevelBoard(lv, 0);
       rememberTargetWords(raw.targets);
       const res = arrangeInitialGridWithPriming(raw.cells, raw.targets, { levelNum: lv, nonce: 0 });
@@ -175,7 +175,7 @@ test('Stages 1-150: exact multiset, determinism, quiet boards, RTL priming and a
     }
     return out;
   })()`);
-  assert.equal(report.length, 150);
+  assert.equal(report.length, 200);
 
   // Stage 1 is the handcrafted tutorial: never primed, board byte-identical.
   assert.equal(report[0].handcrafted, true);
@@ -229,7 +229,7 @@ test('Band rules: starter counts, allowed patterns per band, and the Band 3 pref
   const rows = g.json(`(() => {
     lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
     const out = [];
-    for (let lv = 1; lv <= 150; lv++) {
+    for (let lv = 1; lv <= 200; lv++) {
       const raw = buildLevelBoard(lv, 0);
       rememberTargetWords(raw.targets);
       const res = arrangeInitialGridWithPriming(raw.cells, raw.targets, { levelNum: lv, nonce: 0 });

@@ -7130,9 +7130,9 @@ function arrangeInitialGridWithPrimingCore(cells, targets, options) {
     return unchanged(band, 'ease-floor');
   }
 
-  // باند ۳ (L61–L150): پرایمینگ ظریفِ باند ۳ با کفِ آسانیِ زنده؛ همیشه یک چیدمان
+  // باند ۳ (L61+): پرایمینگ ظریفِ باند ۳ با کفِ آسانیِ زنده؛ همیشه یک چیدمان
   // applied:true و ease-compliant برمی‌گرداند (بدون تله‌ی ۰/۰/۴ یا ۰/۰/۵).
-  if (band === 3 && levelNum >= 61 && levelNum <= 150 && typeof measureGlanceAndBonus === 'function') {
+  if (band === 3 && levelNum >= 61 && typeof measureGlanceAndBonus === 'function') {
     const b3 = arrangeBand3EasePriming(original, wave1,
       rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
       rows, cols, seed, trace, levelNum);
@@ -8320,7 +8320,7 @@ function arrangeBand2EchoEasePriming(original, wave1, allTargetsNorm, rows, cols
   return null;
 }
 
-// ── Band 3 (L61–L150): subtle hook variety + prefix pair under live ease ─────
+// ── Band 3 (L61+): subtle hook variety + prefix pair under live ease ────────
 // Preserves the Band-3 hook kinds (rtl_l_bend / diagonal_rtl / rtl_gap /
 // rtl_z_step) and the 2-letter prefix pair when Wave-1 >= 5 (5×5 stages),
 // while every accepted layout is quiet, keeps the hook solve path, and passes

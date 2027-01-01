@@ -506,7 +506,7 @@ test('LEVEL_CURVE (1-100), ENDLESS_CURVE and level plan boundaries stay intact',
   assert.deepEqual(check.p101, [4, 5, '34445'], 'L101 uses the Phase-4 4×5 plan');
   assert.deepEqual(check.p120, [5, 5, '3344455'], 'L120 first Phase-4 7-word climax');
   assert.deepEqual(check.p150, [5, 5, '3444555'], 'L150 grand finale bookends L100');
-  assert.deepEqual(check.p151, [4, 5, '4454445'], 'L151 uses ENDLESS_CURVE[2] 4x5 plan');
+  assert.deepEqual(check.p151, [4, 5, '34445'], 'L151 uses the Phase-5 4x5 plan');
   assert.equal(check.allValid, true);
 });
 

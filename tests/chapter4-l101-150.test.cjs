@@ -130,12 +130,6 @@ const AUDIT_BANNED_5 = [
   'ژنتیک', 'آلرژی', 'رطوبت', 'تراکت', 'اسکلت', 'فینال', 'استیل'
 ];
 
-const ENDLESS_CYCLE = [
-  [4, 5, '3445344', 2, 2], [5, 5, '4454445', 2, 2],
-  [4, 5, '4454445', 2, 3], [5, 5, '4545454', 2, 3],
-  [4, 5, '4445444', 2, 3], [5, 5, '4454544', 2, 3]
-];
-
 let cached = null;
 function collect() {
   if (cached) return cached;
@@ -270,26 +264,28 @@ test('Chapter 4: L101–L150 exact 4-wave curve, milestones, breathers, tier mix
   // Breathers (5-word stages) intact.
   const breathers = [101, 102, 104, 105, 109, 113, 118, 121, 126, 128, 131, 138, 141, 143, 147, 149];
   for (const lv of breathers) assert.equal(byLv(lv).lengths.length, 5, `L${lv}: 5-word breather`);
-  // Tier mixes: L101–L115, L116–L150, and L151 legacy untouched.
+  // Tier mixes: L101–L115, L116–L150, and the Phase-5 takeover mix at L151.
   const mixes = g.json(`[100,101,115,116,150,151].map(lv => tierMixForLevel(lv))`);
   assert.deepEqual(mixes, [
     [0.45, 0.35, 0.20], [0.55, 0.35, 0.10], [0.55, 0.35, 0.10],
-    [0.45, 0.35, 0.20], [0.45, 0.35, 0.20], [0.25, 0.4, 0.35]
-  ], 'Phase-4 tier mixes + legacy L151 mix');
-  // L151+ still maps to the untouched ENDLESS_CURVE[(lv - 101) % 6] anchor.
+    [0.45, 0.35, 0.20], [0.45, 0.35, 0.20], [0.55, 0.35, 0.10]
+  ], 'Phase-4 tier mixes + Phase-5 takeover mix at L151');
+  // L151+ is owned by Chapter 5 (see chapter5-l151-200.test.cjs); L151 opens
+  // with the refreshing 4×5 5-word drop instead of the legacy endless anchor.
   for (let lv = 151; lv <= 160; lv++) {
     const p = byLv(lv).plan;
-    const [er, ec, elens, emin, emax] = ENDLESS_CYCLE[(lv - 101) % 6];
+    const exp = g.json(`CHAPTER5_STAGE_PLANS[${lv}]`);
     assert.deepEqual(p, {
-      rows: er, cols: ec, gridSize: Math.max(er, ec), lengths: [...elens].map(Number), minShifts: emin, maxShifts: emax
-    }, `L${lv}: untouched endless anchor`);
+      rows: exp.rows, cols: exp.cols, gridSize: Math.max(exp.rows, exp.cols),
+      lengths: exp.lengths.slice(), minShifts: exp.minShifts, maxShifts: exp.maxShifts
+    }, `L${lv}: Chapter-5 plan owns L151+`);
   }
   assert.deepEqual([byLv(151).rows, byLv(151).cols, byLv(151).lengths.join(''), byLv(151).plan.minShifts, byLv(151).plan.maxShifts],
-    [4, 5, '4454445', 2, 3], 'L151 = ENDLESS_CURVE[2] 4×5 4454445 2–3');
-  assert.equal(byLv(151).lengths.length, 7, 'L151 still 7 words');
+    [4, 5, '34445', 1, 2], 'L151 = Chapter-5 4×5 34445 1–2 refreshing drop');
+  assert.equal(byLv(151).lengths.length, 5, 'L151 is a 5-word drop');
 });
 
-test('Chapter 4: 100% concrete vocabulary, banned filter and strict tier caps (L151 legacy mix untouched)', () => {
+test('Chapter 4: 100% concrete vocabulary, banned filter and strict tier caps (Phase-5 takeover at L151)', () => {
   const { g, rows } = collect();
   const caps = g.json('Array.from({ length: 50 }, (_, i) => phase4TierCaps(i + 101))');
   for (let i = 0; i < 50; i++) {
@@ -311,7 +307,7 @@ test('Chapter 4: 100% concrete vocabulary, banned filter and strict tier caps (L
   }
   assert.deepEqual(g.json('[phase4TierCaps(100), phase4TierCaps(151), phase3TierCaps(101), isPhase4CampaignLevel(100), isPhase4CampaignLevel(101), isPhase4CampaignLevel(150), isPhase4CampaignLevel(151)]'),
     [null, null, null, false, true, true, false], 'Phase-4 gates are strictly L101–L150');
-  assert.deepEqual(g.json('tierMixForLevel(151)'), [0.25, 0.4, 0.35], 'L151 legacy tier mix untouched');
+  assert.deepEqual(g.json('tierMixForLevel(151)'), [0.55, 0.35, 0.10], 'Phase-5 tier mix takes over at L151');
   assert.deepEqual(g.json('tierMixForLevel(100)'), [0.45, 0.35, 0.2], 'L100 tier mix untouched');
   // Concrete pools reused: 910 words across 3/4/5 with zero demoted/abstract leaks.
   const pools = g.json(`(() => { ensureConcretePools(); return {
@@ -324,8 +320,8 @@ test('Chapter 4: 100% concrete vocabulary, banned filter and strict tier caps (L
   assert.equal(pools.t1.reduce((a, b) => a + b, 0) + pools.t2.reduce((a, b) => a + b, 0) + pools.t3.reduce((a, b) => a + b, 0), 910,
     'Phase-4 reuses the 910-word concrete pools');
   assert.deepEqual(pools.demoted, [], 'concrete pools contain zero demoted words');
-  // L151 legacy mix is really untouched (no Phase-4 tier cap).
-  assert.deepEqual(g.json('tierMixForLevel(151)'), [0.25, 0.4, 0.35]);
+  // L151 is now governed by the Phase-5 tier mix (Phase-4 caps stay L101–L150).
+  assert.deepEqual(g.json('tierMixForLevel(151)'), [0.55, 0.35, 0.10]);
 });
 
 test('Chapter 4: 100% Amirza cohesion with genuinely varied rules (0 NONE, >=3 types, max <=60%)', () => {

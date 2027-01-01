@@ -260,13 +260,13 @@ test('Chapter 3: L51–L100 exact ultra-slow curve, milestones, breathers and ti
   assert.deepEqual([byLv(96).rows, byLv(96).cols], [4, 5], 'L96 4×5 breather');
 
   // Tier mixes aligned with phase3TierCaps; L1–50 untouched, L101–115/116–150
-  // follow Phase 4 (phase4TierCaps) and L151+ keeps the legacy mix.
+  // follow Phase 4 (phase4TierCaps) and L151+ follows Phase 5 (phase5TierCaps).
   const mixes = g.json(`[50,51,61,62,80,81,100,101,115,116,150,151].map(lv => tierMixForLevel(lv))`);
   assert.deepEqual(mixes, [
     [0.75, 0.25, 0], [0.65, 0.35, 0], [0.65, 0.35, 0],
     [0.55, 0.35, 0.10], [0.55, 0.35, 0.10], [0.45, 0.35, 0.20],
     [0.45, 0.35, 0.20], [0.55, 0.35, 0.10], [0.55, 0.35, 0.10],
-    [0.45, 0.35, 0.20], [0.45, 0.35, 0.20], [0.25, 0.4, 0.35]
+    [0.45, 0.35, 0.20], [0.45, 0.35, 0.20], [0.55, 0.35, 0.10]
   ]);
 });
 
