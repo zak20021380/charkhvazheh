@@ -868,37 +868,37 @@
       <div class="menu-top">
         <!-- پرده‌ی کم‌رنگ پشت پاپ‌اوور الماس: بالای نشان «چرخ‌واژه»، با لمس می‌بندد -->
         <div id="menuDiamondBackdrop" class="diamond-pop-backdrop hidden" aria-hidden="true"></div>
-        <div id="menuCoinBox" class="coin-pill menu-coin">
-          <span class="coin-slot">
-            <img class="coin-img" src="assets/coin-cyrus.jpg" alt="" onerror="this.classList.add('is-broken')">
-            <span class="coin-fallback" aria-hidden="true"></span>
-          </span>
-          <span id="menuCoinCount" class="coin-num">۱۵۰</span>
-          <button id="menuCoinPlusBtn" class="coin-plus" type="button" aria-label="فروشگاه سکه">
-            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M6 1.6v8.8M1.6 6h8.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-            </svg>
-          </button>
-        </div>
-
-        <!-- کپسول سلطنتی الماس شبانه: لاجوردی-زرین با جلای یخی فیروزه‌ای -->
-        <div class="menu-diamond-wrap">
-          <button id="menuDiamondPill" class="diamond-pill menu-diamond" type="button"
-                  aria-label="الماس‌های شبانه" aria-haspopup="dialog" aria-expanded="false">
-            <span class="diamond-gem-slot" aria-hidden="true">
-              <svg class="diamond-gem" viewBox="0 0 40 40"><use href="#icoRoyalDiamond"/></svg>
+        <!-- کپسول یکپارچه‌ی دارایی‌ها: سکه + الماس شبانه -->
+        <div class="menu-currency" role="group" aria-label="سکه و الماس">
+          <div id="menuCoinBox" class="coin-pill menu-coin" role="button" tabindex="0" aria-label="فروشگاه سکه">
+            <span class="coin-slot">
+              <img class="coin-img" src="assets/coin-cyrus.jpg" alt="" onerror="this.classList.add('is-broken')">
+              <span class="coin-fallback" aria-hidden="true"></span>
             </span>
-            <span id="menuDiamondCount" class="diamond-num">۰</span>
-            <i class="diamond-shimmer" aria-hidden="true"></i>
-          </button>
-          <span id="menuDiamondDelta" class="diamond-delta" aria-hidden="true"></span>
-          <div id="menuDiamondPopover" class="diamond-popover hidden" role="dialog" aria-label="الماس‌های شبانه" dir="rtl">
-            <div class="diamond-pop-head">
-              <svg class="diamond-pop-gem" viewBox="0 0 40 40" aria-hidden="true"><use href="#icoRoyalDiamond"/></svg>
-              <span>الماس‌های شبانه</span>
+            <span id="menuCoinCount" class="coin-num">۱۵۰</span>
+          </div>
+
+          <span class="menu-currency-divider" aria-hidden="true"></span>
+
+          <!-- بخش الماس شبانه: پیوسته در کپسول سلطنتی با جلای یخی فیروزه‌ای -->
+          <div class="menu-diamond-wrap">
+            <button id="menuDiamondPill" class="diamond-pill menu-diamond" type="button"
+                    aria-label="الماس‌های شبانه" aria-haspopup="dialog" aria-expanded="false">
+              <span class="diamond-gem-slot" aria-hidden="true">
+                <svg class="diamond-gem" viewBox="0 0 40 40"><use href="#icoRoyalDiamond"/></svg>
+              </span>
+              <span id="menuDiamondCount" class="diamond-num">۰</span>
+              <i class="diamond-shimmer" aria-hidden="true"></i>
+            </button>
+            <span id="menuDiamondDelta" class="diamond-delta" aria-hidden="true"></span>
+            <div id="menuDiamondPopover" class="diamond-popover hidden" role="dialog" aria-label="الماس‌های شبانه" dir="rtl">
+              <div class="diamond-pop-head">
+                <svg class="diamond-pop-gem" viewBox="0 0 40 40" aria-hidden="true"><use href="#icoRoyalDiamond"/></svg>
+                <span>الماس‌های شبانه</span>
+              </div>
+              <p class="diamond-pop-copy">با پیدا کردن هر واژه در چالش شبانه، الماس جمع کن!</p>
+              <button id="diamondDailyCta" class="diamond-pop-cta" type="button">ورود به چالش شبانه</button>
             </div>
-            <p class="diamond-pop-copy">با پیدا کردن هر واژه در چالش شبانه، الماس جمع کن!</p>
-            <button id="diamondDailyCta" class="diamond-pop-cta" type="button">ورود به چالش شبانه</button>
           </div>
         </div>
 
