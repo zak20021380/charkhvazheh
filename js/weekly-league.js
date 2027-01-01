@@ -670,12 +670,18 @@ function leaguePodiumCardHtml(board, entry) {
   const crown = entry.rank === 1
     ? '<svg class="lg-podium-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#icoCrown"/></svg>' : '';
   return `<article class="lg-podium-card lg-podium-card--${entry.rank}${me}" role="listitem" aria-label="رتبه ${toPersianNum(entry.rank)}: ${entry.name} با ${toPersianNum(entry.score)} امتیاز">`
+    + `<div class="lg-podium-top">`
+    + `<div class="lg-podium-medal">`
     + crown
     + `<span class="lg-podium-avatar lg-podium-avatar--${entry.rank}" aria-hidden="true">${entry.avatarInitial || '؟'}</span>`
+    + `</div>`
     + `<span class="lg-podium-name">${entry.name}${tag}</span>`
     + `<span class="lg-podium-score lg-score"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icoStar"/></svg><b>${toPersianNum(entry.score)}</b></span>`
-    + `<span class="lg-podium-rewards">${leaguePodiumRewardHtml(board, entry)}</span>`
+    + `</div>`
+    + `<div class="lg-podium-pedestal">`
     + `<span class="lg-podium-rank">${toPersianNum(entry.rank)}</span>`
+    + `<span class="lg-podium-rewards">${leaguePodiumRewardHtml(board, entry)}</span>`
+    + `</div>`
     + `</article>`;
 }
 
@@ -749,9 +755,21 @@ function leaguePlayNow() {
 
 function leagueBindPlayButton() {
   const btn = document.getElementById('leaguePlayBtn');
-  if (!btn || btn.dataset.leagueBound === '1' || typeof btn.addEventListener !== 'function') return;
-  btn.dataset.leagueBound = '1';
-  btn.addEventListener('click', leaguePlayNow);
+  if (btn && btn.dataset.leagueBound !== '1' && typeof btn.addEventListener === 'function') {
+    btn.dataset.leagueBound = '1';
+    btn.addEventListener('click', leaguePlayNow);
+  }
+  const infoBtn = document.getElementById('leagueInfoBtn');
+  const infoPanel = document.getElementById('leagueInfoPanel');
+  if (infoBtn && infoPanel && infoBtn.dataset.leagueBound !== '1' && typeof infoBtn.addEventListener === 'function') {
+    infoBtn.dataset.leagueBound = '1';
+    infoBtn.addEventListener('click', () => {
+      const opening = infoPanel.hidden === true;
+      infoPanel.hidden = !opening;
+      infoBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      infoBtn.classList.toggle('is-open', opening);
+    });
+  }
 }
 
 function leaguePaint(options) {

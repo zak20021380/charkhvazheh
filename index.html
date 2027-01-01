@@ -31,7 +31,7 @@
   <!-- AAA victory celebration: loaded last so it solely owns #victoryModal. -->
   <link rel="stylesheet" href="css/victory.css?v=20261231-leaguechips" />
   <!-- 5-Tier Weekly League (لیگ هفتگی): owns the interior of #leaderboardModal; loaded last -->
-  <link rel="stylesheet" href="css/weekly-league.css?v=20261231-leaguechips" />
+  <link rel="stylesheet" href="css/weekly-league.css?v=20270101-v2-complete" />
   <!-- Word Reels (ریلز واژه): full-screen jewel feed, owns #screenReels only; loaded last -->
   <link rel="stylesheet" href="css/word-reels.css?v=20270101-wordreels" />
 </head>
@@ -3202,6 +3202,7 @@
           </button>
           <div class="lb-head-titles">
             <h3 id="leaderboardTitle" class="lb-title">لیگ هفتگی</h3>
+            <div id="leagueName" class="lg-league-name"></div>
             <span class="lb-reset-pill">
               <svg class="lb-reset-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="2"/>
@@ -3210,16 +3211,34 @@
               <span id="leagueCountdown">تا پایان هفته: —</span>
             </span>
           </div>
+          <button id="leagueInfoBtn" class="lg-info-btn" type="button" aria-expanded="false" aria-controls="leagueInfoPanel" aria-label="راهنمای امتیاز و جوایز لیگ">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 10.8v5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="7.6" r="1.15" fill="currentColor"/>
+            </svg>
+          </button>
         </header>
+
+        <div id="leagueInfoPanel" class="lg-info-panel" hidden>
+          <p id="leagueStatus" class="lg-status" aria-live="polite"></p>
+          <p id="leagueScoringLegend" class="lg-scoring-legend" aria-label="امتیاز لیگ هفتگی">★ امتیاز لیگ: مرحله +۱۲۰ • روزانه +۴۰۰ • واژه‌ی اضافی +۲۵</p>
+        </div>
+
         <div id="leagueTierStrip" class="lg-strip" role="list" aria-label="پلکان لیگ‌ها"></div>
-        <div id="leagueName" class="lg-league-name"></div>
-        <p id="leagueStatus" class="lg-status" aria-live="polite"></p>
-        <p id="leagueScoringLegend" class="lg-scoring-legend" aria-label="امتیاز لیگ هفتگی">★ امتیاز لیگ: مرحله +۱۲۰ • روزانه +۴۰۰ • واژه‌ی اضافی +۲۵</p>
+
         <div id="leaguePodium" class="lg-podium" role="list" aria-label="سه نفر برتر لیگ هفتگی"></div>
+
         <div id="leagueList" class="lg-list" role="list" aria-label="جدول لیگ هفتگی"></div>
+
         <div id="leagueDock" class="lg-dock">
           <div id="leagueDockSummary" class="lg-dock-summary" aria-live="polite"></div>
-          <button id="leaguePlayBtn" class="lg-play-btn" type="button">⚡ بازی کن و صعود کن!</button>
+          <button id="leaguePlayBtn" class="lg-play-btn" type="button">
+            <svg class="lg-play-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M13 2.5L4.5 13.5H11.5L10.5 21.5L19.5 10.5H12.5L13 2.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>
+            <span>بازی کن و صعود کن!</span>
+          </button>
         </div>
         <div id="leagueSettle" class="lg-settle" role="dialog" aria-label="پایان هفته‌ی لیگ" hidden></div>
       </div>
@@ -3258,7 +3277,7 @@
   <!-- Daily Challenge + Weekly Leaderboard module (hooks into ui-input.js) -->
   <script src="js/daily-leaderboard.js?v=20261231-leaguechips"></script>
   <!-- 5-Tier Weekly League: replaces the interior of #leaderboardModal -->
-  <script src="js/weekly-league.js?v=20261231-leaguechips"></script>
+  <script src="js/weekly-league.js?v=20270101-v2-complete"></script>
   <!-- ریلز واژه: بانک محتوای آفلاین و موتور فید عمودی -->
   <script src="js/reels-data.js?v=20270101-wordreels"></script>
   <script src="js/word-reels.js?v=20270101-wordreels"></script>
