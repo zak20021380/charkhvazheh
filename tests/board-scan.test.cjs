@@ -1046,16 +1046,58 @@ const CURVE = [
   [45, 45, '3x4', '33344', '12'], [46, 46, '3x4', '3444', '12'],
   [47, 47, '3x4', '33444', '12'], [48, 48, '3x4', '4444', '12'],
   [49, 49, '3x4', '3344', '12'], [50, 50, '3x4', '34444', '12'],
-  // L51–L200: unchanged legacy curve for Phase 3.
-  [51, 52, '3x4', '444444', '22'], [53, 59, '3x4', '334433', '22'],
-  [60, 61, '4x4', '334334', '11'], [62, 65, '4x4', '344344', '12'], [66, 69, '4x4', '444444', '22'],
-  [70, 74, '4x4', '334433', '22'], [75, 78, '4x4', '344434', '22'],
-  [79, 79, '4x4', '444444', '22'], [80, 80, '4x4', '444444', '23'],
-  [81, 81, '4x5', '345345', '11'], [82, 83, '4x5', '345345', '12'],
-  [84, 85, '4x5', '445445', '12'], [86, 86, '4x5', '4454454', '12'],
-  [87, 89, '4x5', '3445344', '22'], [90, 92, '4x5', '4454445', '22'],
-  [93, 94, '5x5', '3454345', '12'], [95, 96, '5x5', '4454445', '22'], [97, 98, '5x5', '4545454', '23'],
-  [99, 99, '5x5', '4454544', '23'], [100, 100, '5x5', '4454544', '33']
+  // Chapter 3 (L51–L100): ultra-slow wave-paced 3×4 → 4×4 → 4×5 → 5×5 curve;
+  // every grid/count/5-letter debut sits on its own stage with frequent breathers.
+  [51, 51, '3x4', '3344', '12'],
+  [52, 52, '3x4', '33444', '12'],
+  [53, 53, '3x4', '34444', '12'],
+  [54, 54, '3x4', '3444', '12'],
+  [55, 55, '3x4', '34444', '12'],
+  [56, 56, '3x4', '333444', '12'],
+  [57, 57, '3x4', '33444', '12'],
+  [58, 58, '3x4', '334444', '12'],
+  [59, 59, '3x4', '44444', '12'],
+  [60, 60, '4x4', '3344', '11'],
+  [61, 61, '4x4', '33444', '12'],
+  [62, 62, '4x4', '34444', '12'],
+  [63, 63, '3x4', '3344', '12'],
+  [64, 64, '4x4', '34444', '12'],
+  [65, 65, '4x4', '334444', '12'],
+  [66, 66, '4x4', '34444', '12'],
+  [67, 67, '4x4', '344444', '12'],
+  [68, 68, '4x4', '44444', '12'],
+  [69, 69, '3x4', '3444', '12'],
+  [70, 70, '4x4', '344444', '12'],
+  [71, 71, '4x4', '34444', '12'],
+  [72, 72, '4x4', '444444', '12'],
+  [73, 73, '4x4', '33444', '12'],
+  [74, 74, '4x4', '344444', '12'],
+  [75, 75, '4x5', '33444', '11'],
+  [76, 76, '4x5', '34444', '12'],
+  [77, 77, '4x5', '3445', '11'],
+  [78, 78, '4x4', '33444', '12'],
+  [79, 79, '4x5', '33445', '12'],
+  [80, 80, '4x5', '334445', '12'],
+  [81, 81, '4x5', '34445', '12'],
+  [82, 82, '4x5', '34455', '12'],
+  [83, 83, '4x4', '34444', '12'],
+  [84, 84, '4x5', '334455', '12'],
+  [85, 85, '4x5', '344455', '12'],
+  [86, 86, '4x5', '44445', '22'],
+  [87, 87, '4x5', '3334445', '22'],
+  [88, 88, '4x5', '34445', '22'],
+  [89, 89, '4x5', '344455', '12'],
+  [90, 90, '4x5', '444455', '12'],
+  [91, 91, '4x5', '34455', '12'],
+  [92, 92, '4x5', '344455', '12'],
+  [93, 93, '5x5', '34445', '12'],
+  [94, 94, '5x5', '344455', '12'],
+  [95, 95, '5x5', '444455', '12'],
+  [96, 96, '4x5', '34445', '12'],
+  [97, 97, '5x5', '344555', '22'],
+  [98, 98, '5x5', '3344455', '22'],
+  [99, 99, '5x5', '34445', '12'],
+  [100, 100, '5x5', '3444555', '22']
 ];
 
 test('levels 1-100 follow the exact shape, target-length and shift curve', () => {
@@ -1099,9 +1141,12 @@ test('level milestones: every new grid size debuts where promised', () => {
   assert.equal(at(29), '3x3 [3,3,3]');
   assert.equal(at(34), '3x3 [3,3,3]');
   assert.equal(at(48), '3x4 [4,4,4,4]');
-  assert.equal(at(60), '4x4 [3,3,4,3,3,4]');
-  assert.equal(at(81), '4x5 [3,4,5,3,4,5]');
-  assert.equal(at(93), '5x5 [3,4,5,4,3,4,5]');
+  assert.equal(at(56), '3x4 [3,3,3,4,4,4]');
+  assert.equal(at(60), '4x4 [3,3,4,4]');
+  assert.equal(at(75), '4x5 [3,3,4,4,4]');
+  assert.equal(at(77), '4x5 [3,4,4,5]');
+  assert.equal(at(87), '4x5 [3,3,3,4,4,4,5]');
+  assert.equal(at(93), '5x5 [3,4,4,4,5]');
 });
 
 test('endless levels cycle exact seven-word plans on 4×5 and 5×5 with row-bounded planting', () => {
@@ -1138,7 +1183,10 @@ test('target-count boundaries build deterministically with the exact planted/def
     [17, 3], [18, 4], [19, 3], [20, 4], [21, 3], [22, 4], [23, 3], [24, 4], [25, 4], [26, 3],
     [27, 4], [28, 3], [29, 3], [30, 4], [31, 4], [32, 4], [33, 3], [34, 3], [35, 4], [36, 4],
     [37, 4], [38, 3], [39, 5], [40, 4], [41, 4], [42, 3], [43, 5], [44, 4], [45, 5], [46, 4],
-    [47, 5], [48, 4], [49, 4], [50, 5], [60, 6], [61, 6], [85, 6], [86, 7], [100, 7], [101, 7]];
+    [47, 5], [48, 4], [49, 4], [50, 5], [51, 4], [52, 5], [54, 4], [55, 5], [56, 6], [59, 5],
+    [60, 4], [61, 5], [63, 4], [65, 6], [68, 5], [70, 6], [72, 6], [73, 5], [75, 5], [77, 4],
+    [80, 6], [82, 5], [84, 6], [86, 5], [87, 7], [88, 5], [90, 6], [93, 5], [96, 5], [97, 6],
+    [98, 7], [99, 5], [100, 7], [101, 7]];
   const g = game();
   for (const [level, count] of boundaries) {
     const build = () => g.json(`(() => {
@@ -1696,7 +1744,7 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
   const g = game();
   // Level 1 is handcrafted (no scramble attempts); its own tests are at the end of this file.
   const milestones = Array.from({ length: 119 }, (_, i) => i + 2);
-  const unitSlideLevels = [2, 7, 8, 26, 27, 60, 61, 81];
+  const unitSlideLevels = [2, 7, 8, 26, 27, 60, 75, 77];
   g.run(`const realInitialScramble = applyTwoAxisScramble;
     let scrambleAttempts = []; let sweepLevel = 0;
     applyTwoAxisScramble = (N, rng, applyMove, min, max, rows, cols) => {
@@ -1807,8 +1855,8 @@ test('buildLevelBoard plants multi-wave targets safely at all 120 levels and mul
     }
   }
 
-  // Explicit multi-wave stages: six words on a three-row board.
-  for (const level of [53, 56, 59]) {
+  // Explicit multi-wave stages: six words on a three-row board (L56 and L58).
+  for (const level of [56, 58]) {
     const built = g.json(`(() => {
       lastBuiltLevelNum = null; lastBuiltTargetWords = []; state.recentTargetWords = [];
       const b = buildLevelBoard(${level}, 0);
@@ -1834,7 +1882,7 @@ function level70FinalWordGame(bonusWord) {
   assert.equal(g.run('gridSize'), 4, 'Level 70 is a 4×4 board');
   assert.equal(targets.length, 6, 'Level 70 has 6 target words');
   const finalWord = targets[5];
-  assert.equal(finalWord.length, 3, 'the sixth target follows the exact 334433 length plan');
+  assert.equal(finalWord.length, 4, 'the sixth target follows the exact 344444 length plan');
   g.run(`planSolvableRefill = __originals.planSolvableRefill;
     checkLevelCompletion = __originals.checkLevelCompletion;
     scheduleVictoryFinale = () => {};
@@ -1876,7 +1924,7 @@ test('Level 70 final target beside a 3-letter bonus word wins without crediting 
   const { g, finalWord } = level70FinalWordGame(bonusWord);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
   assert.equal(g.scan(g.json('boardLetterMatrix()')).some(m => m.word === bonusWord), true, 'bonus word is on the board');
-  assert.deepEqual(matches, [{ word: finalWord, cells: 3 }], 'a target solve never auto-claims a bonus word');
+  assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'a target solve never auto-claims a bonus word');
 
   g.run('resolveBoardScan()');
   settleAllFrames(g);
@@ -1915,7 +1963,7 @@ test('Level 70 final target beside a 3-letter bonus word wins without crediting 
 test('Level 70 normal 6th-word finish without a bonus word advances cleanly to victory', () => {
   const { g, finalWord } = level70FinalWordGame(null);
   const matches = g.json('collectNewMatches().map(m => ({ word: m.word, cells: m.cells.length }))');
-  assert.deepEqual(matches, [{ word: finalWord, cells: 3 }], 'only the final target word is detected');
+  assert.deepEqual(matches, [{ word: finalWord, cells: 4 }], 'only the final target word is detected');
 
   g.run('resolveBoardScan()');
   settleAllFrames(g);
@@ -4980,7 +5028,7 @@ test('every target word in levels 1-150 is 100% constructible from that level\'s
     assert.equal(r.matches, 0, `L${level}: the initial static board is quiet`);
     checkedTargets += r.targets.length;
   }
-  assert.ok(checkedTargets > 800, `audited every target across 150 stages (${checkedTargets} targets)`);
+  assert.ok(checkedTargets >= 750, `audited every target across 150 stages (${checkedTargets} targets)`);
 });
 
 test('ensureBoardSolvable, hint, shuffle and reveal keep the static persistent tile multiset intact', () => {

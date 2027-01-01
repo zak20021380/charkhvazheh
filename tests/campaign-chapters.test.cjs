@@ -499,7 +499,7 @@ test('LEVEL_CURVE (1-100), ENDLESS_CURVE and level plan boundaries stay intact',
   assert.equal(check.lastCurveLevel, 100);
   assert.equal(check.endlessLength, 6);
   assert.deepEqual(check.p1, [2, 3]);
-  assert.deepEqual(check.p100, [5, 5, '4454544']);
+  assert.deepEqual(check.p100, [5, 5, '3444555']);
   assert.deepEqual(check.p101, [4, 5, '3445344'], 'L101 uses ENDLESS_CURVE[0] 4x5 plan');
   assert.equal(check.allValid, true);
 });

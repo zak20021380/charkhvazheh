@@ -236,7 +236,8 @@ test('Chapter 1: exact L1–20 ultra-slow grid/word curve with 55 unique Tier-1 
   assert.deepEqual(builtTargets[17].map(w => w[0]).sort(), ['س', 'س', 'ش', 'ش'], 'L18 dual pairs س+ش');
   assert.deepEqual(builtTargets[19].map(w => w[0]).sort(), ['ش', 'ش', 'چ', 'چ'], 'L20 finale dual pairs ش+چ');
 
-  // L21–L50 follow the Phase 2 ultra-slow curve; L51–L200 legacy rows stay untouched.
+  // L21–L50 follow the Phase 2 ultra-slow curve; L51–L100 follow the Phase 3
+  // ultra-slow wave curve; L101–L200 endless rows stay untouched.
   const legacy = g.json(`({
     p21: getLevelPlan(21), p24: getLevelPlan(24), p25: getLevelPlan(25),
     p26: getLevelPlan(26), p28: getLevelPlan(28), p29: getLevelPlan(29), p30: getLevelPlan(30),
@@ -253,10 +254,10 @@ test('Chapter 1: exact L1–20 ultra-slow grid/word curve with 55 unique Tier-1 
   assert.deepEqual([legacy.p34.rows, legacy.p34.cols, legacy.p34.lengths], [3, 3, [3, 3, 3]]);
   assert.deepEqual([legacy.p48.rows, legacy.p48.cols, legacy.p48.lengths], [3, 4, [4, 4, 4, 4]]);
   assert.deepEqual([legacy.p50.rows, legacy.p50.cols, legacy.p50.lengths, legacy.p50.minShifts, legacy.p50.maxShifts], [3, 4, [3, 4, 4, 4, 4], 1, 2]);
-  assert.deepEqual([legacy.p51.rows, legacy.p51.cols, legacy.p51.lengths, legacy.p51.minShifts, legacy.p51.maxShifts], [3, 4, [4, 4, 4, 4, 4, 4], 2, 2]);
-  assert.deepEqual([legacy.p60.rows, legacy.p60.cols, legacy.p60.lengths], [4, 4, [3, 3, 4, 3, 3, 4]]);
-  assert.deepEqual([legacy.p81.rows, legacy.p81.cols, legacy.p81.lengths], [4, 5, [3, 4, 5, 3, 4, 5]]);
-  assert.deepEqual([legacy.p100.rows, legacy.p100.cols, legacy.p100.lengths], [5, 5, [4, 4, 5, 4, 5, 4, 4]]);
+  assert.deepEqual([legacy.p51.rows, legacy.p51.cols, legacy.p51.lengths, legacy.p51.minShifts, legacy.p51.maxShifts], [3, 4, [3, 3, 4, 4], 1, 2]);
+  assert.deepEqual([legacy.p60.rows, legacy.p60.cols, legacy.p60.lengths, legacy.p60.minShifts, legacy.p60.maxShifts], [4, 4, [3, 3, 4, 4], 1, 1]);
+  assert.deepEqual([legacy.p81.rows, legacy.p81.cols, legacy.p81.lengths, legacy.p81.minShifts, legacy.p81.maxShifts], [4, 5, [3, 4, 4, 4, 5], 1, 2]);
+  assert.deepEqual([legacy.p100.rows, legacy.p100.cols, legacy.p100.lengths, legacy.p100.minShifts, legacy.p100.maxShifts], [5, 5, [3, 4, 4, 4, 5, 5, 5], 2, 2]);
 });
 
 test('Chapter 1: every L2–20 live board is quiet, meets the live ease floor and has zero >2-slide targets', () => {

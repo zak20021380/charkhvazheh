@@ -209,6 +209,73 @@ const CHAPTER2_STAGE_LENGTHS = Object.freeze({
   50: Object.freeze([3, 4, 4, 4, 4])
 });
 
+// Chapter 3 (L51–L100) ultra-slow, wave-paced plans. Kept as an immutable
+// per-stage table so custom layouts/tests can never be mistaken for the
+// standard campaign plan. L1–L50 and L101–L200 remain on their existing paths.
+const CHAPTER3_STAGE_PLANS = (function buildChapter3Plans() {
+  const raw = {
+    51:  [3, 4, [3, 3, 4, 4], 1, 2],
+    52:  [3, 4, [3, 3, 4, 4, 4], 1, 2],
+    53:  [3, 4, [3, 4, 4, 4, 4], 1, 2],
+    54:  [3, 4, [3, 4, 4, 4], 1, 2],
+    55:  [3, 4, [3, 4, 4, 4, 4], 1, 2],
+    56:  [3, 4, [3, 3, 3, 4, 4, 4], 1, 2],
+    57:  [3, 4, [3, 3, 4, 4, 4], 1, 2],
+    58:  [3, 4, [3, 3, 4, 4, 4, 4], 1, 2],
+    59:  [3, 4, [4, 4, 4, 4, 4], 1, 2],
+    60:  [4, 4, [3, 3, 4, 4], 1, 1],
+    61:  [4, 4, [3, 3, 4, 4, 4], 1, 2],
+    62:  [4, 4, [3, 4, 4, 4, 4], 1, 2],
+    63:  [3, 4, [3, 3, 4, 4], 1, 2],
+    64:  [4, 4, [3, 4, 4, 4, 4], 1, 2],
+    65:  [4, 4, [3, 3, 4, 4, 4, 4], 1, 2],
+    66:  [4, 4, [3, 4, 4, 4, 4], 1, 2],
+    67:  [4, 4, [3, 4, 4, 4, 4, 4], 1, 2],
+    68:  [4, 4, [4, 4, 4, 4, 4], 1, 2],
+    69:  [3, 4, [3, 4, 4, 4], 1, 2],
+    70:  [4, 4, [3, 4, 4, 4, 4, 4], 1, 2],
+    71:  [4, 4, [3, 4, 4, 4, 4], 1, 2],
+    72:  [4, 4, [4, 4, 4, 4, 4, 4], 1, 2],
+    73:  [4, 4, [3, 3, 4, 4, 4], 1, 2],
+    74:  [4, 4, [3, 4, 4, 4, 4, 4], 1, 2],
+    75:  [4, 5, [3, 3, 4, 4, 4], 1, 1],
+    76:  [4, 5, [3, 4, 4, 4, 4], 1, 2],
+    77:  [4, 5, [3, 4, 4, 5], 1, 1],
+    78:  [4, 4, [3, 3, 4, 4, 4], 1, 2],
+    79:  [4, 5, [3, 3, 4, 4, 5], 1, 2],
+    80:  [4, 5, [3, 3, 4, 4, 4, 5], 1, 2],
+    81:  [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    82:  [4, 5, [3, 4, 4, 5, 5], 1, 2],
+    83:  [4, 4, [3, 4, 4, 4, 4], 1, 2],
+    84:  [4, 5, [3, 3, 4, 4, 5, 5], 1, 2],
+    85:  [4, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    86:  [4, 5, [4, 4, 4, 4, 5], 2, 2],
+    87:  [4, 5, [3, 3, 3, 4, 4, 4, 5], 2, 2],
+    88:  [4, 5, [3, 4, 4, 4, 5], 2, 2],
+    89:  [4, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    90:  [4, 5, [4, 4, 4, 4, 5, 5], 1, 2],
+    91:  [4, 5, [3, 4, 4, 5, 5], 1, 2],
+    92:  [4, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    93:  [5, 5, [3, 4, 4, 4, 5], 1, 2],
+    94:  [5, 5, [3, 4, 4, 4, 5, 5], 1, 2],
+    95:  [5, 5, [4, 4, 4, 4, 5, 5], 1, 2],
+    96:  [4, 5, [3, 4, 4, 4, 5], 1, 2],
+    97:  [5, 5, [3, 4, 4, 5, 5, 5], 2, 2],
+    98:  [5, 5, [3, 3, 4, 4, 4, 5, 5], 2, 2],
+    99:  [5, 5, [3, 4, 4, 4, 5], 1, 2],
+    100: [5, 5, [3, 4, 4, 4, 5, 5, 5], 2, 2]
+  };
+  const out = {};
+  Object.keys(raw).forEach(key => {
+    const row = raw[key];
+    out[Number(key)] = Object.freeze({
+      rows: row[0], cols: row[1], lengths: Object.freeze(row[2].slice()),
+      minShifts: row[3], maxShifts: row[4]
+    });
+  });
+  return Object.freeze(out);
+})();
+
 // Chapter 1 curated 53-word L2–L20 map (plus L1's موز/فیل = 55 unique concrete
 // Tier-1 nouns, zero repeats). Every set is injected through the existing
 // forced-targets path in buildLevelBoard, strictly gated to 2 <= lv <= 20.
@@ -243,6 +310,13 @@ const CURATED_EARLY_STAGE_WORDS_NORMALIZED = Object.freeze(
 
 function getLevelPlan(levelNum) {
   const lv = Math.max(1, Math.floor(levelNum));
+  const chapter3 = CHAPTER3_STAGE_PLANS[lv];
+  if (chapter3) {
+    return {
+      rows: chapter3.rows, cols: chapter3.cols, gridSize: Math.max(chapter3.rows, chapter3.cols),
+      lengths: chapter3.lengths.slice(), minShifts: chapter3.minShifts, maxShifts: chapter3.maxShifts
+    };
+  }
   const last = LEVEL_CURVE[LEVEL_CURVE.length - 1][0];
   const [rows, cols, lengths, minShifts, maxShifts] = lv <= last
     ? LEVEL_CURVE.find(row => lv <= row[0]).slice(1)
@@ -1433,9 +1507,58 @@ const CONCRETE_TIER2_RAW = [
   'لیتر', 'بهمن', 'فیله', 'غزال', 'لکلک', 'کباب', 'همسر', 'خانم'
 ];
 
+// ── Chapter 3 (L51–L100): length-5 concrete filter & concrete Tier-3 allowlist ──
+// Runtime-only (words.js stays untouched). The 5-letter demoted set covers the
+// audit's abstract/dry/archaic/rare-letter Tier-1/2 tokens plus a few extra dry
+// 5-letter adjectives/event nouns; 3/4-letter demotions reuse CONCRETE_DEMOTED_SET.
+const CONCRETE_DEMOTED_5_WORDS_RAW = [
+  'آرامش', 'آرایش', 'آزادی', 'آسایش', 'آسوده', 'آشکار', 'آگاهی', 'آینده', 'اسباب', 'استان',
+  'اخلاق', 'اداره', 'اراده', 'امنیت', 'آموزش', 'احساس', 'انصاف', 'انسان', 'مرحله', 'فاصله',
+  'منطقه', 'مقدار', 'هزینه', 'کنترل', 'کابوس', 'تصویر', 'اتصال', 'اتفاق', 'ارتقا', 'ارسال',
+  'اساسی', 'اشاره', 'اصلاح', 'اضافه', 'اطلاع', 'اعلام', 'اقدام', 'امانت', 'انجمن', 'اهمیت',
+  'ایمنی', 'استرس', 'افسوس', 'افکار', 'بودجه', 'تعطیل', 'تخفیف', 'شماره', 'دایره', 'اندام',
+  'ژنتیک', 'آلرژی', 'رطوبت', 'تراکت', 'اسکلت', 'فینال', 'استیل',
+  'خاموش', 'تاریک', 'کوتاه', 'نزدیک', 'ارزان', 'سنگین', 'آماده', 'بیمار', 'گرسنه',
+  'پرواز', 'طوفان', 'کنسرت', 'لبخند', 'دقیقه', 'پاییز'
+];
+const CONCRETE_DEMOTED_5_SET = new Set(CONCRETE_DEMOTED_5_WORDS_RAW.map(w => normalizeWord(w)));
+
+// Curated concrete everyday Tier-3 allow-subset (3/4/5 letters). Harsh/abstract/
+// obscure Tier-3 words (خلا، قوس، بخت، جلا، جلد، جوی، لطمه، طعنه، قرعه، تردد، سقوط،
+// شتاب، شعار، شعاع، صنعت، ظاهر، عبور، مانع، محور، پناه، رباط، بخیه، واگن، کانو،
+// شاسی، توده، روند، نماد، گردش، نگرش، گذار، پوزش، پیشه، مصرف، مدار ...) are
+// excluded by omission. Intersected with the real Tier-3 pools at init.
+const CONCRETE_TIER3_RAW = [
+  // 3-letter concrete Tier-3
+  'سیم', 'سوت', 'موم', 'دام', 'کاه', 'شاخ', 'چنگ', 'بوم', 'کله', 'دشت', 'سیل', 'خار',
+  'تنه', 'قله', 'غار', 'ملخ', 'صدف', 'لپه', 'ارگ', 'ناف', 'تره', 'پلک', 'لبو', 'سرو',
+  'ران', 'جگر', 'عصا', 'حنا', 'ساق', 'قیف', 'لاک', 'سکو', 'ریل',
+  // 4-letter concrete Tier-3
+  'سوسن', 'شیره', 'بلوک', 'روکش', 'لنگر', 'دیسک', 'تگرگ', 'شهاب', 'فلوت', 'تنبک', 'مهره',
+  'فلکه', 'باجه', 'پماد', 'فرنی', 'سمنو', 'خردل', 'سفال', 'پارو', 'جوهر', 'ترشک', 'میخک',
+  'پوره', 'شغال', 'قاطر', 'شلغم', 'صیاد', 'بلوط', 'مقوا', 'وصله', 'قیسی', 'مفصل', 'تیغه',
+  'قطاب', 'سنجد', 'جرقه', 'دریل', 'واکس', 'مایو', 'انبر', 'فسیل', 'چروک', 'کلوخ', 'پوکه',
+  'چرخک', 'اهرم', 'بساط', 'بقچه', 'واشر', 'غلتک', 'ماله', 'کوره', 'کوبه', 'تراز', 'قنات',
+  'همزن', 'ترنج', 'غوره', 'سرخس', 'نهال', 'افعی', 'گاری', 'واحه', 'پستو', 'سرمه', 'برفک',
+  'شیار', 'مرهم', 'نگین', 'هاله', 'گوهر', 'گودی', 'انگل', 'باله', 'ردپا', 'ریزه', 'زیور',
+  'گنجه', 'پوشک',
+  // 5-letter concrete Tier-3
+  'جوانه', 'دهانه', 'گلزار', 'کفتار', 'سرشیر', 'کابین', 'آبپاش', 'ملوان', 'کاموا', 'گودال',
+  'النگو', 'کفپوش', 'دهکده', 'روپوش', 'شومیز', 'کراکر', 'شوربا', 'سربند', 'فواره', 'پولکی',
+  'فرفره', 'ریحان', 'شقایق', 'صنوبر', 'قمقمه', 'اطلسی', 'گرداب', 'چغاله', 'چاشنی', 'کپسول',
+  'رختکن', 'موچین', 'ایوان', 'بامبو', 'پوسته', 'کاردک', 'پلوپز', 'ملحفه', 'خرطوم', 'جاجیم',
+  'چلچله', 'تریلی', 'گردنه', 'کهربا', 'آبرنگ', 'بلیزر', 'قندیل', 'مخروط', 'گدازه', 'پهپاد',
+  'گوگرد', 'سوپاپ'
+];
+
 let concretePoolsReady = false;
 const CONCRETE_TIER1_BY_LEN = { 3: [], 4: [] };
 const CONCRETE_TIER2_BY_LEN = { 3: [], 4: [] };
+const PHASE3_CONCRETE_TIER1_BY_LEN = { 3: [], 4: [], 5: [] };
+const PHASE3_CONCRETE_TIER2_BY_LEN = { 3: [], 4: [], 5: [] };
+const PHASE3_CONCRETE_TIER3_BY_LEN = { 3: [], 4: [], 5: [] };
+// Convenience alias for the concrete Tier-3 allowlist (same arrays as PHASE3_*).
+const CONCRETE_TIER3_BY_LEN = PHASE3_CONCRETE_TIER3_BY_LEN;
 function ensureConcretePools() {
   if (concretePoolsReady) return;
   try { fillTierPoolsFromTargets(); } catch (e) { /* board-engine not loaded yet */ }
@@ -1451,6 +1574,32 @@ function ensureConcretePools() {
       if (tier2.indexOf(w) !== -1 && !CONCRETE_DEMOTED_SET.has(w)) { seen.add(w); curated.push(w); }
     });
     CONCRETE_TIER2_BY_LEN[len] = curated;
+  });
+  // Phase-3 pools: lengths 3/4 reuse the Phase-2 concrete pools; length 5 adds
+  // its own concrete filter, and Tier 3 is restricted to the curated allowlist.
+  const tier3Raw = CONCRETE_TIER3_RAW.map(w => normalizeWord(w));
+  [3, 4, 5].forEach(len => {
+    if (len === 5) {
+      const t1 = TARGET_TIER_POOLS[5][1] || [];
+      const t2 = TARGET_TIER_POOLS[5][2] || [];
+      PHASE3_CONCRETE_TIER1_BY_LEN[5] = t1.filter(w => !CONCRETE_DEMOTED_5_SET.has(w) && !CONCRETE_DEMOTED_SET.has(w));
+      PHASE3_CONCRETE_TIER2_BY_LEN[5] = t2.filter(w => !CONCRETE_DEMOTED_5_SET.has(w) && !CONCRETE_DEMOTED_SET.has(w));
+    } else {
+      PHASE3_CONCRETE_TIER1_BY_LEN[len] = CONCRETE_TIER1_BY_LEN[len].slice();
+      PHASE3_CONCRETE_TIER2_BY_LEN[len] = CONCRETE_TIER2_BY_LEN[len].slice();
+    }
+    const t3pool = TARGET_TIER_POOLS[len][3] || [];
+    const allowed = [];
+    const seen3 = new Set();
+    tier3Raw.forEach(w => {
+      if (w.length !== len || seen3.has(w)) return;
+      if (t3pool.indexOf(w) === -1) return;
+      if (len === 5 && (CONCRETE_DEMOTED_5_SET.has(w) || CONCRETE_DEMOTED_SET.has(w))) return;
+      if (len < 5 && CONCRETE_DEMOTED_SET.has(w)) return;
+      seen3.add(w);
+      allowed.push(w);
+    });
+    PHASE3_CONCRETE_TIER3_BY_LEN[len] = allowed;
   });
   concretePoolsReady = true;
 }
@@ -1485,12 +1634,57 @@ const AMIRZA_THEME_WORDS_RAW = {
   city: 'شهر جاده کوچه پارک بانک کشتی مترو قطار بندر موزه هتل دکان کلاس قلعه محله ' +
     'تونل تراس ویلا سالن شهرک کابل پلاک گنبد خلیج ساحل قایق تایر چرخ بازار پل'
 };
+// Phase 3: length-5-only theme tags (separate table so existing 3/4-letter
+// entries in AMIRZA_THEME_WORDS_RAW and all L21–L50 scores stay byte-identical).
+const AMIRZA_THEME_WORDS_LEN5_RAW = {
+  food: 'شکلات سالاد ناهار خوراک بادام سوسیس بستنی بامیه آدامس نارنج انگور آلوچه شاتوت ' +
+    'گلکلم فلافل خورشت نیمرو الویه زیتون لوبیا گلابی انجیر گیلاس خربزه گشنیز ترخون ' +
+    'آویشن وانیل لواشک تربچه کلوچه سوهان کوفته دمنوش تهچین بربری موسیر کنسرو سرشیر ' +
+    'شوربا پولکی ریحان چغاله چاشنی کراکر قمقمه',
+  nature: 'باران آسمان ستاره آفتاب آبشار باغچه گلبرگ شکوفه بنفشه جزیره یاسمن گلزار ' +
+    'دهانه گودال فواره گرداب شقایق صنوبر اطلسی پوسته گردنه کهربا قندیل مخروط جوانه ' +
+    'خورشید صحرا چشمه برکه لاله ریحان سرخس نهال واحه گدازه تگرگ شهاب غوره ترنج',
+  animals: 'پرنده زنبور میمون خرچنگ مورچه تمساح طاووس حلزون قناری کبوتر خرگوش روباه ' +
+    'گنجشک سنجاب دلفین پرستو شاهین کرگدن زرافه گوریل پاندا همستر گورخر کفتار ملخ ' +
+    'صدف شغال قاطر افعی عقاب کلاغ عقرب غزال لکلک غواص کوسه نهنگ پلنگ خفاش بلبل ' +
+    'سوسک گوزن آهو',
+  home: 'لیوان چنگال جوراب شلوار دستکش یخچال دیوار فنجان آستین مسواک پنجره سماور ' +
+    'چمدان شامپو خودرو کارتن فلاسک کفگیر انبار مجسمه بخاری پارچه پیاله تابلو هدفون ' +
+    'باتری صندلی بشقاب صابون جلیقه مقنعه سنجاق ماژیک عروسک ملاقه ساطور صندوق قندان ' +
+    'سفینه کنتور پالتو بالکن راهرو کتانی روسری فریزر کبریت زنجیر پوتین ملافه نیمکت ' +
+    'فانوس منگنه سرسره لوستر پوشاک پوستر چاپگر تالار سنتور پاشنه عمارت ویلچر درپوش ' +
+    'سرپوش روبان اسکاج توالت ابزار گلدان کفپوش روپوش شومیز سربند پلوپز کاردک ملحفه ' +
+    'خرطوم جاجیم تریلی بلیزر کابین ایوان کپسول رختکن آبرنگ پماد کوره غلتک واشر ماله ' +
+    'کوبه قنات همزن باجه فلکه دیسک بلوک لنگر روکش مقوا بقچه سفال پارو دریل انبر ' +
+    'چرخک اهرم بساط تراز پوکه کلوخ شیشه پرده تخته سوزن کیسه کلبه بشکه پدال پریز ' +
+    'نرده کوله کارد پاکت موکت گلیم تایر ابکش رنده گیره پنبه نوار پوشه نامه تمبر ' +
+    'پازل شلنگ لوله پشتی کوسن پارچ چادر دامن گلاب پرچم ستون هیزم پنکه سینی کاشی ' +
+    'دکمه چراغ ساعت طناب جعبه کاغذ قفسه قالی روغن اجاق صندل اتاق حیاط حمام قلعه ' +
+    'محله قطار بطری قفس حوض طبل قاب تله میخ تبر بیل اره تیر پیچ پمپ فلز آهن چکش ' +
+    'سیخ کاخ تور نفت ساز تار بوق لیف دبه خال وان تاب کوزه بلور دیزی کتری تنور سفره',
+  body: 'دندان انگشت بالشت شانه گردن ابرو گونه چهره زبان سینه زانو پوست ناخن مژه ' +
+    'یقه چکمه عینک ژاکت پنجه سبیل چانه روده معده عضله بازو دهان بینی قلب مغز کمر ' +
+    'ریش پشت دست چشم گوش کلاه لباس بلوز',
+  city: 'شهر جاده کوچه پارک بانک کشتی مترو بندر موزه هتل دکان کلاس تونل تراس ویلا ' +
+    'سالن شهرک پلاک گنبد خلیج ساحل قایق بازار پاساژ مزرعه بقالی گاراژ مغازه بلوار ' +
+    'سفینه اسکله تالار عمارت دهکده گردنه قنات واحه تریلی خودرو ماشین تاکسی موتور ' +
+    'قطار قایق کشتی جزیره'
+};
 const WORD_THEME_TAGS = (function buildThemeTags() {
   const map = new Map();
   Object.keys(AMIRZA_THEME_WORDS_RAW).forEach(theme => {
     AMIRZA_THEME_WORDS_RAW[theme].split(/\s+/).forEach(raw => {
       const w = normalizeWord(raw);
       if (!w) return;
+      if (!map.has(w)) map.set(w, []);
+      const tags = map.get(w);
+      if (tags.indexOf(theme) === -1) tags.push(theme);
+    });
+  });
+  Object.keys(AMIRZA_THEME_WORDS_LEN5_RAW).forEach(theme => {
+    AMIRZA_THEME_WORDS_LEN5_RAW[theme].split(/\s+/).forEach(raw => {
+      const w = normalizeWord(raw);
+      if (!w || w.length !== 5) return;
       if (!map.has(w)) map.set(w, []);
       const tags = map.get(w);
       if (tags.indexOf(theme) === -1) tags.push(theme);
@@ -1595,6 +1789,10 @@ function evaluateAmirzaCohesion(rawWords) {
       const shortLen = Math.min(a.length, b.length), longLen = Math.max(a.length, b.length);
       if (shortLen === 3 && longLen === 4 && (prefix >= 3 || (prefix >= 2 && (a.slice(0, 3) === b.slice(0, 3) || a.slice(0, 2) === b.slice(0, 2))))) {
         bridges += 2;
+      } else if (shortLen === 4 && longLen === 5 && (prefix >= 4 || (prefix >= 3 && (a.slice(0, 4) === b.slice(0, 4) || a.slice(0, 3) === b.slice(0, 3))))) {
+        bridges += 2;
+      } else if (shortLen === 3 && longLen === 5 && (prefix >= 3 || (prefix >= 2 && (a.slice(0, 3) === b.slice(0, 3) || a.slice(0, 2) === b.slice(0, 2))))) {
+        bridges += 2;
       } else if (prefix >= 2) {
         bridges += 1;
       }
@@ -1636,6 +1834,41 @@ function maxTier2ForLevel(levelNum) {
   return 2;
 }
 
+// ── Chapter 3 (L51–L100): smart tier caps + 4-mode rotating cohesion picker ──
+function isPhase3CampaignLevel(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  return lv >= 51 && lv <= 100;
+}
+
+// Smart Phase-3 tier caps (strictly L51–L100). Always at least 2 Tier-1 words,
+// max 2 Tier-2 words, and a staged Tier-3 cap: 0 (L51–61), 1 (L62–80), 2 (L81–100).
+function phase3TierCaps(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  if (!(lv >= 51 && lv <= 100)) return null;
+  if (lv <= 61) return { maxTier2: 2, maxTier3: 0, minTier1: 2 };
+  if (lv <= 80) return { maxTier2: 2, maxTier3: 1, minTier1: 2 };
+  return { maxTier2: 2, maxTier3: 2, minTier1: 2 };
+}
+
+// Deterministic 4-way preferred cohesion rotation across L51–L100.
+function phase3PreferredMode(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  const idx = ((lv - 51) % 4 + 4) % 4;
+  return ['start', 'dual', 'rhyme', 'theme'][idx];
+}
+
+function phase3PreferredRule(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  const mode = phase3PreferredMode(lv);
+  if (mode === 'start') {
+    const cycle = Math.floor((lv - 51) / 4);
+    return cycle % 2 === 0 ? 'all-same-start' : 'three-same-start';
+  }
+  if (mode === 'dual') return 'dual-same-start-pairs';
+  if (mode === 'rhyme') return 'rhyme-family';
+  return 'semantic-theme';
+}
+
 // Seeded cohesive concrete picker for L21–L50 (delegated from pickStaticTargetWords).
 // Samples K feasible candidate sets obeying: recency cooldown, tier caps, concrete
 // filter, static-board capacity (totalAfter <= rows*cols). Keeps the best-scoring
@@ -1647,6 +1880,9 @@ function pickCohesiveConcreteTargets(lengths, rng, excludeWords, levelNum, rows,
   if (!totalSlots) return [];
   ensureConcretePools();
   const lv = Math.floor(Number(levelNum));
+  if (lv >= 51 && lv <= 100) {
+    return pickPhase3CohesiveTargets(lengths, rng, excludeWords, levelNum, rows, capacity);
+  }
   const plantedCount = Math.max(0, Math.min(totalSlots, Math.floor(Number(rows) || 0)));
   const cap = Math.max(0, Math.floor(Number(capacity) || 0));
   const excluded = new Set(Array.isArray(excludeWords) ? excludeWords : []);
@@ -1839,6 +2075,392 @@ function pickCohesiveConcreteTargets(lengths, rng, excludeWords, levelNum, rows,
   return best ? best.words.slice() : null;
 }
 
+// Phase 3 cohesive concrete picker (L51–L100). Builds candidates directly in
+// the stage's preferred cohesion mode (all-same-start / three-same-start,
+// dual-same-start-pairs, rhyme-family, semantic-theme) with hard tier caps,
+// min 2 Tier-1 words, concrete pools, cooldown exclusion and static capacity.
+function pickPhase3CohesiveTargets(lengths, rng, excludeWords, levelNum, rows, capacity) {
+  const list = Array.isArray(lengths) ? lengths : [];
+  const totalSlots = list.length;
+  if (!totalSlots) return [];
+  ensureConcretePools();
+  const lv = Math.floor(Number(levelNum));
+  const caps = phase3TierCaps(lv) || { maxTier2: 2, maxTier3: 2, minTier1: 2 };
+  const plantedCount = Math.max(0, Math.min(totalSlots, Math.floor(Number(rows) || 0)));
+  const cap = Math.max(0, Math.floor(Number(capacity) || 0));
+  const excluded = new Set(Array.isArray(excludeWords) ? excludeWords : []);
+  const mix = tierMixForLevel(lv);
+  const usage = campaignTargetUsageCounts(lv);
+  const usageOf = w => usage.get(w) || 0;
+  const prevWords = campaignTargetHistory.get(lv - 1) || [];
+  const prevCohesion = prevWords.length ? evaluateAmirzaCohesion(prevWords) : null;
+  const prevDominant = prevCohesion ? prevCohesion.dominantStart : '';
+  const prevRule = prevCohesion ? prevCohesion.rule : '';
+  const preferredMode = phase3PreferredMode(lv);
+  const preferredRule = phase3PreferredRule(lv);
+  const preferredBuildMode = preferredMode === 'start'
+    ? (preferredRule === 'three-same-start' ? 'three-start' : 'all-start')
+    : preferredMode;
+
+  const tierPool = (len, tier) => {
+    if (tier === 1) return PHASE3_CONCRETE_TIER1_BY_LEN[len] || [];
+    if (tier === 2) return PHASE3_CONCRETE_TIER2_BY_LEN[len] || [];
+    if (tier === 3) return PHASE3_CONCRETE_TIER3_BY_LEN[len] || [];
+    return [];
+  };
+  const shuffledPools = {};
+  [3, 4, 5].forEach(len => {
+    [1, 2, 3].forEach(tier => {
+      const arr = tierPool(len, tier).slice();
+      shuffleInPlace(arr, rng);
+      shuffledPools[len + ':' + tier] = arr;
+    });
+  });
+
+  const rollTier = () => {
+    if (!mix) return 1;
+    const roll = rng();
+    let acc = 0;
+    for (let t = 1; t <= 3; t++) {
+      acc += mix[t - 1] || 0;
+      if (roll < acc) return t;
+    }
+    return 1;
+  };
+
+  const countsOf = word => {
+    let c = _cohesiveWordCounts.get(word);
+    if (c) return c;
+    c = {};
+    for (let i = 0; i < word.length; i++) c[word[i]] = (c[word[i]] || 0) + 1;
+    _cohesiveWordCounts.set(word, c);
+    return c;
+  };
+
+  // Anchor availability is computed only from allowed concrete tiers (and
+  // respects the stage's cooldown exclusions).
+  const allowedTiers = [1];
+  if (caps.maxTier2 > 0) allowedTiers.push(2);
+  if (caps.maxTier3 > 0) allowedTiers.push(3);
+  const slotsByLen = {};
+  list.forEach((len, i) => { (slotsByLen[len] = slotsByLen[len] || []).push(i); });
+  const usedLens = Object.keys(slotsByLen).map(Number).sort((a, b) => a - b);
+  const availByLen = {};
+  usedLens.forEach(len => {
+    const seenW = new Set();
+    const arr = [];
+    allowedTiers.forEach(t => {
+      tierPool(len, t).forEach(w => {
+        if (excluded.has(w) || seenW.has(w)) return;
+        seenW.add(w);
+        arr.push(w);
+      });
+    });
+    availByLen[len] = arr;
+  });
+  const startStats = {}, endStats = {}, themeStats = {};
+  const addStat = (map, key, len) => {
+    let e = map[key];
+    if (!e) { e = { total: 0, byLen: {} }; map[key] = e; }
+    e.total++;
+    e.byLen[len] = (e.byLen[len] || 0) + 1;
+  };
+  usedLens.forEach(len => {
+    availByLen[len].forEach(w => {
+      addStat(startStats, w[0], len);
+      addStat(endStats, w.slice(-2), len);
+      const tags = WORD_THEME_TAGS.get(w);
+      if (tags) tags.forEach(tag => addStat(themeStats, tag, len));
+    });
+  });
+  const capOfStat = stat => {
+    let total = 0;
+    usedLens.forEach(len => { total += Math.min(stat.byLen[len] || 0, slotsByLen[len].length); });
+    return total;
+  };
+  const sortKeys = keys => keys.sort((a, b) => {
+    const sa = startStats[a] || endStats[a] || themeStats[a];
+    const sb = startStats[b] || endStats[b] || themeStats[b];
+    return (sb ? sb.total : 0) - (sa ? sa.total : 0);
+  });
+  const allStartKeys = sortKeys(Object.keys(startStats).filter(ch =>
+    usedLens.every(len => (startStats[ch].byLen[len] || 0) >= slotsByLen[len].length)));
+  const threeStartKeys = sortKeys(Object.keys(startStats).filter(ch => capOfStat(startStats[ch]) >= 3));
+  const dualKeys = sortKeys(Object.keys(startStats).filter(ch => capOfStat(startStats[ch]) >= 2));
+  const rhymeKeys = sortKeys(Object.keys(endStats).filter(k => capOfStat(endStats[k]) >= 2));
+  const themeKeys = sortKeys(Object.keys(themeStats).filter(k => capOfStat(themeStats[k]) >= 2));
+  const pickKey = keys => {
+    if (!keys || !keys.length) return '';
+    const top = keys.slice(0, Math.min(keys.length, 18));
+    return top[rng.int(top.length)];
+  };
+  const assignSlotsForStat = (stat, need, reserved) => {
+    if (!stat) return null;
+    const out = [];
+    const usedByLen = {};
+    for (let li = 0; li < usedLens.length; li++) {
+      const len = usedLens[li];
+      const idxs = slotsByLen[len];
+      for (let k = 0; k < idxs.length; k++) {
+        const i = idxs[k];
+        if (reserved && reserved.has(i)) continue;
+        if (out.length >= need) break;
+        if ((usedByLen[len] || 0) < (stat.byLen[len] || 0)) {
+          usedByLen[len] = (usedByLen[len] || 0) + 1;
+          out.push(i);
+        }
+      }
+    }
+    return out.length >= need ? out : null;
+  };
+
+  function pickParamsForMode(mode) {
+    if (mode === 'all-start') {
+      if (!allStartKeys.length) return null;
+      const ch = pickKey(allStartKeys);
+      const reqStart = {};
+      for (let i = 0; i < totalSlots; i++) reqStart[i] = ch;
+      return { anchorA: ch, reqStart: reqStart };
+    }
+    if (mode === 'three-start') {
+      if (!threeStartKeys.length) return null;
+      for (let a = 0; a < 4; a++) {
+        const ch = pickKey(threeStartKeys);
+        const slots = assignSlotsForStat(startStats[ch], 3, null);
+        if (!slots) continue;
+        const reqStart = {};
+        slots.forEach(i => { reqStart[i] = ch; });
+        return { anchorA: ch, reqStart: reqStart };
+      }
+      return null;
+    }
+    if (mode === 'dual') {
+      if (dualKeys.length < 2) return null;
+      for (let a = 0; a < 10; a++) {
+        const chA = pickKey(dualKeys);
+        const rest = dualKeys.filter(k => k !== chA);
+        if (!rest.length) continue;
+        const chB = pickKey(rest);
+        if (!chB || chB === chA) continue;
+        const slotsA = assignSlotsForStat(startStats[chA], 2, null);
+        if (!slotsA) continue;
+        const slotsB = assignSlotsForStat(startStats[chB], 2, new Set(slotsA));
+        if (!slotsB) continue;
+        const reqStart = {};
+        slotsA.forEach(i => { reqStart[i] = chA; });
+        slotsB.forEach(i => { reqStart[i] = chB; });
+        return { anchorA: chA, anchorB: chB, reqStart: reqStart };
+      }
+      return null;
+    }
+    if (mode === 'rhyme') {
+      if (!rhymeKeys.length) return null;
+      for (let a = 0; a < 5; a++) {
+        const end = pickKey(rhymeKeys);
+        const slots = assignSlotsForStat(endStats[end], 2, null);
+        if (!slots) continue;
+        return { anchorEnd: end, reqRhymeSlots: new Set(slots) };
+      }
+      return null;
+    }
+    if (mode === 'theme') {
+      if (!themeKeys.length) return null;
+      for (let a = 0; a < 5; a++) {
+        const theme = pickKey(themeKeys);
+        const slots = assignSlotsForStat(themeStats[theme], 2, null);
+        if (!slots) continue;
+        return { anchorTheme: theme, reqThemeSlots: new Set(slots) };
+      }
+      return null;
+    }
+    return {};
+  }
+
+  function buildCandidate(mode, params) {
+    const reqStart = params.reqStart || null;
+    const reqRhymeSlots = params.reqRhymeSlots || null;
+    const reqThemeSlots = params.reqThemeSlots || null;
+    const anchorA = params.anchorA || '';
+    const anchorB = params.anchorB || '';
+    const anchorEnd = params.anchorEnd || '';
+    const anchorTheme = params.anchorTheme || '';
+    const chosen = [];
+    const used = new Set();
+    const maxNeed = {};
+    const plantedCounts = {};
+    const tierCounts = [0, 0, 0];
+    const startCounts = {};
+    const endCounts = {};
+    let curTotal = 0;
+    for (let i = 0; i < totalSlots; i++) {
+      const len = list[i];
+      const isPlanted = i < plantedCount;
+      const desired = rollTier();
+      const t1Now = tierCounts[0], t2Now = tierCounts[1], t3Now = tierCounts[2];
+      const remainingAfter = totalSlots - i - 1;
+      const canNon1 = remainingAfter >= Math.max(0, caps.minTier1 - t1Now);
+      const can1 = remainingAfter >= Math.max(0, caps.minTier1 - (t1Now + 1));
+      const tierAllowed = t => t === 1 || (t === 2 && t2Now < caps.maxTier2) || (t === 3 && t3Now < caps.maxTier3);
+      const order = [];
+      const pushT = t => { if (order.indexOf(t) === -1) order.push(t); };
+      if (tierAllowed(desired) && (desired === 1 ? can1 : canNon1)) pushT(desired);
+      if (can1) pushT(1);
+      if (canNon1) {
+        if (tierAllowed(2)) pushT(2);
+        if (tierAllowed(3)) pushT(3);
+      }
+      if (!order.length) return null;
+      let picked = null;
+      for (let oi = 0; oi < order.length && !picked; oi++) {
+        const tier = order[oi];
+        const pool = shuffledPools[len + ':' + tier] || [];
+        if (!pool.length) continue;
+        const bestByPref = [];
+        let topPref = -1;
+        for (let k = 0; k < pool.length; k++) {
+          const w = pool[k];
+          if (used.has(w) || excluded.has(w)) continue;
+          const start = w[0], end = w.slice(-2);
+          let allowed = true;
+          if (reqStart && reqStart[i] != null && start !== reqStart[i]) allowed = false;
+          if (allowed && mode === 'three-start' && reqStart && reqStart[i] == null && start === anchorA) allowed = false;
+          if (allowed && mode === 'dual') {
+            if (reqStart && reqStart[i] == null && (start === anchorA || start === anchorB)) allowed = false;
+            if ((startCounts[start] || 0) >= 2) allowed = false;
+          }
+          if (allowed && (mode === 'rhyme' || mode === 'theme')) {
+            const sc = startCounts[start] || 0;
+            if (sc >= 2) allowed = false;
+            else if (totalSlots >= 4 && sc === 1) {
+              let pairs = 0;
+              for (const ch in startCounts) if (startCounts[ch] >= 2) pairs++;
+              if (pairs >= 1) allowed = false;
+            }
+          }
+          if (allowed && mode === 'rhyme' && reqRhymeSlots && reqRhymeSlots.has(i) && end !== anchorEnd) allowed = false;
+          if (allowed && mode === 'theme') {
+            if ((endCounts[end] || 0) >= 1) allowed = false;
+            if (allowed && reqThemeSlots && reqThemeSlots.has(i)) {
+              const tags = WORD_THEME_TAGS.get(w);
+              if (!(tags && tags.indexOf(anchorTheme) !== -1)) allowed = false;
+            }
+          }
+          if (!allowed) continue;
+          const c = countsOf(w);
+          let delta = 0;
+          for (const ch in c) {
+            const add = c[ch];
+            const oldM = maxNeed[ch] || 0;
+            const oldP = plantedCounts[ch] || 0;
+            const oldC = oldM > oldP ? oldM : oldP;
+            const newM = add > oldM ? add : oldM;
+            const newP = oldP + (isPlanted ? add : 0);
+            const newC = newM > newP ? newM : newP;
+            delta += newC - oldC;
+          }
+          if (curTotal + delta > cap) continue;
+          let pref = 0;
+          if (mode === 'rhyme' && end === anchorEnd) pref = 2;
+          else if (mode === 'theme') {
+            const tags = WORD_THEME_TAGS.get(w);
+            if (tags && tags.indexOf(anchorTheme) !== -1) pref = 2;
+          }
+          if (pref < topPref) continue;
+          if (pref > topPref) { topPref = pref; bestByPref.length = 0; }
+          const use = Math.min(usageOf(w), 4);
+          if (bestByPref.length < 3) {
+            bestByPref.push({ w: w, c: c, use: use, tie: k, tier: tier });
+            bestByPref.sort((a, b) => (a.use - b.use) || (a.tie - b.tie));
+          } else {
+            const last = bestByPref[2];
+            if (use < last.use || (use === last.use && k < last.tie)) {
+              bestByPref[2] = { w: w, c: c, use: use, tie: k, tier: tier };
+              bestByPref.sort((a, b) => (a.use - b.use) || (a.tie - b.tie));
+            }
+          }
+        }
+        if (!bestByPref.length) continue;
+        const topN = Math.min(bestByPref.length, topPref > 0 ? 3 : 2);
+        picked = bestByPref[rng.int(topN)];
+      }
+      if (!picked) return null;
+      const w = picked.w, c = picked.c;
+      used.add(w);
+      chosen.push(w);
+      tierCounts[picked.tier - 1]++;
+      startCounts[w[0]] = (startCounts[w[0]] || 0) + 1;
+      const end = w.slice(-2);
+      endCounts[end] = (endCounts[end] || 0) + 1;
+      for (const ch in c) {
+        const add = c[ch];
+        const oldM = maxNeed[ch] || 0;
+        const oldP = plantedCounts[ch] || 0;
+        const oldC = oldM > oldP ? oldM : oldP;
+        const newM = add > oldM ? add : oldM;
+        const newP = oldP + (isPlanted ? add : 0);
+        maxNeed[ch] = newM;
+        if (isPlanted) plantedCounts[ch] = newP;
+        const newC = newM > newP ? newM : newP;
+        curTotal += newC - oldC;
+      }
+    }
+    if (tierCounts[0] < caps.minTier1) return null;
+    if (tierCounts[1] > caps.maxTier2 || tierCounts[2] > caps.maxTier3) return null;
+    if (mode === 'dual' && ((startCounts[anchorA] || 0) < 2 || (startCounts[anchorB] || 0) < 2)) return null;
+    if (mode === 'rhyme' && (endCounts[anchorEnd] || 0) < 2) return null;
+    if (mode === 'theme') {
+      let themeHits = 0;
+      chosen.forEach(w => {
+        const tags = WORD_THEME_TAGS.get(w);
+        if (tags && tags.indexOf(anchorTheme) !== -1) themeHits++;
+      });
+      if (themeHits < 2) return null;
+    }
+    return chosen;
+  }
+
+  function scoreCandidate(words) {
+    const cohesion = evaluateAmirzaCohesion(words);
+    if (!cohesion.ok) return null;
+    let score = cohesion.score;
+    for (let i = 0; i < words.length; i++) score -= Math.min(usageOf(words[i]), 4) * 6;
+    if (prevDominant && cohesion.dominantStart === prevDominant && cohesion.sameStartMax >= 2) score -= 70;
+    if (prevRule && cohesion.rule === prevRule) score -= 80;
+    if (cohesion.rule === preferredRule) score += 180;
+    return { words: words, score: score, cohesion: cohesion };
+  }
+
+  const allModes = ['all-start', 'three-start', 'dual', 'rhyme', 'theme'];
+  let best = null;
+  const SAMPLE_BUDGET = 24;
+  for (let attempt = 0; attempt < SAMPLE_BUDGET; attempt++) {
+    let mode;
+    if (attempt < 14) mode = preferredBuildMode;
+    else {
+      const roll = rng();
+      mode = roll < 0.45 ? preferredBuildMode : allModes[rng.int(allModes.length)];
+    }
+    const params = pickParamsForMode(mode);
+    if (!params) continue;
+    const cand = buildCandidate(mode, params);
+    if (!cand) continue;
+    const scored = scoreCandidate(cand);
+    if (!scored) continue;
+    if (!best || scored.score > best.score) best = scored;
+  }
+  // Exhaustive fallback: cycle every cohesion-forcing mode until one lands.
+  for (let attempt = 0; attempt < 240 && !best; attempt++) {
+    const mode = attempt < 24 ? preferredBuildMode : allModes[(attempt + lv) % allModes.length];
+    const params = pickParamsForMode(mode);
+    if (!params) continue;
+    const cand = buildCandidate(mode, params);
+    if (!cand) continue;
+    const scored = scoreCandidate(cand);
+    if (scored && (!best || scored.score > best.score)) best = scored;
+  }
+  return best ? best.words.slice() : null;
+}
+
 // Smooth casual campaign curve by everyday familiarity:
 //   L2–L30  100% Tier 1 ONLY (super smooth Amirza-style hook; first 4-letter word
 //           arrives at L28 with zero Tier-2 pressure)
@@ -1854,8 +2476,10 @@ function tierMixForLevel(levelNum) {
   if (lv <= 30) return [1, 0, 0];
   if (lv <= 45) return [0.85, 0.15, 0];
   if (lv <= 50) return [0.75, 0.25, 0];
-  if (lv <= 55) return [0.5, 0.5, 0];
-  if (lv <= 70) return [0.4, 0.4, 0.2];
+  // Chapter 3 (L51–L100): aligned with phase3TierCaps (0 / 1 / 2 Tier-3 cap).
+  if (lv <= 61) return [0.65, 0.35, 0];
+  if (lv <= 80) return [0.55, 0.35, 0.10];
+  if (lv <= 100) return [0.45, 0.35, 0.20];
   return [0.25, 0.4, 0.35];
 }
 
@@ -2064,6 +2688,21 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
       curveRow[1] === nRows && curveRow[2] === nCols &&
       list.length === chapter2Lengths.length &&
       list.every((len, i) => Number(len) === chapter2Lengths[i]);
+    if (standardPlan) {
+      const cohesive = pickCohesiveConcreteTargets(list, rng, excludeWords, levelNum, rows, capacity);
+      if (cohesive) return cohesive;
+    }
+  }
+  // Chapter 3 (L51–L100): concrete-everyday filter + 4-mode rotating cohesion
+  // picker, gated to the immutable CHAPTER3_STAGE_PLANS standard plan only.
+  if (isPhase3CampaignLevel(levelNum)) {
+    const nRows = Math.max(1, Math.floor(Number(rows) || 0));
+    const nCols = nRows > 0 && capacity > 0 && capacity % nRows === 0 ? capacity / nRows : 0;
+    const lvKey = Math.floor(Number(levelNum));
+    const chapter3Plan = CHAPTER3_STAGE_PLANS[lvKey];
+    const standardPlan = !!chapter3Plan && chapter3Plan.rows === nRows && chapter3Plan.cols === nCols &&
+      list.length === chapter3Plan.lengths.length &&
+      list.every((len, i) => Number(len) === chapter3Plan.lengths[i]);
     if (standardPlan) {
       const cohesive = pickCohesiveConcreteTargets(list, rng, excludeWords, levelNum, rows, capacity);
       if (cohesive) return cohesive;
@@ -3367,9 +4006,10 @@ function evaluateEarlyLiveEaseFloor(cellsOrMatrix, plantedTargets, levelNum) {
   });
   const total = planted.length;
   const lv = Math.floor(Number(levelNum));
-  const band2Ease = lv >= 21 && lv <= 50;
+  const easeBand = lv >= 21 && lv <= 100;
+  const band = lv >= 21 && lv <= 60 ? 2 : (lv >= 61 && lv <= 100 ? 3 : 1);
   const result = {
-    ok: false, total, quiet: false, strict: total >= 3, band: band2Ease ? 2 : 1,
+    ok: false, total, quiet: false, strict: total >= 3, band: band,
     oneSlide: 0, nonWrapOneSlide: 0, withinTwo: 0, beyondTwo: total,
     preferTwo: false, oneSlideWords: [], nonWrapWords: [], beyondWords: planted.slice()
   };
@@ -3434,9 +4074,10 @@ function evaluateEarlyLiveEaseFloor(cellsOrMatrix, plantedTargets, levelNum) {
   result.oneSlideWords = planted.filter(w => oneSet.has(w));
   result.nonWrapWords = planted.filter(w => nonWrapSet.has(w));
   result.beyondWords = planted.filter(w => !withinSet.has(w));
-  if (band2Ease) {
-    // Band 2 (L21–L50) ease floor: quiet board, >= 1 live 1-slide planted target
-    // (prefer non-wrap and >= 2 when available), and ZERO planted targets > 2 slides.
+  if (easeBand) {
+    // Band 2 (L21–L60) and Band 3 (L61–L100) ease floor: quiet board, >= 1 live
+    // 1-slide planted target (prefer non-wrap and >= 2 when available), and ZERO
+    // planted targets needing more than 2 slides.
     result.preferTwo = result.oneSlide >= 2 || result.nonWrapOneSlide >= 1;
     result.ok = result.quiet && result.beyondTwo === 0 && result.oneSlide >= 1;
   } else {
@@ -3493,13 +4134,17 @@ function revealDominoClueForUnsolved() {
 // Starter clue word for a fresh stage (null = no starter clue):
 //   L2–L20  : first target (Chapter 1 order)
 //   L21–L50 : longest target (prefers the 4-letter word when present)
-//   L51+    : none
+//   L51–L100: ONLY the 4 brand-new debut stages (L60 4×4, L75 4×5, L77 first
+//             5-letter, L93 5×5) get one index-0 clue on the longest target;
+//             every other L51–L100 stage is chain-free with no starter clue.
+//   L101+   : none
 function starterClueTargetForLevel(levelNum, targets) {
   const lv = Math.floor(Number(levelNum));
-  if (!(lv >= 2 && lv <= 50)) return null;
+  if (!(lv >= 2 && lv <= 100)) return null;
   const list = Array.isArray(targets) ? targets : [];
   if (!list.length) return null;
   if (lv <= 20) return list[0];
+  if (lv >= 51 && lv !== 60 && lv !== 75 && lv !== 77 && lv !== 93) return null;
   let best = '';
   for (let i = 0; i < list.length; i++) {
     const w = String(list[i] || '');
@@ -3519,6 +4164,10 @@ const EARLY_LIVE_FINALISTS = 4;
 // primed layout without bloating generation time across 30 stages.
 const BAND2_BEST_OF_N_CANDIDATES = 6;
 const BAND2_LIVE_FINALISTS = 2;
+// Chapter 3 (L51–L100) lightweight best-of-N: same fast deterministic budgets
+// as Band 2 while keeping live ease-floor rescoring on every stage.
+const BAND3_BEST_OF_N_CANDIDATES = 6;
+const BAND3_LIVE_FINALISTS = 2;
 
 function earlyMultisetBonus3Count(matrix, targets) {
   if (typeof DICT_BY_LEN === 'undefined' || !DICT_BY_LEN[3] || !matrix.length) return 0;
@@ -3560,10 +4209,13 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
   const maxAttempts = Math.max(1, Math.min(640, Math.floor(Number(gopts.maxAttempts) || 640)));
   const earlyBand = isEarlyOnboardingLevel(levelNum);
   const band2Band = levelNum >= 21 && levelNum <= 50;
-  const easeBand = earlyBand || band2Band;
+  const phase3Band = levelNum >= 51 && levelNum <= 100;
+  const easeBand = earlyBand || band2Band || phase3Band;
   const attemptLimit = easeBand ? Math.min(maxAttempts, EARLY_BEST_OF_N_MAX_ATTEMPTS) : maxAttempts;
-  const bestOfNTarget = earlyBand ? EARLY_BEST_OF_N_CANDIDATES : BAND2_BEST_OF_N_CANDIDATES;
-  const liveFinalistCount = earlyBand ? EARLY_LIVE_FINALISTS : BAND2_LIVE_FINALISTS;
+  const bestOfNTarget = earlyBand ? EARLY_BEST_OF_N_CANDIDATES
+    : phase3Band ? BAND3_BEST_OF_N_CANDIDATES : BAND2_BEST_OF_N_CANDIDATES;
+  const liveFinalistCount = earlyBand ? EARLY_LIVE_FINALISTS
+    : phase3Band ? BAND3_LIVE_FINALISTS : BAND2_LIVE_FINALISTS;
   const earlyByTargets = new Map();
   let earlyValidCount = 0;
 
@@ -3574,7 +4226,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     // تلاش‌های نخست هدف‌های استفاده‌نشده را ترجیح می‌دهند؛ اگر چیدمان سخت بود
     // (واژه‌های کم‌حرف/دیرکاشت) پس از سقف تلاش، انتخاب به حالت پایه برمی‌گردد
     // تا ساخت تخته هرگز کند یا ناموفق نشود.
-    const fresh = attempt < (earlyBand ? EARLY_FRESH_TARGET_ATTEMPTS : band2Band ? 32 : FRESH_TARGET_ATTEMPTS);
+    const fresh = attempt < (earlyBand ? EARLY_FRESH_TARGET_ATTEMPTS : (band2Band || phase3Band) ? 32 : FRESH_TARGET_ATTEMPTS);
     const targets = forced ? forced.slice()
       : pickStaticTargetWords(plan.lengths, rng, exclude, levelNum, rows, rows * cols, { fresh });
     if (!targets || targets.length !== plan.lengths.length) continue;
@@ -3900,7 +4552,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
     if (!prev || score > prev.rawScore) earlyByTargets.set(tKey, { rawScore: score, result: result });
     earlyValidCount++;
     if (earlyByTargets.size >= bestOfNTarget) break;
-    if (band2Band && forced && earlyByTargets.size >= 1) break;
+    if ((band2Band || phase3Band) && forced && earlyByTargets.size >= 1) break;
   }
   if (easeBand && earlyByTargets.size) {
     const finalists = Array.from(earlyByTargets.values()).sort((a, b) => b.rawScore - a.rawScore)

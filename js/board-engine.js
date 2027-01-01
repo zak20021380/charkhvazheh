@@ -7095,14 +7095,25 @@ function arrangeInitialGridWithPrimingCore(cells, targets, options) {
     if (b1) return b1;
   }
 
-  // باند ۲ (L21–L50): جست‌وجوی چیدمان پرایم‌شده‌ای که «کفِ آسانیِ زنده» را هم پاس کند
+  // باند ۲ (L21–L60): جست‌وجوی چیدمان پرایم‌شده‌ای که «کفِ آسانیِ زنده» را هم پاس کند
   // (تخته‌ی آرام، ≥۱ هدفِ کاشته‌ی تک‌لغزشی، صفر هدف بیش از ۲ لغزش). اگر هیچ
   // چیدمانی پیدا نشود، تمیز به تخته‌ی آرامِ glance برمی‌گردیم (applied: false).
-  if (band === 2 && levelNum >= 21 && levelNum <= 50 && typeof measureGlanceAndBonus === 'function') {
+  // L60 (نخستین ۴×۴) اختیاراً یک پژواک هم می‌گیرد، فقط اگر کف آسانی را پاس کند.
+  if (band === 2 && levelNum >= 21 && levelNum <= 60 && typeof measureGlanceAndBonus === 'function') {
     const b2 = arrangeBand2EasePriming(original, wave1,
       rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
       rows, cols, seed, trace, levelNum);
     if (b2) return b2;
+    return unchanged(band, 'ease-floor');
+  }
+
+  // باند ۳ (L61–L100): پرایمینگ ظریفِ باند ۳ با کفِ آسانیِ زنده؛ همیشه یک چیدمان
+  // applied:true و ease-compliant برمی‌گرداند (بدون تله‌ی ۰/۰/۴ یا ۰/۰/۵).
+  if (band === 3 && levelNum >= 61 && levelNum <= 100 && typeof measureGlanceAndBonus === 'function') {
+    const b3 = arrangeBand3EasePriming(original, wave1,
+      rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
+      rows, cols, seed, trace, levelNum);
+    if (b3) return b3;
     return unchanged(band, 'ease-floor');
   }
 
@@ -7928,6 +7939,10 @@ function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, 
 //  • اگر هیچ چیدمانی همه‌ی شرط‌ها را پاس نکند null برمی‌گردد تا فراخواننده تمیز به
 //    تخته‌ی آرامِ glance خودش برگردد. خروجی از seed کاملاً قطعی است.
 function arrangeBand2EasePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace, levelNum) {
+  if (levelNum === 60 && wave1.length >= 4) {
+    const withEcho = arrangeBand2EchoEasePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace, levelNum);
+    if (withEcho) return withEcho;
+  }
   const origMultisetKey = primingMultisetKey(original);
   const easeFloorLevel = Number.isFinite(Number(levelNum)) ? Number(levelNum) : 21;
 
@@ -8075,4 +8090,462 @@ function arrangeBand2EasePriming(original, wave1, allTargetsNorm, rows, cols, se
       compositeScore: best.score
     }
   };
+}
+
+// ── Band 2 (L60 first 4×4): hook + optional echo only if live ease passes ─────
+// The echo may use rtl_l_bend (guaranteed 2-slide solve), soft_cluster or
+// cluster_2x2; every candidate must be quiet, keep the hook solve path, and
+// pass evaluateEarlyLiveEaseFloor. Returns null when no echo layout is safe so
+// arrangeBand2EasePriming cleanly retries hook-only, then quiet glance fallback.
+function arrangeBand2EchoEasePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace, levelNum) {
+  const origMultisetKey = primingMultisetKey(original);
+  const easeFloorLevel = Number.isFinite(Number(levelNum)) ? Number(levelNum) : 60;
+
+  const freshPool = () => {
+    const out = [];
+    original.forEach(row => row.forEach(c => { if (c.letter) out.push({ letter: c.letter, isTarget: c.isTarget }); }));
+    return out;
+  };
+  const takeFrom = (poolArr, letter) => {
+    let idx = -1;
+    for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter && poolArr[i].isTarget) { idx = i; break; }
+    if (idx === -1) for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter) { idx = i; break; }
+    return idx === -1 ? null : poolArr.splice(idx, 1)[0];
+  };
+  const availFromPool = p => { const a = {}; for (const t of p) a[t.letter] = (a[t.letter] || 0) + 1; return a; };
+  function placeWordOnGrid(workGrid, workPool, word, positions) {
+    if (!Array.isArray(positions) || positions.length !== word.length) return false;
+    const need = {}, seen = new Set();
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (!p || p.r < 0 || p.r >= rows || p.c < 0 || p.c >= cols) return false;
+      const key = p.r + '.' + p.c;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const cur = workGrid[p.r][p.c];
+      if (cur) { if (cur.letter !== word[k]) return false; }
+      else need[word[k]] = (need[word[k]] || 0) + 1;
+    }
+    const avail = availFromPool(workPool);
+    for (const ch in need) if ((avail[ch] || 0) < need[ch]) return false;
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (workGrid[p.r][p.c]) continue;
+      const tile = takeFrom(workPool, word[k]);
+      if (!tile) return false;
+      workGrid[p.r][p.c] = tile;
+    }
+    return true;
+  }
+  const stemGeomCache = {};
+  const stemGeomsFor = len => {
+    if (!stemGeomCache[len]) stemGeomCache[len] = buildDirectStemGeometry(len, rows, cols);
+    return stemGeomCache[len];
+  };
+
+  const rankedHooks = wave1.map((word, index) => ({
+    word: word, index: index,
+    rank: (word.length === 3 ? 0 : 10) + (typeof wordDifficultyTier === 'function' ? wordDifficultyTier(word) : 2)
+  })).sort((a, b) => a.rank - b.rank || a.index - b.index);
+
+  const hookPlCache = new Map();
+  const hookPlsFor = word => {
+    if (!hookPlCache.has(word)) {
+      const pls = buildPrimingPlacements(word.length, rows, cols, ['rtl_l_bend']).filter(pl =>
+        pl.kind === 'rtl_l_bend' && primingPatternSolvePlans(pl, word.length, rows, cols).length > 0);
+      hookPlCache.set(word, pls);
+    }
+    return hookPlCache.get(word);
+  };
+  const echoPlCache = new Map();
+  const echoPlsFor = word => {
+    if (!echoPlCache.has(word)) {
+      const pls = buildPrimingPlacements(word.length, rows, cols, ['rtl_l_bend', 'soft_cluster', 'cluster_2x2']).filter(pl =>
+        (pl.kind === 'rtl_l_bend' || pl.kind === 'soft_cluster' || pl.kind === 'cluster_2x2') &&
+        (pl.kind !== 'rtl_l_bend' || primingPatternSolvePlans(pl, word.length, rows, cols).length > 0));
+      echoPlCache.set(word, pls);
+    }
+    return echoPlCache.get(word);
+  };
+
+  function buildWith(hookWord, hookPl, echoWord, echoPl, localRng) {
+    const workGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const workPool = freshPool();
+    if (!placeWordOnGrid(workGrid, workPool, hookWord, hookPl.cells)) return null;
+    const hookEntry = {
+      word: hookWord, kind: hookPl.kind, variant: hookPl.variant || '', split: hookPl.split,
+      role: 'hook', cells: hookPl.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+    if (!placeWordOnGrid(workGrid, workPool, echoWord, echoPl.cells)) return null;
+    const echoEntry = {
+      word: echoWord, kind: echoPl.kind, variant: echoPl.variant || '', split: echoPl.split,
+      role: 'echo', cells: echoPl.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+    const guides = wave1.filter(w => w !== hookWord && w !== echoWord).sort((a, b) => b.length - a.length);
+    if (guides.length > 1 && localRng() < 0.5) guides.reverse();
+    for (let gi = 0; gi < guides.length; gi++) {
+      const w = guides[gi], geoms = stemGeomsFor(w.length);
+      if (!geoms.length) return null;
+      const idxOrder = geoms.map((_, idx) => idx);
+      shuffleInPlace(idxOrder, localRng);
+      let placed = false;
+      for (let k = 0; k < idxOrder.length; k++) {
+        if (placeWordOnGrid(workGrid, workPool, w, geoms[idxOrder[k]].cells)) { placed = true; break; }
+      }
+      if (!placed) return null;
+    }
+    const restCells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!workGrid[r][c]) restCells.push({ r: r, c: c });
+    if (restCells.length !== workPool.length) return null;
+    for (let s = 0; s < 8; s++) {
+      const poolCopy = workPool.map(t => ({ letter: t.letter, isTarget: t.isTarget }));
+      shuffleInPlace(poolCopy, localRng);
+      const trial = workGrid.map(row => row.map(c => (c ? { letter: c.letter, isTarget: c.isTarget } : null)));
+      for (let i = 0; i < restCells.length; i++) trial[restCells[i].r][restCells[i].c] = poolCopy[i];
+      const matrix = trial.map(row => row.map(cell => cell.letter));
+      if (scanLetterMatrix(matrix).length) continue;
+      const hookDetected = findPrimedPatternsInGrid(trial, hookWord, [hookEntry.kind]).some(f =>
+        f.kind === hookEntry.kind && JSON.stringify(f.cells) === JSON.stringify(hookEntry.cells));
+      if (!hookDetected) continue;
+      const echoDetected = findPrimedPatternsInGrid(trial, echoWord, [echoEntry.kind]).some(f =>
+        f.kind === echoEntry.kind && JSON.stringify(f.cells) === JSON.stringify(echoEntry.cells));
+      if (!echoDetected) continue;
+      if (!initialBoardHasPrimedSolvePath(trial, hookEntry, 3)) continue;
+      const ease = typeof evaluateEarlyLiveEaseFloor === 'function'
+        ? evaluateEarlyLiveEaseFloor(trial, wave1, easeFloorLevel)
+        : { ok: true, oneSlide: 1, nonWrapOneSlide: 1, preferTwo: false };
+      if (!ease.ok) continue;
+      const m = measureGlanceAndBonus(matrix, wave1, allTargetsNorm, { full: false });
+      return {
+        trial: trial, primed: [hookEntry, echoEntry], score: glanceCompositeScore(m) + ease.oneSlide * 40 + ease.nonWrapOneSlide * 30,
+        ease: ease, m: m, hookEntry: hookEntry
+      };
+    }
+    return null;
+  }
+
+  for (let hi = 0; hi < Math.min(2, rankedHooks.length); hi++) {
+    const hookWord = rankedHooks[hi].word;
+    const hookPls = hookPlsFor(hookWord).slice();
+    const plRng = createRng(`${seed}:b2epl:${hi}`);
+    for (const pl of hookPls) {
+      const avgR = pl.cells.reduce((s, p) => s + p.r, 0) / hookWord.length;
+      const avgC = pl.cells.reduce((s, p) => s + p.c, 0) / hookWord.length;
+      pl._score = (rows > 1 ? avgR / (rows - 1) : 0) * 0.55 +
+        (cols > 1 ? ((cols - 1) - avgC) / (cols - 1) : 0) * 0.45 + plRng() * 0.5;
+    }
+    hookPls.sort((a, b) => a._score - b._score);
+    const topHookPls = hookPls.slice(0, 4);
+    const echoWords = rankedHooks.filter(r => r.word !== hookWord).map(r => r.word);
+    for (let hpi = 0; hpi < topHookPls.length; hpi++) {
+      const hookPl = topHookPls[hpi];
+      const hookCellMap = {};
+      for (const p of hookPl.cells) hookCellMap[p.r + '.' + p.c] = hookWord[hookPl.cells.indexOf(p)];
+      const hookPool = freshPool();
+      for (let k = 0; k < hookWord.length; k++) takeFrom(hookPool, hookWord[k]);
+      const hookAvail = availFromPool(hookPool);
+      for (let ei = 0; ei < echoWords.length; ei++) {
+        const echoWord = echoWords[ei];
+        const echoPls = echoPlsFor(echoWord).slice();
+        if (!echoPls.length) continue;
+        const eRng = createRng(`${seed}:b2eorder:${hi}:${hpi}:${ei}`);
+        const c1r = hookPl.cells.reduce((s, p) => s + p.r, 0) / hookWord.length;
+        const c1c = hookPl.cells.reduce((s, p) => s + p.c, 0) / hookWord.length;
+        const compatible = [];
+        for (const ep of echoPls) {
+          let fits = true;
+          const need = {};
+          for (let k = 0; k < echoWord.length; k++) {
+            const p = ep.cells[k];
+            const hc = hookCellMap[p.r + '.' + p.c];
+            if (hc) { if (hc !== echoWord[k]) { fits = false; break; } }
+            else need[echoWord[k]] = (need[echoWord[k]] || 0) + 1;
+          }
+          if (!fits) continue;
+          for (const ch in need) if ((hookAvail[ch] || 0) < need[ch]) { fits = false; break; }
+          if (!fits) continue;
+          const c2r = ep.cells.reduce((s, p) => s + p.r, 0) / echoWord.length;
+          const c2c = ep.cells.reduce((s, p) => s + p.c, 0) / echoWord.length;
+          ep._score = (ep.kind === 'rtl_l_bend' ? 0 : ep.kind === 'cluster_2x2' ? 0.5 : 1.0) +
+            Math.abs(c1r - c2r) * 0.35 + Math.abs(c1c - c2c) * 0.25 + eRng() * 0.7;
+          compatible.push(ep);
+        }
+        if (!compatible.length) continue;
+        compatible.sort((a, b) => a._score - b._score);
+        const topEchoPls = compatible.slice(0, 4);
+        for (let epi = 0; epi < topEchoPls.length; epi++) {
+          const localRng = createRng(`${seed}:b2ej:${hi}:${hpi}:${ei}:${epi}`);
+          const cand = buildWith(hookWord, hookPl, echoWord, topEchoPls[epi], localRng);
+          if (!cand) continue;
+          if (primingMultisetKey(cand.trial) !== origMultisetKey) continue;
+          if (trace) trace.push({ band2EchoWinner: true, hook: hookWord, echo: echoWord, score: cand.score });
+          return {
+            applied: true, band: 2, cells: cand.trial, primed: cand.primed,
+            prefixPair: null, score: cand.score,
+            stats: {
+              seed: seed, hookKind: cand.hookEntry.kind,
+              pathOk: initialBoardHasPrimedSolvePath(cand.trial, cand.hookEntry, 3),
+              targetHits: 0, bonusHits: 0, straightRowTargets: 0,
+              linearPenalty: cand.m.misleadingFragmentCount * 25, adjacentDup: cand.m.adjacentDuplicatePairs,
+              compositeScore: cand.score
+            }
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// ── Band 3 (L61–L100): subtle hook variety + prefix pair under live ease ─────
+// Preserves the Band-3 hook kinds (rtl_l_bend / diagonal_rtl / rtl_gap /
+// rtl_z_step) and the 2-letter prefix pair when Wave-1 >= 5 (5×5 stages),
+// while every accepted layout is quiet, keeps the hook solve path, and passes
+// evaluateEarlyLiveEaseFloor (>=1 live 1-slide target, ZERO >2-slide targets).
+function arrangeBand3EasePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace, levelNum) {
+  const origMultisetKey = primingMultisetKey(original);
+  const easeFloorLevel = Number.isFinite(Number(levelNum)) ? Number(levelNum) : 61;
+  const wantPrefixPair = wave1.length >= 5 && cols >= 2;
+
+  const freshPool = () => {
+    const out = [];
+    original.forEach(row => row.forEach(c => { if (c.letter) out.push({ letter: c.letter, isTarget: c.isTarget }); }));
+    return out;
+  };
+  const takeFrom = (poolArr, letter) => {
+    let idx = -1;
+    for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter && poolArr[i].isTarget) { idx = i; break; }
+    if (idx === -1) for (let i = 0; i < poolArr.length; i++) if (poolArr[i].letter === letter) { idx = i; break; }
+    return idx === -1 ? null : poolArr.splice(idx, 1)[0];
+  };
+  const availFromPool = p => { const a = {}; for (const t of p) a[t.letter] = (a[t.letter] || 0) + 1; return a; };
+  function placeWordOnGrid(workGrid, workPool, word, positions) {
+    if (!Array.isArray(positions) || positions.length !== word.length) return false;
+    const need = {}, seen = new Set();
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (!p || p.r < 0 || p.r >= rows || p.c < 0 || p.c >= cols) return false;
+      const key = p.r + '.' + p.c;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const cur = workGrid[p.r][p.c];
+      if (cur) { if (cur.letter !== word[k]) return false; }
+      else need[word[k]] = (need[word[k]] || 0) + 1;
+    }
+    const avail = availFromPool(workPool);
+    for (const ch in need) if ((avail[ch] || 0) < need[ch]) return false;
+    for (let k = 0; k < word.length; k++) {
+      const p = positions[k];
+      if (workGrid[p.r][p.c]) continue;
+      const tile = takeFrom(workPool, word[k]);
+      if (!tile) return false;
+      workGrid[p.r][p.c] = tile;
+    }
+    return true;
+  }
+  const stemGeomCache = {};
+  const stemGeomsFor = len => {
+    if (!stemGeomCache[len]) stemGeomCache[len] = buildDirectStemGeometry(len, rows, cols);
+    return stemGeomCache[len];
+  };
+
+  const rankedHooks = wave1.map((word, index) => ({
+    word: word, index: index,
+    rank: (word.length === 3 ? 0 : word.length === 4 ? 5 : 10) +
+      (typeof wordDifficultyTier === 'function' ? wordDifficultyTier(word) : 2)
+  })).sort((a, b) => a.rank - b.rank || a.index - b.index);
+
+  const hookPlCache = new Map();
+  const hookPlsFor = (word, kind) => {
+    const key = word + ':' + kind;
+    if (!hookPlCache.has(key)) {
+      const pls = buildPrimingPlacements(word.length, rows, cols, [kind]).filter(pl =>
+        pl.kind === kind && primingPatternSolvePlans(pl, word.length, rows, cols).length > 0);
+      hookPlCache.set(key, pls);
+    }
+    return hookPlCache.get(key);
+  };
+  function kindOrderFor(word) {
+    const L = word.length;
+    const pool = ['rtl_l_bend', 'rtl_l_bend', 'rtl_l_bend', 'rtl_l_bend'];
+    if (L >= 3 && rows >= L) pool.push('diagonal_rtl', 'diagonal_rtl', 'diagonal_rtl');
+    if (L >= 3 && L <= 4) pool.push('rtl_gap', 'rtl_gap');
+    if (L >= 4) pool.push('rtl_z_step', 'rtl_z_step');
+    const rng = createRng(`${seed}:b3kinds:${word}`);
+    shuffleInPlace(pool, rng);
+    const order = [];
+    for (const kind of pool) if (order.indexOf(kind) === -1) order.push(kind);
+    if (order.indexOf('rtl_l_bend') === -1) order.push('rtl_l_bend');
+    return order;
+  }
+
+  function placePrefixPair(workGrid, workPool, hookWord, hookEntry, localRng) {
+    const avail = availFromPool(workPool);
+    const hLen = hookEntry.cells.length || 1;
+    const hR = hookEntry.cells.reduce((s, p) => s + p.r, 0) / hLen;
+    const hC = hookEntry.cells.reduce((s, p) => s + p.c, 0) / hLen;
+    let best = null;
+    for (let wi = 0; wi < wave1.length; wi++) {
+      const candW = wave1[wi];
+      if (candW === hookWord || candW.length < 2) continue;
+      const a = candW[0], b = candW[1], letters = a + b;
+      const firstWithPrefix = wave1.find(w => w !== hookWord && w.slice(0, 2) === letters);
+      if (firstWithPrefix !== candW) continue;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 1; c < cols; c++) {
+          const p0 = { r: r, c: c }, p1 = { r: r, c: c - 1 };
+          const c0 = workGrid[p0.r][p0.c], c1 = workGrid[p1.r][p1.c];
+          if (c0 && c0.letter !== a) continue;
+          if (c1 && c1.letter !== b) continue;
+          const need = {};
+          if (!c0) need[a] = (need[a] || 0) + 1;
+          if (!c1) need[b] = (need[b] || 0) + 1;
+          let ok = true;
+          for (const ch in need) if ((avail[ch] || 0) < need[ch]) { ok = false; break; }
+          if (!ok) continue;
+          let touch = 0;
+          for (const p of [p0, p1]) {
+            for (const q of hookEntry.cells) {
+              if (Math.abs(p.r - q.r) + Math.abs(p.c - q.c) === 1) { touch++; break; }
+            }
+          }
+          const dist = Math.abs((r + 0.5) - hR) + Math.abs((c - 0.5) - hC);
+          const score = -2.5 * touch + 0.55 * dist + localRng() * 2.0;
+          if (!best || score < best.score) best = { word: candW, letters: letters, a: a, b: b, cells: [p0, p1], score: score };
+        }
+      }
+    }
+    if (!best) return null;
+    if (!workGrid[best.cells[0].r][best.cells[0].c]) {
+      const t0 = takeFrom(workPool, best.a);
+      if (!t0) return null;
+      workGrid[best.cells[0].r][best.cells[0].c] = t0;
+    }
+    if (!workGrid[best.cells[1].r][best.cells[1].c]) {
+      const t1 = takeFrom(workPool, best.b);
+      if (!t1) return null;
+      workGrid[best.cells[1].r][best.cells[1].c] = t1;
+    }
+    return {
+      word: best.word, letters: best.letters,
+      cells: best.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+  }
+
+  const partialQuiet = grid => {
+    const m = grid.map(row => row.map(c => (c ? c.letter : '')));
+    return scanLetterMatrix(m).length === 0;
+  };
+
+  function buildCandidate(hookWord, hookPl, localRng) {
+    const workGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const workPool = freshPool();
+    if (!placeWordOnGrid(workGrid, workPool, hookWord, hookPl.cells)) return null;
+    const hookEntry = {
+      word: hookWord, kind: hookPl.kind, variant: hookPl.variant || '', split: hookPl.split,
+      role: 'hook', cells: hookPl.cells.map(p => ({ r: p.r, c: p.c }))
+    };
+    let prefixPair = null;
+    if (wantPrefixPair) {
+      prefixPair = placePrefixPair(workGrid, workPool, hookWord, hookEntry, localRng);
+      if (!prefixPair) return null;
+    }
+    if (!partialQuiet(workGrid)) return null;
+    const guides = wave1.filter(w => w !== hookWord).sort((a, b) => b.length - a.length);
+    if (guides.length > 1 && localRng() < 0.5) guides.reverse();
+    let placedGuides = 0;
+    for (let gi = 0; gi < guides.length; gi++) {
+      const w = guides[gi], geoms = stemGeomsFor(w.length);
+      if (!geoms.length) continue;
+      const idxOrder = geoms.map((_, idx) => idx);
+      shuffleInPlace(idxOrder, localRng);
+      for (let k = 0; k < idxOrder.length; k++) {
+        const snapGrid = workGrid.map(row => row.map(c => (c ? { letter: c.letter, isTarget: c.isTarget } : null)));
+        const snapPool = workPool.map(t => ({ letter: t.letter, isTarget: t.isTarget }));
+        if (placeWordOnGrid(workGrid, workPool, w, geoms[idxOrder[k]].cells) && partialQuiet(workGrid)) {
+          placedGuides++;
+          break;
+        }
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) workGrid[r][c] = snapGrid[r][c];
+        workPool.length = 0;
+        snapPool.forEach(t => workPool.push(t));
+      }
+    }
+    if (placedGuides < 1) return null;
+    const restCells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!workGrid[r][c]) restCells.push({ r: r, c: c });
+    if (restCells.length !== workPool.length) return null;
+    for (let s = 0; s < 12; s++) {
+      const poolCopy = workPool.map(t => ({ letter: t.letter, isTarget: t.isTarget }));
+      shuffleInPlace(poolCopy, localRng);
+      const trial = workGrid.map(row => row.map(c => (c ? { letter: c.letter, isTarget: c.isTarget } : null)));
+      for (let i = 0; i < restCells.length; i++) trial[restCells[i].r][restCells[i].c] = poolCopy[i];
+      const matrix = trial.map(row => row.map(cell => cell.letter));
+      if (scanLetterMatrix(matrix).length) continue;
+      const detected = findPrimedPatternsInGrid(trial, hookWord, [hookEntry.kind]).some(f =>
+        f.kind === hookEntry.kind && JSON.stringify(f.cells) === JSON.stringify(hookEntry.cells));
+      if (!detected) continue;
+      if (wantPrefixPair) {
+        if (!prefixPair) continue;
+        const pc0 = trial[prefixPair.cells[0].r][prefixPair.cells[0].c];
+        const pc1 = trial[prefixPair.cells[1].r][prefixPair.cells[1].c];
+        if (!pc0 || !pc1 || pc0.letter !== prefixPair.letters[0] || pc1.letter !== prefixPair.letters[1]) continue;
+      }
+      if (!initialBoardHasPrimedSolvePath(trial, hookEntry, 3)) continue;
+      const ease = typeof evaluateEarlyLiveEaseFloor === 'function'
+        ? evaluateEarlyLiveEaseFloor(trial, wave1, easeFloorLevel)
+        : { ok: true, oneSlide: 1, nonWrapOneSlide: 1, preferTwo: false };
+      if (!ease.ok) continue;
+      const m = measureGlanceAndBonus(matrix, wave1, allTargetsNorm, { full: false });
+      return {
+        trial: trial, hookEntry: hookEntry, prefixPair: prefixPair,
+        ease: ease, m: m,
+        score: glanceCompositeScore(m) + ease.oneSlide * 40 + ease.nonWrapOneSlide * 30 + (ease.preferTwo ? 30 : 0)
+      };
+    }
+    return null;
+  }
+
+  for (let hi = 0; hi < rankedHooks.length; hi++) {
+    const hookWord = rankedHooks[hi].word;
+    const kinds = kindOrderFor(hookWord);
+    for (let ki = 0; ki < kinds.length; ki++) {
+      const kind = kinds[ki];
+      const L = hookWord.length;
+      const plausible = kind === 'rtl_l_bend' || (kind === 'diagonal_rtl' && L === 3);
+      const pls = hookPlsFor(hookWord, kind).slice();
+      if (!pls.length) continue;
+      const plRng = createRng(`${seed}:b3pl:${hi}:${ki}`);
+      for (const pl of pls) {
+        const avgR = pl.cells.reduce((s, p) => s + p.r, 0) / L;
+        const avgC = pl.cells.reduce((s, p) => s + p.c, 0) / L;
+        pl._score = (rows > 1 ? avgR / (rows - 1) : 0) * 0.55 +
+          (cols > 1 ? ((cols - 1) - avgC) / (cols - 1) : 0) * 0.45 + plRng() * 0.5;
+      }
+      pls.sort((a, b) => a._score - b._score);
+      const topPls = pls.slice(0, plausible ? 16 : 4);
+      const variantCount = plausible ? 4 : 1;
+      for (let pi = 0; pi < topPls.length; pi++) {
+        for (let vi = 0; vi < variantCount; vi++) {
+          const localRng = createRng(`${seed}:b3j:${hi}:${ki}:${pi}:${vi}`);
+          const cand = buildCandidate(hookWord, topPls[pi], localRng);
+          if (!cand) continue;
+          if (primingMultisetKey(cand.trial) !== origMultisetKey) continue;
+          if (trace) trace.push({ band3Winner: true, hook: hookWord, kind: kind, score: cand.score });
+          return {
+            applied: true, band: 3, cells: cand.trial, primed: [cand.hookEntry],
+            prefixPair: cand.prefixPair, score: cand.score,
+            stats: {
+              seed: seed, hookKind: cand.hookEntry.kind,
+              pathOk: initialBoardHasPrimedSolvePath(cand.trial, cand.hookEntry, 3),
+              targetHits: 0, bonusHits: 0, straightRowTargets: 0,
+              linearPenalty: cand.m.misleadingFragmentCount * 25, adjacentDup: cand.m.adjacentDuplicatePairs,
+              compositeScore: cand.score
+            }
+          };
+        }
+      }
+    }
+  }
+  return null;
 }
