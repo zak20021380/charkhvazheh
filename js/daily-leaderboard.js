@@ -417,6 +417,10 @@ function royalDailyAwardDiamonds(dateKey, newWords) {
   pendingDiamondDelta += fresh;
   royalSyncDiamondPill();
   royalSpawnDiamondPop(fresh);
+  const gemBox = document.getElementById('dailyGemBox');
+  if (gemBox && typeof restartAnimationClass === 'function') {
+    restartAnimationClass(gemBox, 'is-vault-receiving');
+  }
   return fresh;
 }
 
@@ -793,9 +797,10 @@ function claimDailyVaultReward() {
   goldenPersist();   // the claim marker reaches disk BEFORE any balance moves
 
   const coinsBefore = state.coins;
+  const diamondsBefore = getDiamonds();
   royalCreditDailyReward(pending.coins, pending.diamonds);
   pendingDiamondDelta += pending.diamonds;
-  return { coins: pending.coins, diamonds: pending.diamonds, coinsBefore };
+  return { coins: pending.coins, diamonds: pending.diamonds, coinsBefore, diamondsBefore };
 }
 
 // بهترین مدالی که هنوز ممکن است («روی ریتم فعلی»)
@@ -1144,6 +1149,7 @@ function handleDailyVictory() {
  * ──────────────────────────────────────────────────────────────── */
 function goldenUpdateDailyHud() {
   goldenRenderRiddle();
+  royalSyncDiamondPill();
 }
 
 function goldenPaceLabel(medal) {
@@ -1225,8 +1231,11 @@ function goldenSelectRiddleFromEvent(event) {
  *  ۶.۱) Royal Diamond Pill — HUD sync, jewel pop, return celebration
  * ──────────────────────────────────────────────────────────────── */
 function royalSyncDiamondPill() {
+  const formatted = toPersianNum(getDiamonds());
   const count = document.getElementById('menuDiamondCount');
-  if (count) count.textContent = toPersianNum(getDiamonds());
+  if (count) count.textContent = formatted;
+  const hudCount = document.getElementById('hudDiamonds');
+  if (hudCount) hudCount.textContent = formatted;
 }
 
 function royalSpawnDiamondPop(gain) {
@@ -1438,6 +1447,8 @@ function vaultReset() {
   }
   const coinBox = vaultEl('coinBox');
   if (coinBox && coinBox.classList) coinBox.classList.remove('is-vault-receiving');
+  const gemBox = vaultEl('dailyGemBox');
+  if (gemBox && gemBox.classList) gemBox.classList.remove('is-vault-receiving');
   const gemToast = vaultEl('vaultGemToast');
   if (gemToast && gemToast.classList) gemToast.classList.remove('is-show');
   if (game && game.dataset) game.dataset.vaultUnlocked = '0';
@@ -1629,7 +1640,7 @@ function vaultClaimReward() {
   if (typeof syncMenuHUD === 'function') syncMenuHUD();
   const calm = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
   vaultCollectCoins(paid, calm);
-  vaultCollectDiamonds(paid.diamonds, calm);
+  vaultCollectDiamonds(paid, calm);
 
   const burst = calm ? 0 : VAULT_BURST_MS;
   vaultLater(() => {
@@ -1715,9 +1726,16 @@ function vaultCollectCoins(paid, calm) {
   }, VAULT_BURST_MS + 420);
 }
 
-// Cyan diamonds spray up from their plaque and the «saved» pill floats in.
-function vaultCollectDiamonds(count, calm) {
+// Cyan diamonds arc into the HUD gem pill and the «saved» pill floats in.
+function vaultCollectDiamonds(paidOrCount, calm) {
+  const count = typeof paidOrCount === 'object' && paidOrCount ? paidOrCount.diamonds : paidOrCount;
+  const diamondsBefore = typeof paidOrCount === 'object' && paidOrCount && typeof paidOrCount.diamondsBefore === 'number'
+    ? paidOrCount.diamondsBefore
+    : Math.max(0, getDiamonds() - count);
   if (count <= 0) return;
+  const label = vaultEl('hudDiamonds');
+  const gemBox = vaultEl('dailyGemBox');
+  const show = value => { if (label) label.textContent = toPersianNum(value); };
   const text = vaultEl('vaultGemToastText');
   if (text) text.textContent = `+${toPersianNum(count)} الماس ذخیره شد`;
   const toast = vaultEl('vaultGemToast');
@@ -1725,17 +1743,32 @@ function vaultCollectDiamonds(count, calm) {
   if (typeof SFX !== 'undefined' && SFX && typeof SFX.playVaultDiamondChime === 'function') {
     SFX.playVaultDiamondChime();
   }
-  if (calm) return;
-  const from = vaultCenterOf(vaultEl('vaultGemArt'));
-  if (!from) return;
-  for (let i = 0; i < VAULT_GEMS; i++) {
-    const spread = (i - (VAULT_GEMS - 1) / 2) * 30;
-    vaultSpawnParticle('vault-fly vault-fly--gem',
-      '<svg viewBox="0 0 48 44"><use href="#icoVaultSapphire"/></svg>', from,
-      { x: from.x + spread * 0.8, y: from.y - 112 - (i % 2) * 26 },
-      { x: from.x + spread * 1.7, y: from.y - 66 - (i % 3) * 16 },
-      { delay: i * 60, duration: 760, spin: spread, endScale: 0.75, fade: true });
+  if (calm) {
+    show(diamondsBefore + count);
+    return;
   }
+  show(diamondsBefore);
+  const from = vaultCenterOf(vaultEl('vaultGemArt'));
+  const to = vaultCenterOf(gemBox && gemBox.querySelector('.daily-gem-slot'));
+  const total = Math.max(1, Math.min(VAULT_GEMS, count));
+  for (let i = 0; i < total; i++) {
+    const delay = i * 85;
+    const spread = (i - (total - 1) / 2) * 34;
+    if (from) {
+      vaultSpawnParticle('vault-fly vault-fly--gem',
+        '<svg viewBox="0 0 48 44"><use href="#icoVaultSapphire"/></svg>', from,
+        { x: from.x + spread * 0.9, y: from.y - 108 - (i % 2) * 26 },
+        to || { x: from.x + spread * 1.7, y: from.y - 66 - (i % 3) * 16 },
+        { delay, duration: to ? VAULT_COIN_FLIGHT : 760, spin: to ? 0 : spread, endScale: 0.78, fade: !to });
+    }
+    vaultLater(() => {
+      show(diamondsBefore + Math.round(count * (i + 1) / total));
+      if (gemBox && typeof restartAnimationClass === 'function') restartAnimationClass(gemBox, 'is-vault-receiving');
+    }, delay + (to ? VAULT_COIN_FLIGHT : 520));
+  }
+  vaultLater(() => {
+    if (gemBox && gemBox.classList) gemBox.classList.remove('is-vault-receiving');
+  }, VAULT_BURST_MS + 420);
 }
 
 /* ────────────────────────────────────────────────────────────────

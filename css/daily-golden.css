@@ -273,9 +273,10 @@
 }
 
 /* ================================================================
-   3. TOP HEADER BAR — coins + centered royal night crest + settings
+   3. TOP HEADER BAR — diamonds + centered royal night crest + settings
    ================================================================ */
-#dailyHeaderPill { display: none; }
+#dailyHeaderPill,
+#dailyGemBox { display: none; }
 #game-screen.daily-mode .hud-top {
   display: flex;
   align-items: center;
@@ -284,15 +285,72 @@
   min-height: 48px;
   padding: 4px 0 6px;
 }
+#game-screen.daily-mode #coinBox,
 #game-screen.daily-mode .stage-badge,
 #game-screen.daily-mode .piggy-pill,
 #game-screen.daily-mode .settings-popover,
 #game-screen.daily-mode #coinPlusBtn { display: none; }
 
-/* Flush with the vault's left edge; coin capsule style untouched */
-#game-screen.daily-mode #coinBox {
+/* Royal midnight diamond capsule — matches #dailyHeaderPill & #gameSettingsBtn */
+#game-screen.daily-mode #dailyGemBox {
   order: 1;
   flex: 0 0 auto;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px 0 0;
+  border-radius: 999px;
+  direction: ltr;
+  overflow: visible;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(90% 85% at 24% 0%, rgba(112, 232, 255, 0.24), rgba(112, 232, 255, 0) 70%) padding-box,
+    linear-gradient(180deg, #1b3675 0%, #0f214f 52%, #081230 100%) padding-box,
+    linear-gradient(180deg, #fff2be 0%, #ebc059 48%, #b58224 100%) border-box;
+  box-shadow:
+    0 3px 0 #071029,
+    0 7px 14px rgba(3, 7, 22, 0.52),
+    inset 0 1px 0 rgba(190, 248, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+#game-screen.daily-mode .daily-gem-slot {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-inline-start: -2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(circle at 36% 28%, #286ec0 0%, #0c2359 64%, #061233 100%) padding-box,
+    linear-gradient(160deg, #fff4c6 0%, #ebb94b 48%, #9c6b17 100%) border-box;
+  box-shadow:
+    0 2px 5px rgba(4, 10, 28, 0.65),
+    0 0 10px rgba(72, 218, 255, 0.28),
+    inset 0 1px 0 rgba(210, 252, 255, 0.45);
+}
+#game-screen.daily-mode .daily-gem-icon {
+  display: block;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 2px rgba(4, 14, 42, 0.65)) drop-shadow(0 0 5px rgba(84, 224, 255, 0.68));
+}
+#game-screen.daily-mode .daily-gem-num {
+  min-width: 1.35em;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1;
+  color: #FFFFFF;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #050c20, 0 0 8px rgba(92, 232, 255, 0.42);
 }
 
 #game-screen.daily-mode .settings-wrap {
@@ -2518,7 +2576,11 @@
    8. COMPACT VIEWPORTS + REDUCED MOTION
    ================================================================ */
 @media (max-height: 640px) {
-  #game-screen.daily-mode .hud-top { min-height: 44px; padding: 3px 0; }
+  #game-screen.daily-mode .hud-top { min-height: 44px; padding: 3px 0 5px; }
+  #game-screen.daily-mode #dailyGemBox { height: 33px; padding-inline-end: 10px; gap: 5px; }
+  #game-screen.daily-mode .daily-gem-slot { width: 35px; height: 35px; }
+  #game-screen.daily-mode .daily-gem-icon { width: 24px; height: 24px; }
+  #game-screen.daily-mode .daily-gem-num { font-size: 12.5px; }
   #game-screen.daily-mode #dailyHeaderPill { height: 35px; font-size: 12px; }
   #game-screen.daily-mode .dhp-timer { height: 23px; }
   #game-screen.daily-mode .settings-wrap #gameSettingsBtn { width: 35px; height: 35px; }
@@ -2542,6 +2604,10 @@
 }
 @media (max-width: 380px) {
   #game-screen.daily-mode .hud-top { padding: 4px 0 6px; }
+  #game-screen.daily-mode #dailyGemBox { height: 34px; padding-inline-end: 9px; gap: 5px; }
+  #game-screen.daily-mode .daily-gem-slot { width: 36px; height: 36px; }
+  #game-screen.daily-mode .daily-gem-icon { width: 24px; height: 24px; }
+  #game-screen.daily-mode .daily-gem-num { font-size: 12.5px; }
   #game-screen.daily-mode #dailyHeaderPill { height: 36px; padding: 0 9px 0 4px; font-size: 11.5px; gap: 5px; }
   .dhp-moon-sm { width: 15px; height: 15px; }
   .dhp-divider { height: 14px; }
@@ -2553,6 +2619,10 @@
 }
 @media (max-width: 350px) {
   #game-screen.daily-mode .hud-top { gap: 4px; }
+  #game-screen.daily-mode #dailyGemBox { height: 32px; padding-inline-end: 8px; gap: 4px; }
+  #game-screen.daily-mode .daily-gem-slot { width: 34px; height: 34px; }
+  #game-screen.daily-mode .daily-gem-icon { width: 22px; height: 22px; }
+  #game-screen.daily-mode .daily-gem-num { font-size: 11.5px; min-width: 1.2em; }
   #game-screen.daily-mode #dailyHeaderPill { height: 34px; font-size: 10.5px; padding: 0 7px 0 4px; gap: 4px; }
   .dhp-moon-sm { width: 13px; height: 13px; }
   .dhp-divider { height: 12px; }
@@ -2832,7 +2902,14 @@
 }
 .vault-fly--gem { background: radial-gradient(closest-side, rgba(84, 214, 255, 0.55), transparent); }
 .vault-fly--gem svg { display: block; width: 100%; height: 100%; }
-#game-screen.daily-mode .coin-pill.is-vault-receiving { animation: vaultCoinPulse 320ms ease-out; }
+#game-screen.daily-mode .coin-pill.is-vault-receiving,
+#game-screen.daily-mode #dailyGemBox.is-vault-receiving { animation: vaultCoinPulse 320ms ease-out; }
+#game-screen.daily-mode #dailyGemBox.is-vault-receiving {
+  box-shadow:
+    0 3px 0 #071029,
+    0 0 18px rgba(84, 224, 255, 0.7),
+    inset 0 1px 0 rgba(224, 255, 255, 0.65);
+}
 @keyframes vaultCoinPulse {
   0%, 100% { transform: scale(1); }
   40% { transform: scale(1.12); }
@@ -2855,6 +2932,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vault-loot > *, .vl-plaques > *, .vl-cta::after,
-  #game-screen.daily-mode .coin-pill.is-vault-receiving { animation: none !important; }
+  #game-screen.daily-mode .coin-pill.is-vault-receiving,
+  #game-screen.daily-mode #dailyGemBox.is-vault-receiving { animation: none !important; }
   .vl-gem-toast { transition: none; }
 }
