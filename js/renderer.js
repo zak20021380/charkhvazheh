@@ -2147,65 +2147,64 @@ function paintTileGlyph(g, letter, size, bright) {
   }
 }
 
-/* ── Daily Challenge ONLY: royal vault keypad skin ──────────────────────
+/* ── Daily Challenge ONLY: Moonlit Porcelain-Ivory & Royal Gold keypad ────
  * Same sprite pipeline as the campaign marble tiles (painted once, stamped
  * per frame); only the painters differ, so campaign pixels are untouched.
  * Canvas shadows ignore the transform ⇒ every blur/offset is × renderScale.
  * ======================================================================*/
 let keypadSkin = false;   // refreshed by renderBoard before any sprite is built
 
-const KEY_AMBER_RGB = '255, 206, 104';     // warm gold — live / pressed key
-const KEY_EMERALD_RGB = '16, 185, 129';    // #10b981 — accepted PIN digit
-const KEY_SHARD_COLORS = ['#2f4268', '#1a2744', '#d4a94c', '#10b981', '#6ee7b7', '#f8d88a'];
+const KEY_AMBER_RGB = '246, 204, 102';     // warm royal gold — live / pressed key
+const KEY_EMERALD_RGB = '16, 185, 129';    // #10b981 — accepted jewel sparkle accent
+const KEY_SHARD_COLORS = ['#fffdf6', '#f7ebd2', '#e3cca0', '#d4a039', '#ffe28a', '#34d399'];
 
 function isDailyKeypad() {
   return typeof isDailyGoldenActive === 'function' && isDailyGoldenActive();
 }
 
-// The cap is inset from its grid cell so it seats inside a static socket; layout
-// and pointer math stay exactly what getBoardLayout() says. `pressed` drops the
-// face 2px into the socket — the skirt floor stays put, so the skirt shortens.
+// The porcelain jewel cap is inset slightly inside its velvet socket; layout
+// and pointer math stay exactly what getBoardLayout() says. `pressed` pushes
+// the face down ~3px cleanly, compressing the carved bronze-gold bottom lip.
 function keypadGeometry(size, pressed) {
-  const inset = Math.max(1.2, size * 0.026);
+  const inset = Math.max(1.2, size * 0.024);
   const w = size - inset * 2;
   const h = size - inset * 2;
-  const skirt = Math.max(4, Math.min(5, size * 0.085));
-  const travel = pressed ? 2 : 0;
+  const skirt = Math.max(4, Math.min(5, size * 0.082));
+  const travel = pressed ? Math.max(2.5, skirt * 0.65) : 0;
   const x = -size / 2 + inset;
   const y = -size / 2 + inset;
-  const radius = Math.max(7, size * 0.17);
+  const radius = Math.max(9, Math.min(15, size * 0.21));
   const fy = y + travel;
   const fh = h - skirt;
   return { w, h, skirt, travel, x, y, radius, fy, fh, faceCY: fy + fh / 2 };
 }
 
-// Key-well milled into the door panel. Stamped per grid cell and never moves
-// with the keys; it grows slightly past the cell to hug the cap.
+// Recessed midnight-sapphire velvet pocket behind each porcelain keycap.
 function paintKeySocket(g, size) {
   const out = Math.max(1, size * 0.022);
   const x = -size / 2 - out;
   const w = size + out * 2;
-  const r = Math.max(7, size * 0.17) + out;
+  const r = Math.max(9, Math.min(15, size * 0.21)) + out;
 
-  // catch-light on the lower lip of the milled hole
-  g.fillStyle = 'rgba(150, 178, 232, 0.30)';
+  // warm antique-gold whisper catch-light on the lower lip of the velvet pocket
+  g.fillStyle = 'rgba(240, 196, 95, 0.20)';
   drawRoundedRect(g, x, x + 1.1, w, w, r);
   g.fill();
-  // shaded upper lip
-  g.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  // deep recessed upper shadow lip
+  g.fillStyle = 'rgba(0, 0, 0, 0.78)';
   drawRoundedRect(g, x, x - 0.8, w, w, r);
   g.fill();
-  g.fillStyle = '#04070e';
+  g.fillStyle = '#050c1d';
   drawRoundedRect(g, x, x, w, w, r);
   g.fill();
 }
 
 function paintKeypadHalo(g, size) {
-  const haloR = size * 0.9;
+  const haloR = size * 0.92;
   const halo = g.createRadialGradient(0, 0, size * 0.2, 0, 0, haloR);
-  halo.addColorStop(0, `rgba(${KEY_EMERALD_RGB}, 0.60)`);
-  halo.addColorStop(0.55, `rgba(${KEY_EMERALD_RGB}, 0.22)`);
-  halo.addColorStop(1, `rgba(${KEY_EMERALD_RGB}, 0)`);
+  halo.addColorStop(0, `rgba(${KEY_AMBER_RGB}, 0.62)`);
+  halo.addColorStop(0.55, `rgba(${KEY_EMERALD_RGB}, 0.26)`);
+  halo.addColorStop(1, 'rgba(246, 204, 102, 0)');
   g.fillStyle = halo;
   g.beginPath();
   g.arc(0, 0, haloR, 0, Math.PI * 2);
@@ -2218,34 +2217,62 @@ function paintKeypadBase(g, size, flags) {
   const { w, h, skirt, x, y, radius, fy, fh } = keypadGeometry(size, active);
   const floor = y + h;
 
-  // 1) key skirt: the thick dark-bronze side wall under the cap
-  //    سایه‌ی لایه‌ایِ نیمه‌شفاف به‌جای بلور
+  // 1) Grounded contact shadow + authentic 3D carved bronze-gold bottom lip
   g.save();
-  g.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  drawRoundedRect(g, x - size * 0.02, fy + size * 0.032, w + size * 0.04, floor - fy + size * 0.02, radius + size * 0.02);
+  g.fillStyle = 'rgba(0, 0, 0, 0.24)';
+  drawRoundedRect(g, x - size * 0.018, fy + size * 0.042, w + size * 0.036, floor - fy + size * 0.024, radius + size * 0.018);
   g.fill();
-  g.fillStyle = 'rgba(0, 0, 0, 0.3)';
-  drawRoundedRect(g, x, fy + size * 0.018, w, floor - fy, radius);
+  g.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  drawRoundedRect(g, x, fy + size * 0.022, w, floor - fy + 0.5, radius);
   g.fill();
+
   const side = g.createLinearGradient(0, floor - skirt * 2.2, 0, floor);
-  side.addColorStop(0, '#a47e34');
-  side.addColorStop(0.55, '#5c441a');
-  side.addColorStop(1, '#241806');
+  if (accepted) {
+    side.addColorStop(0, '#c89122');
+    side.addColorStop(0.55, '#8f5d0e');
+    side.addColorStop(1, '#5c3906');
+  } else {
+    side.addColorStop(0, '#bf8b29');
+    side.addColorStop(0.55, '#9a6918');
+    side.addColorStop(1, '#68430b');
+  }
   g.fillStyle = side;
   drawRoundedRect(g, x, fy, w, floor - fy, radius);
   g.fill();
   g.restore();
-  // machined groove along the side wall
-  g.lineWidth = 0.8;
-  g.strokeStyle = 'rgba(10, 6, 1, 0.55)';
-  drawRoundedRect(g, x + 0.4, fy, w - 0.8, fh + (floor - fy - fh) * 0.55, radius);
-  g.stroke();
 
-  // 2) keycap face: royal-obsidian sapphire
+  // subtle metallic bevel sheen across the carved bottom lip
+  g.save();
+  drawRoundedRect(g, x, fy, w, floor - fy, radius);
+  g.clip();
+  const lipHighlight = g.createLinearGradient(x, 0, x + w, 0);
+  lipHighlight.addColorStop(0, 'rgba(255, 240, 186, 0.22)');
+  lipHighlight.addColorStop(0.18, 'rgba(255, 240, 186, 0.06)');
+  lipHighlight.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+  lipHighlight.addColorStop(0.82, 'rgba(255, 240, 186, 0.06)');
+  lipHighlight.addColorStop(1, 'rgba(255, 240, 186, 0.20)');
+  g.fillStyle = lipHighlight;
+  g.fillRect(x, fy + fh - 2, w, floor - (fy + fh) + 2);
+  g.restore();
+
+  // 2) Tile Face:
+  //    Default  -> Moonlit Porcelain-Ivory (#fffdf6 -> #f7ebd2 -> #e3cca0)
+  //    Active   -> Gleaming Royal Molten Gold (#fff7cf -> #f8ce60 -> #d49422)
+  //    Accepted -> Burnished Imperial Gold (#fff3b4 -> #f4c145 -> #c48418)
   const cap = g.createLinearGradient(0, fy, 0, fy + fh);
-  cap.addColorStop(0, '#22304c');
-  cap.addColorStop(0.5, '#141e33');
-  cap.addColorStop(1, '#0d1424');
+  if (accepted) {
+    cap.addColorStop(0, '#fff3b4');
+    cap.addColorStop(0.52, '#f4c145');
+    cap.addColorStop(1, '#c48418');
+  } else if (active) {
+    cap.addColorStop(0, '#fff8d4');
+    cap.addColorStop(0.52, '#f8cf64');
+    cap.addColorStop(1, '#d79825');
+  } else {
+    cap.addColorStop(0, '#fffdf6');
+    cap.addColorStop(0.52, '#f7ebd2');
+    cap.addColorStop(1, '#e3cca0');
+  }
   g.fillStyle = cap;
   drawRoundedRect(g, x, fy, w, fh, radius);
   g.fill();
@@ -2254,147 +2281,136 @@ function paintKeypadBase(g, size, flags) {
   drawRoundedRect(g, x, fy, w, fh, radius);
   g.clip();
 
-  // brushed grain: deterministic hairlines, phase differs per letter
-  for (let i = 0, yy = fy + 0.5; yy < fy + fh; i++, yy += 1.5) {
-    const n = Math.sin((i + 1) * 12.9898 + (flags.code || 0) * 0.371) * 43758.5453;
-    const k = n - Math.floor(n);
-    g.fillStyle = k < 0.55
-      ? `rgba(176, 200, 250, ${(0.004 + k * 0.045).toFixed(3)})`
-      : `rgba(0, 0, 0, ${((k - 0.55) * 0.18).toFixed(3)})`;
-    g.fillRect(x, yy, w, 0.6);
-  }
-
-  // slight dome: light pools high on the face, shade gathers at the foot
-  const dome = g.createRadialGradient(0, fy + fh * 0.18, size * 0.04, 0, fy + fh * 0.18, w * 0.72);
-  dome.addColorStop(0, 'rgba(118, 152, 230, 0.24)');
-  dome.addColorStop(1, 'rgba(118, 152, 230, 0)');
+  // soft moonlit porcelain satin dome + delicate upper-left corner sheen
+  const dome = g.createRadialGradient(0, fy + fh * 0.14, size * 0.04, 0, fy + fh * 0.14, w * 0.78);
+  dome.addColorStop(0, accepted || active ? 'rgba(255, 255, 240, 0.56)' : 'rgba(255, 255, 255, 0.72)');
+  dome.addColorStop(1, 'rgba(255, 255, 255, 0)');
   g.fillStyle = dome;
   g.fillRect(x, fy, w, fh);
-  const foot = g.createLinearGradient(0, fy + fh * 0.66, 0, fy + fh);
-  foot.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  foot.addColorStop(1, 'rgba(0, 0, 0, 0.34)');
-  g.fillStyle = foot;
-  g.fillRect(x, fy + fh * 0.66, w, fh * 0.34);
 
-  // backlight under the cap: emerald when accepted, faint amber when live
-  if (accepted) {
-    const lamp = g.createRadialGradient(0, fy + fh / 2, size * 0.04, 0, fy + fh / 2, size * 0.62);
-    lamp.addColorStop(0, 'rgba(52, 211, 153, 0.76)');
-    lamp.addColorStop(0.6, `rgba(${KEY_EMERALD_RGB}, 0.48)`);
-    lamp.addColorStop(1, 'rgba(5, 82, 60, 0.60)');
-    g.fillStyle = lamp;
-    g.fillRect(x, fy, w, fh);
-  } else if (active) {
-    g.fillStyle = `rgba(${KEY_AMBER_RGB}, 0.08)`;
-    g.fillRect(x, fy, w, fh);
-  }
+  const cornerSheen = g.createLinearGradient(x, fy, x + w * 0.75, fy + fh * 0.75);
+  cornerSheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+  cornerSheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.08)');
+  cornerSheen.addColorStop(0.56, 'rgba(255, 255, 255, 0)');
+  cornerSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = cornerSheen;
+  g.fillRect(x, fy, w, fh);
+
+  // warm lower curve shading (inset 0 -2px 3px rgba(154,104,22,0.32))
+  const foot = g.createLinearGradient(0, fy + fh * 0.70, 0, fy + fh);
+  foot.addColorStop(0, 'rgba(154, 104, 22, 0)');
+  foot.addColorStop(1, accepted ? 'rgba(120, 68, 8, 0.30)' : 'rgba(154, 104, 22, 0.32)');
+  g.fillStyle = foot;
+  g.fillRect(x, fy + fh * 0.70, w, fh * 0.30);
+
   g.restore();
 
-  // 3) chamfer: an inner facet line, lit above and shaded below
-  const c = Math.max(2.6, size * 0.058);
-  const facet = g.createLinearGradient(0, fy + c, 0, fy + fh - c);
-  facet.addColorStop(0, 'rgba(168, 194, 250, 0.20)');
-  facet.addColorStop(0.5, 'rgba(120, 150, 215, 0.06)');
-  facet.addColorStop(1, 'rgba(0, 0, 0, 0.46)');
-  g.lineWidth = 1;
-  g.strokeStyle = facet;
-  drawRoundedRect(g, x + c, fy + c, w - c * 2, fh - c * 2, Math.max(4, radius - c));
-  g.stroke();
-
-  // 4) hairline brushed-gold bevel rim
-  const rim = g.createLinearGradient(0, fy, 0, fy + fh);
-  rim.addColorStop(0, active ? 'rgba(255, 224, 140, 0.98)' : 'rgba(246, 204, 112, 0.82)');
-  rim.addColorStop(0.55, active ? 'rgba(240, 196, 98, 0.85)' : 'rgba(198, 150, 58, 0.34)');
-  rim.addColorStop(1, active ? 'rgba(226, 184, 92, 0.75)' : 'rgba(180, 136, 52, 0.26)');
-  g.lineWidth = active ? 1.4 : 1;
-  g.strokeStyle = rim;
-  drawRoundedRect(g, x + 0.5, fy + 0.5, w - 1, fh - 1, radius - 0.5);
-  g.stroke();
-
-  // 5) antique-gold top chamfer: a crisp lit edge, matching the solved plaques
+  // 3) Inner pearl specular top edge (inset 0 2px 1px rgba(255,255,255,0.95))
   g.lineCap = 'round';
   g.lineWidth = 1.6;
-  g.strokeStyle = active ? 'rgba(255, 244, 208, 0.92)' : 'rgba(255, 224, 150, 0.88)';
+  g.strokeStyle = 'rgba(255, 255, 255, 0.94)';
   g.beginPath();
-  g.moveTo(x + radius * 0.55, fy + 1.5);
-  g.lineTo(x + w - radius * 0.55, fy + 1.5);
+  g.moveTo(x + radius * 0.65, fy + 2);
+  g.lineTo(x + w - radius * 0.65, fy + 2);
   g.stroke();
 
-  // 6) accepted digit: emerald backlit border + gold inner frame
+  // subtle inner chamfer frame for porcelain jewel depth
+  const c = Math.max(2.6, size * 0.056);
+  const facet = g.createLinearGradient(0, fy + c, 0, fy + fh - c);
+  facet.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+  facet.addColorStop(0.5, 'rgba(212, 160, 57, 0.10)');
+  facet.addColorStop(1, 'rgba(154, 104, 22, 0.28)');
+  g.lineWidth = 0.9;
+  g.strokeStyle = facet;
+  drawRoundedRect(g, x + c, fy + c, w - c * 2, fh - c * 2, Math.max(5, radius - c));
+  g.stroke();
+
+  // 4) Crisp antique-gold metallic border (1.5px solid #d4a039)
+  const rim = g.createLinearGradient(0, fy, 0, fy + fh);
+  if (active) {
+    rim.addColorStop(0, '#fff5cc');
+    rim.addColorStop(0.5, '#f2c14e');
+    rim.addColorStop(1, '#b87f1c');
+  } else {
+    rim.addColorStop(0, '#ecc566');
+    rim.addColorStop(0.5, '#d4a039');
+    rim.addColorStop(1, '#b37d1e');
+  }
+  g.lineWidth = 1.5;
+  g.strokeStyle = rim;
+  drawRoundedRect(g, x + 0.75, fy + 0.75, w - 1.5, fh - 1.5, radius - 0.75);
+  g.stroke();
+
+  // 5) Accepted word tile: crisp emerald-gold jewel radiance
   if (accepted) {
-    // درخشش لایه‌ایِ نیمه‌شفاف به‌جای بلور
     g.save();
-    g.strokeStyle = `rgba(${KEY_EMERALD_RGB}, 0.2)`;
-    g.lineWidth = Math.max(5, size * 0.09);
+    g.strokeStyle = `rgba(${KEY_EMERALD_RGB}, 0.22)`;
+    g.lineWidth = Math.max(5, size * 0.085);
     drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
     g.stroke();
-    g.strokeStyle = `rgba(${KEY_EMERALD_RGB}, 0.38)`;
-    g.lineWidth = Math.max(3, size * 0.055);
+    g.strokeStyle = `rgba(${KEY_EMERALD_RGB}, 0.45)`;
+    g.lineWidth = Math.max(2.6, size * 0.048);
     drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
     g.stroke();
-    g.strokeStyle = `rgb(${KEY_EMERALD_RGB})`;
-    g.lineWidth = Math.max(1.6, size * 0.03);
+    g.strokeStyle = '#34d399';
+    g.lineWidth = Math.max(1.5, size * 0.028);
     drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
     g.stroke();
     g.restore();
-    g.strokeStyle = '#ffd766';
+
+    g.strokeStyle = '#fff0b2';
     g.lineWidth = Math.max(1.2, size * 0.022);
-    drawRoundedRect(g, x + c, fy + c, w - c * 2, fh - c * 2, Math.max(4, radius - c));
+    drawRoundedRect(g, x + c, fy + c, w - c * 2, fh - c * 2, Math.max(5, radius - c));
     g.stroke();
   }
 }
 
-// 'pulse' = a new letter seating; 'flash'/'bonus' = accepted-digit flash
+// 'pulse' = a new letter seating; 'flash'/'bonus' = accepted-digit gold/emerald sparkle
 function paintKeypadOverlay(g, size, kind) {
   const { w, x, fy, fh, radius } = keypadGeometry(size, false);
 
   if (kind === 'pulse') {
-    // درخشش لایه‌ایِ کهربایی به‌جای بلور
     g.save();
-    g.strokeStyle = `rgba(${KEY_AMBER_RGB}, 0.2)`;
+    g.strokeStyle = `rgba(${KEY_AMBER_RGB}, 0.24)`;
     g.lineWidth = Math.max(5, size * 0.075);
     drawRoundedRect(g, x + 1.5, fy + 1.5, w - 3, fh - 3, radius - 1.5);
     g.stroke();
-    g.strokeStyle = `rgba(${KEY_AMBER_RGB}, 0.36)`;
-    g.lineWidth = Math.max(3, size * 0.048);
-    drawRoundedRect(g, x + 1.5, fy + 1.5, w - 3, fh - 3, radius - 1.5);
-    g.stroke();
-    g.strokeStyle = 'rgba(248, 216, 138, 0.9)';
-    g.lineWidth = Math.max(1.4, size * 0.028);
+    g.strokeStyle = 'rgba(255, 232, 160, 0.92)';
+    g.lineWidth = Math.max(1.6, size * 0.028);
     drawRoundedRect(g, x + 1.5, fy + 1.5, w - 3, fh - 3, radius - 1.5);
     g.stroke();
     g.restore();
     return;
   }
 
-  g.fillStyle = `rgba(${KEY_EMERALD_RGB}, 0.34)`;
+  g.fillStyle = 'rgba(255, 236, 158, 0.34)';
   drawRoundedRect(g, x, fy, w, fh, radius);
   g.fill();
 
-  // درخشش لایه‌ایِ زرین به‌جای بلور
   g.save();
-  g.strokeStyle = 'rgba(255, 215, 102, 0.22)';
+  g.strokeStyle = 'rgba(52, 211, 153, 0.24)';
   g.lineWidth = Math.max(6, size * 0.095);
   drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
   g.stroke();
-  g.strokeStyle = 'rgba(255, 215, 102, 0.4)';
-  g.lineWidth = Math.max(4, size * 0.062);
+  g.strokeStyle = 'rgba(255, 224, 130, 0.55)';
+  g.lineWidth = Math.max(3.6, size * 0.056);
   drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
   g.stroke();
-  g.strokeStyle = '#ffe08a';
-  g.lineWidth = Math.max(2, size * 0.045);
+  g.strokeStyle = '#fff0b2';
+  g.lineWidth = Math.max(1.8, size * 0.038);
   drawRoundedRect(g, x + 1, fy + 1, w - 2, fh - 2, radius - 1);
   g.stroke();
   g.restore();
 
-  const inner = Math.max(3.4, size * 0.07);
-  g.strokeStyle = '#6ee7b7';
+  const inner = Math.max(3.4, size * 0.068);
+  g.strokeStyle = '#34d399';
   g.lineWidth = Math.max(1.2, size * 0.022);
   drawRoundedRect(g, x + inner, fy + inner, w - inner * 2, fh - inner * 2, Math.max(4, radius - inner));
   g.stroke();
 }
 
-// Laser-etched legend, no bloom. mode: 0 idle · 1 pressed/live · 2 accepted
+// Deep royal lapis-navy engraved ink with carved pearl highlight.
+// mode: 0 idle porcelain-ivory · 1 pressed/live molten-gold · 2 accepted gold
 function paintKeypadGlyph(g, letter, size, mode) {
   const accepted = mode === 2;
   const { fh, faceCY } = keypadGeometry(size, mode === 1);
@@ -2406,16 +2422,12 @@ function paintKeypadGlyph(g, letter, size, mode) {
   const gx = off.x;
   const gy = faceCY + off.y;
 
-  // engraved cut: tight 1px shadow on the upper-left wall
-  g.fillStyle = 'rgba(0, 0, 0, 0.92)';
-  g.fillText(letter, gx - 1, gy - 1);
+  // carved pearl highlight (text-shadow: 0 1px 0 rgba(255,255,255,0.85))
+  g.fillStyle = accepted ? 'rgba(255, 248, 214, 0.80)' : 'rgba(255, 255, 255, 0.85)';
+  g.fillText(letter, gx, gy + 1);
 
-  // razor-thin luster on the lower lip of the cut
-  g.fillStyle = accepted ? 'rgba(16, 185, 129, 0.85)' : 'rgba(202, 154, 64, 0.8)';
-  g.fillText(letter, gx + 0.3, gy + 0.8);
-
-  // champagne-ivory face
-  g.fillStyle = accepted ? '#ecfdf5' : '#fff2cc';
+  // crisp deep royal lapis-navy ink (#0f214a); espresso-navy on accepted gold
+  g.fillStyle = accepted ? '#241100' : '#0f214a';
   g.fillText(letter, gx, gy);
 }
 
@@ -2684,10 +2696,10 @@ function drawMatchConnectors(L) {
   ctx.globalAlpha = linkAlpha;
   ctx.lineCap = 'round';
   if (traceLinks(false)) {
-    ctx.strokeStyle = keypadSkin ? 'rgba(16, 185, 129, 0.32)' : 'rgba(255, 213, 79, 0.24)';
+    ctx.strokeStyle = keypadSkin ? 'rgba(246, 204, 102, 0.36)' : 'rgba(255, 213, 79, 0.24)';
     ctx.lineWidth = Math.max(7, L.tile * 0.16);
     ctx.stroke();
-    ctx.strokeStyle = keypadSkin ? 'rgba(52, 211, 153, 0.95)' : 'rgba(255, 220, 110, 0.94)';
+    ctx.strokeStyle = keypadSkin ? 'rgba(255, 232, 150, 0.96)' : 'rgba(255, 220, 110, 0.94)';
     ctx.lineWidth = Math.max(2.5, L.tile * 0.055);
     ctx.stroke();
   }
@@ -3887,20 +3899,20 @@ function renderBoard(now) {
       const ar = cellRadius + grow;
 
       ctx.save();
-      ctx.fillStyle = keypadSkin ? 'rgba(245, 185, 66, 0.07)' : 'rgba(255, 213, 79, 0.10)';
+      ctx.fillStyle = keypadSkin ? 'rgba(246, 204, 102, 0.11)' : 'rgba(255, 213, 79, 0.10)';
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.fill();
 
       // هاله‌ی پهن و نرمِ فیروزه‌ای (بدون بلور در حلقه‌ی فریم)
-      ctx.globalAlpha = keypadSkin ? 0.2 : 0.38;
-      ctx.strokeStyle = keypadSkin ? '#f5b942' : '#1CE0D0';
+      ctx.globalAlpha = keypadSkin ? 0.26 : 0.38;
+      ctx.strokeStyle = keypadSkin ? '#f6cc66' : '#1CE0D0';
       ctx.lineWidth = Math.max(5, tile * 0.13);
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      ctx.strokeStyle = keypadSkin ? 'rgba(245, 185, 66, 0.72)' : '#FFD54F';
-      ctx.lineWidth = keypadSkin ? 1.2 : Math.max(2, tile * 0.045);
+      ctx.strokeStyle = keypadSkin ? 'rgba(255, 232, 158, 0.82)' : '#FFD54F';
+      ctx.lineWidth = keypadSkin ? 1.4 : Math.max(2, tile * 0.045);
       drawRoundedRect(ctx, ax, ay, aw, ah, ar);
       ctx.stroke();
       ctx.restore();
