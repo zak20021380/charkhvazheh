@@ -235,18 +235,32 @@ function main() {
   // Tier 1 intentionally includes everyday words with ع ح ص ط ق غ (عسل، قاشق، اتاق، صابون...).
   for (const len of lengths) {
     tiers[len] = { 1: [], 2: [], 3: [] };
-    const seen = new Set();
-    const add = (tier, word) => {
+    const tierIndex = new Map();
+    // Explicit additions may promote an already-tiered word to a different tier
+    // (e.g. Chapter 1 family words کاج/شاه/زنگ moved into Tier 1). Existing tier
+    // order is otherwise untouched so unrelated boards stay stable.
+    const add = (tier, word, allowPromote) => {
       const key = normalize(word);
-      if (key.length !== len || !valid(word) || seen.has(key) || moveKeys.has(key)) return;
-      seen.add(key);
+      if (key.length !== len || !valid(word) || moveKeys.has(key)) return;
+      const prev = tierIndex.get(key);
+      if (prev != null) {
+        if (!allowPromote || prev === tier) return;
+        const arr = tiers[len][prev];
+        const at = arr.findIndex(item => normalize(item) === key);
+        if (at !== -1) arr.splice(at, 1);
+        tierIndex.set(key, tier);
+        tiers[len][tier].push(word);
+        return;
+      }
+      tierIndex.set(key, tier);
       tiers[len][tier].push(word);
     };
-    for (const tier of [1, 2, 3]) (current.TARGET_TIERS[len][tier] || []).forEach(word => add(tier, word));
-    for (const item of additions) item.words.forEach(word => add(item.tier, word));
+    for (const tier of [1, 2, 3]) (current.TARGET_TIERS[len][tier] || []).forEach(word => add(tier, word, false));
+    for (const item of additions) item.words.forEach(word => add(item.tier, word, true));
     targets[len] = [1, 2, 3].flatMap(tier => tiers[len][tier]);
+    const targetKeys = new Set(targets[len].map(normalize));
     banks[len] = unique(rawBank.filter(word => normalize(word).length === len))
-      .filter(word => !seen.has(normalize(word)))
+      .filter(word => !targetKeys.has(normalize(word)))
       .sort((a, b) => normalize(a) < normalize(b) ? -1 : normalize(a) > normalize(b) ? 1 : 0);
   }
 

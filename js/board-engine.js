@@ -576,11 +576,17 @@ function scoreMatch(match, cascadeDepth) {
 
   const isTargetWord = state.targetWords.indexOf(match.word) !== -1;
   const isNewTarget = isTargetWord && !state.foundTargets.has(match.word);
+  let dominoClue = null;
   if (isNewTarget) {
     state.foundTargets.add(match.word);
     // واژه با لغزش واقعی پیدا شد ⇒ حروف راهنمای آن دیگر لازم نیستند
     if (state.revealedClues && typeof state.revealedClues === 'object') {
       delete state.revealedClues[wordKey];
+    }
+    // Domino Clue Reveal (L2–L20): پس از هر هدفِ حل‌شده، یک حرف تازه (ترجیحاً اندیس ۰)
+    // روی واژه‌ی حل‌نشده‌ی بعدی رایگان روشن می‌شود؛ هرگز واژه‌ای را خودکار کامل نمی‌کند.
+    if (typeof revealDominoClueForUnsolved === 'function') {
+      dominoClue = revealDominoClueForUnsolved();
     }
   }
 
@@ -608,12 +614,14 @@ function scoreMatch(match, cascadeDepth) {
   }
 
   addDiscoveredWordPill(displayWord(match.word), gained);
+  if (typeof notePlayerInteraction === 'function') notePlayerInteraction('match');
 
   return {
     gained,
     combo,
     isNewTarget,
     isTargetWord,
+    dominoClue,
     piggyGain: state.piggyCount > piggyBefore,
     piggyCount: state.piggyCount
   };
@@ -3818,6 +3826,8 @@ function applyCyclicShift(axis, index, steps, options) {
       steps: modSteps,
       changed
     };
+    if (typeof notePlayerInteraction === 'function') notePlayerInteraction('slide');
+    if (typeof dismissLevelTwoMicroTip === 'function') dismissLevelTwoMicroTip();
   }
 
   // هر لغزش واقعی روی state.grid یک‌بار وارد منطق راهنما می‌شود؛ consumeHintSwipe
@@ -3974,6 +3984,7 @@ function triggerRevealWord(options) {
   }
   // تور ایمنی ضد بن‌بست: «کشف حرف» تخته را عوض نمی‌کند، اما اگر تخته حروفِ هیچ
   // هدفِ حل‌نشده‌ای را نداشته باشد، همین‌جا موج تازه می‌نشیند تا راهنما بی‌اثر نماند.
+  if (typeof notePlayerInteraction === 'function') notePlayerInteraction('reveal');
   ensureBoardSolvable({ source: 'reveal' });
 }
 
@@ -5249,6 +5260,7 @@ function triggerHint(options) {
   flushProgress();
 
   setActiveHint(move);
+  if (typeof notePlayerInteraction === 'function') notePlayerInteraction('hint');
   if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
 }
 
@@ -5579,7 +5591,8 @@ function applyShuffleMatrix(matrix) {
   return true;
 }
 
-// ۳. چینش مجدد هوشمند (۱۵ سکه): فقط همان حروف موجود تخته جابه‌جا می‌شوند
+// ۳. چینش مجدد هوشمند (۱۵ سکه؛ فصل ۱: اولین چینش هر مرحله رایگان است):
+//    فقط همان حروف موجود تخته جابه‌جا می‌شوند
 function triggerShuffle(options) {
   const freeAd = !!(options && options.free === true);
   if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return;
@@ -5587,7 +5600,8 @@ function triggerShuffle(options) {
   // تور ایمنی ضد بن‌بست: اگر حروفِ تخته برای هیچ هدفِ حل‌نشده‌ای کافی نباشند،
   // جابه‌جایی همان حروف هم بی‌فایده است؛ پیش از هر کسر سکه، موج تازه می‌نشیند.
   if (ensureBoardSolvable({ source: 'shuffle' })) return;
-  if (!freeAd && state.coins < SHUFFLE_COST) {
+  const freeStage = !freeAd && state.freeShuffleAvailable === true;
+  if (!freeAd && !freeStage && state.coins < SHUFFLE_COST) {
     // سکه ناکافی: نخست امکان چینش تازه سنجیده می‌شود تا تبلیغ بی‌اثر پیشنهاد نشود
     if (!planSmartShuffle()) {
       showToast('چینش تازه‌ای ممکن نیست', 'info');
@@ -5606,9 +5620,18 @@ function triggerShuffle(options) {
     return;
   }
 
-  if (!freeAd) state.coins -= SHUFFLE_COST;
+  let usedFreeStage = false;
+  if (!freeAd) {
+    if (freeStage) {
+      usedFreeStage = true;
+      state.freeShuffleAvailable = false;
+    } else {
+      state.coins -= SHUFFLE_COST;
+    }
+  }
   if (typeof noteVictoryAssistance === 'function') noteVictoryAssistance();
   clearActiveHint();
+  if (typeof notePlayerInteraction === 'function') notePlayerInteraction('shuffle');
   sound.playSnap();
   triggerHaptic('medium');   // استفاده از قدرت کمکی
   if (state.drag) {
@@ -5621,6 +5644,162 @@ function triggerShuffle(options) {
   flushProgress();
   if (typeof pulseBoardShuffle === 'function') pulseBoardShuffle();
   wakeBoardLoop();
+  return { usedFreeStage: usedFreeStage };
+}
+
+
+/********************************************************************
+ * ۷.۴ب — نشانگر نرمِ بی‌حرکتی (Automatic FREE Idle Nudge)
+ * ----------------------------------------------------------------------------
+ *  اگر بازیکن در L2–L20 برای ۱۶ ثانیه (و در L21+ برای ۲۴ ثانیه) هیچ تعاملی
+ *  نداشته باشد، کوتاه‌ترین حرکت معتبر ۱ تا ۲ لغزشی به‌صورت یک درخشش طلاییِ
+ *  ملایم و نشانه‌ی جهت‌دار روی همان ردیف/ستون نشان داده می‌شود؛ کاملاً رایگان
+ *  (۰ سکه)، در حالت کاهش حرکت ساکن، و با اولین لمس/لغزش/واژه پاک می‌شود.
+ *  در آموزش مرحله‌ی ۱، مودال‌ها، تبلیغ، پیروزی، #screenReels و تب پنهان متوقف است.
+ ********************************************************************/
+const IDLE_NUDGE_EARLY_MS = 16000;
+const IDLE_NUDGE_LATE_MS = 24000;
+let idleNudgeTimer = null;
+let idleNudgeLastActivityAt = 0;
+let idleNudgeTrackingLevel = 1;
+
+function idleNudgeNow() {
+  return (typeof performance !== 'undefined' && performance && typeof performance.now === 'function')
+    ? performance.now() : Date.now();
+}
+
+function idleNudgeDelayForLevel(levelNum) {
+  const lv = Math.floor(Number(levelNum));
+  if (!(lv >= 2)) return 0;          // مرحله‌ی ۱ آموزشی است
+  return lv <= 20 ? IDLE_NUDGE_EARLY_MS : IDLE_NUDGE_LATE_MS;
+}
+
+function idleNudgePaused() {
+  if (typeof activeScreen !== 'undefined' && activeScreen !== 'game') return true;
+  if (typeof document !== 'undefined' && (document.hidden === true || document.visibilityState === 'hidden')) return true;
+  if (state.mode !== 'IDLE' || state.inputLocked) return true;
+  if (typeof boardIsObscured === 'function' && boardIsObscured()) return true;
+  if (typeof adPending !== 'undefined' && adPending) return true;
+  return false;
+}
+
+function clearIdleNudge() {
+  const had = !!state.idleNudge;
+  state.idleNudge = null;
+  if (had && typeof wakeBoardLoop === 'function') wakeBoardLoop();
+  return had;
+}
+
+// کوتاه‌ترین حرکت معتبر ۱ یا ۲ لغزشی (لغزش میانی باید تخته را آرام نگه دارد).
+function findIdleNudgeMove() {
+  const base = boardLetterMatrix();
+  const rows = base.length, cols = rows && Array.isArray(base[0]) ? base[0].length : 0;
+  if (!rows || !cols) return null;
+  const unsolved = (state.targetWords || []).filter(word => word && !state.foundTargets.has(word));
+  if (!unsolved.length) return null;
+  const targetSet = new Set(unsolved);
+  const solvedBy = matrix => {
+    const hits = scanLetterMatrix(matrix);
+    for (let i = 0; i < hits.length; i++) if (targetSet.has(hits[i].word)) return hits[i].word;
+    return null;
+  };
+  const moves = hintCanonicalMoves(rows, cols).slice().sort((a, b) =>
+    a.steps - b.steps || (a.axis === b.axis ? 0 : a.axis === 'ROW' ? -1 : 1) ||
+    a.index - b.index || a.delta - b.delta);
+  for (let i = 0; i < moves.length; i++) {
+    const mv = moves[i];
+    const next = applyHintMoveToMatrix(base, mv);
+    const word = solvedBy(next);
+    if (word) {
+      return {
+        depth: 1, axis: mv.axis, index: mv.index, delta: mv.delta,
+        dir: mv.delta > 0 ? 1 : -1, steps: Math.abs(mv.delta), word: word,
+        plan: [{ axis: mv.axis, index: mv.index, delta: mv.delta }]
+      };
+    }
+  }
+  for (let i = 0; i < moves.length; i++) {
+    const m1 = moves[i];
+    const mid = applyHintMoveToMatrix(base, m1);
+    if (scanLetterMatrix(mid).length) continue;   // لغزش میانی باید آرام باشد
+    for (let j = 0; j < moves.length; j++) {
+      const m2 = moves[j];
+      if (m2.axis === m1.axis && m2.index === m1.index) continue;
+      const next = applyHintMoveToMatrix(mid, m2);
+      const word = solvedBy(next);
+      if (word) {
+        return {
+          depth: 2, axis: m1.axis, index: m1.index, delta: m1.delta,
+          dir: m1.delta > 0 ? 1 : -1, steps: Math.abs(m1.delta), word: word,
+          plan: [
+            { axis: m1.axis, index: m1.index, delta: m1.delta },
+            { axis: m2.axis, index: m2.index, delta: m2.delta }
+          ]
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function idleNudgeTick() {
+  idleNudgeTimer = null;
+  if (maybeShowIdleNudge()) return;
+  const lv = Math.floor(Number(state.level));
+  if (!idleNudgeDelayForLevel(lv)) return;
+  if (typeof activeScreen !== 'undefined' && activeScreen !== 'game') return;
+  idleNudgeTimer = setTimeout(idleNudgeTick, 1000);
+}
+
+function scheduleIdleNudgeCheck() {
+  if (idleNudgeTimer) {
+    clearTimeout(idleNudgeTimer);
+    idleNudgeTimer = null;
+  }
+  const lv = Math.floor(Number(state.level));
+  const delay = idleNudgeDelayForLevel(lv);
+  if (!delay) return;
+  const elapsed = Math.max(0, idleNudgeNow() - idleNudgeLastActivityAt);
+  const wait = Math.max(50, delay - elapsed);
+  idleNudgeTimer = setTimeout(idleNudgeTick, wait);
+}
+
+function resetIdleNudgeTracking(levelNum) {
+  idleNudgeTrackingLevel = Math.floor(Number(levelNum)) || 1;
+  idleNudgeLastActivityAt = idleNudgeNow();
+  clearIdleNudge();
+  scheduleIdleNudgeCheck();
+}
+
+function notePlayerInteraction(kind) {
+  idleNudgeLastActivityAt = idleNudgeNow();
+  if (state.idleNudge) clearIdleNudge();
+  scheduleIdleNudgeCheck();
+}
+
+function maybeShowIdleNudge(now) {
+  const lv = Math.floor(Number(state.level));
+  const delay = idleNudgeDelayForLevel(lv);
+  if (!delay) return false;
+  if (idleNudgePaused()) return false;
+  const t = Number.isFinite(now) ? now : idleNudgeNow();
+  if (t - idleNudgeLastActivityAt < delay) return false;
+  if (state.idleNudge) return true;
+  const move = findIdleNudgeMove();
+  if (!move) return false;
+  state.idleNudge = {
+    axis: move.axis,
+    index: move.index,
+    dir: move.dir,
+    delta: move.delta,
+    steps: move.steps,
+    depth: move.depth,
+    word: move.word,
+    plan: move.plan.map(step => ({ axis: step.axis, index: step.index, delta: step.delta })),
+    shownAt: t
+  };
+  if (typeof wakeBoardLoop === 'function') wakeBoardLoop();
+  return true;
 }
 
 
@@ -6281,7 +6460,7 @@ function visualStepUp(r, c) { return { r: r - 1, c: c }; }
 function initialPrimingBand(levelNum) {
   const lv = Math.floor(Number(levelNum));
   if (!(lv >= 2)) return 0;   // مرحله‌ی ۱ تخته‌ی دست‌ساز آموزشی است
-  if (lv <= 15) return 1;     // آغازین
+  if (lv <= 20) return 1;     // آغازین: فصل ۱ (L2–L20)
   if (lv <= 60) return 2;     // میانی
   return 3;                   // پیشرفته / بی‌پایان
 }
@@ -6856,11 +7035,11 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
   const seed = `${seedBase}:priming`;
   const trace = Array.isArray(opts.trace) ? opts.trace : null;
 
-  // باند ۱ (L2–L15): انتخاب بهترین چیدمان معتبر با امتیاز یکپارچه‌ی At-a-Glance + خزانه
+  // باند ۱ (L2–L20): انتخاب بهترین چیدمان معتبر با امتیاز یکپارچه‌ی At-a-Glance + خزانه
   if (band === 1 && typeof measureGlanceAndBonus === 'function') {
     const b1 = arrangeBand1GlancePriming(original, wave1,
       rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
-      rows, cols, seed, trace);
+      rows, cols, seed, trace, levelNum);
     if (b1) return b1;
   }
 
@@ -7252,6 +7431,12 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
   const winner = bestOk || (fallback ? { attempt: fallback, kind: '' } : null);
   if (winner) {
     const attempt = winner.attempt;
+    // Band 1 (L2–L20): never ship a primed layout that violates the live ease
+    // floor — fall back cleanly to the caller's quiet 1-slide glance layout.
+    if (band === 1 && typeof evaluateEarlyLiveEaseFloor === 'function') {
+      const ease = evaluateEarlyLiveEaseFloor(attempt.trial, wave1, levelNum);
+      if (!ease.ok) return unchanged(band, 'ease-floor');
+    }
     return {
       applied: true, band: band, cells: attempt.trial, primed: attempt.primed,
       prefixPair: attempt.prefixPair, score: attempt.score,
@@ -7261,17 +7446,22 @@ function arrangeInitialGridWithPriming(cells, targets, options) {
   return unchanged(band, 'no-placement');
 }
 
-// ── پرایمینگ فضاییِ ویژه‌ی باند ۱ (L2–L15): ساختار ثابتِ همان باند ────────────────
+// ── پرایمینگ فضاییِ ویژه‌ی باند ۱ (L2–L20): ساختار ثابتِ همان باند ────────────────
 //  • قلاب = rtl_l_bend و (وقتی تعداد Wave-1 ≥ ۳ باشد) پژواک = cluster_2x2، بدون prefixPair؛
 //  • واژه‌های قلاب و پژواک از میان اهداف Wave-1 (plantedTargets) انتخاب می‌شوند تا هم
 //    الگوهای باند ۱ حفظ شوند و هم چیدمان با بهترین خوانایی و خزانه پیدا شود؛
 //  • هر چیدمان منتخب جای‌گشت دقیق چندمجموعه و تعداد کاشی‌های isTargetِ ورودی است، تخته‌اش
 //    کاملاً آرام است (۰ واژه)، قلابش مسیر حلِ آرامِ تأییدشده‌ی ≤ ۳ لغزش دارد، و از میان
 //    نامزدهای معتبر بالاترین امتیاز یکپارچه‌ی Glanceability + خزانه را دارد (قطعی از seed).
-function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace) {
+//  • کفِ آسانیِ زنده (فصل ۱): هر نامزد باید کف evaluateEarlyLiveEaseFloor را پاس کند؛
+//    اگر خوشه‌ی پژواک ۲×۲ کف را خراب کند، نسخه‌ی تک‌قلاب (بدون پژواک) دوباره جست‌وجو می‌شود.
+function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, seed, trace, levelNum, forceSingle) {
   const origMultisetKey = primingMultisetKey(original);
   const allTargetSet = new Set(allTargetsNorm);
-  const primedCount = Math.max(1, Math.min(2, wave1.length >= 3 ? 2 : 1, wave1.length));
+  const primedCount = forceSingle
+    ? 1
+    : Math.max(1, Math.min(2, wave1.length >= 3 ? 2 : 1, wave1.length));
+  const easeFloorLevel = Number.isFinite(Number(levelNum)) ? Number(levelNum) : 2;
 
   const freshPool = () => {
     const out = [];
@@ -7448,9 +7638,16 @@ function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, 
     const cleanKey = matrix.map(r => r.join('')).join('|');
     if (seenCleanKeys.has(cleanKey)) return -Infinity;
     if (!initialBoardHasPrimedSolvePath(cand.trial, cand.primed[0], 3)) return -Infinity;
+    // Hard live-board ease floor (L2–L20): reject any layout that pushes a
+    // planted target beyond 2 slides or loses the required 1-slide solve.
+    const ease = typeof evaluateEarlyLiveEaseFloor === 'function'
+      ? evaluateEarlyLiveEaseFloor(cand.trial, wave1, easeFloorLevel)
+      : { ok: true, preferTwo: false, oneSlide: 0, nonWrapOneSlide: 0 };
+    if (!ease.ok) return -Infinity;
     seenCleanKeys.add(cleanKey);
     const m = measureGlanceAndBonus(matrix, wave1, allTargetsNorm, { full: false });
-    return glanceCompositeScore(m) - m.adjacentDuplicatePairs * 250;
+    return glanceCompositeScore(m) - m.adjacentDuplicatePairs * 250 +
+      (ease.preferTwo ? 40 : 0) + (ease.oneSlide || 0) * 20 + (ease.nonWrapOneSlide || 0) * 25;
   };
 
   const consider = cand => {
@@ -7628,10 +7825,21 @@ function arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols, 
     }
   }
 
+  // Echo suppression: when the 2×2 cluster degrades the ease floor, retry the
+  // whole search with the hook only (never degrade into 0 live 1-slide solves).
+  if (!winnerCand && primedCount >= 2) {
+    const hookOnly = arrangeBand1GlancePriming(original, wave1, allTargetsNorm, rows, cols,
+      seed + ':hookonly', trace, easeFloorLevel, true);
+    if (hookOnly) return hookOnly;
+  }
+
   if (!winnerCand || primingMultisetKey(winnerCand.trial) !== origMultisetKey) return null;
   const winnerMatrix = winnerCand.trial.map(row => row.map(cell => cell.letter));
   const wm = measureGlanceAndBonus(winnerMatrix, wave1, allTargetsNorm, { full: true });
   const compFinal = glanceCompositeScore(wm);
+  const easeFinal = typeof evaluateEarlyLiveEaseFloor === 'function'
+    ? evaluateEarlyLiveEaseFloor(winnerCand.trial, wave1, easeFloorLevel)
+    : { ok: true, oneSlide: 0, nonWrapOneSlide: 0, beyondTwo: 0 };
   if (trace) trace.push({ band1Winner: true, cleanCandidates: cleanCandidates.length, compositeScore: compFinal });
   return {
     applied: true, band: 1, cells: winnerCand.trial, primed: winnerCand.primed,

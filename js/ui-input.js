@@ -56,6 +56,9 @@ function onPointerDown(e) {
 
   if (state.mode !== 'IDLE') return;
   sound.init();
+  // لمس/کشیدنِ تازه: نشانگر بی‌حرکتی فوراً پاک و شمارش از نو شروع می‌شود
+  if (typeof notePlayerInteraction === 'function') notePlayerInteraction('drag');
+  else if (typeof clearIdleNudge === 'function') clearIdleNudge();
 
   const pos = getPointerPos(e);
   const cell = getCellAtPoint(pos);
@@ -855,6 +858,20 @@ function syncFreeRevealPill(freeReveals) {
     : toPersianNum(POWER_UP_COSTS.reveal);
 }
 
+// نشان «رایگان» روی دکمه‌ی «چینش مجدد» تا وقتی چینش رایگانِ همین مرحله مصرف نشده است.
+function syncShuffleFreeBadge() {
+  const btn = document.getElementById('btnShuffle');
+  if (!btn) return;
+  const free = state.freeShuffleAvailable === true &&
+    !(typeof isDailyGoldenActive === 'function' && isDailyGoldenActive());
+  btn.classList.toggle('has-free-shuffle', free);
+  const badge = document.getElementById('btnShuffleFreeBadge') || btn.querySelector('.free-stage-badge');
+  if (badge) {
+    badge.hidden = !free;
+    badge.classList.toggle('is-on', free);
+  }
+}
+
 function updatePowerStates() {
   const freeReveals = typeof getFreeReveals === 'function' ? getFreeReveals() : 0;
   Object.keys(POWER_COSTS).forEach(id => {
@@ -865,6 +882,7 @@ function updatePowerStates() {
     el.classList.toggle('is-locked', !covered && state.coins < POWER_COSTS[id]);
   });
   syncFreeRevealPill(freeReveals);
+  syncShuffleFreeBadge();
 }
 
 /* ── قرص شناور کمک ویدیویی: «▶ تماشا» فشرده، حداکثر ۲ بار در هر مرحله ──────
@@ -1113,6 +1131,9 @@ loadLevel = function (level, nonce, options) {
   const result = loadLevelForVictoryPresentation.apply(this, arguments);
   // A resumed stage has incomplete session history: do not claim an unassisted clear.
   victoryAssistanceUsed = options && options.keepProgress ? 1 : 0;
+  if (activeScreen === 'game' && typeof maybeShowLevelTwoMicroTip === 'function') {
+    maybeShowLevelTwoMicroTip(level, options);
+  }
   return result;
 };
 function noteVictoryAssistance() {
@@ -1610,6 +1631,51 @@ function showToast(message, type = 'info') {
     el.style.transition = 'opacity 0.25s ease';
     setTimeout(() => el.remove(), 260);
   }, 2400);
+}
+
+/* ── ریزآموزش یک‌باره‌ی مرحله ۲ (فصل ۱): یک خط راهنمای غیرمسدودکننده ─────
+ * فقط نخستین ورود به مرحله ۲؛ با اولین لغزش یا پس از ۵ ثانیه خودش محو می‌شود. */
+const L2_MICRO_TIP_MS = 5000;
+let l2MicroTipEl = null;
+let l2MicroTipTimer = null;
+
+function dismissLevelTwoMicroTip() {
+  if (l2MicroTipTimer) {
+    clearTimeout(l2MicroTipTimer);
+    l2MicroTipTimer = null;
+  }
+  if (l2MicroTipEl) {
+    const el = l2MicroTipEl;
+    l2MicroTipEl = null;
+    if (el && typeof el.remove === 'function') el.remove();
+    else if (el && el.parentNode && typeof el.parentNode.removeChild === 'function') el.parentNode.removeChild(el);
+  }
+}
+
+function maybeShowLevelTwoMicroTip(levelNum, options) {
+  if (Math.floor(Number(levelNum)) !== 2) return false;
+  if (options && options.keepProgress) return false;
+  if (state.l2TipSeen === true) return false;
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return false;
+  if (typeof activeScreen !== 'undefined' && activeScreen !== 'game') return false;
+  state.l2TipSeen = true;
+  if (typeof flushProgress === 'function') flushProgress();
+  const container = document.getElementById('toastOverlay');
+  if (!container || typeof document.createElement !== 'function') return false;
+  dismissLevelTwoMicroTip();
+  const el = document.createElement('div');
+  el.className = 'l2-micro-tip';
+  el.setAttribute('role', 'status');
+  el.setAttribute('dir', 'rtl');
+  el.textContent = 'ردیف‌ها و ستون‌ها رو بلغزون تا حروف کنار هم واژه بسازن! ✨';
+  container.appendChild(el);
+  positionToastLayer();
+  l2MicroTipEl = el;
+  l2MicroTipTimer = setTimeout(() => {
+    l2MicroTipTimer = null;
+    dismissLevelTwoMicroTip();
+  }, L2_MICRO_TIP_MS);
+  return true;
 }
 
 
@@ -3212,6 +3278,7 @@ function beginPractice(level) {
       recentTargetWords: state.recentTargetWords.slice(),
       stageRewardedAds: state.stageRewardedAds,   // سقف کمک ویدیویی مرحله‌ی واقعی در تمرین دست نمی‌خورد
       freeReveals: getFreeReveals(),   // «کشف حرف» رایگانِ خرج‌شده در تمرین، در خروج برمی‌گردد
+      freeShuffleAvailable: state.freeShuffleAvailable === true,
       // تخته‌ی زنده‌ی همین مرحله تا خروج از تمرین، همان تخته را (با همان موج‌ها) برگرداند
       stageBoard: typeof captureStageBoard === 'function' ? captureStageBoard() : null
     };
@@ -3248,6 +3315,7 @@ function exitPracticeMode() {
       state.recentTargetWords = snapshot.recentTargetWords.slice();
     }
     if (snapshot.freeReveals != null) state.freeReveals = Math.max(0, Math.floor(snapshot.freeReveals));
+    if (snapshot.freeShuffleAvailable != null) state.freeShuffleAvailable = snapshot.freeShuffleAvailable === true;
     if (snapshot.stageRewardedAds != null) state.stageRewardedAds = normalizeStageRewardedAds(snapshot.stageRewardedAds);
   }
 
@@ -3739,6 +3807,13 @@ function showScreen(name) {
   }
 
   activeScreen = name;
+  if (name === 'game') {
+    if (typeof maybeShowLevelTwoMicroTip === 'function') maybeShowLevelTwoMicroTip(state.level);
+    if (typeof notePlayerInteraction === 'function') notePlayerInteraction('screen');
+    else if (typeof scheduleIdleNudgeCheck === 'function') scheduleIdleNudgeCheck();
+  } else if (typeof clearIdleNudge === 'function') {
+    clearIdleNudge();
+  }
 
   if (prevName === 'reels' && name !== 'reels') {
     const reelsApi = getWordReelsApi();

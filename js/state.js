@@ -106,9 +106,8 @@ const LEVEL_SEED_PREFIX = 'charkhvazheh:v2';
 //   · هر ردیف: [آخرین مرحله‌ی بازه، rows، cols، طول واژه‌ها، minShifts، maxShifts]
 const LEVEL_CURVE = [
   [1,   2, 3, '33',    1, 1],   // آموزش تعاملی: تخته‌ی دست‌ساز (LEVEL_ONE_LESSON)
-  [6,   2, 3, '33',    1, 1],
-  [14,  3, 3, '33',    1, 1],   // آغاز ۳×۳ با ۳ خانه‌ی آزاد
-  [17,  3, 3, '333',   1, 1],
+  [8,   2, 3, '3333',  1, 1],   // فصل ۱ (L2–L8): ۲×۳ با موج‌های آرام ۲/۲/۲/۲/۳/۲/۳ واژه
+  [20,  3, 3, '3333',  1, 1],   // فصل ۱ (L9–L20): ۳×۳ با آهنگ ۲..۴ واژه و نفس‌گیرهای برنامه‌ریزی‌شده
   [23,  3, 3, '333',   1, 2],
   [25,  3, 3, '333',   2, 2],
   [29,  3, 4, '34',    1, 1],   // نخستین واژه‌ی ۴ حرفی
@@ -167,13 +166,56 @@ function levelOneCells(matrix) {
   return matrix.map(row => row.map(letter => ({ letter, isTarget: targetLetters.has(letter) })));
 }
 
+// Chapter 1 (L2–L20) ultra-slow word-count waves: L2–L8 on 2×3, L9–L20 on 3×3.
+// L21+ keeps the legacy familiarity curve untouched for Phase 2/3.
+const CHAPTER1_STAGE_WORD_COUNTS = Object.freeze({
+  2: 2, 3: 2, 4: 2, 5: 2, 6: 3, 7: 2, 8: 3,
+  9: 2, 10: 3, 11: 3, 12: 3, 13: 2, 14: 3, 15: 3,
+  16: 4, 17: 3, 18: 4, 19: 3, 20: 4
+});
+
+// Chapter 1 curated 53-word L2–L20 map (plus L1's موز/فیل = 55 unique concrete
+// Tier-1 nouns, zero repeats). Every set is injected through the existing
+// forced-targets path in buildLevelBoard, strictly gated to 2 <= lv <= 20.
+// Display spelling is normalized at use time (آلو → الو).
+const CURATED_EARLY_STAGE_WORDS = Object.freeze({
+  2: Object.freeze(['سیب', 'سبد']),                 // same-start س
+  3: Object.freeze(['تاج', 'کاج']),                 // rhyme اج
+  4: Object.freeze(['چای', 'جام']),                 // theme tea-time (کیک → جام: static-board / multi-slide capacity)
+  5: Object.freeze(['برف', 'برگ']),                 // same-start ب
+  6: Object.freeze(['هلو', 'سوپ', 'پلو']),          // rhyme + theme لو (آلو → سوپ: static-board capacity)
+  7: Object.freeze(['موش', 'گوش']),                 // breather rhyme وش
+  8: Object.freeze(['مار', 'مزه', 'ماه']),          // same-start م (2×3 finale; میز → مزه: static-board capacity)
+  9: Object.freeze(['شاه', 'راه']),                 // gentle 3×3 rhyme اه
+  10: Object.freeze(['قند', 'نمک', 'دیگ']),         // theme kitchen
+  11: Object.freeze(['چوب', 'چتر', 'چمن']),         // same-start چ
+  12: Object.freeze(['ابر', 'باد', 'رود']),         // theme nature
+  13: Object.freeze(['توت', 'توپ']),                // breather same-start ت
+  14: Object.freeze(['خرس', 'گرگ', 'ببر']),         // theme animals
+  15: Object.freeze(['باغ', 'بره', 'برج']),         // milestone same-start ب
+  16: Object.freeze(['کوه', 'کفش', 'کمد', 'کدو']),  // first 4-word all-ک family (کیف → کوه: static-board capacity)
+  17: Object.freeze(['پتو', 'پدر', 'پسر']),         // breather same-start پ
+  18: Object.freeze(['سکه', 'سطل', 'شهر', 'شکر']),  // dual pairs س + ش (شال → شهر: static-board capacity)
+  19: Object.freeze(['سنگ', 'رنگ', 'زنگ']),         // breather rhyme نگ
+  20: Object.freeze(['شیر', 'شمع', 'چرخ', 'چشم'])   // finale dual pairs ش + چ
+});
+const CURATED_EARLY_STAGE_WORDS_NORMALIZED = Object.freeze(
+  Object.keys(CURATED_EARLY_STAGE_WORDS).reduce((acc, key) => {
+    acc[Number(key)] = CURATED_EARLY_STAGE_WORDS[key].map(word => normalizeWord(word));
+    return acc;
+  }, {})
+);
+
 function getLevelPlan(levelNum) {
   const lv = Math.max(1, Math.floor(levelNum));
   const last = LEVEL_CURVE[LEVEL_CURVE.length - 1][0];
   const [rows, cols, lengths, minShifts, maxShifts] = lv <= last
     ? LEVEL_CURVE.find(row => lv <= row[0]).slice(1)
     : ENDLESS_CURVE[(lv - last - 1) % ENDLESS_CURVE.length];
-  const targetCount = lv <= 4 ? 2 : lv <= 8 ? 3 : lv <= 24 ? 4 : lv <= 45 ? 5 : lv <= 85 ? 6 : 7;
+  const earlyCount = CHAPTER1_STAGE_WORD_COUNTS[lv];
+  const targetCount = earlyCount != null
+    ? earlyCount
+    : lv <= 4 ? 2 : lv <= 8 ? 3 : lv <= 24 ? 4 : lv <= 45 ? 5 : lv <= 85 ? 6 : 7;
   const targetLengths = Array.from({ length: targetCount }, (_, i) => Number(lengths[i % lengths.length]));
   return { rows, cols, gridSize: Math.max(rows, cols), lengths: targetLengths, minShifts, maxShifts };
 }
@@ -223,8 +265,14 @@ let state = {
   claimedChests: [],
   // فروشگاه زرّین (js/economy.js): خرید یک‌باره‌ی گنجینه‌ی آغازین
   starterPackPurchased: false,
-  // موجودی «کشف حرف» رایگان (گنجینه‌ی آغازین + جیره‌ی روزانه‌ی اشتراک)
-  freeReveals: 0,
+  // موجودی «کشف حرف» رایگان (شروع تازه: ۳ کشف رایگانِ خوش‌آمد + گنجینه‌ی آغازین + جیره‌ی روزانه)
+  freeReveals: 3,
+  // فصل ۱: یک «چینش مجدد» رایگان در هر مرحله (با هر بار شروع تازه از نو فعال می‌شود)
+  freeShuffleAvailable: true,
+  // ریزآموزش یک‌باره‌ی مرحله ۲ (فقط نخستین ورود)
+  l2TipSeen: false,
+  // نشانگر نرمِ بی‌حرکتی (۱۶ ثانیه در L2–L20، ۲۴ ثانیه در L21+؛ هزینه: صفر سکه)
+  idleNudge: null,
   // ویدیوی جایزه‌دار: سقف روزانه بر پایه‌ی تقویم محلی
   rewardedAdDay: '',
   rewardedAdCount: 0,
@@ -478,8 +526,11 @@ function loadSave() {
   if (parsed.starterPackPurchased === true || parsed.starterPackClaimed === true) {
     state.starterPackPurchased = true;
   }
-  if (typeof parsed.freeReveals === 'number' && parsed.freeReveals > 0) {
+  if (typeof parsed.freeReveals === 'number' && parsed.freeReveals >= 0) {
     state.freeReveals = Math.floor(parsed.freeReveals);
+  }
+  if (typeof parsed.l2TipSeen === 'boolean') {
+    state.l2TipSeen = parsed.l2TipSeen;
   }
   // شمارنده‌ی ویدیو فقط برای همان روزِ محلی معتبر است: روزِ ذخیره‌شده و شمارنده با هم
   // برمی‌گردند و اگر روز گذشته باشد، از صفر شروع می‌شود
@@ -693,6 +744,7 @@ function flushProgress() {
       starterPackPurchased: state.starterPackPurchased === true,
       starterPackClaimed: state.starterPackPurchased === true,   // کلید قدیمی: نسخه‌های پیشین هم کارت را پنهان می‌کنند
       freeReveals: real ? Math.max(0, Math.floor(Number(real.freeReveals) || 0)) : getFreeReveals(),
+      l2TipSeen: state.l2TipSeen === true,
       rewardedAdDay: state.rewardedAdDay,
       rewardedAdCount: Math.min(REWARDED_AD_DAILY_CAP, Math.max(0, Math.floor(Number(state.rewardedAdCount) || 0))),
       stageRewardedAds: normalizeStageRewardedAds(real && real.stageRewardedAds != null ? real.stageRewardedAds : state.stageRewardedAds),
@@ -1260,7 +1312,7 @@ const EASY_TARGET_3 = TARGET_TIER_POOLS[3][1];
 const EASY_TARGET_4 = TARGET_TIER_POOLS[4][1];
 const EASY_TARGET_5 = TARGET_TIER_POOLS[5][1];
 
-// Ultra-friendly concrete everyday 3-letter onboarding pool for L2–L15 ONLY:
+// Ultra-friendly concrete everyday 3-letter onboarding pool for L2–L20 ONLY:
 // strict subset of EASY_TARGET_3 / Tier 1 (filtered at build time so membership is
 // guaranteed), concrete warm nouns (objects, food, animals, nature, body, clothing)
 // with high-connectivity Persian letters. Dry/harsh early words (میش، عمه، زیپ، بند،
@@ -1272,7 +1324,9 @@ const EARLY_ONBOARDING_TARGET_3_RAW = [
   'شمع', 'ابر', 'برف', 'باغ', 'چای', 'مار', 'دست', 'چشم', 'گوش', 'پتو', 'کیف', 'سبد',
   'کیک', 'موش', 'شال', 'چوب', 'قند', 'اسب', 'شهر', 'فرش', 'تخت', 'طلا', 'باد', 'کوه',
   'رود', 'چمن', 'خاک', 'سنگ', 'نور', 'موج', 'گرگ', 'خرس', 'گاو', 'شتر', 'ببر', 'بره',
-  'نمک', 'شکر', 'هلو', 'آلو', 'پلو', 'تشک', 'کفش', 'دیگ'
+  'نمک', 'شکر', 'هلو', 'آلو', 'پلو', 'تشک', 'کفش', 'دیگ',
+  // Chapter 1 curated family additions (L3/L6/L8/L9/L13/L16/L17/L18/L19)
+  'کاج', 'شاه', 'راه', 'زنگ', 'توت', 'پدر', 'پسر', 'سوپ', 'کوه', 'شهر', 'مزه'
 ];
 const EARLY_ONBOARDING_TARGET_3 = EARLY_ONBOARDING_TARGET_3_RAW
   .map(w => normalizeWord(w))
@@ -1499,7 +1553,7 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
   const freshMode = preferUsage && !!options && options.fresh === true;
   const usage = preferUsage ? campaignTargetUsageCounts(levelNum) : new Map();
   const usageOf = word => usage.get(word) || 0;
-  const useOnboardingPool = levelNum >= 2 && levelNum <= 15;
+  const useOnboardingPool = levelNum >= 2 && levelNum <= 20;
   const usageRank = word => {
     if (!preferUsage) return 0;
     const n = usageOf(word);
@@ -1531,7 +1585,7 @@ function pickStaticTargetWords(lengths, rng, excludeWords, levelNum, rows, capac
     return allowedTiers[allowedTiers.length - 1] || 1;
   };
   const tierOrder = tier => [tier].concat(allowedTiers.filter(t => t !== tier));
-  // L2–L15 strictly draw 3-letter targets from the curated onboarding subset of Tier 1.
+  // L2–L20 strictly draw 3-letter targets from the curated onboarding subset of Tier 1.
   const poolFor = (len, tier) => {
     if (useOnboardingPool && len === 3 && EARLY_ONBOARDING_TARGET_3.length) return EARLY_ONBOARDING_TARGET_3;
     return (TARGET_TIER_POOLS[len] && TARGET_TIER_POOLS[len][tier]) || [];
@@ -2725,10 +2779,174 @@ function measureGlanceAndBonus(cellsOrMatrix, plantedTargets, allTargets, option
   };
 }
 
+// ── Chapter 1 live-board ease floor (L2–L20) ────────────────────────────────
+// Every live initial Chapter-1 board must stay quiet AND immediately playable:
+//   • 2-target boards (L2–L8 2×3 and L9/L13 3×3): >= 1 planted target has a
+//     verified non-wrap 1-slide solve (prefer 2), and ZERO planted targets
+//     need more than 2 slides.
+//   • 3–4 word 3×3 boards (L10–L12, L14–L20): >= 2 planted targets solve in
+//     1 slide (at least 1 non-wrap), and ZERO planted targets need > 2 slides.
+// Shared by best-of-N live finalist rescoring and the Band 1 priming pass.
+function glanceWordNonWrapAfterShift(next, mv, word, rows, cols) {
+  const span = mv.axis === 'ROW' ? cols : rows;
+  const scanLine = (letters, coords) => {
+    const str = letters.join('');
+    let from = 0;
+    while (from <= str.length - word.length) {
+      const idx = str.indexOf(word, from);
+      if (idx === -1) return false;
+      let allAdj = true;
+      for (let k = 0; k < word.length; k++) {
+        const dst = coords[idx + k];
+        let sr = dst.r, sc = dst.c;
+        if (mv.axis === 'ROW') sc = ((dst.c - mv.steps) % cols + cols) % cols;
+        else sr = ((dst.r - mv.steps) % rows + rows) % rows;
+        // Stationary (0) or one direct adjacent step (1); never a wrap jump (>1)
+        if (Math.abs(sr - dst.r) + Math.abs(sc - dst.c) > 1) { allAdj = false; break; }
+      }
+      if (allAdj) return true;
+      from = idx + 1;
+    }
+    return false;
+  };
+  for (let r = 0; r < rows; r++) {
+    const letters = [], coords = [];
+    for (let c = cols - 1; c >= 0; c--) { letters.push(next[r][c]); coords.push({ r: r, c: c }); }
+    if (scanLine(letters, coords)) return true;
+  }
+  for (let c = 0; c < cols; c++) {
+    const letters = [], coords = [];
+    for (let r = 0; r < rows; r++) { letters.push(next[r][c]); coords.push({ r: r, c: c }); }
+    if (scanLine(letters, coords)) return true;
+  }
+  return false;
+}
+
+const _earlyEaseFloorCache = new Map();
+function evaluateEarlyLiveEaseFloor(cellsOrMatrix, plantedTargets, levelNum) {
+  const matrix = (Array.isArray(cellsOrMatrix) ? cellsOrMatrix : []).map(row =>
+    (Array.isArray(row) ? row : []).map(cell => typeof cell === 'string' ? cell : ((cell && cell.letter) || '')));
+  const rows = matrix.length, cols = rows && Array.isArray(matrix[0]) ? matrix[0].length : 0;
+  const planted = [];
+  const seen = new Set();
+  (Array.isArray(plantedTargets) ? plantedTargets : []).forEach(raw => {
+    const w = normalizeWord(String(raw || ''));
+    if (w && !seen.has(w)) { seen.add(w); planted.push(w); }
+  });
+  const total = planted.length;
+  const result = {
+    ok: false, total, quiet: false, strict: total >= 3,
+    oneSlide: 0, nonWrapOneSlide: 0, withinTwo: 0, beyondTwo: total,
+    preferTwo: false, oneSlideWords: [], nonWrapWords: [], beyondWords: planted.slice()
+  };
+  if (!rows || !cols || !total) return result;
+  const key = rows + 'x' + cols + '|' + planted.slice().sort().join(',') + '|' +
+    matrix.map(row => row.join('')).join('/');
+  const cached = _earlyEaseFloorCache.get(key);
+  if (cached) return cached;
+
+  const baseHits = glanceScanBoardLight(matrix);
+  result.quiet = baseHits.length === 0;
+  if (!result.quiet) {
+    if (_earlyEaseFloorCache.size > 800) _earlyEaseFloorCache.clear();
+    _earlyEaseFloorCache.set(key, result);
+    return result;
+  }
+
+  const moves = glanceMovesFor(rows, cols);
+  const oneSet = new Set();
+  const nonWrapSet = new Set();
+  const quietFirst = [];
+  for (const mv of moves) {
+    const next = glanceShiftMatrix(matrix, mv.axis, mv.index, mv.steps);
+    const hits = glanceScanBoardLight(next);
+    if (!hits.length) quietFirst.push(next);
+    if (!hits.length) continue;
+    const found = new Set();
+    for (let i = 0; i < hits.length; i++) found.add(hits[i].w);
+    const span = mv.axis === 'ROW' ? cols : rows;
+    const isUnit = mv.steps === 1 || mv.steps === span - 1;
+    for (const w of planted) {
+      if (!found.has(w)) continue;
+      oneSet.add(w);
+      if (isUnit && !nonWrapSet.has(w) && glanceWordNonWrapAfterShift(next, mv, w, rows, cols)) {
+        nonWrapSet.add(w);
+      }
+    }
+  }
+
+  const withinSet = new Set(oneSet);
+  const remaining = planted.filter(w => !oneSet.has(w));
+  if (remaining.length) {
+    outer: for (const q of quietFirst) {
+      for (const mv of moves) {
+        const next = glanceShiftMatrix(q, mv.axis, mv.index, mv.steps);
+        const hits = glanceScanBoardLight(next);
+        if (!hits.length) continue;
+        const found = new Set();
+        for (let i = 0; i < hits.length; i++) found.add(hits[i].w);
+        for (const w of remaining) {
+          if (!withinSet.has(w) && found.has(w)) withinSet.add(w);
+        }
+        if (remaining.every(w => withinSet.has(w))) break outer;
+      }
+    }
+  }
+
+  result.oneSlide = oneSet.size;
+  result.nonWrapOneSlide = nonWrapSet.size;
+  result.withinTwo = withinSet.size;
+  result.beyondTwo = planted.filter(w => !withinSet.has(w)).length;
+  result.oneSlideWords = planted.filter(w => oneSet.has(w));
+  result.nonWrapWords = planted.filter(w => nonWrapSet.has(w));
+  result.beyondWords = planted.filter(w => !withinSet.has(w));
+  result.preferTwo = !result.strict && nonWrapSet.size >= 2;
+  result.ok = result.quiet && result.beyondTwo === 0 && (result.strict
+    ? (result.oneSlide >= 2 && result.nonWrapOneSlide >= 1)
+    : (result.nonWrapOneSlide >= 1));
+
+  if (_earlyEaseFloorCache.size > 800) _earlyEaseFloorCache.clear();
+  _earlyEaseFloorCache.set(key, result);
+  return result;
+}
+
+// Domino Clue Reveal: after a target is solved in L2–L20, freely expose ONE
+// unrevealed letter (index 0 preferred) on the next unsolved target — only if
+// that word still has >= 2 hidden letters, so a word is never auto-completed.
+function revealDominoClueForUnsolved() {
+  const lv = Math.floor(Number(state.level));
+  if (!(lv >= 2 && lv <= 20)) return null;
+  if (typeof isDailyGoldenActive === 'function' && isDailyGoldenActive()) return null;
+  const words = Array.isArray(state.targetWords) ? state.targetWords : [];
+  if (!words.length) return null;
+  if (!state.revealedClues || typeof state.revealedClues !== 'object' || Array.isArray(state.revealedClues)) {
+    state.revealedClues = {};
+  }
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    if (!word || state.foundTargets.has(word)) continue;
+    const key = normalizeWord(word);
+    if (!key) continue;
+    const already = revealedClueIndices(word);
+    const hidden = key.length - already.length;
+    if (hidden < 2) continue;
+    const revealed = new Set(already);
+    let pick = -1;
+    for (let idx = 0; idx < key.length; idx++) {
+      if (!revealed.has(idx)) { pick = idx; break; }
+    }
+    if (pick === -1) continue;
+    state.revealedClues[key] = already.concat(pick).sort((a, b) => a - b)
+      .slice(0, Math.max(0, key.length - 1));
+    return { word: word, key: key, index: pick };
+  }
+  return null;
+}
+
 const FRESH_TARGET_ATTEMPTS = 16;
 const EARLY_FRESH_TARGET_ATTEMPTS = 64;
 const EARLY_ONBOARDING_MIN_LEVEL = 2;
-const EARLY_ONBOARDING_MAX_LEVEL = 15;
+const EARLY_ONBOARDING_MAX_LEVEL = 20;
 const EARLY_BEST_OF_N_CANDIDATES = 24;
 const EARLY_BEST_OF_N_MAX_ATTEMPTS = 256;
 const EARLY_LIVE_FINALISTS = 4;
@@ -3109,6 +3327,7 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
       return finalists[0].result;
     }
     let bestLive = null;
+    let bestFallback = null;
     for (let i = 0; i < finalists.length; i++) {
       const f = finalists[i];
       const r = f.result;
@@ -3116,10 +3335,23 @@ function buildGlanceCampaignBoard(levelNum, nonce, plan, exclude, forcedTargets,
       const mLive = measureGlanceAndBonus(pLive.cells, r.plantedTargets, r.targets, { full: true });
       const msLive3 = mLive.multisetBonus3Count || 0;
       const liveFloorPen = msLive3 < 14 ? (14 - msLive3) * 40 : 0;
-      const liveScore = glanceCompositeScore(mLive) + msLive3 * 8 - liveFloorPen + f.rawScore * 0.03 + (pLive.applied ? 0 : -10000);
-      if (!bestLive || liveScore > bestLive.liveScore) bestLive = { liveScore: liveScore, result: r };
+      // Hard live-board ease floor for L2–L20: a primed layout that degrades
+      // immediate playability is never allowed to win the finalist round.
+      const livePlanted = r.plantedTargets || r.targets.slice(0, Math.min(r.targets.length, r.rows));
+      const ease = evaluateEarlyLiveEaseFloor(pLive.cells, livePlanted, levelNum);
+      const liveScore = glanceCompositeScore(mLive) + msLive3 * 8 - liveFloorPen + f.rawScore * 0.03 +
+        (pLive.applied ? 0 : -10000) + (ease.preferTwo ? 25 : 0);
+      const entry = { liveScore: liveScore, result: r };
+      if (!ease.ok) continue;
+      if (pLive.applied) {
+        if (!bestLive || liveScore > bestLive.liveScore) bestLive = entry;
+      } else if (!bestFallback || liveScore > bestFallback.liveScore) {
+        bestFallback = entry;
+      }
     }
-    return bestLive.result;
+    if (bestLive) return bestLive.result;
+    if (bestFallback) return bestFallback.result;
+    return finalists[0].result;
   }
   // Exhaustive caller falls back to the legacy quiet scramble builder (never throws).
   return null;
@@ -3176,6 +3408,16 @@ function buildLevelBoard(levelNum, nonce, options) {
     opts.targets.every(word => typeof word === 'string' && word.length >= 3 && word.length <= 5 && word.length <= nCols)
     ? opts.targets.slice() : null;
 
+  // Chapter 1 curated L2–L20 map: injected through the same forced-targets path
+  // (never overrides a resumed save's explicit targets or custom layouts).
+  const curatedEarly = !forcedTargets && levelNum >= 2 && levelNum <= 20 &&
+    CURATED_EARLY_STAGE_WORDS_NORMALIZED[levelNum]
+    ? CURATED_EARLY_STAGE_WORDS_NORMALIZED[levelNum].slice() : null;
+  const curatedForced = curatedEarly && curatedEarly.length === lengths.length &&
+    curatedEarly.every(word => word.length >= 3 && word.length <= 5 && word.length <= nCols) &&
+    usesBasePlan && nRows === basePlan.rows && nCols === basePlan.cols ? curatedEarly : null;
+  const effectiveForced = forcedTargets || curatedForced;
+
   const seed = levelSeed(levelNum, nonce);
   // واژه‌های هدف مرحله‌ی بلافاصله‌ی قبلی تکرار نمی‌شوند (اگر مرحله‌ای رد شده
   // باشد یا بازسازی همان مرحله باشد، استثنایی اعمال نمی‌شود)
@@ -3186,7 +3428,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     : adjacentExclude;
 
   if (levelNum >= 2 && usesBasePlan && nRows === basePlan.rows && nCols === basePlan.cols && basePlan.gridSize != null) {
-    const built = buildGlanceCampaignBoard(levelNum, nonce, basePlan, cooldownExclude, forcedTargets);
+    const built = buildGlanceCampaignBoard(levelNum, nonce, basePlan, cooldownExclude, effectiveForced);
     if (built) {
       lastBuiltLevelNum = levelNum;
       lastBuiltTargetWords = built.targets.slice();
@@ -3214,7 +3456,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     for (let attempt = 1; attempt <= phase.attempts && !cells; attempt++) {
       const rng = createRng(`${seed}:layout:${attempt}`);
       const trialCells = emptyCellMatrix(nRows, nCols);
-      const trialTargets = forcedTargets ? forcedTargets.slice()
+      const trialTargets = effectiveForced ? effectiveForced.slice()
         : pickStaticTargetWords(plan.lengths, rng, phase.exclude, levelNum, nRows, nRows * nCols);
       let ok = !!trialTargets && trialTargets.length === plan.lengths.length;
 
@@ -3242,7 +3484,7 @@ function buildLevelBoard(levelNum, nonce, options) {
     let fallbackTargets = null;
     for (let attempt = 0; attempt < 24 && !fallbackTargets; attempt++) {
       const rng = createRng(`${seed}:fallback:${attempt}`);
-      const picked = forcedTargets ? forcedTargets.slice()
+      const picked = effectiveForced ? effectiveForced.slice()
         : pickStaticTargetWords(plan.lengths, rng, cooldownExclude, levelNum, nRows, nRows * nCols);
       if (picked && picked.length === plan.lengths.length) fallbackTargets = picked;
     }
@@ -3250,7 +3492,7 @@ function buildLevelBoard(levelNum, nonce, options) {
       fallbackTargets = [];
       plan.lengths.forEach((len, i) => {
         const pool = targetPoolFor(len, levelNum);
-        if (pool.length) fallbackTargets.push(forcedTargets ? forcedTargets[i] : pool[i % pool.length]);
+        if (pool.length) fallbackTargets.push(effectiveForced ? effectiveForced[i] : pool[i % pool.length]);
       });
     }
     targets = fallbackTargets;
@@ -3281,7 +3523,7 @@ function buildLevelBoard(levelNum, nonce, options) {
   for (let layout = 0; layout < 32 && !valid; layout++) {
     if (layout > 0) {
       const layoutRng = createRng(`${seed}:alternate:${layout}`);
-      const nextTargets = forcedTargets ? forcedTargets.slice()
+      const nextTargets = effectiveForced ? effectiveForced.slice()
         : pickStaticTargetWords(plan.lengths, layoutRng, cooldownExclude, levelNum, nRows, nRows * nCols);
       if (!nextTargets || nextTargets.length !== plan.lengths.length) continue;
       targets = nextTargets;
@@ -3529,7 +3771,21 @@ function loadLevel(levelNum, nonce, options) {
     state.revealedClues = {};
     state.lastRevealedClueWord = null;
     state.stageRewardedAds = 0;   // مرحله/تلاش تازه ⇒ سقف کمک ویدیویی از نو (۲ بار)
+    state.freeShuffleAvailable = true;   // فصل ۱: یک «چینش مجدد» رایگان در هر شروع تازه
+    // Domino Clue Reveal (L2–L20): یک حرف آغازگر (اندیس ۰) از نخستین واژه‌ی هدف
+    // از پیش روشن می‌شود تا بازیکن هرگز با خانه‌های کاملاً ناشناس روبه‌رو نشود.
+    if (levelNum >= 2 && levelNum <= 20 &&
+        !(typeof isDailyGoldenActive === 'function' && isDailyGoldenActive())) {
+      const starterWord = Array.isArray(built.targets) ? built.targets[0] : null;
+      if (starterWord) {
+        const starterKey = normalizeWord(starterWord);
+        if (starterKey) state.revealedClues[starterKey] = [0];
+      }
+    }
   }
+  // نشانگر نرمِ بی‌حرکتی: با هر بارگذاری مرحله از نو و پاک
+  state.idleNudge = null;
+  if (typeof resetIdleNudgeTracking === 'function') resetIdleNudgeTracking(levelNum);
 
   // مرحله‌ی تازه‌ی کمپین ⇒ واژه‌های هدفش وارد فهرست سرد شدن ۱۵ مرحله‌ای می‌شوند
   if (!opts.keepProgress) rememberTargetWords(built.targets);

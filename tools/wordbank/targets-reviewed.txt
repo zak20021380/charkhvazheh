@@ -77,3 +77,7 @@
 3 توقع حوزه جبهه سازه سوژه طعنه قرعه لطمه چرخش نگرش گذار پوزش پیشه گنجه پوشک ژتون تارت وافل
 # Length 5, Tier 3 (+10)
 3 رزومه کوکتل پهپاد سایفر گوگرد هکتار سندرم سوپاپ کالری ژنتیک
+
+# Chapter 1 (2027-01-01) — concrete Tier-1 family words for the curated L2–L20 onboarding map.
+# Length 3, Tier 1 (+4): same-start/rhyme families for L3 (تاج/کاج), L9 (شاه/راه), L19 (سنگ/رنگ/زنگ).
+1 کاج شاه راه زنگ

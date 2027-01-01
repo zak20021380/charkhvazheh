@@ -542,7 +542,7 @@ test('List 1A English loanwords are purged from every layer while قناری and
 test('200/200 campaign boards (L1-L200, live primed) match the pure-Persian baseline with zero List-1A targets', () => {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'khzaneh-parity-baseline.json'), 'utf8'));
   assert.equal(fixture.levels.length, 200);
-  assert.equal(fixture.overall, '4c5fdb340229abaa2522037c1dee062dde4e7ee8bc8485d4d9f6db3818dac217');
+  assert.equal(fixture.overall, '232a0d5cd02ab82d9587246e3b37106387e3d40c290031f16613969fdc6c8523');
   const g = game();
   const boards = g.json(`(() => {
     const out = [];

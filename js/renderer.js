@@ -3566,6 +3566,108 @@ function drawHintDirectionCues(g, L, now, reduced, geom) {
   drawHintChevrons(g, L, now, reduced, geom);
 }
 
+/* ── نشانگر نرمِ بی‌حرکتی (Idle Nudge): درخشش طلایی + شِوِرون جهت‌دار ────
+ * کاملاً رایگان و غیرمسدودکننده: فقط یک ردیف/ستون را با هاله‌ی طلایی و موج
+ * نور ملایم و سه شِوِرون کوچک در جهت حرکتِ پیشنهادی نشان می‌دهد. در حالت
+ * کاهش حرکت ساکن است و هیچ حرفی را نمی‌پوشاند. */
+const IDLE_NUDGE_GOLD = '#FFD54F';
+const IDLE_NUDGE_GOLD_DEEP = '#F5B927';
+const IDLE_NUDGE_CYCLE_MS = 1800;
+const idleNudgeGeom = { x: 0, y: 0, w: 0, h: 0, r: 0, dirX: 1, dirY: 0, isRow: true, index: -1, axis: '' };
+
+function computeIdleNudgeGeom(L) {
+  const n = state.idleNudge;
+  if (!n) return null;
+  const i = n.index;
+  const isRow = n.axis === 'ROW';
+  if (!(i >= 0 && i < (isRow ? L.rows : L.cols))) return null;
+  const sign = n.dir > 0 ? 1 : -1;
+  const grow = Math.max(4, L.tile * 0.045, L.gap * 0.6);
+  idleNudgeGeom.isRow = isRow;
+  idleNudgeGeom.index = i;
+  idleNudgeGeom.axis = n.axis;
+  idleNudgeGeom.dirX = isRow ? sign : 0;
+  idleNudgeGeom.dirY = isRow ? 0 : sign;
+  idleNudgeGeom.x = (isRow ? L.x : L.x + i * L.pitch) - grow;
+  idleNudgeGeom.y = (isRow ? L.y + i * L.pitch : L.y) - grow;
+  idleNudgeGeom.w = (isRow ? L.spanX : L.tile) + grow * 2;
+  idleNudgeGeom.h = (isRow ? L.tile : L.spanY) + grow * 2;
+  idleNudgeGeom.r = Math.max(7, L.tile * 0.19) + grow;
+  return idleNudgeGeom;
+}
+
+function drawIdleNudgeCue(g, L, now, reduced) {
+  const geom = computeIdleNudgeGeom(L);
+  if (!geom) return null;
+  const pulse = reduced ? 0.55 : 0.5 + 0.5 * Math.sin(now * 0.0038);
+  g.save();
+  // هاله‌ی طلایی نرم دور خط
+  g.globalAlpha = 0.14 + pulse * 0.10;
+  g.strokeStyle = IDLE_NUDGE_GOLD;
+  g.lineWidth = Math.max(6, L.tile * 0.15);
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.stroke();
+  g.globalAlpha = 0.08 + pulse * 0.05;
+  g.fillStyle = 'rgba(255, 213, 79, 0.22)';
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.fill();
+  g.globalAlpha = 0.5 + pulse * 0.25;
+  g.strokeStyle = IDLE_NUDGE_GOLD;
+  g.lineWidth = Math.max(1.5, L.tile * 0.032);
+  drawRoundedRect(g, geom.x, geom.y, geom.w, geom.h, geom.r);
+  g.stroke();
+
+  // موج نور ملایم که در جهت حرکت پیشنهادی می‌لغزد
+  const alongX = geom.isRow;
+  const laneLen = alongX ? geom.w : geom.h;
+  const bandW = Math.max(12, L.tile * 0.82);
+  const travel = Math.max(0, laneLen - bandW);
+  const phase = reduced ? 0.5 : (now % IDLE_NUDGE_CYCLE_MS) / IDLE_NUDGE_CYCLE_MS;
+  const along = (geom.dirX || geom.dirY) >= 0 ? phase : 1 - phase;
+  const start = Math.max(0, Math.min(travel, along * laneLen - bandW / 2));
+  const sx = alongX ? geom.x + start : geom.x + geom.w / 2 - bandW / 2;
+  const sy = alongX ? geom.y + geom.h / 2 - bandW / 2 : geom.y + start;
+  const grad = alongX
+    ? g.createLinearGradient(sx, 0, sx + bandW, 0)
+    : g.createLinearGradient(0, sy, 0, sy + bandW);
+  grad.addColorStop(0, 'rgba(255, 213, 79, 0)');
+  grad.addColorStop(0.5, reduced ? 'rgba(255, 235, 160, 0.20)' : 'rgba(255, 235, 160, 0.30)');
+  grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
+  g.globalAlpha = 1;
+  g.fillStyle = grad;
+  drawRoundedRect(g, sx, sy, bandW, bandW, Math.max(5, L.tile * 0.16));
+  g.fill();
+
+  // سه شِوِرون کوچک روی ریلِ لبه‌ی خط، در جهت حرکت
+  const railPad = Math.max(4, L.tile * 0.07);
+  const railCx = alongX ? geom.x + geom.w / 2 : geom.x + railPad;
+  const railCy = alongX ? geom.y + geom.h - railPad : geom.y + geom.h / 2;
+  const railTravel = laneLen * 0.68;
+  const wing = Math.max(3, L.tile * 0.07);
+  const reach = Math.max(4, L.tile * 0.085);
+  const px = alongX ? 0 : 1;
+  const py = alongX ? 1 : 0;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.lineWidth = Math.max(2, L.tile * 0.042);
+  for (let k = 0; k < 3; k++) {
+    const p = reduced ? (0.2 + k * 0.25) : ((phase + k / 3) % 1);
+    const off = (p - 0.5) * railTravel;
+    const cx = railCx + geom.dirX * off;
+    const cy = railCy + geom.dirY * off;
+    g.globalAlpha = 0.45 + 0.4 * Math.sin(Math.PI * p);
+    g.strokeStyle = k === 1 ? IDLE_NUDGE_GOLD : IDLE_NUDGE_GOLD_DEEP;
+    g.beginPath();
+    g.moveTo(cx - geom.dirX * reach + px * wing, cy - geom.dirY * reach + py * wing);
+    g.lineTo(cx + geom.dirX * reach, cy + geom.dirY * reach);
+    g.lineTo(cx - geom.dirX * reach - px * wing, cy - geom.dirY * reach - py * wing);
+    g.stroke();
+  }
+  g.restore();
+  g.globalAlpha = 1;
+  return geom;
+}
+
 /* ============================================================================
  * حلقه‌ی رندر تخته — کاملاً «به‌درخواست» (Demand-Driven)
  * ----------------------------------------------------------------------------
@@ -3624,6 +3726,8 @@ function boardMotionActive() {
   if (state.particles.length || state.floatingTexts.length) return true;
   // شِوِرون‌های راهنما بی‌وقفه می‌لغزند؛ در حالت «کاهش حرکت» ساکن‌اند
   if (state.hint && !prefersReducedMotion()) return true;
+  // درخشش/موج نشانگر بی‌حرکتی هم تا وقتی فعال است زنده نگه می‌دارد
+  if (state.idleNudge && !state.hint && !prefersReducedMotion()) return true;
 
   const grid = state.grid;
   for (let r = 0; r < grid.length; r++) {
@@ -3756,6 +3860,19 @@ function renderBoard(now) {
     hintNudgeX = hintGeom.dirX * nudgeAmt;
     hintNudgeY = hintGeom.dirY * nudgeAmt;
   }
+  // نشانگر نرمِ بی‌حرکتی: فقط وقتی راهنمای پولی فعال نیست
+  const idleReduced = state.idleNudge && typeof prefersReducedMotion === 'function'
+    ? prefersReducedMotion() : false;
+  const idleGeom = state.idleNudge && !state.hint
+    ? drawIdleNudgeCue(ctx, L, now, idleReduced) : null;
+  let idleNudgeX = 0;
+  let idleNudgeY = 0;
+  if (idleGeom && !idleReduced && !hintIsDragging) {
+    const idlePhase = (now % HINT_NUDGE_MS) / HINT_NUDGE_MS;
+    const idleAmt = 3 * (0.5 - 0.5 * Math.cos(idlePhase * Math.PI * 2));
+    idleNudgeX = idleGeom.dirX * idleAmt;
+    idleNudgeY = idleGeom.dirY * idleAmt;
+  }
 
   // هاله‌ی لبه‌ی «طلای چکش‌خورده و فیروزه‌ی شوش» پیرامون ردیف/ستون در حال لغزش
   // (پشت اسلب‌ها رسم می‌شود، پس در شکاف‌ها و پیرامون نوار دیده می‌شود)
@@ -3806,9 +3923,11 @@ function renderBoard(now) {
 
       const isHinted = (hintLineAxis === 'ROW' && hintLineIndex === r) || (hintLineAxis === 'COL' && hintLineIndex === c);
       const hintLift = isHinted ? HINT_LIFT_SCALE : 1;
+      const isIdleLane = !!(idleGeom && ((idleGeom.isRow && idleGeom.index === r) ||
+        (!idleGeom.isRow && idleGeom.index === c)));
 
-      const baseX = gridX + c * pitch + (isHinted ? hintNudgeX : 0);
-      const baseY = gridY + r * pitch + (isHinted ? hintNudgeY : 0);
+      const baseX = gridX + c * pitch + (isHinted ? hintNudgeX : 0) + (isIdleLane ? idleNudgeX : 0);
+      const baseY = gridY + r * pitch + (isHinted ? hintNudgeY : 0) + (isIdleLane ? idleNudgeY : 0);
 
       // daily keypad: the key under the finger sinks before an axis is chosen
       const isPressed = keypadSkin && state.drag.active && !state.drag.axis &&

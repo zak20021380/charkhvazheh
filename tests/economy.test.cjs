@@ -180,7 +180,7 @@ test('royal vault modal shows dynamic coin value, total payout, ready state, and
   assert.doesNotMatch(modal, /۳۵/, 'stale 35-coin copy is gone from the vault modal');
   assert.doesNotMatch(modal, /\p{Extended_Pictographic}/u, 'vault modal uses SVG art, not OS emojis');
 
-  const g = game();
+  const g = game({ freeReveals: 0 });
   g.run('syncPiggyModal(); syncEconomyCopy();');
   assert.equal(g.elements.get('modalPiggyCoins').textContent, '۸۰ سکه');
   assert.equal(g.elements.get('modalPiggyBanked').textContent, '۰ سکه');
@@ -221,7 +221,7 @@ test('royal vault modal shows dynamic coin value, total payout, ready state, and
 });
 
 test('actual match scoring fills the bank only for unique bonus words', () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   g.run(`celebrateWord = () => {}; registerWordDiscovery = () => 1;
     state.targetWords = ['ابر'];
     const target = { word: 'ابر', length: 3, cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2}] };
@@ -233,7 +233,7 @@ test('actual match scoring fills the bank only for unique bonus words', () => {
 });
 
 test('bonus word discovery creates zero over-board popups, shows the vault chip only at the piggy pill, and cleans up', () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   const display = 'آچار';
   const normalized = 'اچار';
   const N = 4;
@@ -409,7 +409,7 @@ test('full vault chip isolates the word, shows the gold دریافت badge, taps
 });
 
 test('simultaneous bonus words queue FIFO at the vault chip without overlapping and clean up', () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   g.run(`state.mode = 'IDLE'; state.inputLocked = false;
     state.targetWords = ['کوه']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
@@ -457,7 +457,7 @@ test('simultaneous bonus words queue FIFO at the vault chip without overlapping 
 });
 
 test('target word discovery creates zero word popups of any kind', () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   const word = 'ابر';
   const N = 4;
   const matrix = Array.from({ length: N }, () => Array(N).fill('ژ'));
@@ -632,7 +632,7 @@ test('SHOP_CATALOG: six Cafe Bazaar / Myket SKUs priced in Toman, three coin pac
 });
 
 test('all three coin packs credit their exact amounts and persist cleanly; VIP and reveals stay untouched', async () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   const expected = { coins_400: 400, coins_1200: 1200, coins_3500: 3500 };
   let total = 150;
   for (const [sku, coins] of Object.entries(expected)) {
@@ -654,7 +654,7 @@ test('all three coin packs credit their exact amounts and persist cleanly; VIP a
 });
 
 test('starter_pack grants 750 coins + 3 free reveals exactly once, then disappears for good', async () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   assert.equal(g.run('state.starterPackPurchased'), false);
   assert.equal(await g.bridge.purchaseProduct('starter_pack'), true);
   assert.equal(g.run('state.starterPackPurchased'), true);
@@ -682,7 +682,7 @@ test('starter_pack grants 750 coins + 3 free reveals exactly once, then disappea
   assert.equal(game({ starterPackClaimed: true, coins: 900 }).run('syncShopUI(), document.getElementById("shopStarterCard").hidden'), true);
 
   // fresh purchase: the card animates out and is hidden right after
-  const fresh = game();
+  const fresh = game({ freeReveals: 0 });
   await fresh.bridge.purchaseProduct('starter_pack');
   const card = fresh.elements.get('shopStarterCard');
   assert.equal(card.classList.contains('is-claimed'), true);
@@ -793,7 +793,7 @@ test('native purchase waits for store confirmation, blocks reentry, and times ou
 });
 
 test('shop cards, the plan switch, the ration button and the menu piggy control are bound to live handlers', async () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   g.run('bindMenuEvents();');
   g.elements.get('menuPiggyBtn').listeners.click[0]();
   assert.equal(g.elements.get('piggyModal').classList.contains('is-open'), true);
@@ -823,7 +823,7 @@ test('shop cards, the plan switch, the ration button and the menu piggy control 
 });
 
 test('VIP activates for 30 or 90 days, stacks renewals, expires, and drives the interstitial-ads hook', async () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   assert.equal(g.run('isVipActive()'), false);
   assert.equal(g.run('getVipDaysRemaining()'), 0);
   assert.equal(g.run('canClaimVipDailyRation()'), false);
@@ -867,7 +867,7 @@ test('VIP activates for 30 or 90 days, stacks renewals, expires, and drives the 
 });
 
 test('VIP daily ration grants 50 coins + 1 free reveal once per local calendar day', async () => {
-  const g = game();
+  const g = game({ freeReveals: 0 });
   assert.equal(g.run('canClaimVipDailyRation()'), false, 'no VIP, no ration');
   assert.equal(g.run('claimVipDailyRation()'), null);
   await g.bridge.purchaseProduct('vip_1m');
@@ -955,7 +955,7 @@ test('victory presentation tiers, non-repeating handcrafted copy, and neutral ze
 });
 
 test('a free reveal is consumed before the 40-coin cost and the dock pill switches to «رایگان (N)»', () => {
-  const g = game({ coins: 10 });
+  const g = game({ coins: 10, freeReveals: 0 });
   const setup = `state.targetWords = ['ابر']; state.foundTargets = new Set(); state.claimedWords = new Set();
     state.revealedClues = {}; state.lastRevealedClueWord = null; state.mode = 'IDLE'; state.inputLocked = false;`;
 
@@ -1001,7 +1001,7 @@ test('a free reveal is consumed before the 40-coin cost and the dock pill switch
   assert.match(g.elements.get('btnReveal').getAttribute('aria-label'), /\(۴۰ سکه\)$/);
 
   // with coins AND free reveals the free one still goes first, then the 40 coins
-  const both = game({ coins: 200 });
+  const both = game({ coins: 200, freeReveals: 0 });
   both.run(`grantFreeReveals(1); ${setup} triggerRevealWord();`);
   assert.equal(both.run('state.coins'), 200);
   assert.equal(both.run('getFreeReveals()'), 0);
@@ -1073,7 +1073,7 @@ test('spendEconomyCoins deducts atomically, flushes the save, and refuses when s
 });
 
 test('reveal refuses when coins are short without charging or touching the board', () => {
-  const g = game({ coins: 39 });
+  const g = game({ coins: 39, freeReveals: 0 });
   g.run(`window.__toasts = [];
     showToast = (msg, type) => window.__toasts.push({ msg, type });
     state.targetWords = ['ابر'];
@@ -1111,7 +1111,7 @@ test('reveal is disabled during daily challenge runs and never charges coins', (
 });
 
 test('کشف حرف deducts 40 coins, reveals 1–2 clue letters, and never solves, scores, clears, or wins', () => {
-  const g = game({ coins: 200 });
+  const g = game({ coins: 200, freeReveals: 0 });
   const matrix = Array.from({ length: 4 }, () => Array(4).fill('ژ'));
   [...'درخت'].forEach((letter, k) => { matrix[1][3 - k] = letter; });
   g.run(`gridSize = 4;
@@ -1190,7 +1190,7 @@ test('کشف حرف deducts 40 coins, reveals 1–2 clue letters, and never solv
 });
 
 test('revealedClues persists with stage progress, survives reload, and resets on a new stage', () => {
-  const g = game({ level: 12, coins: 100 });
+  const g = game({ level: 12, coins: 100, freeReveals: 0 });
   const targets = g.json('buildLevelBoard(12, 0).targets');
   g.run(`state.targetWords = ${JSON.stringify(targets)};
     state.foundTargets = new Set(); state.claimedWords = new Set();
@@ -1211,8 +1211,8 @@ test('revealedClues persists with stage progress, survives reload, and resets on
     loadLevel(12, 0, { keepProgress: true });`);
   assert.deepEqual(reloaded.json('state.revealedClues'), clues, 'same-stage keepProgress preserves clues');
 
-  reloaded.run(`loadLevel(13, 0);`);
-  assert.deepEqual(reloaded.json('state.revealedClues'), {}, 'a new stage resets revealed clues');
+  reloaded.run(`loadLevel(21, 0);`);
+  assert.deepEqual(reloaded.json('state.revealedClues'), {}, 'a new stage outside Chapter 1 resets revealed clues');
 
   // A stale save whose clues belong to another stage is dropped on keepProgress.
   reloaded.run(`state.level = 13; state.revealedClues = ${JSON.stringify(clues)};
@@ -1286,7 +1286,7 @@ test('recentTargetWords is a persisted 45-word FIFO cooldown used by buildLevelB
   assert.equal(g.run('state.recentTargetWords.length'), 45);
   assert.deepEqual(g.saved().recentTargetWords, g.json('state.recentTargetWords'));
   assert.deepEqual(game(g.saved()).json('state.recentTargetWords'), g.json('state.recentTargetWords'));
-  const picked = g.json('buildLevelBoard(12, 0).targets');
+  const picked = g.json('buildLevelBoard(21, 0).targets');
   assert.equal(pool.includes(picked[0]), false, '3-letter target avoids the cooldown list');
 
   g.run(`TARGET_BY_LEN[3] = ['شنا', 'نان', 'دست']; state.recentTargetWords = ['شنا', 'نان', 'دست'];`);

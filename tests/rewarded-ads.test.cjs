@@ -141,7 +141,7 @@ async function flushMicro() {
 // A fresh, actionable level-1 board with zero coins and captured toasts.
 function stage(g) {
   g.run(`state.soundOn = false; loadLevel(1, 0);
-    state.coins = 0; state.freeReveals = 0; state.piggyCount = 0;
+    state.coins = 0; state.freeReveals = 0; state.freeShuffleAvailable = false; state.piggyCount = 0;
     state.stageRewardedAds = 0; state.mode = 'IDLE'; state.inputLocked = false;
     showToast = (m) => { __toasts.push(String(m)); };`);
   g.sandbox.__toasts.length = 0;

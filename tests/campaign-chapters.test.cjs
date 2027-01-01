@@ -561,7 +561,7 @@ test('levels 1-200 deterministic priming pass preserves multiset, stays solvable
       const liveMatchesPrimed = JSON.stringify(liveMatrix) === JSON.stringify(expectedMatrix);
       const multisetOk = primingMultisetKey(a.cells) === primingMultisetKey(raw.cells);
       const deterministic = JSON.stringify(a) === JSON.stringify(a2);
-      const bandOk = initialPrimingBand(level) === (level === 1 ? 0 : level <= 15 ? 1 : level <= 60 ? 2 : 3) && a.band === initialPrimingBand(level);
+      const bandOk = initialPrimingBand(level) === (level === 1 ? 0 : level <= 20 ? 1 : level <= 60 ? 2 : 3) && a.band === initialPrimingBand(level);
 
       let primingIntact = true;
       if (level === 1) {

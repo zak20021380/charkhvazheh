@@ -252,7 +252,10 @@ test('Band rules: starter counts, allowed patterns per band, and the Band 3 pref
     assert.equal(hook.role, 'hook', `${label}: first primed word is the hook`);
     assert.ok(hookKinds.has(hook.kind), `${label}: hook kind ${hook.kind} is an allowed primed pattern`);
     if (row.band === 1) {
-      assert.equal(row.primed.length, row.wave1 >= 3 ? 2 : 1, `${label}: Band 1 starter count`);
+      // Chapter 1 (L2–L20): 1–2 primed starters; the 2×2 echo is suppressed
+      // whenever it would break the live ease floor.
+      assert.ok(row.primed.length >= 1 && row.primed.length <= (row.wave1 >= 3 ? 2 : 1),
+        `${label}: Band 1 starter count`);
       assert.equal(hook.kind, 'rtl_l_bend', `${label}: Band 1 hook is an RTL L-bend`);
       if (row.primed[1]) {
         assert.equal(row.primed[1].role, 'echo');

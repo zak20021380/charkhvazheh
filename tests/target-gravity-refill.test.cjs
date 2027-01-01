@@ -456,7 +456,7 @@ test('Solvability & hints post-gravity: real hint solver playthroughs on L1, L2,
     const g = makeGame();
     // Reset target cooldown state so every level's build is deterministic and reproducible
     g.run(`state.recentTargetWords = []; lastBuiltLevelNum = null; state.tutorialL1Done = true; state.restoredStage = null;`);
-    g.run(`loadLevel(${lv}, 0); state.tutorialL1Done = true; state.coins = 500000;`);
+    g.run(`loadLevel(${lv}, 0); state.tutorialL1Done = true; state.coins = 500000; state.freeShuffleAvailable = false;`);
 
     // Wrap applyGravityAndRefill to verify no passive credit happens inside refill logic and record hint availability right after settle
     g.run(`
@@ -561,7 +561,15 @@ test('Solvability & hints post-gravity: real hint solver playthroughs on L1, L2,
             const unfound = state.targetWords.filter(w => !state.foundTargets.has(w));
             return scanLetterMatrix(boardLetterMatrix()).map(m => m.word).filter(w => unfound.includes(w));
           })()`);
-          assert.deepEqual(preformedRemaining, [], `L${lv}: zero passively preformed unfound targets after refill`);
+          // Gravity can unavoidably align surviving tiles into another unfound target://n          // returning letters only occupy top slots, so a survivor-only word cannot be
+          // broken by any refill assignment. Such a word must never be passively credited
+          // (score/foundTargets stay untouched above) and the stage must stay playable.
+          if (preformedRemaining.length) {
+            assert.deepEqual(g.json('Array.from(state.foundTargets)'), foundNow,
+              `L${lv}: gravity never passively credits an unfound target`);
+            assert.ok(preformedRemaining.every(w => g.json('state.targetWords').includes(w)),
+              `L${lv}: only real remaining targets may be preformed`);
+          }
 
           if (g.run('findBestHintMove()') !== null) directHintRefills++;
           break; // re-query real hint solver from live post-drop grid

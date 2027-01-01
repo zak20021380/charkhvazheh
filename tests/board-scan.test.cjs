@@ -449,7 +449,7 @@ test('bonus words hold with a distinct emerald-gold glow, pulse in place and set
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['کوه'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = [];
@@ -520,7 +520,7 @@ test('a direct slide only credits bonus words on affected lines — an untouched
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['کوه'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = []; state.piggyCount = 0;
@@ -554,7 +554,7 @@ test('a bonus word on an orthogonal line through a changed intersection cell is 
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['کوه']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0;
@@ -581,7 +581,7 @@ test('a target explosion and gravity refill never run a passive bonus scan or re
   g.sandbox.testMatrix = matrix;
   g.run(`setBoardDimensions(4, 4); gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['کوه', 'باد'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = []; state.piggyCount = 0;
@@ -666,7 +666,7 @@ test('کشف حرف reveals one clue letter for a 3-letter target without solvin
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['ابر'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = [];
@@ -741,7 +741,7 @@ test('کشف حرف reveals two clue letters for 4- and 5-letter targets and alw
     g.sandbox.testMatrix = matrix;
     g.run(`gridSize = ${N};
       state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-      state.coins = 200; state.levelScore = 0;
+      state.coins = 200; state.levelScore = 0; state.freeReveals = 0;
       state.targetWords = ['${word}'];
       state.foundTargets = new Set(); state.claimedWords = new Set();
       state.scoredSignatures = new Set(); state.stageBonusWords = [];
@@ -794,7 +794,7 @@ test('کشف حرف distributes clues round-robin across unfound target words an
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 200; state.levelScore = 0;
+    state.coins = 200; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['ابر', 'درخت'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = [];
@@ -851,7 +851,7 @@ test('کشف حرف spreads three unfound target words across Pass 1 and wraps c
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 5;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 300; state.levelScore = 0;
+    state.coins = 300; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['درخت', 'ابر', 'باران'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = [];
@@ -918,7 +918,7 @@ test('کشف حرف prefers the fewest reveal passes and never repeats the same 
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 5;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 200; state.levelScore = 0;
+    state.coins = 200; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['درخت', 'ابر', 'باران'];
     state.foundTargets = new Set(); state.claimedWords = new Set();
     state.scoredSignatures = new Set(); state.stageBonusWords = [];
@@ -970,7 +970,7 @@ test('finding a word manually after clue reveals works normally and transitions 
   g.sandbox.testMatrix = matrix;
   g.run(`gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['ابر']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set(); state.stageBonusWords = [];
     state.revealedClues = {};
@@ -1019,9 +1019,16 @@ test('finding a word manually after clue reveals works normally and transitions 
 
 // [first, last, 'rows×cols', target lengths, 'min max'] — written out independently of js/state.js
 const CURVE = [
-  [1, 1, '2x3', '33', '11'], [2, 4, '2x3', '33', '11'], [5, 6, '2x3', '333', '11'],
-  [7, 8, '3x3', '333', '11'], [9, 14, '3x3', '3333', '11'],
-  [15, 17, '3x3', '3333', '11'], [18, 20, '3x3', '3333', '12'],
+  // Chapter 1 (L1–L20): ultra-slow 2×3 → 3×3 waves with curated 2/3/4-word counts.
+  [1, 1, '2x3', '33', '11'],
+  [2, 5, '2x3', '33', '11'], [6, 6, '2x3', '333', '11'],
+  [7, 7, '2x3', '33', '11'], [8, 8, '2x3', '333', '11'],
+  [9, 9, '3x3', '33', '11'], [10, 12, '3x3', '333', '11'],
+  [13, 13, '3x3', '33', '11'], [14, 15, '3x3', '333', '11'],
+  [16, 16, '3x3', '3333', '11'], [17, 17, '3x3', '333', '11'],
+  [18, 18, '3x3', '3333', '11'], [19, 19, '3x3', '333', '11'],
+  [20, 20, '3x3', '3333', '11'],
+  // L21–L200: unchanged legacy curve for Phase 2/3.
   [21, 23, '3x3', '3333', '12'], [24, 24, '3x3', '3333', '22'], [25, 25, '3x3', '33333', '22'],
   [26, 29, '3x4', '34343', '11'], [30, 30, '3x4', '44444', '11'], [31, 32, '3x4', '44444', '12'],
   [33, 38, '3x4', '33433', '12'], [39, 42, '3x4', '34434', '12'], [43, 45, '3x4', '34434', '22'],
@@ -1060,9 +1067,18 @@ test('level milestones: every new grid size debuts where promised', () => {
     const p = g.json(`getLevelPlan(${level})`);
     return `${p.rows}x${p.cols} [${p.lengths}]`;
   };
-  for (let level = 1; level <= 4; level++) assert.equal(at(level), '2x3 [3,3]');
-  for (let level = 5; level <= 6; level++) assert.equal(at(level), '2x3 [3,3,3]');
-  assert.equal(at(7), '3x3 [3,3,3]');
+  for (let level = 1; level <= 5; level++) assert.equal(at(level), '2x3 [3,3]');
+  assert.equal(at(6), '2x3 [3,3,3]');
+  assert.equal(at(7), '2x3 [3,3]');
+  assert.equal(at(8), '2x3 [3,3,3]');
+  assert.equal(at(9), '3x3 [3,3]');
+  assert.equal(at(10), '3x3 [3,3,3]');
+  assert.equal(at(13), '3x3 [3,3]');
+  assert.equal(at(16), '3x3 [3,3,3,3]');
+  assert.equal(at(17), '3x3 [3,3,3]');
+  assert.equal(at(18), '3x3 [3,3,3,3]');
+  assert.equal(at(19), '3x3 [3,3,3]');
+  assert.equal(at(20), '3x3 [3,3,3,3]');
   assert.equal(at(26), '3x4 [3,4,3,4,3]');
   assert.equal(at(34), '3x4 [3,3,4,3,3]');
   assert.equal(at(60), '4x4 [3,3,4,3,3,4]');
@@ -1100,7 +1116,8 @@ test('endless levels cycle exact seven-word plans on 4×5 and 5×5 with row-boun
 });
 
 test('target-count boundaries build deterministically with the exact planted/deferred split', () => {
-  const boundaries = [[4, 2], [5, 3], [8, 3], [9, 4], [18, 4], [19, 4], [24, 4], [25, 5],
+  const boundaries = [[5, 2], [6, 3], [7, 2], [8, 3], [9, 2], [10, 3], [13, 2], [16, 4],
+    [17, 3], [18, 4], [19, 3], [20, 4], [21, 4], [24, 4], [25, 5],
     [35, 5], [36, 5], [45, 5], [46, 6], [60, 6], [61, 6], [85, 6], [86, 7], [100, 7], [101, 7]];
   const g = game();
   for (const [level, count] of boundaries) {
@@ -1132,7 +1149,7 @@ test('curated easy words are valid, familiar-tier subsets of TARGET_3 / TARGET_4
       return { size: list.length, unique: new Set(list).size,
         outside: list.filter(w => !target.has(w)), wrongLength: list.filter(w => w.length !== ${len}) };
     })()`);
-    const maxEasy = len === 3 ? 180 : 240;
+    const maxEasy = len === 3 ? 185 : 240;
     assert.ok(res.size >= 100 && res.size <= maxEasy, `EASY_TARGET_${len} has 100-${maxEasy} words (${res.size})`);
     assert.equal(res.unique, res.size, 'no duplicates');
     assert.deepEqual(res.outside, [], 'every word exists in words.js targets');
@@ -1809,7 +1826,7 @@ function level70FinalWordGame(bonusWord) {
     rememberTargetWords = () => {};
     pendingVictory = null;
     state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.foundTargets = new Set(state.targetWords.slice(0, 5));
     state.claimedWords = new Set(state.targetWords.slice(0, 5).map(word => normalizeWord(word)));
     state.scoredSignatures = new Set();
@@ -3200,7 +3217,7 @@ test('rectangular model: resolveBoardDimensions, state rows/cols, gridSize alias
   assert.equal(g.run('gridSize'), 4);
   assert.equal(g.run('getBoardRows()'), 4);
   assert.equal(g.run('getBoardCols()'), 4);
-  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(7), getLevelPlan(26), getLevelPlan(60), getLevelPlan(81), getLevelPlan(93)].map(p => [p.rows, p.cols, p.gridSize])'),
+  assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(9), getLevelPlan(26), getLevelPlan(60), getLevelPlan(81), getLevelPlan(93)].map(p => [p.rows, p.cols, p.gridSize])'),
     [[2, 3, 3], [3, 3, 3], [3, 4, 4], [4, 4, 4], [4, 5, 5], [5, 5, 5]]);
   assert.deepEqual(g.json('[getLevelPlan(1), getLevelPlan(70), getLevelPlan(100)].map(p => p.gridSize)'), [3, 4, 5]);
 });
@@ -4183,7 +4200,7 @@ test('an already-found exploded target never re-triggers or awards duplicate cre
   g.sandbox.testMatrix = matrix;
   g.run(`setBoardDimensions(4, 4); gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0; state.levelWords = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0; state.levelWords = 0;
     state.targetWords = ['کوه', 'باد']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
@@ -4288,7 +4305,7 @@ test('a matched word on a crowded board never triggers a free auto-reshuffle, to
   ];
   g.run(`setBoardDimensions(4, 4); gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['کوه', 'باد']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
@@ -4322,7 +4339,7 @@ test('matching a word never injects missing letters for another target and never
   ];
   g.run(`setBoardDimensions(3, 4); gridSize = 4;
     state.level = 12; state.boardNonce = 0; state.mode = 'IDLE'; state.inputLocked = false;
-    state.coins = 100; state.levelScore = 0;
+    state.coins = 100; state.levelScore = 0; state.freeReveals = 0;
     state.targetWords = ['کوه', 'کتاب']; state.foundTargets = new Set();
     state.claimedWords = new Set(); state.scoredSignatures = new Set();
     state.stageBonusWords = []; state.piggyCount = 0; state.hint = null;
@@ -4528,7 +4545,7 @@ test('expanded vocabulary preserves target variety, bonus supersets and onboardi
   }
   assert.deepEqual(report.missing, [], 'all targets remain accepted bonus words');
   assert.equal(report.total, Object.values(report.bonus).reduce((sum, count) => sum + count, 0));
-  assert.ok(report.easy3 >= 100 && report.easy3 <= 180 && report.easy4 >= 100 && report.easy4 <= 240,
+  assert.ok(report.easy3 >= 100 && report.easy3 <= 185 && report.easy4 >= 100 && report.easy4 <= 240,
     `easy onboarding pools stay within size bounds (${report.easy3}/${report.easy4})`);
   // Size accounting is not a claim that the requested huge expansion is complete.
 });
@@ -4952,6 +4969,8 @@ test('ensureBoardSolvable, hint, shuffle and reveal keep the static persistent t
     positionFeedbackZones = () => {};
     loadLevel(42, 0);
     state.coins = 200;
+    state.freeShuffleAvailable = false;
+    state.freeReveals = 0;
     globalThis.__multisetKey = () => primingMultisetKey(boardLetterMatrix());
     globalThis.__before = __multisetKey();
     globalThis.__tiles = state.grid.flat().slice();
