@@ -107,6 +107,7 @@ const ROYAL_WEEK_NAMES = [
 
 const dailyRuntime = {
   active: false,
+  buildDepth: 0,        // mirrors goldenPuzzleBuildDepth for fast detector checks
   dateKey: null,
   challengeNo: 0,
   targetWords: [],
@@ -612,10 +613,12 @@ function goldenFirstWordWithinDepth(cells, targetSet, depth) {
 // این تابع خارج از اجرای زنده‌ی چالش (مثلاً در تست یا بازتولید تخته) صدا زده شود.
 function goldenBuildPuzzle(dateKey, targets) {
   goldenPuzzleBuildDepth += 1;
+  dailyRuntime.buildDepth += 1;
   try {
     return goldenBuildPuzzleInner(dateKey, targets);
   } finally {
     goldenPuzzleBuildDepth -= 1;
+    dailyRuntime.buildDepth -= 1;
   }
 }
 

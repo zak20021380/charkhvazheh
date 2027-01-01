@@ -1149,25 +1149,27 @@ test('level milestones: every new grid size debuts where promised', () => {
   assert.equal(at(93), '5x5 [3,4,4,4,5]');
 });
 
-test('endless levels cycle exact seven-word plans on 4×5 and 5×5 with row-bounded planting', () => {
+test('endless levels (L151+) cycle exact seven-word plans on 4×5 and 5×5 with row-bounded planting', () => {
   const g = game();
-  const plans = g.json('Array.from({ length: 60 }, (_, i) => getLevelPlan(101 + i))');
+  const start = 151;
+  const plans = g.json(`Array.from({ length: 60 }, (_, i) => getLevelPlan(${start} + i))`);
   const cycle = [
     [4, 5, '3445344', 2, 2], [5, 5, '4454445', 2, 2],
     [4, 5, '4454445', 2, 3], [5, 5, '4545454', 2, 3],
     [4, 5, '4445444', 2, 3], [5, 5, '4454544', 2, 3]
   ];
+  const offset = (start - 101) % cycle.length;
   const shapes = new Set();
   plans.forEach((p, i) => {
     shapes.add(`${p.rows}x${p.cols}`);
-    const [rows, cols, lengths, minShifts, maxShifts] = cycle[i % cycle.length];
+    const [rows, cols, lengths, minShifts, maxShifts] = cycle[(offset + i) % cycle.length];
     assert.deepEqual(p, { rows, cols, gridSize: 5, lengths: [...lengths].map(Number), minShifts, maxShifts },
-      `L${101 + i} exact endless plan`);
-    assert.equal(p.lengths.length, 7, `L${101 + i} word count`);
-    assert.ok(p.lengths.every(len => len <= p.cols), `L${101 + i} words fit`);
-    assert.deepEqual(p, plans[i % 6], `L${101 + i} repeats every 6 levels`);
+      `L${start + i} exact endless plan`);
+    assert.equal(p.lengths.length, 7, `L${start + i} word count`);
+    assert.ok(p.lengths.every(len => len <= p.cols), `L${start + i} words fit`);
+    assert.deepEqual(p, plans[i % 6], `L${start + i} repeats every 6 levels`);
     if (i < cycle.length) {
-      const built = g.json(`buildLevelBoard(${101 + i}, 0)`);
+      const built = g.json(`buildLevelBoard(${start + i}, 0)`);
       assert.equal(built.targets.length, 7, 'all targets survive the deferred queue');
       assert.equal(built.plantedTargets.length, rows, 'only one target per row is planted');
       assert.deepEqual(built.plantedTargets, built.targets.slice(0, rows));
@@ -1186,7 +1188,7 @@ test('target-count boundaries build deterministically with the exact planted/def
     [47, 5], [48, 4], [49, 4], [50, 5], [51, 4], [52, 5], [54, 4], [55, 5], [56, 6], [59, 5],
     [60, 4], [61, 5], [63, 4], [65, 6], [68, 5], [70, 6], [72, 6], [73, 5], [75, 5], [77, 4],
     [80, 6], [82, 5], [84, 6], [86, 5], [87, 7], [88, 5], [90, 6], [93, 5], [96, 5], [97, 6],
-    [98, 7], [99, 5], [100, 7], [101, 7]];
+    [98, 7], [99, 5], [100, 7], [120, 7]];
   const g = game();
   for (const [level, count] of boundaries) {
     const build = () => g.json(`(() => {
@@ -1324,7 +1326,7 @@ function independentSingleSlideReport(g, built) {
   })()`);
 }
 
-for (const [name, start, end] of [['early', 2, 25], ['middle', 26, 60], ['late', 61, 100], ['Endless', 101, 110]]) {
+for (const [name, start, end] of [['early', 2, 25], ['middle', 26, 60], ['late', 61, 100], ['Phase 4', 101, 110]]) {
   test(`${name}: strict L-1 contiguous horizontal campaign silhouettes on distinct rows`, () => {
     const g = game();
     for (let level = start; level <= end; level++) for (const seed of [0, 1, 7, 24]) {
@@ -1343,14 +1345,15 @@ for (const [name, start, end] of [['early', 2, 25], ['middle', 26, 60], ['late',
       assert.equal(audit.oneSlideFullClear, false);
       if (level <= 35) assert.equal(oneCount, P, `L${level}/${seed}: all planted targets are 1-slide AT_A_GLANCE`);
       else if (level <= 60) assert.ok(oneCount >= 2, `L${level}/${seed}: at least 2 one-slide targets`);
-      else assert.ok(oneCount >= 2 && P - oneCount >= 1, `L${level}/${seed}: >=2 one-slide and >=1 two-slide targets`);
+      else if (level <= 100) assert.ok(oneCount >= 2 && P - oneCount >= 1, `L${level}/${seed}: >=2 one-slide and >=1 two-slide targets`);
+      else assert.ok(oneCount >= 1, `L${level}/${seed}: >=1 live one-slide target (Phase 4 ease floor)`);
       assert.equal(audit.atAGlanceCount, P, `L${level}/${seed}: 100% L-1 near-ready compliance`);
       assertDistinctSilhouetteRows(assert, built, audit, `L${level}/${seed}`);
     }
   });
 }
 
-test('L2-100 and Endless forbid multi-target single slides, disjoint 1-slide solving slides, and verify exact paths', () => {
+test('L2-100 and Phase 4 forbid multi-target single slides, disjoint 1-slide solving slides, and verify exact paths', () => {
   const g = game();
   let rowSolvableTargets = 0, colSolvableTargets = 0, oneSlideTargetTotal = 0, twoSlideTargetTotal = 0;
   for (let level = 2; level <= 110; level++) {
@@ -1376,7 +1379,8 @@ test('L2-100 and Endless forbid multi-target single slides, disjoint 1-slide sol
       const P = built.plantedTargets.length, oneCount = audit.oneSlideAtAGlanceCount;
       if (level <= 35) assert.equal(oneCount, P, `${label}: L2-35 all 1-slide`);
       else if (level <= 60) assert.ok(oneCount >= 2, `${label}: L36-60 >=2 one-slide`);
-      else assert.ok(oneCount >= 2 && P - oneCount >= 1, `${label}: L61+ >=2 one-slide and >=1 two-slide`);
+      else if (level <= 100) assert.ok(oneCount >= 2 && P - oneCount >= 1, `${label}: L61-100 >=2 one-slide and >=1 two-slide`);
+      else assert.ok(oneCount >= 1, `${label}: L101+ >=1 live one-slide target (Phase 4 ease floor)`);
       twoSlideTargetTotal += (P - oneCount);
 
       // Replay real solver paths for every planted target via game shiftCells + scanner.
@@ -1460,7 +1464,8 @@ test('sequential campaign play with the real 45-word cooldown list keeps every s
     assert.equal(row.atAGlance, row.planted, `${label}: 100% L-1 compliance`);
     if (row.level <= 35) assert.equal(row.one, row.planted, `${label}: all planted targets 1-slide`);
     else if (row.level <= 60) assert.ok(row.one >= 2, `${label}: >=2 one-slide targets`);
-    else assert.ok(row.one >= 2 && row.planted - row.one >= 1, `${label}: >=2 one-slide and >=1 two-slide targets`);
+    else if (row.level <= 100) assert.ok(row.one >= 2 && row.planted - row.one >= 1, `${label}: >=2 one-slide and >=1 two-slide targets`);
+    else assert.ok(row.one >= 1, `${label}: >=1 live one-slide target (Phase 4 ease floor)`);
   }
   assert.equal(report.at(-1).cooldown, 45, 'cooldown list fills to its 45-word cap during real play');
 });
@@ -5028,7 +5033,9 @@ test('every target word in levels 1-150 is 100% constructible from that level\'s
     assert.equal(r.matches, 0, `L${level}: the initial static board is quiet`);
     checkedTargets += r.targets.length;
   }
-  assert.ok(checkedTargets >= 750, `audited every target across 150 stages (${checkedTargets} targets)`);
+  // Phase-4 breathers (16 five-word stages across L101–L150) bring the exact
+  // 150-stage total to 730 targets; keep the audit threshold aligned.
+  assert.ok(checkedTargets >= 700, `audited every target across 150 stages (${checkedTargets} targets)`);
 });
 
 test('ensureBoardSolvable, hint, shuffle and reveal keep the static persistent tile multiset intact', () => {

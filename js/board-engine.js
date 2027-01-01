@@ -143,7 +143,28 @@ function isDetectableWord(candidate) {
   return typeof dailyRiddleHasWord === 'function' && dailyRiddleHasWord(candidate);
 }
 
-function findWordsInLine(lineCells, axis) {
+// Hot-path detector: resolves the daily-riddle check once per scan/line batch
+// instead of per candidate. Output-identical to isDetectableWord: when the
+// nightly riddle dictionary is inactive (always during campaign generation)
+// detection is exactly DICT_SET.has.
+function hasDictWord(candidate) {
+  return DICT_SET.has(candidate);
+}
+let _dailyRuntimeRef = null;
+function currentWordDetector() {
+  if (!_dailyRuntimeRef && typeof dailyRuntime === 'object' && dailyRuntime) _dailyRuntimeRef = dailyRuntime;
+  if (_dailyRuntimeRef) {
+    if (_dailyRuntimeRef.active || _dailyRuntimeRef.buildDepth > 0) return isDetectableWord;
+    return hasDictWord;
+  }
+  if (typeof isDailyRiddleDictionaryActive === 'function' && isDailyRiddleDictionaryActive()) {
+    return isDetectableWord;
+  }
+  return hasDictWord;
+}
+
+function findWordsInLine(lineCells, axis, detector) {
+  const detect = typeof detector === 'function' ? detector : isDetectableWord;
   const maxLen = Math.min(5, lineCells.length);
   const matches = [];
 
@@ -160,7 +181,7 @@ function findWordsInLine(lineCells, axis) {
         subset.push({ r: cell.r, c: cell.c });
       }
 
-      if (valid && isDetectableWord(candidate)) {
+      if (valid && detect(candidate)) {
         matches.push({ word: candidate, cells: subset, length: len, axis: axis || 'ROW' });
       }
     }
@@ -230,15 +251,16 @@ function scanLetterMatrix(letterMatrix) {
   const nCols = nRows && Array.isArray(letterMatrix[0]) ? letterMatrix[0].length : 0;
   const foundWords = [];
   if (!nRows || !nCols) return foundWords;
+  const detector = currentWordDetector();
 
   // ردیف‌ها: راست‌به‌چپ، فقط خانه‌های پیوسته‌ی همان ردیف
   for (let r = 0; r < nRows; r++) {
-    foundWords.push(...findWordsInLine(collectMatrixLineCells(letterMatrix, 'ROW', r), 'ROW'));
+    foundWords.push(...findWordsInLine(collectMatrixLineCells(letterMatrix, 'ROW', r), 'ROW', detector));
   }
 
   // ستون‌ها: بالا‌به‌پایین، فقط خانه‌های پیوسته‌ی همان ستون
   for (let c = 0; c < nCols; c++) {
-    foundWords.push(...findWordsInLine(collectMatrixLineCells(letterMatrix, 'COL', c), 'COL'));
+    foundWords.push(...findWordsInLine(collectMatrixLineCells(letterMatrix, 'COL', c), 'COL', detector));
   }
 
   return foundWords.filter(isStraightMatch);
@@ -2417,6 +2439,7 @@ function refillCellCreatesMatch(cells, r, c) {
   // Hot path of board generation: check the candidate row (RTL) and column
   // (top→bottom) for any 3–5 letter dictionary word without allocating line or
   // match objects. Semantics match findWordsInLine exactly.
+  const detect = currentWordDetector();
   const row = cells[r];
   if (row) {
     const rowMax = nCols < 5 ? nCols : 5;
@@ -2429,7 +2452,7 @@ function refillCellCreatesMatch(cells, r, c) {
           if (!cell || !cell.letter) { valid = false; break; }
           candidate += cell.letter;
         }
-        if (valid && isDetectableWord(candidate)) return true;
+        if (valid && detect(candidate)) return true;
       }
     }
   }
@@ -2444,7 +2467,7 @@ function refillCellCreatesMatch(cells, r, c) {
         if (!cell || !cell.letter) { valid = false; break; }
         candidate += cell.letter;
       }
-      if (valid && isDetectableWord(candidate)) return true;
+      if (valid && detect(candidate)) return true;
     }
   }
   return false;
@@ -7107,9 +7130,9 @@ function arrangeInitialGridWithPrimingCore(cells, targets, options) {
     return unchanged(band, 'ease-floor');
   }
 
-  // باند ۳ (L61–L100): پرایمینگ ظریفِ باند ۳ با کفِ آسانیِ زنده؛ همیشه یک چیدمان
+  // باند ۳ (L61–L150): پرایمینگ ظریفِ باند ۳ با کفِ آسانیِ زنده؛ همیشه یک چیدمان
   // applied:true و ease-compliant برمی‌گرداند (بدون تله‌ی ۰/۰/۴ یا ۰/۰/۵).
-  if (band === 3 && levelNum >= 61 && levelNum <= 100 && typeof measureGlanceAndBonus === 'function') {
+  if (band === 3 && levelNum >= 61 && levelNum <= 150 && typeof measureGlanceAndBonus === 'function') {
     const b3 = arrangeBand3EasePriming(original, wave1,
       rawTargets.map(w => normalizeWord(String(w || ''))).filter(Boolean),
       rows, cols, seed, trace, levelNum);
@@ -8297,7 +8320,7 @@ function arrangeBand2EchoEasePriming(original, wave1, allTargetsNorm, rows, cols
   return null;
 }
 
-// ── Band 3 (L61–L100): subtle hook variety + prefix pair under live ease ─────
+// ── Band 3 (L61–L150): subtle hook variety + prefix pair under live ease ─────
 // Preserves the Band-3 hook kinds (rtl_l_bend / diagonal_rtl / rtl_gap /
 // rtl_z_step) and the 2-letter prefix pair when Wave-1 >= 5 (5×5 stages),
 // while every accepted layout is quiet, keeps the hook solve path, and passes
