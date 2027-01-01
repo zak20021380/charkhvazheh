@@ -1,68 +1,84 @@
 /* ============================================================================
- *  css/victory.css — refined royal lapis & turquoise victory card
+ *  css/victory.css — Imperial Persian Obsidian & Champagne victory card
  *  ----------------------------------------------------------------------------
- *  Scoped entirely to #victoryModal. Loaded last so it owns the campaign
- *  victory card without touching the shared menu / board / shop / daily skins.
+ *  Scoped entirely to #victoryModal. Loaded last so it solely owns the
+ *  campaign victory celebration without affecting any shared screen or modal.
  *
- *  Design language: quiet Persian lapis surface, one hairline champagne rim,
- *  a sculpted medallion-and-stars crest, crisp typographic hierarchy (warm ivory
- *  hero title, cool mist body copy, turquoise rank tag), and two clear semantic
- *  accents — gold for currency, jade for the single primary action.
+ *  Visual system:
+ *    - Deep midnight lapis surface with whisper-light Girih geometric pattern
+ *      and a single razor-thin tapered champagne border (zero stacked boxes).
+ *    - Sculpted breakout medallion crest bathed in a soft radial spotlight.
+ *    - Clear editorial hierarchy: hairline-flanked stage eyebrow, understated
+ *      frosted turquoise rank pill, luminous ivory-champagne headline, cool
+ *      mist subline.
+ *    - Unified champagne-tinted glass reward centerpiece with harmonious
+ *      league chip, VIP badge, and integrated amber chest strip.
+ *    - Open architectural 3-column stats ledger (hairline rules, no box!).
+ *    - Quiet editorial RTL historical fact callout with champagne right rail
+ *      and refined frosted-glass Share pill (milestone levels only).
+ *    - Modern jewel-toned Persian emerald satin primary CTA.
  *
- *  Motion contract: every keyframe and transition animates ONLY transform and
- *  opacity. No backdrop-filter, no blur, no animated box-shadow/filter/color.
+ *  Motion contract: transform and opacity ONLY. No backdrop-filter, no blur,
+ *  no animated box-shadow/filter/color. Full prefers-reduced-motion support.
  * ========================================================================== */
 
 /* ----------------------------------------------------------------------------
- *  1. BACKDROP + SCULPTED CARD SURFACE
+ *  1. BACKDROP + SCULPTED MIDNIGHT LAPIS CARD
  * -------------------------------------------------------------------------- */
 #victoryModal {
-  --v-card-w: 376px;
+  --v-card-w: 368px;
   --v-pad-x: 22px;
-  --v-pad-top: 62px;
-  --v-pad-bottom: 22px;
-  --v-radius: 26px;
+  --v-pad-top: 66px;
+  --v-pad-bottom: 20px;
+  --v-radius: 28px;
 
-  /* Breakout silhouette geometry (relative to the card box). */
-  --v-crest-top: -70px;
-  --v-crest-w: 224px;
-  --v-crest-h: 140px;
-  --v-medallion-size: 100px;
-  --v-medallion-top: 28px;
-  --v-star-side: 38px;
-  --v-star-mid: 52px;
-  --v-star-side-top: 24px;
-  --v-star-mid-top: 2px;
-  --v-star-side-inset: 38px;
+  /* Breakout crest geometry (relative to the card box). */
+  --v-crest-top: -72px;
+  --v-crest-w: 236px;
+  --v-crest-h: 144px;
+  --v-medallion-size: 98px;
+  --v-medallion-top: 32px;
+  --v-star-side: 36px;
+  --v-star-mid: 50px;
+  --v-star-side-top: 22px;
+  --v-star-mid-top: 0px;
+  --v-star-side-inset: 42px;
 
-  /* Type + spacing scale. */
-  --v-ribbon-label: 13px;
-  --v-eyebrow-mb: 10px;
-  --v-rank-size: 12px;
+  /* Type + vertical rhythm tokens. */
+  --v-ribbon-label: 12px;
+  --v-eyebrow-mb: 9px;
+  --v-rank-size: 11.5px;
   --v-rank-mb: 12px;
-  --v-title-size: clamp(26px, 7.4vw, 30px);
-  --v-title-mb: 7px;
-  --v-sub-size: 14px;
-  --v-praise-mb: 20px;
+  --v-title-size: clamp(25px, 7.2vw, 29px);
+  --v-title-mb: 6px;
+  --v-sub-size: 13.5px;
+  --v-praise-mb: 18px;
 
-  /* Reward + stats + CTA scale. */
-  --v-coin-h: 46px;
-  --v-coin-ic: 40px;
-  --v-coin-text: 26px;
+  /* Reward + stats + CTA tokens. */
+  --v-coin-h: 44px;
+  --v-coin-ic: 38px;
+  --v-coin-text: 27px;
   --v-chest-text: 12px;
-  --v-chest-value: 14px;
-  --v-chest-mt: 12px;
-  --v-chest-pt: 11px;
-  --v-chest-emblem: 32px;
-  --v-tray-pad-y: 14px;
+  --v-chest-value: 13.5px;
+  --v-chest-mt: 11px;
+  --v-chest-emblem: 30px;
+  --v-tray-pad-y: 15px;
   --v-tray-pad-b: 13px;
-  --v-tray-gap: 16px;
-  --v-sum-pad-y: 12px;
-  --v-sum-label: 11.5px;
+  --v-tray-gap: 14px;
+  --v-sum-pad-y: 13px;
+  --v-sum-label: 11px;
   --v-sum-value: 21px;
   --v-stats-gap: 16px;
-  --v-cta-h: 54px;
-  --v-cta-text: 19px;
+  --v-cta-h: 52px;
+  --v-cta-text: 17.5px;
+
+  /* Core palette. */
+  --v-gold: #f6d47f;
+  --v-gold-bright: #fff3c4;
+  --v-gold-dim: rgba(246, 212, 127, 0.22);
+  --v-ivory: #f8fafc;
+  --v-mist: #a6b7d4;
+  --v-turq-ink: #9cf0e4;
 
   position: fixed;
   inset: 0;
@@ -70,32 +86,35 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Top - bottom = 70px breakout height so the full silhouette is centred. */
-  padding: 86px 6px 16px;
+  padding: 86px 12px 18px;
   overflow: hidden;
   direction: rtl;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 #victoryModal.hidden { display: none !important; }
+
 #victoryModal.modal-backdrop {
   background:
-    radial-gradient(ellipse 76% 42% at 50% 32%, rgba(255, 196, 108, 0.14) 0%, rgba(255, 196, 108, 0) 70%),
-    radial-gradient(ellipse 115% 90% at 50% 52%, rgba(18, 34, 76, 0.78) 0%, rgba(7, 13, 30, 0.92) 62%, rgba(4, 8, 20, 0.96) 100%);
+    radial-gradient(ellipse 72% 40% at 50% 24%, rgba(250, 204, 92, 0.16) 0%, rgba(250, 204, 92, 0) 68%),
+    radial-gradient(ellipse 90% 70% at 50% 55%, rgba(16, 32, 72, 0.72) 0%, rgba(5, 10, 24, 0.90) 62%, rgba(2, 6, 16, 0.96) 100%);
 }
-/* Soft warm ambient bloom behind the crest — no hard ray geometry. */
+
+/* Soft celestial bloom behind the breakout crest. */
 #victoryModal::before {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(100vw, 520px);
-  height: min(72vh, 520px);
-  transform: translate(-50%, -62%);
-  background: radial-gradient(ellipse 48% 44% at 50% 45%, rgba(255, 204, 118, 0.15) 0%, rgba(255, 176, 86, 0.05) 44%, rgba(255, 176, 86, 0) 72%);
+  width: min(100vw, 480px);
+  height: min(68vh, 480px);
+  transform: translate(-50%, -64%);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(253, 218, 120, 0.18) 0%, rgba(245, 178, 66, 0.06) 36%, rgba(245, 178, 66, 0) 66%);
   pointer-events: none;
   z-index: 0;
 }
+
 #victoryModal > .victory-card { position: relative; z-index: 1; }
 
 #victoryModal .victory-card {
@@ -108,40 +127,29 @@
   max-height: none;
   margin: 0;
   padding: var(--v-pad-top) var(--v-pad-x) var(--v-pad-bottom);
-  border: 1.5px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--v-radius);
-  color: #fff4d8;
+  color: var(--v-ivory);
   text-align: center;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background:
-    radial-gradient(115% 38% at 50% 0%, rgba(255, 205, 118, 0.11) 0%, rgba(255, 205, 118, 0) 66%) padding-box,
-    linear-gradient(180deg, #1e2c56 0%, #162244 36%, #121d3b 70%, #0d162e 100%) padding-box,
-    linear-gradient(180deg, rgba(250, 225, 162, 0.88) 0%, rgba(214, 168, 88, 0.66) 26%, rgba(130, 92, 44, 0.52) 56%, rgba(228, 188, 112, 0.62) 88%, rgba(112, 78, 36, 0.66) 100%) border-box;
+    url("data:image/svg+xml,%3Csvg width='84' height='84' viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23FDE68A' stroke-width='0.65' stroke-opacity='0.032'%3E%3Cpath d='M42 0L57.75 15.75L84 15.75L68.25 42L84 68.25L57.75 68.25L42 84L26.25 68.25L0 68.25L15.75 42L0 15.75L26.25 15.75Z'/%3E%3Ccircle cx='42' cy='42' r='16.5'/%3E%3C/g%3E%3C/svg%3E") padding-box,
+    radial-gradient(96% 36% at 50% 0%, rgba(250, 204, 92, 0.16) 0%, rgba(250, 204, 92, 0.03) 50%, rgba(250, 204, 92, 0) 76%) padding-box,
+    linear-gradient(180deg, #14244d 0%, #0d1938 40%, #091229 76%, #070e21 100%) padding-box,
+    linear-gradient(180deg, rgba(253, 232, 166, 0.72) 0%, rgba(212, 169, 76, 0.34) 28%, rgba(148, 163, 184, 0.14) 64%, rgba(212, 169, 76, 0.32) 100%) border-box;
   box-shadow:
-    inset 0 1px 0 rgba(255, 247, 222, 0.16),
-    0 24px 64px -16px rgba(0, 0, 0, 0.78),
-    0 8px 24px rgba(0, 0, 0, 0.42),
-    0 0 56px rgba(238, 186, 92, 0.08);
+    inset 0 1px 0 rgba(255, 246, 214, 0.28),
+    0 30px 72px -14px rgba(0, 0, 0, 0.86),
+    0 12px 28px -8px rgba(0, 0, 0, 0.56);
 }
-/* Whisper-light inner keyline — no crosshatch lattice, no nested dark grooves. */
-#victoryModal .victory-card::before {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  z-index: 0;
-  border-radius: calc(var(--v-radius) - 8px);
-  border: 1px solid rgba(255, 232, 175, 0.06);
-  background: none;
-  box-shadow: none;
-  pointer-events: none;
-}
+
+/* Remove legacy heavy inner borders & corners cleanly. */
+#victoryModal .victory-card::before,
 #victoryModal .victory-card::after { content: none; display: none; }
 #victoryModal .victory-card > * { position: relative; z-index: 3; }
 
-/* ----------------------------------------------------------------------------
- *  2. DECORATIVE CORNERS — retired in favour of one clean continuous rim
- * -------------------------------------------------------------------------- */
+/* Subtle top champagne rim reflection inside the card curve. */
 #victoryModal .victory-corners { display: none; }
 #victoryModal .victory-symbols {
   position: absolute;
@@ -152,7 +160,7 @@
 }
 
 /* ----------------------------------------------------------------------------
- *  3. CREST — compact sculptural medallion + tight heraldic star arc
+ *  2. BREAKOUT CREST — sculpted medallion + balanced heraldic star arc
  * -------------------------------------------------------------------------- */
 #victoryModal .victory-crest {
   position: absolute;
@@ -171,16 +179,21 @@
 #victoryModal .crest-aura {
   position: absolute;
   left: 50%;
-  top: calc(var(--v-medallion-top) + var(--v-medallion-size) / 2);
-  width: calc(var(--v-medallion-size) * 2.15);
-  height: calc(var(--v-medallion-size) * 2.15);
+  top: calc(var(--v-medallion-top) + var(--v-medallion-size) / 2 - 4px);
+  width: calc(var(--v-medallion-size) * 2.35);
+  height: calc(var(--v-medallion-size) * 2.35);
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 208, 122, 0.26) 0%, rgba(255, 178, 80, 0.11) 34%, rgba(255, 178, 80, 0) 68%);
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 140, 0.30) 0%,
+    rgba(245, 185, 66, 0.12) 32%,
+    rgba(45, 212, 191, 0.05) 54%,
+    rgba(0, 0, 0, 0) 70%
+  );
   pointer-events: none;
   animation: none;
 }
-/* Loud rotating conic beams removed — soft glow only. */
 #victoryModal .crest-aura::before,
 #victoryModal .crest-aura::after { content: none; display: none; }
 
@@ -196,22 +209,26 @@
   overflow: visible;
   z-index: 2;
   filter:
-    drop-shadow(0 8px 12px rgba(2, 6, 18, 0.52))
-    drop-shadow(0 0 12px rgba(255, 198, 98, 0.24));
+    drop-shadow(0 12px 18px rgba(2, 6, 18, 0.62))
+    drop-shadow(0 0 14px rgba(248, 204, 108, 0.22));
 }
 #victoryModal[data-tier="1"] .crest-medallion {
-  filter: drop-shadow(0 8px 11px rgba(2, 6, 18, 0.52)) drop-shadow(0 0 10px rgba(255, 190, 92, 0.2));
+  filter:
+    drop-shadow(0 10px 16px rgba(2, 6, 18, 0.6))
+    drop-shadow(0 0 12px rgba(248, 198, 98, 0.2));
 }
 #victoryModal[data-tier="2"] .crest-medallion {
-  filter: drop-shadow(0 8px 12px rgba(2, 6, 18, 0.52)) drop-shadow(0 0 13px rgba(255, 202, 108, 0.26));
+  filter:
+    drop-shadow(0 12px 18px rgba(2, 6, 18, 0.62))
+    drop-shadow(0 0 15px rgba(248, 206, 112, 0.26));
 }
 #victoryModal[data-tier="3"] .crest-medallion {
   filter:
-    drop-shadow(0 8px 12px rgba(2, 6, 18, 0.54))
-    drop-shadow(0 0 15px rgba(255, 210, 122, 0.3))
-    drop-shadow(0 0 18px rgba(87, 240, 220, 0.18));
+    drop-shadow(0 12px 18px rgba(2, 6, 18, 0.64))
+    drop-shadow(0 0 16px rgba(255, 214, 122, 0.3))
+    drop-shadow(0 0 22px rgba(72, 232, 216, 0.22));
 }
-#victoryModal .victory-jewel { filter: drop-shadow(0 0 3px rgba(125, 255, 240, 0.45)); }
+#victoryModal .victory-jewel { filter: drop-shadow(0 0 4px rgba(125, 255, 240, 0.5)); }
 #victoryModal .victory-crown { opacity: 0; }
 #victoryModal[data-tier="3"] .victory-crown { opacity: 1; }
 
@@ -229,19 +246,19 @@
   margin: 0;
   opacity: 1;
   transform: rotate(var(--v-rot, 0deg));
-  filter: drop-shadow(0 4px 5px rgba(2, 6, 16, 0.42));
+  filter: drop-shadow(0 6px 8px rgba(2, 6, 18, 0.52));
   animation: none;
   will-change: transform, opacity;
 }
 #victoryModal .crest-star--left {
-  --v-rot: -10deg;
+  --v-rot: -13deg;
   width: var(--v-star-side);
   height: var(--v-star-side);
   left: var(--v-star-side-inset);
   top: var(--v-star-side-top);
 }
 #victoryModal .crest-star--right {
-  --v-rot: 10deg;
+  --v-rot: 13deg;
   width: var(--v-star-side);
   height: var(--v-star-side);
   right: var(--v-star-side-inset);
@@ -255,14 +272,13 @@
   top: var(--v-star-mid-top);
   margin-left: calc(var(--v-star-mid) / -2);
   filter:
-    drop-shadow(0 5px 6px rgba(2, 6, 16, 0.48))
-    drop-shadow(0 0 10px rgba(255, 212, 110, 0.32));
+    drop-shadow(0 7px 10px rgba(2, 6, 18, 0.56))
+    drop-shadow(0 0 12px rgba(255, 218, 120, 0.34));
 }
 #victoryModal .crest-star .star-glint { opacity: 0; }
 
 /* ----------------------------------------------------------------------------
- *  4. STAGE EYEBROW — borderless gold micro-label with fine diamond separators
- *     (replaces the heavy red swallowtail ribbon banner)
+ *  3. STAGE EYEBROW — minimalist hairline-flanked champagne label
  * -------------------------------------------------------------------------- */
 #victoryModal .victory-ribbon {
   position: relative;
@@ -270,7 +286,7 @@
   left: auto;
   right: auto;
   bottom: auto;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
   height: auto;
   margin: 0 auto var(--v-eyebrow-mb);
@@ -288,14 +304,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  margin: 0;
+  gap: 10px;
+  margin: 0 auto;
   padding: 0;
-  color: #e9cb86;
+  color: rgba(253, 224, 148, 0.88);
   font-size: var(--v-ribbon-label);
-  font-weight: 700;
-  line-height: 1.45;
-  letter-spacing: 0;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
   text-shadow: none;
   white-space: nowrap;
   z-index: 2;
@@ -303,38 +319,42 @@
 #victoryModal .victory-ribbon-label::before,
 #victoryModal .victory-ribbon-label::after {
   content: '';
-  flex: 0 0 auto;
-  width: 4px;
-  height: 4px;
-  background: #cfa453;
-  transform: rotate(45deg);
+  flex: 0 0 26px;
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(253, 224, 148, 0) 0%, rgba(253, 224, 148, 0.5) 100%);
+  transform: none;
   box-shadow: none;
-  opacity: 0.85;
+  opacity: 1;
+}
+#victoryModal .victory-ribbon-label::after {
+  background: linear-gradient(270deg, rgba(253, 224, 148, 0) 0%, rgba(253, 224, 148, 0.5) 100%);
 }
 
 /* ----------------------------------------------------------------------------
- *  5. RANK TAG, HEADLINE, SUBLINE — clear typographic hierarchy
+ *  4. RANK TAG, HEADLINE & SUBLINE — crisp typographic hierarchy
  * -------------------------------------------------------------------------- */
 #victoryModal .victory-rank {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: fit-content;
   max-width: 100%;
   margin: 0 auto var(--v-rank-mb);
-  padding: 4px 13px;
+  padding: 3px 12px 4px;
   border-radius: 999px;
   font-size: var(--v-rank-size);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.45;
   letter-spacing: 0;
-  color: #a9efe3;
+  color: var(--v-turq-ink);
   white-space: nowrap;
-  background: linear-gradient(180deg, rgba(32, 190, 178, 0.14) 0%, rgba(32, 190, 178, 0.08) 100%);
-  border: 1px solid rgba(93, 224, 208, 0.26);
+  background: rgba(45, 212, 191, 0.085);
+  border: 1px solid rgba(94, 234, 212, 0.2);
   box-shadow: none;
   text-shadow: none;
 }
+
 #victoryModal #victoryTitle {
   display: block;
   margin: 0 auto var(--v-title-mb);
@@ -342,28 +362,31 @@
   max-width: 100%;
   font-size: var(--v-title-size);
   font-weight: 900;
-  line-height: 1.34;
-  letter-spacing: 0;
-  color: #fff4d8;
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  filter: none;
-  text-shadow: 0 2px 10px rgba(3, 8, 24, 0.42);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: #fff6dc;
+  background: linear-gradient(180deg, #ffffff 0%, #fff2cc 68%, #f2d085 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.46));
+  text-shadow: none;
   text-wrap: balance;
   overflow-wrap: break-word;
   word-break: normal;
   animation: none;
 }
+
 #victoryModal .victory-praise {
   display: block;
   margin: 0 auto var(--v-praise-mb);
   padding: 0;
-  max-width: 32ch;
+  max-width: 30ch;
   min-height: 0;
   font-size: var(--v-sub-size);
   font-weight: 500;
-  line-height: 1.8;
-  color: #c6cfe3;
+  line-height: 1.65;
+  color: var(--v-mist);
   letter-spacing: 0;
   text-shadow: none;
   text-wrap: balance;
@@ -372,7 +395,7 @@
 }
 
 /* ----------------------------------------------------------------------------
- *  6. REWARD TRAY — one calm surface; hero currency lockup + integrated chest row
+ *  5. UNIFIED REWARD CENTERPIECE — luminous champagne glass, zero clutter
  * -------------------------------------------------------------------------- */
 #victoryModal .victory-reward-tray {
   display: flex;
@@ -380,27 +403,29 @@
   align-items: center;
   width: 100%;
   margin: 0 auto var(--v-tray-gap);
-  padding: var(--v-tray-pad-y) 16px var(--v-tray-pad-b);
-  border-radius: 18px;
-  border: 1px solid rgba(244, 203, 116, 0.17);
+  padding: var(--v-tray-pad-y) 14px var(--v-tray-pad-b);
+  border-radius: 20px;
+  border: 1px solid rgba(253, 224, 148, 0.16);
   background:
-    radial-gradient(110% 130% at 50% 0%, rgba(255, 206, 116, 0.11) 0%, rgba(255, 206, 116, 0) 72%),
-    linear-gradient(180deg, rgba(12, 20, 45, 0.58) 0%, rgba(9, 15, 34, 0.62) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 238, 192, 0.05);
+    radial-gradient(88% 120% at 50% 0%, rgba(250, 204, 92, 0.13) 0%, rgba(250, 204, 92, 0.025) 56%, rgba(250, 204, 92, 0) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(5, 11, 28, 0.34) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.12);
 }
+
 #victoryModal .victory-coin-banner {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   width: auto;
   min-width: 0;
   max-width: 100%;
   height: auto;
   min-height: var(--v-coin-h);
   margin: 0;
-  padding: 0 4px;
+  padding: 0 2px;
   border-radius: 0;
   overflow: visible;
   border: 0;
@@ -411,6 +436,7 @@
 }
 #victoryModal .victory-coin-banner::after { content: none; display: none; animation: none; }
 #victoryModal .victory-coin-gleam { display: none; }
+
 #victoryModal .victory-coin-ic {
   position: relative;
   z-index: 2;
@@ -419,20 +445,27 @@
   width: var(--v-coin-ic);
   height: var(--v-coin-ic);
   overflow: visible;
-  filter: drop-shadow(0 3px 6px rgba(240, 172, 48, 0.26));
+  filter: drop-shadow(0 4px 10px rgba(245, 180, 48, 0.34));
 }
+
 #victoryModal .victory-coin-banner #victoryCoins {
   position: relative;
   z-index: 2;
   font-size: var(--v-coin-text);
   font-weight: 900;
-  line-height: 1.25;
-  color: #ffd86e;
-  letter-spacing: 0;
+  line-height: 1.2;
+  color: #ffe082;
+  background: linear-gradient(180deg, #fff8d6 0%, #ffd96a 55%, #e8a735 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  text-shadow: none;
   white-space: nowrap;
 }
+
 #victoryModal .victory-vip-badge {
   position: relative;
   z-index: 2;
@@ -440,87 +473,99 @@
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 2px 8px;
+  padding: 2px 8px 3px;
   white-space: nowrap;
   border-radius: 999px;
   font-style: normal;
   font-size: 10px;
   font-weight: 800;
-  line-height: 1.45;
-  letter-spacing: 0;
-  color: #ffe4a8;
-  background: rgba(255, 208, 110, 0.12);
-  border: 1px solid rgba(255, 212, 120, 0.32);
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: #fde68a;
+  background: rgba(20, 38, 78, 0.72);
+  border: 1px solid rgba(253, 224, 148, 0.34);
   box-shadow: none;
   font-variant-numeric: tabular-nums;
 }
 #victoryModal .victory-vip-badge[hidden] { display: none !important; }
-/* Weekly-league chip: golden-on-navy pill under the coin lockup (campaign wins only). */
+
+/* Weekly-league chip: clean translucent sapphire-gold capsule (no olive tint). */
 #victoryModal .victory-league-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 7px;
-  padding: 3px 14px 4px;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 3px 13px 4px;
   border-radius: 999px;
   white-space: nowrap;
-  font-size: 11.5px;
-  font-weight: 900;
-  line-height: 1.5;
-  color: #FFE9A3;
-  background: linear-gradient(180deg, rgba(27, 59, 130, 0.88), rgba(10, 22, 54, 0.92));
-  border: 1px solid rgba(245, 194, 73, 0.78);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 168, 0.28), 0 3px 10px rgba(3, 8, 24, 0.45);
-  text-shadow: 0 1px 2px rgba(3, 8, 24, 0.6);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: #fce8a6;
+  background: rgba(18, 36, 76, 0.62);
+  border: 1px solid rgba(253, 224, 148, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.08);
+  text-shadow: none;
   font-variant-numeric: tabular-nums;
 }
 #victoryModal .victory-league-chip[hidden] { display: none !important; }
-@media (max-height: 700px) {
-  #victoryModal .victory-league-chip { margin-top: 5px; padding: 2px 11px 3px; font-size: 10.5px; }
+
+/* Zero-coin practice state: compact, serene turquoise status pill. */
+#victoryModal .victory-reward-tray:has(.is-prestige) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
-/* Zero-coin practice presentation: neat turquoise status pill, never a fake +۰. */
 #victoryModal .victory-coin-banner.is-prestige {
   min-width: 0;
   min-height: 0;
-  padding: 7px 20px;
+  padding: 7px 20px 8px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(32, 190, 178, 0.14) 0%, rgba(32, 190, 178, 0.08) 100%);
-  border: 1px solid rgba(93, 224, 208, 0.26);
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(94, 234, 212, 0.26);
   box-shadow: none;
 }
 #victoryModal .is-prestige .victory-coin-ic { display: none; }
 #victoryModal .is-prestige #victoryCoins {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: #a9efe3;
+  color: var(--v-turq-ink);
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: var(--v-turq-ink);
+  filter: none;
   letter-spacing: 0;
   text-shadow: none;
 }
 
-/* Milestone chest: integrated footer row inside the reward panel, hairline above. */
+/* Integrated milestone chest row: clean hairline-divided footer (no nested box). */
 #victoryModal .victory-chest-row {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   min-height: 0;
   margin: var(--v-chest-mt) 0 0;
-  padding: var(--v-chest-pt) 2px 0;
+  padding: 10px 2px 0;
   border: 0;
-  border-top: 1px solid rgba(255, 226, 160, 0.13);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: #e5d9bd;
+  color: #e6dcc4;
   font-size: var(--v-chest-text);
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 700;
+  line-height: 1.4;
   letter-spacing: 0;
   white-space: nowrap;
 }
 #victoryModal .victory-chest-row.hidden { display: none !important; }
+
 #victoryModal .victory-chest-emblem {
   flex: 0 0 auto;
   display: grid;
@@ -528,58 +573,65 @@
   width: var(--v-chest-emblem);
   height: var(--v-chest-emblem);
   border-radius: 9px;
-  background: rgba(255, 204, 104, 0.1);
-  border: 1px solid rgba(255, 210, 120, 0.22);
+  background: rgba(20, 38, 78, 0.65);
+  border: 1px solid rgba(253, 224, 148, 0.24);
   box-shadow: none;
 }
 #victoryModal .victory-chest-emblem svg {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 21px;
+  height: 21px;
   filter: none;
 }
-#victoryModal .victory-chest-label { color: #e5d9bd; font-weight: 600; }
+#victoryModal .victory-chest-label {
+  color: #dce4f2;
+  font-weight: 600;
+}
 #victoryModal .victory-chest-row .victory-chest-value {
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
-  padding: 0;
-  border-radius: 0;
-  color: #ffd86e;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  color: #ffe48f;
   font-size: var(--v-chest-value);
   font-weight: 800;
-  line-height: 1.4;
-  background: none;
-  border: 0;
+  line-height: 1.3;
+  background: rgba(18, 36, 76, 0.62);
+  border: 1px solid rgba(253, 224, 148, 0.26);
   text-shadow: none;
   font-variant-numeric: tabular-nums;
 }
 
 /* ----------------------------------------------------------------------------
- *  7. STATS STRIP — cool recessed lapis surface, quiet labels, crisp ivory values
+ *  6. OPEN STATS LEDGER — crisp borderless 3-column metrics with hairlines
  * -------------------------------------------------------------------------- */
 #victoryModal .stage-summary {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   width: 100%;
   margin: 0 0 var(--v-stats-gap);
-  padding: var(--v-sum-pad-y) 4px;
-  border-radius: 16px;
+  padding: var(--v-sum-pad-y) 2px;
+  border-radius: 0;
   direction: rtl;
-  background: linear-gradient(180deg, rgba(5, 10, 25, 0.42) 0%, rgba(8, 14, 32, 0.52) 100%);
-  border: 1px solid rgba(255, 230, 170, 0.1);
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: none;
 }
+
 #victoryModal .sum-pill {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 6px;
   border: 0;
   border-radius: 0;
   background: none;
@@ -590,17 +642,18 @@
   position: absolute;
   top: 14%;
   bottom: 14%;
-  right: -1px;
+  right: 0;
   width: 1px;
-  background: linear-gradient(180deg, rgba(255, 228, 165, 0) 0%, rgba(255, 228, 165, 0.2) 50%, rgba(255, 228, 165, 0) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0) 100%);
   box-shadow: none;
   pointer-events: none;
 }
+
 #victoryModal .sum-label {
   font-size: var(--v-sum-label);
   font-weight: 600;
-  line-height: 1.5;
-  color: #b8c3db;
+  line-height: 1.45;
+  color: #8fa3c4;
   letter-spacing: 0;
   white-space: nowrap;
   text-shadow: none;
@@ -609,392 +662,52 @@
   display: block;
   font-size: var(--v-sum-value);
   font-weight: 800;
-  line-height: 1.3;
-  color: #fff4d8;
+  line-height: 1.25;
+  color: #f8fafc;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-shadow: none;
 }
 #victoryModal #sumTargets,
-#victoryModal #sumBonus,
-#victoryModal #sumScore { color: #fff4d8; }
+#victoryModal #sumBonus { color: #f1f5f9; }
+#victoryModal #sumScore { color: #fde68a; }
 
 /* ----------------------------------------------------------------------------
- *  8. EMERALD-JEWEL PRIMARY CTA — plump tactile 3D gloss, right-pointing chevron
- * -------------------------------------------------------------------------- */
-#victoryModal #nextLevelBtn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: var(--v-cta-h);
-  margin: 0;
-  padding: 0 20px;
-  border-radius: 15px;
-  border: 1px solid rgba(255, 224, 130, 0.4);
-  overflow: hidden;
-  isolation: isolate;
-  cursor: pointer;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: var(--v-cta-text);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: 0;
-  text-shadow: 0 2px 0 rgba(5, 62, 26, 0.85);
-  background: linear-gradient(180deg, #3ef084 0%, #15b856 55%, #0a7c38 100%);
-  box-shadow:
-    0 5px 0 #075225,
-    0 10px 20px rgba(0, 0, 0, 0.48),
-    inset 0 -3px 6px rgba(145, 255, 185, 0.32);
-  transition: transform 90ms ease;
-  -webkit-tap-highlight-color: transparent;
-  animation: none;
-}
-#victoryModal #nextLevelBtn::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 42%;
-  z-index: 1;
-  pointer-events: none;
-  border-radius: 14px 14px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 100%);
-}
-#victoryModal #nextLevelBtn::after {
-  content: '';
-  position: absolute;
-  top: -35%;
-  bottom: -35%;
-  left: 0;
-  width: 30%;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0) 100%);
-  transform: translateX(-220%);
-  opacity: 0;
-  animation: vCtaSheen 6.4s cubic-bezier(0.4, 0, 0.2, 1) 1.8s infinite;
-}
-#victoryModal .victory-cta-label {
-  position: relative;
-  z-index: 2;
-  display: inline-block;
-  padding-bottom: 0;
-}
-#victoryModal .victory-cta-arrow {
-  position: relative;
-  z-index: 2;
-  flex: 0 0 auto;
-  display: block;
-  width: 20px;
-  height: 20px;
-  color: #ffffff;
-  filter: drop-shadow(0 2px 0 rgba(5, 62, 26, 0.85));
-  /* Chevron tip points strictly RIGHT (+X): no scaleX flip, no RTL mirroring. */
-  transform: none;
-  transition: transform 120ms ease;
-}
-#victoryModal .victory-cta-arrow circle { display: none; }
-#victoryModal .victory-cta-arrow path { stroke-width: 3; }
-#victoryModal #nextLevelBtn:active {
-  transform: translateY(4px);
-  box-shadow:
-    0 1px 0 #075225,
-    0 6px 14px rgba(0, 0, 0, 0.42),
-    inset 0 -3px 6px rgba(145, 255, 185, 0.32);
-}
-#victoryModal #nextLevelBtn:active .victory-cta-arrow { transform: translateX(3px); }
-#victoryModal #nextLevelBtn:focus-visible { outline: 3px solid rgba(126, 240, 214, 0.9); outline-offset: 3px; }
-@media (hover: hover) {
-  #victoryModal #nextLevelBtn:hover {
-    background: linear-gradient(180deg, #4dff93 0%, #1ec465 55%, #0d8c40 100%);
-  }
-}
-
-/* ----------------------------------------------------------------------------
- *  9. FLOATING GOLDEN MOTES — sparse, delicate, clipped inside header zone
- * -------------------------------------------------------------------------- */
-#victoryModal .victory-motes {
-  position: absolute;
-  inset: -48px 6px auto;
-  height: 220px;
-  z-index: 2;
-  overflow: hidden;
-  pointer-events: none;
-}
-#victoryModal .victory-motes i,
-#victoryModal[data-tier="3"] .victory-motes i {
-  position: absolute;
-  left: 8%;
-  top: 36%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fffce8 0%, #ffd36b 55%, rgba(255, 187, 64, 0) 76%);
-  box-shadow: none;
-  opacity: 0.4;
-  animation: vMoteDrift 5s ease-in-out infinite alternate;
-}
-#victoryModal .victory-motes i:nth-child(1) { left: 8%; top: 44%; animation-delay: -0.4s; }
-#victoryModal .victory-motes i:nth-child(2) { left: 17%; top: 22%; animation-delay: -1.6s; }
-#victoryModal .victory-motes i:nth-child(3) { left: 28%; top: 10%; animation-delay: -2.6s; }
-#victoryModal .victory-motes i:nth-child(4) { left: 41%; top: 6%; animation-delay: -0.9s; }
-#victoryModal .victory-motes i:nth-child(5) { left: 59%; top: 8%; animation-delay: -3.4s; }
-#victoryModal .victory-motes i:nth-child(6) { left: 72%; top: 12%; animation-delay: -1.2s; }
-#victoryModal .victory-motes i:nth-child(7) { left: 84%; top: 24%; animation-delay: -2.1s; }
-#victoryModal .victory-motes i:nth-child(8) { left: 92%; top: 44%; animation-delay: -0.2s; }
-#victoryModal .victory-motes i:nth-child(9) { left: 12%; top: 68%; animation-delay: -2.9s; background: radial-gradient(circle, #f2fffb 0%, #7bf1e4 55%, rgba(82, 224, 214, 0) 76%); }
-#victoryModal .victory-motes i:nth-child(10) { left: 88%; top: 70%; animation-delay: -1.9s; background: radial-gradient(circle, #f2fffb 0%, #7bf1e4 55%, rgba(82, 224, 214, 0) 76%); }
-#victoryModal .victory-motes i:nth-child(11) { left: 22%; top: 80%; animation-delay: -3.1s; }
-#victoryModal .victory-motes i:nth-child(12) { left: 79%; top: 82%; animation-delay: -1.4s; }
-
-/* ----------------------------------------------------------------------------
- * 10. KEYFRAMES — strictly transform + opacity
- * -------------------------------------------------------------------------- */
-@keyframes vCardPop {
-  0% { opacity: 0; transform: translateY(14px) scale(0.965); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes vMedalPop {
-  0% { opacity: 0; transform: translateX(-50%) scale(0.72) translateY(10px); }
-  100% { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
-}
-@keyframes vStarPop {
-  0% { opacity: 0; transform: translateY(10px) scale(0.35) rotate(calc(var(--v-rot, 0deg) - 22deg)); }
-  100% { opacity: 1; transform: translateY(0) scale(1) rotate(var(--v-rot, 0deg)); }
-}
-@keyframes vStarGlint {
-  0% { opacity: 0; }
-  30% { opacity: 0.85; }
-  100% { opacity: 0; }
-}
-@keyframes vRiseIn {
-  0% { opacity: 0; transform: translateY(8px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-@keyframes vCtaSheen {
-  0%, 62% { transform: translateX(-220%); opacity: 0; }
-  70% { opacity: 0.55; }
-  88%, 100% { transform: translateX(460%); opacity: 0; }
-}
-@keyframes vMoteDrift {
-  from { transform: translateY(4px) scale(0.9); opacity: 0.18; }
-  to { transform: translateY(-8px) scale(1.05); opacity: 0.5; }
-}
-@keyframes vAuraPulse {
-  0%, 100% { opacity: 0.82; }
-  50% { opacity: 1; }
-}
-
-/* ----------------------------------------------------------------------------
- * 11. CHOREOGRAPHY (backwards fill only: final base styles always win, so :active
- *     press-down and reduced-motion states stay tactile and centred)
- * -------------------------------------------------------------------------- */
-#victoryModal.is-open .victory-card {
-  animation: vCardPop 440ms cubic-bezier(0.22, 0.9, 0.32, 1) backwards;
-}
-#victoryModal.is-open .crest-medallion {
-  animation: vMedalPop 500ms cubic-bezier(0.3, 1.2, 0.5, 1) 60ms backwards;
-}
-#victoryModal.is-open .crest-aura { animation: vAuraPulse 5.2s ease-in-out 0.6s infinite; }
-#victoryModal.is-open .crest-star--left { animation: vStarPop 520ms cubic-bezier(0.3, 1.3, 0.6, 1) 170ms backwards; }
-#victoryModal.is-open .crest-star-mid { animation: vStarPop 560ms cubic-bezier(0.3, 1.3, 0.6, 1) 260ms backwards; }
-#victoryModal.is-open .crest-star--right { animation: vStarPop 520ms cubic-bezier(0.3, 1.3, 0.6, 1) 170ms backwards; }
-#victoryModal.is-open .crest-star .star-glint { animation: vStarGlint 800ms ease-out 720ms backwards; }
-#victoryModal.is-open .crest-star--right .star-glint { animation-delay: 860ms; }
-#victoryModal.is-open .victory-ribbon { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 200ms backwards; }
-#victoryModal.is-open .victory-rank { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 250ms backwards; }
-#victoryModal.is-open #victoryTitle { animation: vRiseIn 440ms cubic-bezier(0.2, 0.8, 0.25, 1) 300ms backwards; }
-#victoryModal.is-open .victory-praise { animation: vRiseIn 440ms cubic-bezier(0.2, 0.8, 0.25, 1) 350ms backwards; }
-#victoryModal.is-open .victory-reward-tray { animation: vRiseIn 440ms cubic-bezier(0.2, 0.8, 0.25, 1) 410ms backwards; }
-#victoryModal.is-open .stage-summary { animation: vRiseIn 440ms cubic-bezier(0.2, 0.8, 0.25, 1) 470ms backwards; }
-#victoryModal.is-open #nextLevelBtn { animation: vRiseIn 440ms cubic-bezier(0.2, 0.8, 0.25, 1) 530ms backwards; }
-
-/* ----------------------------------------------------------------------------
- * 12. RESPONSIVE COMPACT TIERS — width + height guards, all rules scoped here so
- *     legacy modals.css @media rules never leak in.
- * -------------------------------------------------------------------------- */
-@media (max-height: 700px), (max-width: 350px) {
-  #victoryModal {
-    padding: 78px 6px 12px;
-    --v-card-w: 348px;
-    --v-pad-x: 18px;
-    --v-pad-top: 58px;
-    --v-pad-bottom: 18px;
-    --v-radius: 24px;
-    --v-crest-top: -66px;
-    --v-crest-w: 210px;
-    --v-crest-h: 130px;
-    --v-medallion-size: 92px;
-    --v-medallion-top: 27px;
-    --v-star-side: 36px;
-    --v-star-mid: 47px;
-    --v-star-side-top: 23px;
-    --v-star-mid-top: 1px;
-    --v-star-side-inset: 37px;
-    --v-ribbon-label: 12.5px;
-    --v-eyebrow-mb: 8px;
-    --v-rank-size: 11.5px;
-    --v-rank-mb: 9px;
-    --v-title-size: 26px;
-    --v-title-mb: 5px;
-    --v-sub-size: 13px;
-    --v-praise-mb: 14px;
-    --v-coin-h: 40px;
-    --v-coin-ic: 34px;
-    --v-coin-text: 23px;
-    --v-chest-text: 11.5px;
-    --v-chest-value: 13px;
-    --v-chest-mt: 10px;
-    --v-chest-pt: 9px;
-    --v-chest-emblem: 30px;
-    --v-tray-pad-y: 11px;
-    --v-tray-pad-b: 10px;
-    --v-tray-gap: 12px;
-    --v-sum-pad-y: 10px;
-    --v-sum-label: 11px;
-    --v-sum-value: 19px;
-    --v-stats-gap: 12px;
-    --v-cta-h: 50px;
-    --v-cta-text: 18px;
-  }
-  #victoryModal .victory-card { border-radius: var(--v-radius); padding: var(--v-pad-top) var(--v-pad-x) var(--v-pad-bottom); }
-  #victoryModal .victory-ribbon { margin: 0 auto var(--v-eyebrow-mb); }
-  #victoryModal .victory-rank { margin: 0 auto var(--v-rank-mb); padding: 3px 12px; }
-  #victoryModal #victoryTitle { font-size: var(--v-title-size); margin-bottom: var(--v-title-mb); }
-  #victoryModal .victory-praise { font-size: var(--v-sub-size); min-height: 0; margin-bottom: var(--v-praise-mb); line-height: 1.72; }
-  #victoryModal .victory-reward-tray { margin: 0 auto var(--v-tray-gap); padding: var(--v-tray-pad-y) 14px var(--v-tray-pad-b); border-radius: 16px; }
-  #victoryModal .victory-coin-banner { margin: 0; padding: 0 4px; min-height: var(--v-coin-h); }
-  #victoryModal .victory-chest-row { margin: var(--v-chest-mt) 0 0; padding: var(--v-chest-pt) 2px 0; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
-  #victoryModal .victory-chest-emblem svg { width: 22px; height: 22px; }
-  #victoryModal .stage-summary { margin: 0 0 var(--v-stats-gap); padding: var(--v-sum-pad-y) 4px; border-radius: 14px; }
-  #victoryModal .sum-pill { padding: 0 4px; }
-  #victoryModal #nextLevelBtn { min-height: var(--v-cta-h); font-size: var(--v-cta-text); border-radius: 14px; padding-inline: 16px; width: 100%; }
-  #victoryModal .victory-cta-arrow { width: 19px; height: 19px; }
-}
-
-@media (max-height: 600px), (max-width: 330px) {
-  #victoryModal {
-    padding: 72px 6px 12px;
-    --v-card-w: 304px;
-    --v-pad-x: 14px;
-    --v-pad-top: 50px;
-    --v-pad-bottom: 15px;
-    --v-radius: 22px;
-    --v-crest-top: -60px;
-    --v-crest-w: 190px;
-    --v-crest-h: 118px;
-    --v-medallion-size: 84px;
-    --v-medallion-top: 24px;
-    --v-star-side: 33px;
-    --v-star-mid: 43px;
-    --v-star-side-top: 21px;
-    --v-star-mid-top: 0px;
-    --v-star-side-inset: 33px;
-    --v-ribbon-label: 12px;
-    --v-eyebrow-mb: 6px;
-    --v-rank-size: 11px;
-    --v-rank-mb: 8px;
-    --v-title-size: 23px;
-    --v-title-mb: 4px;
-    --v-sub-size: 12.5px;
-    --v-praise-mb: 10px;
-    --v-coin-h: 36px;
-    --v-coin-ic: 30px;
-    --v-coin-text: 21px;
-    --v-chest-text: 11px;
-    --v-chest-value: 12.5px;
-    --v-chest-mt: 8px;
-    --v-chest-pt: 8px;
-    --v-chest-emblem: 28px;
-    --v-tray-pad-y: 10px;
-    --v-tray-pad-b: 9px;
-    --v-tray-gap: 10px;
-    --v-sum-pad-y: 8px;
-    --v-sum-label: 10.5px;
-    --v-sum-value: 18px;
-    --v-stats-gap: 10px;
-    --v-cta-h: 47px;
-    --v-cta-text: 17px;
-  }
-  #victoryModal .victory-ribbon { margin: 0 auto var(--v-eyebrow-mb); }
-  #victoryModal .victory-rank { margin: 0 auto var(--v-rank-mb); padding: 3px 11px; }
-  #victoryModal #victoryTitle { font-size: var(--v-title-size); line-height: 1.32; margin-bottom: var(--v-title-mb); }
-  #victoryModal .victory-praise { font-size: var(--v-sub-size); min-height: 0; margin-bottom: var(--v-praise-mb); line-height: 1.7; }
-  #victoryModal .victory-reward-tray { margin: 0 auto var(--v-tray-gap); padding: var(--v-tray-pad-y) 12px var(--v-tray-pad-b); border-radius: 15px; }
-  #victoryModal .victory-coin-banner { margin: 0; padding: 0 2px; min-height: var(--v-coin-h); gap: 9px; }
-  #victoryModal .victory-chest-row { margin: var(--v-chest-mt) 0 0; padding: var(--v-chest-pt) 1px 0; gap: 7px; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
-  #victoryModal .victory-chest-emblem { border-radius: 8px; }
-  #victoryModal .victory-chest-emblem svg { width: 20px; height: 20px; }
-  #victoryModal .stage-summary { margin: 0 0 var(--v-stats-gap); padding: var(--v-sum-pad-y) 2px; border-radius: 13px; }
-  #victoryModal .sum-pill { padding: 0 3px; gap: 3px; }
-  #victoryModal #nextLevelBtn { min-height: var(--v-cta-h); font-size: var(--v-cta-text); border-radius: 13px; padding-inline: 14px; width: 100%; gap: 8px; }
-  #victoryModal .victory-cta-arrow { width: 18px; height: 18px; }
-}
-
-/* ----------------------------------------------------------------------------
- * 13. REDUCED MOTION — all celebration motion off, final layout fully visible
- * -------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  #victoryModal,
-  #victoryModal *,
-  #victoryModal *::before,
-  #victoryModal *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  #victoryModal .crest-star { opacity: 1; transform: rotate(var(--v-rot, 0deg)); }
-  #victoryModal .victory-ribbon { transform: none; }
-  #victoryModal .crest-medallion { transform: translateX(-50%); }
-  #victoryModal .victory-cta-arrow { transform: none; }
-}
-
-/* ----------------------------------------------------------------------------
- * 14. HISTORICAL FACT CARD — «تاریخِ لقمه‌ای» (milestone levels % 5 === 0 only)
- *     Hidden by default so non-milestone victories stay pixel-identical.
- *     Motion contract preserved: only transform & opacity transition.
+ *  7. EDITORIAL HISTORICAL FACT CALLOUT — quiet slate glass, gold right rail
+ *     (Hidden by default so non-milestone victories stay spotless.)
  * -------------------------------------------------------------------------- */
 #victoryModal .historical-fact-card {
   position: relative;
   display: block;
   width: 100%;
-  margin: 0 auto 12px;
-  padding: 8px 10px 10px;
-  border: 1px solid transparent;
-  border-radius: 15px;
+  margin: 0 auto 14px;
+  padding: 11px 16px 12px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
   direction: rtl;
-  text-align: center;
+  text-align: right;
   overflow: visible;
-  background:
-    radial-gradient(115% 135% at 50% 0%, rgba(247, 201, 82, 0.14) 0%, rgba(247, 201, 82, 0) 74%) padding-box,
-    linear-gradient(180deg, #22325f 0%, #18264f 55%, #121d3f 100%) padding-box,
-    linear-gradient(135deg, #fbe6a6 0%, #d4a547 30%, #8e6324 52%, #e8c36b 80%, #f7e2a8 100%) border-box;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 238, 186, 0.08),
-    0 4px 14px rgba(0, 0, 0, 0.3),
-    0 0 22px rgba(238, 186, 92, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.038) 0%, rgba(12, 24, 52, 0.42) 100%);
+  box-shadow: none;
   animation: none;
 }
 #victoryModal .historical-fact-card.hidden,
 #victoryModal .historical-fact-card[hidden] {
   display: none !important;
 }
-/* Whisper-light inner Persepolis keyline + tiny gold diamond ornaments */
+/* Straight architectural champagne rail inset from the rounded corners. */
 #victoryModal .historical-fact-card::before {
   content: '';
   position: absolute;
-  inset: 3px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 228, 160, 0.08);
-  background: none;
-  box-shadow: none;
+  top: 12px;
+  bottom: 12px;
+  right: 0;
+  width: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fce8a6 0%, #d4a64a 55%, rgba(212, 166, 74, 0.35) 100%);
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
 }
 #victoryModal .historical-fact-card > * {
   position: relative;
@@ -1013,23 +726,24 @@
   padding: 0;
   direction: rtl;
 }
+
 #victoryModal .hf-era-pill {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  max-width: calc(100% - 86px);
+  max-width: calc(100% - 76px);
   margin: 0;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 0;
   font-size: 11.5px;
   font-weight: 800;
-  line-height: 1.45;
+  line-height: 1.4;
   letter-spacing: 0;
-  color: #ffe39c;
-  background: linear-gradient(180deg, rgba(247, 201, 82, 0.18) 0%, rgba(247, 201, 82, 0.09) 100%);
-  border: 1px solid rgba(247, 201, 82, 0.34);
+  color: #f6d88a;
+  background: none;
+  border: 0;
   box-shadow: none;
   white-space: nowrap;
 }
@@ -1043,85 +757,94 @@
 #victoryModal .hf-scroll-ic {
   flex: 0 0 auto;
   display: block;
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
+
+/* Quiet frosted ghost Share pill — unmistakably secondary to the main CTA. */
 #victoryModal .hf-share-btn {
   position: relative;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 68px;
-  min-height: 30px;
+  gap: 5px;
+  min-width: 64px;
+  min-height: 28px;
   margin: 0;
-  padding: 3px 10px;
-  border-radius: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
   cursor: pointer;
   font-family: inherit;
   font-size: 11px;
-  font-weight: 800;
-  line-height: 1.4;
+  font-weight: 700;
+  line-height: 1.3;
   letter-spacing: 0;
   white-space: nowrap;
-  color: #2c1a05;
-  background: linear-gradient(180deg, #fbe39d 0%, #e5b64f 100%);
-  border: 1px solid rgba(255, 247, 214, 0.75);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 251, 235, 0.6);
+  color: #e9d9b2;
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
   transition: transform 120ms ease, opacity 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
+@media (hover: hover) {
+  #victoryModal .hf-share-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(253, 224, 148, 0.34);
+    color: #fff6dc;
+  }
+}
 #victoryModal .hf-share-btn:active {
-  transform: translateY(1px) scale(0.97);
+  transform: scale(0.95);
 }
 #victoryModal .hf-share-btn:focus-visible {
-  outline: 2px solid #8df9e9;
+  outline: 2px solid rgba(94, 234, 212, 0.85);
   outline-offset: 2px;
 }
 #victoryModal .hf-share-ic {
   flex: 0 0 auto;
   display: block;
-  width: 14px;
-  height: 14px;
+  width: 12.5px;
+  height: 12.5px;
 }
 
 #victoryModal .hf-text {
   display: block;
-  margin: 6px 0 0;
+  margin: 7px 0 0;
   padding: 0;
   max-width: 100%;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.65;
+  line-height: 1.72;
   letter-spacing: 0;
-  color: #f8ecd2;
-  text-align: center;
-  text-shadow: 0 1px 2px rgba(4, 8, 24, 0.35);
+  color: #d6e0f0;
+  text-align: start;
+  text-shadow: none;
   text-wrap: pretty;
   overflow-wrap: break-word;
   word-break: normal;
 }
 
-/* Tiny inline «کپی شد!» feedback badge — absolute so it never shifts layout */
+/* Transient «کپی شد!» badge — absolute so it never causes layout shift. */
 #victoryModal .hf-copied-badge {
   position: absolute;
-  top: -10px;
+  top: -11px;
   left: 10px;
   z-index: 4;
   display: inline-block;
-  padding: 2px 9px;
+  padding: 2px 9px 3px;
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 800;
-  line-height: 1.45;
+  line-height: 1.35;
   letter-spacing: 0;
   white-space: nowrap;
   pointer-events: none;
-  color: #082b16;
-  background: linear-gradient(180deg, #8ff5c0 0%, #36d688 100%);
-  border: 1px solid rgba(235, 255, 244, 0.9);
-  box-shadow: 0 3px 10px rgba(4, 30, 16, 0.4);
+  color: #06281a;
+  background: linear-gradient(180deg, #6ee7b7 0%, #34d399 100%);
+  border: 1px solid rgba(236, 253, 245, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   opacity: 0;
   transform: translateY(4px) scale(0.92);
   transition: opacity 160ms ease, transform 160ms ease;
@@ -1131,77 +854,388 @@
   transform: translateY(0) scale(1);
 }
 
-/* Gentle rhythm compaction ONLY on milestone victories that render the card,
-   keeping the full modal + breakout crest comfortably inside 360px viewports. */
+/* Gentle rhythm compaction only when the milestone fact card is shown. */
 #victoryModal.has-fact-card {
   --v-eyebrow-mb: 7px;
   --v-rank-mb: 9px;
   --v-title-mb: 5px;
-  --v-praise-mb: 12px;
-  --v-chest-mt: 8px;
-  --v-chest-pt: 8px;
-  --v-tray-pad-y: 11px;
-  --v-tray-pad-b: 10px;
-  --v-tray-gap: 11px;
-  --v-sum-pad-y: 9px;
-  --v-stats-gap: 10px;
+  --v-praise-mb: 13px;
+  --v-chest-mt: 10px;
+  --v-tray-pad-y: 12px;
+  --v-tray-pad-b: 11px;
+  --v-tray-gap: 12px;
+  --v-sum-pad-y: 10px;
+  --v-stats-gap: 13px;
   --v-pad-bottom: 18px;
-  --v-cta-h: 52px;
+  --v-cta-h: 50px;
   overflow-y: auto;
   align-items: safe center;
 }
 #victoryModal.has-fact-card .victory-card { max-height: none; }
-#victoryModal.has-fact-card .historical-fact-card { margin-bottom: 12px; }
-#victoryModal.has-fact-card .hf-text {
-  font-size: 12.5px;
-  line-height: 1.65;
-  margin-top: 6px;
+#victoryModal.has-fact-card .historical-fact-card { margin-bottom: 13px; }
+
+/* ----------------------------------------------------------------------------
+ *  8. JEWEL EMERALD SATIN PRIMARY CTA — refined, modern, tactile
+ * -------------------------------------------------------------------------- */
+#victoryModal #nextLevelBtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--v-cta-h);
+  margin: 0;
+  padding: 0 22px;
+  border-radius: 15px;
+  border: 1px solid rgba(167, 243, 208, 0.3);
+  overflow: hidden;
+  isolation: isolate;
+  cursor: pointer;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: var(--v-cta-text);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(4, 47, 30, 0.55);
+  background: linear-gradient(180deg, #1fc57f 0%, #0f9a62 56%, #0a7449 100%);
+  box-shadow:
+    0 3px 0 #064c30,
+    0 12px 26px -6px rgba(15, 154, 98, 0.48),
+    0 4px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(236, 255, 245, 0.38);
+  transition: transform 90ms ease;
+  -webkit-tap-highlight-color: transparent;
+  animation: none;
+}
+#victoryModal #nextLevelBtn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.42) 50%, rgba(255, 255, 255, 0) 100%);
+}
+#victoryModal #nextLevelBtn::after {
+  content: '';
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: 0;
+  width: 28%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-220%);
+  opacity: 0;
+  animation: vCtaSheen 6.6s cubic-bezier(0.4, 0, 0.2, 1) 2s infinite;
+}
+#victoryModal .victory-cta-label {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  padding-bottom: 0;
+}
+#victoryModal .victory-cta-arrow {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: block;
+  width: 18px;
+  height: 18px;
+  color: rgba(255, 255, 255, 0.94);
+  filter: none;
+  /* Chevron tip points strictly RIGHT (+X): no scaleX flip, no RTL mirroring. */
+  transform: none;
+  transition: transform 120ms ease;
+}
+#victoryModal .victory-cta-arrow circle { display: none; }
+#victoryModal .victory-cta-arrow path { stroke-width: 2.8; }
+
+#victoryModal #nextLevelBtn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #064c30,
+    0 6px 14px -4px rgba(15, 154, 98, 0.36),
+    0 2px 6px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(236, 255, 245, 0.3);
+}
+#victoryModal #nextLevelBtn:active .victory-cta-arrow { transform: translateX(2px); }
+#victoryModal #nextLevelBtn:focus-visible {
+  outline: 2.5px solid rgba(110, 231, 183, 0.9);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  #victoryModal #nextLevelBtn:hover {
+    background: linear-gradient(180deg, #27d48b 0%, #12aa6c 56%, #0c8252 100%);
+  }
 }
 
+/* ----------------------------------------------------------------------------
+ *  9. FLOATING CHAMPAGNE & TURQUOISE MOTES — delicate ambient sparkle
+ * -------------------------------------------------------------------------- */
+#victoryModal .victory-motes {
+  position: absolute;
+  inset: -44px 8px auto;
+  height: 210px;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+#victoryModal .victory-motes i,
+#victoryModal[data-tier="3"] .victory-motes i {
+  position: absolute;
+  left: 8%;
+  top: 36%;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffce8 0%, #fde08a 58%, rgba(253, 224, 138, 0) 78%);
+  box-shadow: none;
+  opacity: 0.32;
+  animation: vMoteDrift 5.4s ease-in-out infinite alternate;
+}
+#victoryModal .victory-motes i:nth-child(1) { left: 9%; top: 46%; animation-delay: -0.4s; }
+#victoryModal .victory-motes i:nth-child(2) { left: 18%; top: 20%; animation-delay: -1.6s; }
+#victoryModal .victory-motes i:nth-child(3) { left: 29%; top: 10%; animation-delay: -2.6s; }
+#victoryModal .victory-motes i:nth-child(4) { left: 42%; top: 6%; animation-delay: -0.9s; }
+#victoryModal .victory-motes i:nth-child(5) { left: 58%; top: 7%; animation-delay: -3.4s; }
+#victoryModal .victory-motes i:nth-child(6) { left: 71%; top: 11%; animation-delay: -1.2s; }
+#victoryModal .victory-motes i:nth-child(7) { left: 83%; top: 22%; animation-delay: -2.1s; }
+#victoryModal .victory-motes i:nth-child(8) { left: 91%; top: 44%; animation-delay: -0.2s; }
+#victoryModal .victory-motes i:nth-child(9) { left: 13%; top: 68%; animation-delay: -2.9s; background: radial-gradient(circle, #f2fffb 0%, #5eead4 58%, rgba(94, 234, 212, 0) 78%); }
+#victoryModal .victory-motes i:nth-child(10) { left: 87%; top: 70%; animation-delay: -1.9s; background: radial-gradient(circle, #f2fffb 0%, #5eead4 58%, rgba(94, 234, 212, 0) 78%); }
+#victoryModal .victory-motes i:nth-child(11) { left: 24%; top: 82%; animation-delay: -3.1s; }
+#victoryModal .victory-motes i:nth-child(12) { left: 78%; top: 82%; animation-delay: -1.4s; }
+
+/* ----------------------------------------------------------------------------
+ *  10. KEYFRAMES — strictly transform + opacity
+ * -------------------------------------------------------------------------- */
+@keyframes vCardPop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.965); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes vMedalPop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.76) translateY(10px); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
+}
+@keyframes vStarPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.4) rotate(calc(var(--v-rot, 0deg) - 20deg)); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(var(--v-rot, 0deg)); }
+}
+@keyframes vStarGlint {
+  0% { opacity: 0; }
+  30% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+@keyframes vRiseIn {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes vCtaSheen {
+  0%, 64% { transform: translateX(-220%); opacity: 0; }
+  72% { opacity: 0.5; }
+  88%, 100% { transform: translateX(460%); opacity: 0; }
+}
+@keyframes vMoteDrift {
+  from { transform: translateY(4px) scale(0.88); opacity: 0.14; }
+  to { transform: translateY(-7px) scale(1.06); opacity: 0.44; }
+}
+@keyframes vAuraPulse {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+
+/* ----------------------------------------------------------------------------
+ *  11. CHOREOGRAPHY (backwards fill only)
+ * -------------------------------------------------------------------------- */
+#victoryModal.is-open .victory-card {
+  animation: vCardPop 420ms cubic-bezier(0.22, 0.9, 0.32, 1) backwards;
+}
+#victoryModal.is-open .crest-medallion {
+  animation: vMedalPop 480ms cubic-bezier(0.3, 1.2, 0.5, 1) 60ms backwards;
+}
+#victoryModal.is-open .crest-aura { animation: vAuraPulse 5.4s ease-in-out 0.6s infinite; }
+#victoryModal.is-open .crest-star--left { animation: vStarPop 500ms cubic-bezier(0.3, 1.28, 0.6, 1) 160ms backwards; }
+#victoryModal.is-open .crest-star-mid { animation: vStarPop 540ms cubic-bezier(0.3, 1.28, 0.6, 1) 240ms backwards; }
+#victoryModal.is-open .crest-star--right { animation: vStarPop 500ms cubic-bezier(0.3, 1.28, 0.6, 1) 160ms backwards; }
+#victoryModal.is-open .crest-star .star-glint { animation: vStarGlint 800ms ease-out 720ms backwards; }
+#victoryModal.is-open .crest-star--right .star-glint { animation-delay: 860ms; }
+#victoryModal.is-open .victory-ribbon { animation: vRiseIn 400ms cubic-bezier(0.2, 0.8, 0.25, 1) 190ms backwards; }
+#victoryModal.is-open .victory-rank { animation: vRiseIn 400ms cubic-bezier(0.2, 0.8, 0.25, 1) 235ms backwards; }
+#victoryModal.is-open #victoryTitle { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 280ms backwards; }
+#victoryModal.is-open .victory-praise { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 325ms backwards; }
+#victoryModal.is-open .victory-reward-tray { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 380ms backwards; }
+#victoryModal.is-open .stage-summary { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 430ms backwards; }
+#victoryModal.is-open .historical-fact-card:not(.hidden):not([hidden]) { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 475ms backwards; }
+#victoryModal.is-open #nextLevelBtn { animation: vRiseIn 420ms cubic-bezier(0.2, 0.8, 0.25, 1) 510ms backwards; }
+
+/* ----------------------------------------------------------------------------
+ *  12. RESPONSIVE COMPACT TIERS — width & height guards
+ * -------------------------------------------------------------------------- */
 @media (max-height: 700px), (max-width: 350px) {
-  #victoryModal.has-fact-card {
-    --v-pad-top: 56px;
+  #victoryModal {
+    padding: 64px 10px 12px;
+    --v-card-w: 348px;
+    --v-pad-x: 18px;
+    --v-pad-top: 52px;
     --v-pad-bottom: 14px;
+    --v-radius: 24px;
+    --v-crest-top: -58px;
+    --v-crest-w: 204px;
+    --v-crest-h: 120px;
+    --v-medallion-size: 82px;
+    --v-medallion-top: 26px;
+    --v-star-side: 31px;
+    --v-star-mid: 42px;
+    --v-star-side-top: 18px;
+    --v-star-mid-top: 0px;
+    --v-star-side-inset: 38px;
+    --v-ribbon-label: 11px;
     --v-eyebrow-mb: 6px;
-    --v-rank-mb: 7px;
-    --v-title-mb: 4px;
-    --v-praise-mb: 9px;
+    --v-rank-size: 10.5px;
+    --v-rank-mb: 8px;
+    --v-title-size: 22.5px;
+    --v-title-mb: 3px;
+    --v-sub-size: 12px;
+    --v-praise-mb: 10px;
+    --v-coin-h: 36px;
+    --v-coin-ic: 31px;
+    --v-coin-text: 22px;
+    --v-chest-text: 11px;
+    --v-chest-value: 12px;
+    --v-chest-mt: 8px;
+    --v-chest-emblem: 25px;
+    --v-tray-pad-y: 10px;
+    --v-tray-pad-b: 9px;
+    --v-tray-gap: 10px;
+    --v-sum-pad-y: 8px;
+    --v-sum-label: 10px;
+    --v-sum-value: 18px;
+    --v-stats-gap: 10px;
+    --v-cta-h: 45px;
+    --v-cta-text: 16px;
+  }
+  #victoryModal .victory-reward-tray { border-radius: 16px; padding-inline: 12px; }
+  #victoryModal .victory-league-chip { margin-top: 5px; padding: 2px 10px 3px; font-size: 10px; }
+  #victoryModal .victory-chest-row { padding: 7px 2px 0; gap: 7px; }
+  #victoryModal .victory-chest-emblem svg { width: 18px; height: 18px; }
+  #victoryModal .victory-cta-arrow { width: 16px; height: 16px; }
+  #victoryModal.has-fact-card {
+    --v-pad-top: 48px;
+    --v-pad-bottom: 12px;
+    --v-eyebrow-mb: 5px;
+    --v-rank-mb: 6px;
+    --v-title-mb: 2px;
+    --v-praise-mb: 8px;
     --v-chest-mt: 7px;
-    --v-chest-pt: 7px;
-    --v-chest-emblem: 26px;
     --v-tray-pad-y: 8px;
-    --v-tray-pad-b: 8px;
-    --v-tray-gap: 9px;
+    --v-tray-pad-b: 7px;
+    --v-tray-gap: 8px;
     --v-sum-pad-y: 7px;
-    --v-stats-gap: 8px;
-    --v-cta-h: 48px;
-    --v-cta-text: 17px;
+    --v-stats-gap: 9px;
+    --v-cta-h: 44px;
   }
-  #victoryModal.has-fact-card .victory-reward-tray { border-radius: 14px; }
-  #victoryModal.has-fact-card .stage-summary { border-radius: 13px; }
   #victoryModal.has-fact-card .historical-fact-card {
-    margin: 0 auto 10px;
-    padding: 7px 9px 8px;
-    border-radius: 13px;
+    margin-bottom: 9px;
+    padding: 8px 13px 8px 10px;
+    border-radius: 12px;
   }
-  #victoryModal.has-fact-card .hf-era-pill { font-size: 11px; padding: 2px 8px; }
-  #victoryModal.has-fact-card .hf-scroll-ic { width: 15px; height: 15px; }
-  #victoryModal.has-fact-card .hf-share-btn { min-height: 28px; min-width: 64px; padding: 2px 8px; }
+  #victoryModal.has-fact-card .historical-fact-card::before { top: 10px; bottom: 10px; }
+  #victoryModal.has-fact-card .hf-era-pill { font-size: 10.5px; }
+  #victoryModal.has-fact-card .hf-scroll-ic { width: 14px; height: 14px; }
+  #victoryModal.has-fact-card .hf-share-btn { min-height: 25px; min-width: 58px; padding: 1px 8px; font-size: 10px; }
   #victoryModal.has-fact-card .hf-text {
-    font-size: 12px;
-    line-height: 1.6;
-    margin-top: 5px;
+    font-size: 11px;
+    line-height: 1.56;
+    margin-top: 4px;
   }
 }
 
 @media (max-height: 600px), (max-width: 330px) {
-  #victoryModal.has-fact-card {
-    --v-pad-top: 52px;
-    --v-pad-bottom: 12px;
+  #victoryModal {
+    padding: 56px 8px 10px;
+    --v-card-w: 304px;
+    --v-pad-x: 14px;
+    --v-pad-top: 44px;
+    --v-pad-bottom: 11px;
+    --v-radius: 20px;
+    --v-crest-top: -50px;
+    --v-crest-w: 180px;
+    --v-crest-h: 104px;
+    --v-medallion-size: 72px;
+    --v-medallion-top: 22px;
+    --v-star-side: 27px;
+    --v-star-mid: 36px;
+    --v-star-side-top: 15px;
+    --v-star-mid-top: 0px;
+    --v-star-side-inset: 34px;
+    --v-ribbon-label: 10.5px;
+    --v-eyebrow-mb: 4px;
+    --v-rank-size: 10px;
+    --v-rank-mb: 5px;
+    --v-title-size: 20px;
+    --v-title-mb: 2px;
+    --v-sub-size: 11.5px;
     --v-praise-mb: 7px;
-    --v-tray-gap: 8px;
-    --v-stats-gap: 7px;
-    --v-cta-h: 46px;
+    --v-coin-h: 30px;
+    --v-coin-ic: 26px;
+    --v-coin-text: 19px;
+    --v-chest-text: 10.5px;
+    --v-chest-value: 11px;
+    --v-chest-mt: 6px;
+    --v-chest-emblem: 23px;
+    --v-tray-pad-y: 7px;
+    --v-tray-pad-b: 6px;
+    --v-tray-gap: 7px;
+    --v-sum-pad-y: 6px;
+    --v-sum-label: 9.5px;
+    --v-sum-value: 16px;
+    --v-stats-gap: 8px;
+    --v-cta-h: 41px;
+    --v-cta-text: 15px;
   }
-  #victoryModal.has-fact-card .hf-text { font-size: 11.5px; line-height: 1.58; }
+  #victoryModal .victory-reward-tray { border-radius: 14px; padding-inline: 10px; }
+  #victoryModal .victory-rank { padding: 2px 10px 3px; }
+  #victoryModal .victory-league-chip { margin-top: 4px; padding: 1.5px 9px 2px; font-size: 9.5px; }
+  #victoryModal .victory-chest-row { padding: 5px 2px 0; gap: 6px; }
+  #victoryModal .victory-chest-emblem { border-radius: 7px; }
+  #victoryModal .victory-chest-emblem svg { width: 16px; height: 16px; }
+  #victoryModal .victory-chest-row .victory-chest-value { padding: 1.5px 8px 2px; }
+  #victoryModal .sum-pill { padding: 0 3px; gap: 1px; }
+  #victoryModal .victory-cta-arrow { width: 15px; height: 15px; }
+  #victoryModal.has-fact-card {
+    --v-pad-top: 42px;
+    --v-pad-bottom: 10px;
+    --v-praise-mb: 6px;
+    --v-tray-gap: 7px;
+    --v-stats-gap: 7px;
+    --v-cta-h: 40px;
+  }
+  #victoryModal.has-fact-card .historical-fact-card { margin-bottom: 8px; padding: 7px 11px 7px 9px; border-radius: 11px; }
+  #victoryModal.has-fact-card .historical-fact-card::before { top: 8px; bottom: 8px; width: 2px; }
+  #victoryModal.has-fact-card .hf-era-pill { font-size: 10px; }
+  #victoryModal.has-fact-card .hf-share-btn { min-height: 23px; min-width: 54px; padding: 1px 7px; font-size: 9.5px; }
+  #victoryModal.has-fact-card .hf-text { font-size: 10.5px; line-height: 1.5; margin-top: 3px; }
+}
+
+/* ----------------------------------------------------------------------------
+ *  13. REDUCED MOTION — zero celebration motion, crisp final state
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  #victoryModal,
+  #victoryModal *,
+  #victoryModal *::before,
+  #victoryModal *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  #victoryModal .crest-star { opacity: 1; transform: rotate(var(--v-rot, 0deg)); }
+  #victoryModal .victory-ribbon { transform: none; }
+  #victoryModal .crest-medallion { transform: translateX(-50%); }
+  #victoryModal .victory-cta-arrow { transform: none; }
 }
