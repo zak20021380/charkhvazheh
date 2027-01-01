@@ -273,101 +273,158 @@
 }
 
 /* ================================================================
-   3. TOP HEADER BAR — home + ONE centered brushed-gold pill + coins
+   3. TOP HEADER BAR — coins + centered royal night crest + settings
    ================================================================ */
 #dailyHeaderPill { display: none; }
-#game-screen.daily-mode .hud-top { min-height: 52px; padding: 6px 10px; }
+#game-screen.daily-mode .hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 0 6px;
+}
 #game-screen.daily-mode .stage-badge,
 #game-screen.daily-mode .piggy-pill,
 #game-screen.daily-mode .settings-popover,
 #game-screen.daily-mode #coinPlusBtn { display: none; }
+
+/* Flush with the vault's left edge; coin capsule style untouched */
+#game-screen.daily-mode #coinBox {
+  order: 1;
+  flex: 0 0 auto;
+}
+
+#game-screen.daily-mode .settings-wrap {
+  order: 3;
+  flex: 0 0 auto;
+}
 #game-screen.daily-mode .settings-wrap #gameSettingsBtn {
   display: grid;
   place-items: center;
   width: 38px;
   height: 38px;
   padding: 0;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #21489E 0%, #132C6C 55%, #0A1738 100%);
-  border: 2px solid #F5C249;
-  box-shadow: 0 3px 0 #071029, inset 0 1px 0 rgba(255, 246, 205, 0.38);
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(90% 80% at 50% 0%, rgba(246, 220, 147, 0.24), rgba(246, 220, 147, 0) 70%) padding-box,
+    linear-gradient(180deg, #1d397a 0%, #102252 54%, #081230 100%) padding-box,
+    linear-gradient(180deg, #fff2be 0%, #ebc059 48%, #b58224 100%) border-box;
+  box-shadow:
+    0 3px 0 #071029,
+    0 7px 14px rgba(3, 7, 22, 0.52),
+    inset 0 1px 0 rgba(255, 245, 205, 0.44),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.42);
+  transition: transform 0.12s ease, filter 0.16s ease, box-shadow 0.16s ease;
 }
-#game-screen.daily-mode .settings-wrap #gameSettingsBtn svg { width: 20px; height: 20px; }
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn:hover {
+  filter: brightness(1.08);
+}
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow:
+    0 1px 0 #071029,
+    0 3px 8px rgba(3, 7, 22, 0.45),
+    inset 0 1px 0 rgba(255, 245, 205, 0.36);
+}
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn[aria-expanded="true"] {
+  filter: brightness(1.14);
+  box-shadow:
+    0 3px 0 #071029,
+    0 0 16px rgba(245, 194, 73, 0.52),
+    inset 0 1px 0 rgba(255, 245, 205, 0.5);
+}
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn:focus-visible {
+  outline: 2px solid #fff2c4;
+  outline-offset: 2px;
+}
+#game-screen.daily-mode .settings-wrap #gameSettingsBtn svg {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 2px rgba(4, 10, 28, 0.75));
+}
 
 #game-screen.daily-mode #dailyHeaderPill {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  order: 2;
+  flex: 0 1 auto;
+  position: static;
+  transform: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 0 10px;
+  gap: 6px;
+  height: 38px;
+  padding: 0 11px 0 4.5px;
   border-radius: 999px;
   direction: rtl;
-  font-size: 12px;
-  font-weight: 900;
-  color: #0B1C48;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #FFF4D4;
   white-space: nowrap;
-  background: linear-gradient(180deg, #FFF0A8 0%, #F5BE3E 52%, #C9800F 100%);
-  border: 2px solid #FFF6D0;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(95% 85% at 50% 0%, rgba(246, 220, 147, 0.24), rgba(246, 220, 147, 0) 72%) padding-box,
+    linear-gradient(180deg, #1b3675 0%, #0f214f 52%, #081230 100%) padding-box,
+    linear-gradient(180deg, #fff2be 0%, #ebc059 48%, #b58224 100%) border-box;
   box-shadow:
-    0 3px 0 #6E3A02,
-    0 7px 16px rgba(3, 7, 22, 0.48),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.72);
-  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.6);
+    0 3px 0 #071029,
+    0 8px 18px rgba(3, 7, 22, 0.56),
+    inset 0 1px 0 rgba(255, 245, 205, 0.44),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(4, 10, 28, 0.9);
 }
 .dhp-moon-sm {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   flex: 0 0 auto;
   display: block;
-  filter: drop-shadow(0 1px 1px rgba(107, 58, 2, 0.4));
+  filter: drop-shadow(0 0 5px rgba(255, 226, 138, 0.55));
 }
 .dhp-label {
   display: block;
   line-height: 1;
+  letter-spacing: -0.1px;
 }
 .dhp-divider {
   display: block;
   width: 1px;
   height: 15px;
   flex: 0 0 auto;
-  background: linear-gradient(180deg, rgba(70, 38, 4, 0), rgba(70, 38, 4, 0.5) 22%, rgba(70, 38, 4, 0.5) 78%, rgba(70, 38, 4, 0));
-  box-shadow: 1px 0 0 rgba(255, 248, 214, 0.35);
+  background: linear-gradient(180deg, rgba(246, 220, 147, 0), rgba(246, 220, 147, 0.54) 26%, rgba(246, 220, 147, 0.54) 74%, rgba(246, 220, 147, 0));
 }
 .dhp-timer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  height: 22px;
-  padding: 0 5px;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px 0 7px;
   border-radius: 999px;
   direction: ltr;
-  color: #FFE9A8;
-  background: linear-gradient(180deg, #1A2C5C 0%, #0A1534 100%);
-  border: 1px solid rgba(246, 220, 147, 0.62);
+  color: #FFE49A;
+  background: linear-gradient(180deg, #050b20 0%, #0a1638 100%);
+  border: 1px solid rgba(246, 220, 147, 0.4);
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.65),
-    inset 0 -1px 0 rgba(255, 220, 140, 0.12),
-    0 1px 0 rgba(255, 248, 214, 0.45);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 244, 205, 0.16);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
 }
 .dhp-clock {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   flex: 0 0 auto;
   display: block;
-  color: #F6DC93;
+  color: #F5C95F;
+  opacity: 0.92;
 }
 #game-screen.daily-mode #dailyHeaderPill .dhp-countdown {
   display: inline-block;
-  min-width: 3.7em;
+  min-width: 4.1em;
+  font-size: 11.5px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.25px;
   direction: ltr;
   unicode-bidi: isolate;
   text-align: center;
@@ -2461,8 +2518,11 @@
    8. COMPACT VIEWPORTS + REDUCED MOTION
    ================================================================ */
 @media (max-height: 640px) {
-  #game-screen.daily-mode .hud-top { min-height: 48px; padding: 5px 10px; }
-  #game-screen.daily-mode #dailyHeaderPill { height: 32px; font-size: 12px; }
+  #game-screen.daily-mode .hud-top { min-height: 44px; padding: 3px 0; }
+  #game-screen.daily-mode #dailyHeaderPill { height: 35px; font-size: 12px; }
+  #game-screen.daily-mode .dhp-timer { height: 23px; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn { width: 35px; height: 35px; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn svg { width: 18px; height: 18px; }
   #dailyRecordModal .daily-result-card { gap: 6px; padding: 10px 12px 12px; }
   #dailyRecordModal .dres-title { font-size: 20px; }
   #dailyRecordModal .dres-summary { padding: 8px; gap: 8px; }
@@ -2476,20 +2536,30 @@
   .vault-boss { width: 18px; height: 18px; }
 }
 @media (max-width: 400px) {
+  #game-screen.daily-mode .hud-top { gap: 6px; }
+  #game-screen.daily-mode #dailyHeaderPill { padding: 0 10px 0 4.5px; gap: 5px; }
   .dhp-clock { display: none; }
 }
 @media (max-width: 380px) {
-  #game-screen.daily-mode #dailyHeaderPill { padding: 0 8px; font-size: 11px; gap: 4px; }
+  #game-screen.daily-mode .hud-top { padding: 4px 0 6px; }
+  #game-screen.daily-mode #dailyHeaderPill { height: 36px; padding: 0 9px 0 4px; font-size: 11.5px; gap: 5px; }
   .dhp-moon-sm { width: 15px; height: 15px; }
   .dhp-divider { height: 14px; }
-  .dhp-timer { height: 22px; padding: 0 4px; gap: 2px; }
+  .dhp-timer { height: 24px; padding: 0 7px; gap: 2px; }
+  #game-screen.daily-mode #dailyHeaderPill .dhp-countdown { font-size: 10.5px; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn { width: 36px; height: 36px; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn svg { width: 19px; height: 19px; }
   .dhp-clock { display: none; }
 }
 @media (max-width: 350px) {
-  #game-screen.daily-mode #dailyHeaderPill { font-size: 10px; padding: 0 4px; gap: 2px; }
-  .dhp-moon-sm { width: 12px; height: 12px; }
+  #game-screen.daily-mode .hud-top { gap: 4px; }
+  #game-screen.daily-mode #dailyHeaderPill { height: 34px; font-size: 10.5px; padding: 0 7px 0 4px; gap: 4px; }
+  .dhp-moon-sm { width: 13px; height: 13px; }
   .dhp-divider { height: 12px; }
-  .dhp-timer { height: 20px; padding: 0 3px; font-size: 9.5px; }
+  .dhp-timer { height: 22px; padding: 0 6px; }
+  #game-screen.daily-mode #dailyHeaderPill .dhp-countdown { font-size: 10px; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn { width: 34px; height: 34px; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn svg { width: 18px; height: 18px; }
   #game-screen.daily-mode { --vstile: 25px; --vhandle-w: 12px; }
   #game-screen.daily-mode .obj-slots { column-gap: 4px; }
   #game-screen.daily-mode .obj-word { gap: 2px; padding-inline: 2px; }
@@ -2505,6 +2575,7 @@
   .diamond-jewel-pop,
   #dailyRecordModal .dres-share-btn,
   #dailyRecordModal .dres-share-btn::after { animation: none !important; }
+  #game-screen.daily-mode .settings-wrap #gameSettingsBtn,
   #dailyRecordModal .royal-close,
   #dailyRecordModal .dres-share-btn,
   #dailyRecordModal .dres-menu-btn { transition: none; }
