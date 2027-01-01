@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/game.css?v=20261231-ingamemenu" />
   <link rel="stylesheet" href="css/tutorial.css" />
-  <link rel="stylesheet" href="css/menu.css" />
-  <link rel="stylesheet" href="css/modals.css?v=20261231-ingamemenu" />
+  <link rel="stylesheet" href="css/menu.css?v=20270101-wordreels" />
+  <link rel="stylesheet" href="css/modals.css?v=20270101-wordreels" />
   <!-- Daily Challenge + Weekly Leaderboard royal module (loaded last, additive only) -->
   <link rel="stylesheet" href="css/royal-extras.css" />
   <!-- Golden Row Rubik-Wordle night theme (daily-mode only, loaded last) -->
@@ -32,6 +32,8 @@
   <link rel="stylesheet" href="css/victory.css?v=20261231-leaguechips" />
   <!-- 5-Tier Weekly League (لیگ هفتگی): owns the interior of #leaderboardModal; loaded last -->
   <link rel="stylesheet" href="css/weekly-league.css?v=20261231-leaguechips" />
+  <!-- Word Reels (ریلز واژه): full-screen jewel feed, owns #screenReels only; loaded last -->
+  <link rel="stylesheet" href="css/word-reels.css?v=20270101-wordreels" />
 </head>
 <body class="girih-bg">
 
@@ -506,6 +508,18 @@
         <circle cx="24" cy="24" r="6.8" fill="url(#gTurq)" stroke="#B8FBFF" stroke-width="1.1"/>
         <path d="M24 18.6l1.5 3.9 3.9 1.5-3.9 1.5L24 29.4l-1.5-3.9-3.9-1.5 3.9-1.5z" fill="#EFFFFF"/>
         <circle cx="24" cy="24" r="1.7" fill="url(#gGold)" stroke="#FFF9DB" stroke-width="0.6"/>
+      </symbol>
+
+      <!-- آیکون زرین ریلز واژه: قاب فیلم لاجوردی-زرین با مثلث پخش فیروزه‌ای و جرقه -->
+      <symbol id="icoDockReels" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="21" fill="url(#gGold)" opacity="0.18"/>
+        <rect x="11" y="7" width="24" height="34" rx="6.5" fill="url(#gGold)" stroke="#FFF3C4" stroke-width="1.3"/>
+        <rect x="14" y="10" width="18" height="28" rx="4.5" fill="url(#gLapis)" stroke="#8A4F04" stroke-width="0.7"/>
+        <rect x="16.6" y="14.5" width="12.8" height="14.5" rx="3" fill="url(#gTurq)" stroke="#FFF9DB" stroke-width="1"/>
+        <path d="M20.6 17.6v8.2c0 .65.7 1.05 1.25.7l6.4-4.1a.82.82 0 0 0 0-1.4l-6.4-4.1c-.55-.35-1.25.05-1.25.7z" fill="url(#gGold)" stroke="#FFF9DB" stroke-width=".6"/>
+        <path d="M17.5 33h11" stroke="#E8B84B" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+        <path d="M37.5 3.5l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="url(#gGold)" stroke="#FFF9DB" stroke-width=".8"/>
+        <path d="M7.5 34l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#7CF5C8" stroke="#FFF9DB" stroke-width=".5"/>
       </symbol>
 
       <!-- پر سیمرغ درخشان -->
@@ -1419,7 +1433,7 @@
         </button>
       </div>
 
-      <!-- داک ناوبری سه‌تب: سکوی یکپارچه‌ی لاجورد و زر با مدالیون‌های نشان و حالت فعال واقعی -->
+      <!-- داک ناوبری چهار تب: سکوی یکپارچه‌ی لاجورد و زر با مدالیون‌های نشان و حالت فعال واقعی -->
       <nav class="menu-dock" aria-label="ناوبری اصلی">
         <button id="dockSettingsBtn" class="dock-tab" type="button" aria-haspopup="dialog" aria-controls="settingsModal">
           <span class="dock-ic" aria-hidden="true">
@@ -1432,6 +1446,13 @@
             <svg viewBox="0 0 48 48" focusable="false"><use href="#icoDockCrownHero"/></svg>
           </span>
           <span class="dock-label">تالار پادشاهان</span>
+        </button>
+        <button id="dockReelsBtn" class="dock-tab dock-tab--reels" type="button" aria-controls="screenReels">
+          <span class="dock-ic" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false"><use href="#icoDockReels"/></svg>
+            <span id="dockReelsDot" class="dock-new-dot" aria-hidden="true"></span>
+          </span>
+          <span class="dock-label">ریلز واژه</span>
         </button>
         <button id="dockShopBtn" class="dock-tab" type="button" aria-haspopup="dialog" aria-controls="shopModal">
           <span class="dock-ic" aria-hidden="true">
@@ -2374,6 +2395,32 @@
       </div>
     </div>
 
+    <!-- ================= #screenReels — ریلز واژه: فید عمودی تمام‌صفحه ================= -->
+    <section id="screenReels" class="screen reels-screen" aria-label="ریلز واژه" tabindex="-1">
+      <header id="reelsHud" class="reels-hud">
+        <button id="reelsBackBtn" class="reels-back-btn" type="button" aria-label="بازگشت به منوی اصلی" title="بازگشت به منو">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M19 12H5M11.5 5.5 5 12l6.5 6.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="reels-hud-center">
+          <span class="reels-brand">ریلز واژه</span>
+          <div id="reelsStreakPill" class="reels-streak-pill" aria-live="polite">
+            <span class="reels-streak-fire" aria-hidden="true">🔥</span>
+            <b id="reelsStreakCount">۰</b>
+            <span class="reels-best-label">رکورد <b id="reelsBestStreak">۰</b></span>
+          </div>
+        </div>
+        <div id="reelsCoinPill" class="reels-coin-pill" title="سکه‌ها" aria-label="سکه‌ها">
+          <svg class="reels-coin-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><use href="#icoCoin"/></svg>
+          <b id="reelsCoinCount">۱۵۰</b>
+        </div>
+      </header>
+      <div id="reelsCapPill" class="reels-cap-pill hidden" hidden role="status">
+        سقف سکه‌ی امروز (۱۲۰) تکمیل شد • فردا تازه می‌شود
+      </div>
+    </section>
+
     <!-- HELP / HOW TO PLAY MODAL -->
     <div id="helpModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
       <div class="persian-card modal-card w-full max-w-sm rounded-3xl p-5 border-2 border-amber-300/50 shadow-2xl">
@@ -2728,6 +2775,14 @@
           <button id="leaveStageStayBtn" class="leave-stage-btn leave-stage-stay" type="button">ادامه‌ی بازی</button>
           <button id="leaveStageConfirmBtn" class="leave-stage-btn leave-stage-confirm" type="button">ترک مرحله</button>
         </div>
+        <button id="leaveStageReelsBtn" class="leave-stage-reels-link" type="button" aria-label="خسته شدی؟ برو ریلز واژه">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="4" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor"/>
+          </svg>
+          <span class="leave-stage-reels-text">خسته شدی؟ برو ریلز واژه</span>
+          <span class="leave-stage-reels-film" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
 
@@ -3203,6 +3258,9 @@
   <script src="js/daily-leaderboard.js?v=20261231-leaguechips"></script>
   <!-- 5-Tier Weekly League: replaces the interior of #leaderboardModal -->
   <script src="js/weekly-league.js?v=20261231-leaguechips"></script>
+  <!-- ریلز واژه: بانک محتوای آفلاین و موتور فید عمودی -->
+  <script src="js/reels-data.js?v=20270101-wordreels"></script>
+  <script src="js/word-reels.js?v=20270101-wordreels"></script>
   <script>installPiggyPresentation();</script>
 </body>
 </html>

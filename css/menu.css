@@ -1908,9 +1908,9 @@
   flex: 0 0 auto;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  gap: 4px;
+  gap: 3px;
   padding: 5px;
   border-radius: 24px;
   border: 1.5px solid rgba(226, 182, 88, 0.82);
@@ -3314,4 +3314,53 @@ body:has(#settingsModal.is-open) #dockSettingsBtn::before {
     box-shadow: 0 3px 0 #071029, 0 0 18px rgba(56, 217, 255, 0.5),
       inset 0 1px 0 rgba(145, 240, 255, 0.35);
   }
+}
+
+/* ── داک چهارتب (تنظیمات | تالار پادشاهان | ریلز واژه | فروشگاه) ────────────
+   برابر عرضی minmax(0,1fr)، جداکننده‌های طلایی موجود و متن بدون هرگونه ellipsis
+   روی عرض ۳۶۰px (حتی با فونت جایگزین سیستمی). */
+.menu-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.menu-dock .dock-tab {
+  min-width: 0;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+.menu-dock .dock-label {
+  font-size: clamp(11px, 3.2vw, 12px);
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+#dockReelsBtn .dock-ic svg { width: 25px; height: 25px; }
+#dockReelsBtn .dock-ic {
+  border-color: rgba(245, 201, 82, 0.52);
+}
+.menu-dock .dock-tab .dock-new-dot {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, #fff7cf 0%, #4ade80 40%, #e0a21a 100%);
+  border: 1.5px solid #0c1734;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.7), 0 0 0 1px rgba(245, 194, 73, 0.8);
+  pointer-events: none;
+  z-index: 4;
+}
+.menu-dock .dock-new-dot[hidden],
+.menu-dock .dock-new-dot.hidden,
+.menu-dock .dock-new-dot.is-cleared {
+  display: none !important;
+}
+@media (max-height: 760px) {
+  #dockReelsBtn .dock-ic svg { width: 23px; height: 23px; }
+}
+@media (max-height: 680px), (max-height: 600px) {
+  #dockReelsBtn .dock-ic svg { width: 21px; height: 21px; }
 }

@@ -1574,11 +1574,13 @@ function addDiscoveredWordPill(word, score) {
 function positionToastLayer() {
   const layer = document.getElementById('toastOverlay');
   if (!layer) return;
-  // در بازی زیر کارت هدف؛ در منو زیر نوار وضعیت
+  // در بازی زیر کارت هدف؛ در منو زیر نوار وضعیت؛ در ریلز واژه زیر سربرگ شیشه‌ای
   const anchor = activeScreen === 'menu'
     ? document.querySelector('.menu-top')
-    : document.querySelector('.objective-card');
-  if (!anchor) return;
+    : activeScreen === 'reels'
+      ? (document.getElementById('reelsHud') || document.getElementById('screenReels'))
+      : document.querySelector('.objective-card');
+  if (!anchor || typeof anchor.getBoundingClientRect !== 'function') return;
   layer.style.top = `${Math.round(anchor.getBoundingClientRect().bottom + 4)}px`;
 }
 
@@ -2734,6 +2736,10 @@ function bindEvents() {
   if (leaveStageConfirmBtn) {
     leaveStageConfirmBtn.addEventListener('click', () => confirmLeaveStage());
   }
+  const leaveStageReelsBtn = document.getElementById('leaveStageReelsBtn');
+  if (leaveStageReelsBtn) {
+    leaveStageReelsBtn.addEventListener('click', () => openWordReelsFromLeaveStage());
+  }
 
   // مودال راهنما
   const helpModal = document.getElementById('helpModal');
@@ -3542,6 +3548,10 @@ function syncMenuHUD() {
   updateMapStates();
   syncKingsList();
   syncPiggyModal();
+
+  const reelsApi = getWordReelsApi();
+  if (reelsApi && typeof reelsApi.syncDockBadge === 'function') reelsApi.syncDockBadge();
+  if (reelsApi && activeScreen === 'reels' && typeof reelsApi.syncHud === 'function') reelsApi.syncHud();
 }
 
 
@@ -3642,8 +3652,40 @@ function confirmLeaveStage() {
   showScreen('menu');
 }
 
+// ── ریلز واژه: دسترسی به ماژول و نقاط ورود اصلی ─────────────────────────────
+// word-reels.js پس از ui-input.js بارگذاری می‌شود؛ لذا API همیشه هنگام رویداد خوانده
+// می‌شود و در محیط‌های بدون ماژول با ایمنی کامل رد می‌شود.
+function getWordReelsApi() {
+  if (typeof WordReels !== 'undefined' && WordReels) return WordReels;
+  if (typeof window !== 'undefined' && window && window.WordReels) return window.WordReels;
+  if (typeof globalThis !== 'undefined' && globalThis && globalThis.WordReels) return globalThis.WordReels;
+  return null;
+}
 
-// جابه‌جایی نرم میان منوی اصلی و صفحه بازی (بدون از دست رفتن وضعیت)
+function openWordReels() {
+  showScreen('reels');
+}
+
+function closeWordReels() {
+  if (activeScreen === 'reels') showScreen('menu');
+}
+
+// میانبر «خسته شدی؟ برو ریلز واژه» از مودال ترک مرحله: بستن مودال و سپس پاک‌سازی
+// امن کشیدن/راهنما و گذار صوتی در showScreen('reels') انجام می‌شود.
+function openWordReelsFromLeaveStage() {
+  const modal = document.getElementById('leaveStageModal');
+  if (modal && modal.classList) {
+    if (typeof closeModal === 'function' && modal.classList.contains('is-open')) {
+      closeModal(modal);
+    } else {
+      modal.classList.remove('is-open');
+    }
+  }
+  showScreen('reels');
+}
+
+
+// جابه‌جایی نرم میان منوی اصلی، صفحه بازی و ریلز واژه (بدون از دست رفتن وضعیت)
 function showScreen(name) {
   // جابه‌جایی صفحه/مرحله همیشه کشوی تنظیمات را می‌بندد
   closeIngameDrawer();
@@ -3666,9 +3708,42 @@ function showScreen(name) {
   // خروج از تمرین پیش از بازگشت به منو تا پیشرفت واقعی نمایش داده شود
   if (name === 'menu') exitPracticeMode();
   const prevName = activeScreen;
-  const prev = prevName === 'menu' ? menuScreen : gameScreen;
-  const next = name === 'menu' ? menuScreen : gameScreen;
+  const resolveScreen = (screenName) => {
+    if (screenName === 'menu') return menuScreen;
+    if (screenName === 'reels') {
+      return typeof document !== 'undefined' && typeof document.getElementById === 'function'
+        ? document.getElementById('screenReels')
+        : null;
+    }
+    return gameScreen;
+  };
+  const prev = resolveScreen(prevName);
+  const next = resolveScreen(name);
+  if (!prev || !next) return;
+
+  // ورود به ریلز واژه از هر مسیر: کشیدن و راهنمای فعال پاک و تمرین/چالش به مرحله‌ی
+  // اصلی بازمی‌گردد تا سکه‌های ریلز مستقیماً به حساب واقعی بازیکن بنشینند. در کمپین
+  // عادی تخته‌ی مرحله در حافظه دست‌نخورده می‌ماند تا CTA صندوقچه دقیقاً همان را برگرداند.
+  if (name === 'reels') {
+    if (state.practiceLevel != null || (typeof isDailyMode === 'function' && isDailyMode())) {
+      if (typeof exitPracticeMode === 'function') exitPracticeMode();
+    }
+    if (state.drag) {
+      state.drag.active = false;
+      state.drag.axis = null;
+      state.drag.offsetPx = 0;
+    }
+    if (state.mode === 'DRAGGING') state.mode = 'IDLE';
+    if (typeof clearHintUI === 'function') clearHintUI();
+    if (typeof flushProgress === 'function') flushProgress();
+  }
+
   activeScreen = name;
+
+  if (prevName === 'reels' && name !== 'reels') {
+    const reelsApi = getWordReelsApi();
+    if (reelsApi && typeof reelsApi.onScreenExit === 'function') reelsApi.onScreenExit();
+  }
 
   // موسیقی متن: منوی اصلی قطعه‌ی mainmenu.mp3 را با محو نرم بالا می‌آورد و
   // ورود به هر مرحله (کمپین، نقشه‌ی مراحل، تمرین یا چالش شبانه) آن را محو و
@@ -3695,6 +3770,10 @@ function showScreen(name) {
   if (name === 'menu') {
     viewEraIndex = chapterIndexOf(state.level);
     syncMenuHUD();
+  } else if (name === 'reels') {
+    if (typeof positionToastLayer === 'function') positionToastLayer();
+    const reelsApi = getWordReelsApi();
+    if (reelsApi && typeof reelsApi.onScreenEnter === 'function') reelsApi.onScreenEnter();
   } else {
     applyGoalSlotLayout();
     fitBoardFrame();
@@ -3872,6 +3951,11 @@ function bindMenuEvents() {
       syncKingsList();
       openModalById('kingsModal');
     });
+  }
+
+  const dockReelsBtn = document.getElementById('dockReelsBtn');
+  if (dockReelsBtn) {
+    dockReelsBtn.addEventListener('click', () => openWordReels());
   }
 
   const stagePickerBtn = document.getElementById('stagePickerBtn');

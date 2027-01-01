@@ -1,0 +1,806 @@
+/* ============================================================================
+ *  css/word-reels.css — «ریلز واژه»: فید عمودی تمام‌صفحه با پالت جواهرهای هخامنشی
+ *  ----------------------------------------------------------------------------
+ *  بارگذاری آخر؛ همه‌ی قواعد زیر #screenReels یا روی .reel-* اسکوپ شده‌اند و به
+ *  منوی اصلی، تخته‌ی بازی یا مودال‌ها دست نمی‌زنند. ۱۰۰٪ آفلاین (بدون تصویر خارجی).
+ * ==========================================================================*/
+
+#screenReels {
+  position: fixed;
+  inset: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 440px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 0;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  z-index: 55;
+  background: #070f28;
+  color: #fff9eb;
+  outline: none;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
+}
+
+#screenReels.is-active {
+  pointer-events: auto;
+}
+
+#screenReels::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+#screenReels.anim-in {
+  animation: reelsScreenFadeIn 0.24s ease-out;
+}
+
+#screenReels.anim-out {
+  animation: reelsScreenFadeOut 0.18s ease forwards;
+}
+
+@keyframes reelsScreenFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes reelsScreenFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── کارت‌های اسنپ‌شونده ───────────────────────────────────────────────── */
+#screenReels .reel-card {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#screenReels .reel-card-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* پنج پس‌زمینه‌ی جواهری هخامنشی: لاجورد، فیروزه، غروب زرین، زمرد و آمتیست */
+#screenReels .reel-theme-0 .reel-card-bg {
+  background:
+    radial-gradient(110% 70% at 50% 18%, rgba(72, 126, 235, 0.34) 0%, rgba(72, 126, 235, 0) 68%),
+    radial-gradient(80% 55% at 88% 88%, rgba(20, 184, 201, 0.18) 0%, rgba(20, 184, 201, 0) 70%),
+    linear-gradient(168deg, #1b3b82 0%, #102556 48%, #0a1535 100%);
+}
+#screenReels .reel-theme-1 .reel-card-bg {
+  background:
+    radial-gradient(105% 68% at 50% 16%, rgba(86, 240, 230, 0.28) 0%, rgba(86, 240, 230, 0) 66%),
+    radial-gradient(80% 55% at 12% 90%, rgba(245, 194, 73, 0.14) 0%, rgba(245, 194, 73, 0) 72%),
+    linear-gradient(168deg, #0f7f8c 0%, #0a5663 48%, #063540 100%);
+}
+#screenReels .reel-theme-2 .reel-card-bg {
+  background:
+    radial-gradient(110% 70% at 50% 18%, rgba(255, 176, 82, 0.34) 0%, rgba(255, 176, 82, 0) 66%),
+    radial-gradient(85% 60% at 85% 88%, rgba(225, 64, 98, 0.24) 0%, rgba(225, 64, 98, 0) 70%),
+    linear-gradient(168deg, #8f2d3e 0%, #5b1b35 52%, #2e1126 100%);
+}
+#screenReels .reel-theme-3 .reel-card-bg {
+  background:
+    radial-gradient(110% 70% at 50% 16%, rgba(124, 245, 200, 0.26) 0%, rgba(124, 245, 200, 0) 68%),
+    radial-gradient(85% 55% at 10% 90%, rgba(245, 194, 73, 0.16) 0%, rgba(245, 194, 73, 0) 72%),
+    linear-gradient(168deg, #107459 0%, #0a4d3e 50%, #062e26 100%);
+}
+#screenReels .reel-theme-4 .reel-card-bg {
+  background:
+    radial-gradient(110% 70% at 50% 18%, rgba(185, 122, 255, 0.3) 0%, rgba(185, 122, 255, 0) 68%),
+    radial-gradient(85% 55% at 88% 90%, rgba(45, 212, 191, 0.15) 0%, rgba(45, 212, 191, 0) 70%),
+    linear-gradient(168deg, #572a85 0%, #351953 50%, #1c0e33 100%);
+}
+
+/* بافت هندسی گِریه بسیار ظریف روی همه‌ی پس‌زمینه‌ها */
+#screenReels .reel-card-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  background-image:
+    linear-gradient(45deg, rgba(255, 226, 150, 0.55) 1px, transparent 1px),
+    linear-gradient(-45deg, rgba(255, 226, 150, 0.55) 1px, transparent 1px);
+  background-size: 38px 38px;
+  pointer-events: none;
+}
+
+#screenReels .reel-card-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.1dvh, 12px);
+  padding: calc(80px + env(safe-area-inset-top, 0px)) 20px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+/* قاب زرین داخلی با گوشه‌های نیلوفر-like و خط مویی */
+#screenReels .reel-card-frame::before {
+  content: "";
+  position: absolute;
+  inset: calc(70px + env(safe-area-inset-top, 0px)) 11px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px;
+  border: 1px solid rgba(245, 194, 73, 0.26);
+  box-shadow:
+    inset 0 0 0 3px rgba(7, 16, 41, 0.14),
+    inset 0 1px 0 rgba(255, 243, 196, 0.08);
+  pointer-events: none;
+  z-index: -1;
+}
+
+#screenReels.is-capped .reel-card-frame {
+  padding-top: calc(106px + env(safe-area-inset-top, 0px));
+}
+
+/* ── سربرگ شیشه‌ای شناور ───────────────────────────────────────────────── */
+#screenReels .reels-hud {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 10px;
+  background: linear-gradient(180deg, rgba(6, 14, 34, 0.84) 0%, rgba(6, 14, 34, 0.48) 72%, rgba(6, 14, 34, 0) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+  visibility: inherit;
+}
+
+#screenReels .reels-hud button,
+#screenReels .reels-hud .reels-streak-pill,
+#screenReels .reels-hud .reels-coin-pill {
+  pointer-events: auto;
+}
+
+#screenReels .reels-back-btn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffe9a6;
+  background: linear-gradient(180deg, rgba(24, 48, 98, 0.9), rgba(11, 24, 58, 0.95));
+  border: 1.5px solid rgba(245, 194, 73, 0.62);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 243, 196, 0.22);
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+#screenReels .reels-back-btn svg { width: 22px; height: 22px; }
+#screenReels .reels-back-btn:active { transform: scale(0.93); }
+#screenReels .reels-back-btn:focus-visible { outline: 2px solid #7cf5dc; outline-offset: 2px; }
+
+#screenReels .reels-hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#screenReels .reels-brand {
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: #ffe9a6;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+#screenReels .reels-streak-pill {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(30, 44, 82, 0.88), rgba(14, 24, 54, 0.92));
+  border: 1px solid rgba(245, 194, 73, 0.48);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  color: #fff3c4;
+  font-size: 13px;
+  line-height: 1.35;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+#screenReels .reels-streak-pill.is-hot {
+  border-color: #fb923c;
+  box-shadow: 0 0 14px rgba(251, 146, 60, 0.36), inset 0 0 8px rgba(251, 146, 60, 0.18);
+}
+#screenReels .reels-streak-pill b { font-weight: 900; font-variant-numeric: tabular-nums; }
+#screenReels .reels-streak-fire { font-size: 14px; }
+#screenReels .reels-best-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(220, 232, 255, 0.82);
+  padding-inline-start: 3px;
+  border-inline-start: 1px solid rgba(245, 194, 73, 0.25);
+}
+#screenReels .reels-best-label b { font-size: 10.5px; }
+
+#screenReels .reels-coin-pill {
+  min-width: 76px;
+  max-width: 112px;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(38, 62, 118, 0.92), rgba(15, 30, 70, 0.95));
+  border: 1.5px solid rgba(245, 194, 73, 0.68);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 243, 196, 0.25);
+  color: #ffe9a6;
+  flex: 0 0 auto;
+}
+#screenReels .reels-coin-pill b {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+#screenReels .reels-coin-emoji { font-size: 16px; line-height: 1; }
+#screenReels .reels-coin-svg { width: 24px; height: 24px; flex: 0 0 24px; }
+
+#screenReels .reels-cap-pill {
+  position: fixed;
+  top: calc(80px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 36px);
+  z-index: 21;
+  box-sizing: border-box;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(19, 86, 70, 0.96), rgba(8, 52, 45, 0.97));
+  border: 1px solid rgba(110, 231, 183, 0.65);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  color: #d1fae5;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+  visibility: inherit;
+}
+#screenReels .reels-cap-pill[hidden],
+#screenReels .reels-cap-pill.hidden {
+  display: none !important;
+}
+
+/* ── سربرگ نوع کارت و پاداش ───────────────────────────────────────────── */
+#screenReels .reel-card-topline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+
+#screenReels .reel-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #ffe9a6;
+  background: rgba(8, 20, 48, 0.52);
+  border: 1px solid rgba(245, 194, 73, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 196, 0.12);
+}
+
+#screenReels .reel-reward-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #d1fae5;
+  background: rgba(6, 78, 59, 0.48);
+  border: 1px solid rgba(110, 231, 183, 0.48);
+}
+
+#screenReels .reel-stage {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+#screenReels .reel-instruction,
+#screenReels .reel-sub-question {
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(14px, 3.9vw, 16.5px);
+  font-weight: 700;
+  line-height: 1.6;
+  color: rgba(255, 248, 230, 0.92);
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+#screenReels .reel-sub-question {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffe9a6;
+}
+
+/* ── اموجی ───────────────────────────────────────────────────────────── */
+#screenReels .reel-emojis {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: clamp(48px, 15.5vw, 74px);
+  line-height: 1.2;
+  letter-spacing: 3px;
+  padding: 20px 26px;
+  border-radius: 30px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 235, 170, 0.24) 0%, rgba(255, 235, 170, 0.05) 72%);
+  border: 1.5px solid rgba(255, 224, 130, 0.34);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 250, 220, 0.2);
+  text-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+#screenReels .reel-hint-toggle {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 233, 166, 0.86);
+  background: rgba(8, 20, 48, 0.36);
+  border: 1px solid rgba(245, 194, 73, 0.25);
+}
+
+#screenReels .reel-hint-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #a7f3d0;
+}
+#screenReels .reel-hint-text[hidden],
+#screenReels .reel-hint-text.hidden { display: none !important; }
+
+/* ── جاخالی حروف ─────────────────────────────────────────────────────── */
+#screenReels .reel-letter-tiles {
+  direction: rtl;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(5px, 2vw, 9px);
+  max-width: 100%;
+  padding: 6px 2px;
+}
+
+#screenReels .reel-letter-tile {
+  width: clamp(42px, 13vw, 58px);
+  height: clamp(50px, 15.5vw, 66px);
+  box-sizing: border-box;
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(25px, 7.8vw, 35px);
+  font-weight: 900;
+  line-height: 1;
+  color: #2a1607;
+  background: linear-gradient(180deg, #fff8e2 0%, #f3d899 72%, #ddb663 100%);
+  border: 1.5px solid #fff4cf;
+  box-shadow: 0 5px 0 #8f5c15, 0 10px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 #fffdf5;
+}
+
+#screenReels .reel-letter-tile.is-blank {
+  color: #ffe082;
+  background: linear-gradient(180deg, rgba(9, 35, 68, 0.88), rgba(6, 22, 48, 0.94));
+  border: 2px dashed #f5c249;
+  box-shadow: 0 5px 0 rgba(138, 79, 4, 0.65), 0 0 22px rgba(245, 194, 73, 0.28);
+}
+
+/* ── شکار قافیه ──────────────────────────────────────────────────────── */
+#screenReels .reel-word-showcase {
+  padding: 18px 34px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(11, 29, 66, 0.78), rgba(7, 19, 46, 0.88));
+  border: 2px solid rgba(245, 194, 73, 0.62);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 243, 196, 0.2);
+}
+
+#screenReels .reel-base-word {
+  font-size: clamp(38px, 11.5vw, 54px);
+  font-weight: 900;
+  line-height: 1.25;
+  color: #fff3c4;
+  text-shadow: 0 2px 0 rgba(138, 79, 4, 0.55), 0 0 22px rgba(245, 194, 73, 0.24);
+}
+
+/* ── ضرب‌المثل / چیستان / دانستنی ─────────────────────────────────────── */
+#screenReels .reel-proverb-box,
+#screenReels .reel-riddle-box,
+#screenReels .reel-fact-box {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(7, 19, 46, 0.64), rgba(5, 14, 35, 0.76));
+  border: 1.5px solid rgba(245, 194, 73, 0.4);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 243, 196, 0.12);
+  font-size: clamp(17px, 4.7vw, 21px);
+  font-weight: 800;
+  line-height: 1.85;
+  color: #fff9eb;
+  text-align: center;
+}
+
+#screenReels .reel-fact-box {
+  font-size: clamp(14px, 3.85vw, 16.5px);
+  font-weight: 700;
+  line-height: 1.78;
+  padding: 13px 14px;
+}
+
+#screenReels .reel-blank {
+  display: inline-block;
+  margin: 0 5px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: #7cf5dc;
+  background: rgba(124, 245, 220, 0.1);
+  border-bottom: 2px solid #7cf5dc;
+  letter-spacing: 2px;
+  font-weight: 900;
+}
+
+/* ── کدوم غریبه‌ست؟ ───────────────────────────────────────────────────── */
+#screenReels .reel-odd-hero {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 900;
+  color: #3b1e02;
+  background: radial-gradient(circle at 32% 26%, #fff7cf 0%, #f7b731 52%, #c77f0a 100%);
+  border: 2px solid #fff3c4;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 24px rgba(247, 183, 49, 0.3);
+}
+
+/* ── دکمه‌های پاسخ لمسی ───────────────────────────────────────────────── */
+#screenReels .reel-options {
+  width: 100%;
+  max-width: 390px;
+  display: grid;
+  gap: 9px;
+}
+#screenReels .reel-options--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#screenReels .reel-options--list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+#screenReels .reel-option {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 10px 11px;
+  border-radius: 17px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: clamp(14.5px, 4.1vw, 18px);
+  font-weight: 800;
+  line-height: 1.45;
+  color: #fff9eb;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(180deg, rgba(29, 57, 114, 0.92) 0%, rgba(14, 31, 72, 0.95) 100%);
+  border: 1.5px solid rgba(245, 194, 73, 0.52);
+  box-shadow: 0 4px 0 rgba(5, 13, 32, 0.72), inset 0 1px 0 rgba(255, 243, 196, 0.18);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#screenReels .reel-options--list .reel-option {
+  min-height: 40px;
+  padding: 7px 14px;
+  font-size: clamp(13.5px, 3.7vw, 15.5px);
+  white-space: normal;
+}
+
+#screenReels .reel-option:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(5, 13, 32, 0.72), inset 0 1px 0 rgba(255, 243, 196, 0.18);
+}
+
+#screenReels .reel-option:focus-visible {
+  outline: 2px solid #7cf5dc;
+  outline-offset: 2px;
+}
+
+#screenReels .reel-option.is-correct {
+  color: #f0fff8;
+  background: linear-gradient(180deg, #26c983 0%, #0b7f50 100%);
+  border-color: #bbf7d0;
+  box-shadow: 0 4px 0 #064e33, 0 0 22px rgba(34, 199, 126, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  opacity: 1;
+  text-shadow: 0 1px 2px rgba(4, 60, 36, 0.5);
+}
+
+#screenReels .reel-option.is-revealed {
+  outline: 2px solid #6ee7b7;
+  outline-offset: 2px;
+}
+
+#screenReels .reel-option.is-wrong {
+  color: #ffe4e6;
+  background: linear-gradient(180deg, rgba(190, 28, 68, 0.88) 0%, rgba(122, 14, 44, 0.92) 100%);
+  border-color: #fda4af;
+  box-shadow: 0 3px 0 rgba(76, 5, 25, 0.8);
+}
+
+#screenReels .reel-option.is-dimmed {
+  opacity: 0.38;
+}
+
+#screenReels .reel-option:disabled {
+  cursor: default;
+}
+
+/* ── بازخورد و راهنمای کشیدن ───────────────────────────────────────────── */
+#screenReels .reel-feedback {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: rgba(255, 243, 196, 0.88);
+  text-align: center;
+  border-radius: 999px;
+}
+
+#screenReels .reel-feedback.is-win {
+  color: #a7f3d0;
+}
+
+#screenReels .reel-feedback.is-reveal {
+  background: rgba(6, 78, 59, 0.35);
+  color: #ecfdf5;
+  padding: 3px 13px;
+}
+
+#screenReels .reel-answer-emerald {
+  color: #6ee7b7;
+  font-size: 16px;
+  font-weight: 900;
+  padding-inline-start: 2px;
+  text-shadow: 0 0 12px rgba(110, 231, 183, 0.32);
+}
+
+#screenReels .reel-next-hint {
+  min-height: 32px;
+  padding: 5px 17px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: rgba(255, 240, 200, 0.78);
+  background: rgba(6, 16, 38, 0.38);
+  border: 1px solid rgba(245, 194, 73, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 196, 0.08);
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+  animation: reelsChevronFloat 1.85s ease-in-out infinite;
+}
+
+#screenReels .reel-next-hint.is-highlighted {
+  color: #fff9e6;
+  background: linear-gradient(90deg, rgba(245, 194, 73, 0.32), rgba(34, 199, 126, 0.34));
+  border-color: #f5c249;
+  box-shadow: 0 0 20px rgba(245, 194, 73, 0.34), inset 0 1px 0 rgba(255, 250, 220, 0.28);
+  animation: reelsChevronFloat 1.2s ease-in-out infinite;
+}
+
+@keyframes reelsChevronFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes reelsSoftShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(7px); }
+  40% { transform: translateX(-6px); }
+  60% { transform: translateX(4px); }
+  80% { transform: translateX(-3px); }
+}
+
+@keyframes reelOptShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(5px); }
+  75% { transform: translateX(-5px); }
+}
+
+#screenReels .reel-soft-shake {
+  animation: reelsSoftShake 0.38s ease-out;
+}
+
+#screenReels .reel-option.is-shake {
+  animation: reelOptShake 0.34s ease-out;
+}
+
+/* ── صندوقچه‌ی شانسی ──────────────────────────────────────────────────── */
+#screenReels .reel-chest-art {
+  width: clamp(132px, 36vw, 168px);
+  height: clamp(132px, 36vw, 168px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 224, 120, 0.34) 0%, rgba(255, 224, 120, 0.08) 58%, rgba(255, 224, 120, 0) 76%);
+}
+
+#screenReels .reel-chest-art svg {
+  width: 92%;
+  height: 92%;
+  overflow: visible;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.42));
+}
+
+#screenReels .reel-chest-open-btn {
+  min-width: 208px;
+  min-height: 48px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  color: #3b1e02;
+  background: linear-gradient(180deg, #ffe885 0%, #f5b942 55%, #d48814 100%);
+  border: 2px solid #fff3c4;
+  box-shadow: 0 5px 0 #8a4f04, 0 12px 26px rgba(0, 0, 0, 0.36), inset 0 2px 0 rgba(255, 253, 235, 0.7);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#screenReels .reel-chest-open-btn:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #8a4f04, inset 0 2px 0 rgba(255, 253, 235, 0.7);
+}
+#screenReels .reel-chest-open-btn.is-opened {
+  color: #f0fff8;
+  background: linear-gradient(180deg, #26c983, #0b7f50);
+  border-color: #bbf7d0;
+  box-shadow: 0 4px 0 #064e33, 0 0 22px rgba(34, 199, 126, 0.35);
+}
+
+#screenReels .reel-chest-cta {
+  width: min(100%, 316px);
+  min-height: 50px;
+  padding: 11px 18px;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #06281c;
+  background: linear-gradient(180deg, #c4fbe2 0%, #52e3a4 48%, #1dbf7a 100%);
+  border: 2px solid #ecfdf5;
+  box-shadow: 0 5px 0 #047857, 0 12px 26px rgba(0, 0, 0, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#screenReels .reel-chest-cta:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #047857;
+}
+#screenReels .reel-chest-cta.is-emphasized {
+  box-shadow: 0 5px 0 #047857, 0 0 26px rgba(82, 227, 164, 0.42);
+}
+
+/* ── مقیاس نماها (۳۶۰px و کوتاه‌قدها بدون هیچ برش متن) ─────────────────── */
+@media (max-width: 370px) {
+  #screenReels .reel-card-frame { padding-inline: 14px; }
+  #screenReels .reel-emojis { padding: 16px 18px; font-size: clamp(44px, 15vw, 62px); }
+  #screenReels .reel-option { font-size: 14.5px; padding-inline: 8px; }
+  #screenReels .reel-reward-pill { font-size: 10.5px; padding-inline: 9px; }
+}
+
+@media (max-height: 660px) {
+  #screenReels .reels-brand { display: none; }
+  #screenReels .reel-card-frame {
+    padding-top: calc(62px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+  #screenReels .reel-card-frame::before {
+    inset: calc(54px + env(safe-area-inset-top, 0px)) 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  #screenReels .reel-emojis { padding: 12px 20px; font-size: 48px; }
+  #screenReels .reel-stage { gap: 8px; }
+  #screenReels .reel-letter-tile { height: 48px; width: 40px; font-size: 24px; border-radius: 12px; }
+  #screenReels .reel-option { min-height: 42px; padding-block: 7px; }
+  #screenReels .reel-options--list .reel-option { min-height: 35px; padding-block: 4px; }
+  #screenReels .reel-proverb-box, #screenReels .reel-riddle-box { font-size: 16px; line-height: 1.7; padding: 11px 13px; }
+  #screenReels .reel-fact-box { font-size: 13.5px; line-height: 1.65; padding: 10px 12px; }
+  #screenReels .reel-next-hint { min-height: 28px; padding-block: 3px; }
+  #screenReels .reel-chest-art { width: 104px; height: 104px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #screenReels,
+  #screenReels *,
+  #screenReels *::before,
+  #screenReels *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
